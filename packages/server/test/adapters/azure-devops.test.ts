@@ -329,6 +329,11 @@ describe('the Azure DevOps pipeline adapter', () => {
         errorKind: 'not-found',
       },
       {
+        failure: 'upstream service unavailable',
+        response: async () => new Response(null, { status: 503 }),
+        errorKind: 'upstream-error',
+      },
+      {
         failure: 'offline upstream',
         response: async () => Promise.reject(new Error('offline')),
         errorKind: 'unreachable',

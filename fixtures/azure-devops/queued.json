@@ -1,0 +1,52 @@
+{
+  "builds": {
+    "url": "https://dev.azure.com/azure-sdk/public/_apis/build/builds?api-version=7.1&queryOrder=queueTimeDescending&%24top=1&statusFilter=notStarted",
+    "status": 200,
+    "date": "Wed, 02 Dec 2026 19:36:37 GMT",
+    "body": {
+      "count": 1,
+      "value": [
+        {
+          "id": 7135925,
+          "buildNumber": "20261202.30",
+          "status": "notStarted",
+          "definition": {
+            "id": 7293
+          },
+          "sourceBranch": "refs/pull/48204/merge",
+          "lastChangedDate": "2026-12-02T19:36:37.13Z"
+        }
+      ]
+    }
+  },
+  "timeline": {
+    "url": "https://dev.azure.com/azure-sdk/public/_apis/build/builds/7135925/timeline?api-version=7.1",
+    "status": 200,
+    "date": "Wed, 02 Dec 2026 19:37:34 GMT",
+    "body": {
+      "records": [
+        {
+          "id": "d768f2aa-2c4b-5810-be30-11cbf757b796",
+          "parentId": "96ac2280-8cb4-5df5-99de-dd2da759617d",
+          "type": "Phase",
+          "name": "",
+          "state": "pending"
+        },
+        {
+          "id": "bbc278c8-88c1-5622-346a-abe25001d94d",
+          "parentId": "96ac2280-8cb4-5df5-99de-dd2da759617d",
+          "type": "Checkpoint",
+          "name": "Checkpoint",
+          "state": "completed"
+        },
+        {
+          "id": "011e1ec8-6569-5e69-4f06-baf193d1351e",
+          "parentId": "d768f2aa-2c4b-5810-be30-11cbf757b796",
+          "type": "Job",
+          "name": "Job",
+          "state": "pending"
+        }
+      ]
+    }
+  }
+}

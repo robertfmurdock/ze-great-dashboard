@@ -1,0 +1,53 @@
+{
+  "builds": {
+    "url": "https://dev.azure.com/azure-sdk/public/_apis/build/builds?api-version=7.1&queryOrder=queueTimeDescending&%24top=1&statusFilter=inProgress",
+    "status": 200,
+    "date": "Wed, 02 Dec 2026 19:36:30 GMT",
+    "body": {
+      "count": 1,
+      "value": [
+        {
+          "id": 7135923,
+          "buildNumber": "20261202.18",
+          "status": "inProgress",
+          "startTime": "2026-12-02T19:36:17.2294421Z",
+          "definition": {
+            "id": 7413
+          },
+          "sourceBranch": "refs/pull/50354/merge",
+          "lastChangedDate": "2026-12-02T19:36:17.24Z"
+        }
+      ]
+    }
+  },
+  "timeline": {
+    "url": "https://dev.azure.com/azure-sdk/public/_apis/build/builds/7135923/timeline?api-version=7.1",
+    "status": 200,
+    "date": "Wed, 02 Dec 2026 19:36:31 GMT",
+    "body": {
+      "records": [
+        {
+          "id": "25e22792-5832-52c8-66fc-20aed5756148",
+          "parentId": "6884a131-87da-5381-61f3-d7acc3b91d76",
+          "type": "Phase",
+          "name": "generate_job_matrix",
+          "state": "pending"
+        },
+        {
+          "id": "f329448b-6dca-59c1-20f1-243e17939808",
+          "parentId": "9b7fc79e-6aca-5ace-3213-4f43c256f98e",
+          "type": "Phase",
+          "name": "SDL Sources Analysis (self)",
+          "state": "inProgress"
+        },
+        {
+          "id": "9b7fc79e-6aca-5ace-3213-4f43c256f98e",
+          "parentId": null,
+          "type": "Stage",
+          "name": "\ud83d\udd12 SDLSources",
+          "state": "inProgress"
+        }
+      ]
+    }
+  }
+}

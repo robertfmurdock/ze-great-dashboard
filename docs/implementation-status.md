@@ -79,7 +79,7 @@ locally. The current implementation includes:
 - GitLab CI `pipeline-status` panels with the same bounded server contract, including GitLab.com
   and configured self-managed instances.
 - Azure DevOps `pipeline-status` panels with the same bounded server contract. This remains an
-  incubating adapter until it is validated against redacted read-scoped fixtures.
+  incubating adapter with offline replay of captured Build List and Timeline responses.
 - Independent client polling with panel/board/default refresh precedence, adaptive active-run
   cadence, no overlapping requests, 304 preservation, and lifecycle cleanup.
 - Server-authoritative client update checks: the browser polls the no-store client identity endpoint
@@ -136,7 +136,7 @@ replayable corpus.
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GitHub Actions | Redacted real captures cover completed success, failure, cancelled, and in-progress lifecycle outcomes; controlled route tests cover cache and error handling. | Add redacted real-response evidence for unknown/no-run, unauthorized, and upstream-failure outcomes.                                                             |
 | GitLab CI      | Controlled contract coverage plus one real self-managed GitLab CE success experiment through the bounded panel route.                                          | Add a redacted replayable fixture corpus and non-happy-path evidence, including running, unknown, unauthorized, and upstream-error outcomes.                     |
-| Azure DevOps   | A local read-scoped PAT verified the happy path; controlled-response tests cover Build List and Timeline behavior. The adapter remains incubating.             | Capture legitimate, redacted Build List and Timeline responses for lifecycle and error variants, then replay them through the normal route before de-incubation. |
+| Azure DevOps   | A local read-scoped PAT verified the happy path. The panel route replays captured Build List and Timeline responses for the build lifecycle, no runs, and anonymous 401. A controlled 503 covers the service-error mapping.             | Capture a real provider outage response when available. Verify private access denial with restricted credentials. Capture a real throttling response if one occurs. |
 
 Other 1.0 evidence gaps follow in priority order:
 
@@ -181,8 +181,8 @@ The pitch chose Azure DevOps first because it was the immediate need and the har
 practice, a legitimate read-scoped ADO fixture source and token were not available, while GitHub
 Actions provided real public responses suitable for capture and replay. GitHub therefore became the
 first source adapter. Azure DevOps `pipeline-status` is now supported by the released server image,
-but remains incubating until real redacted fixtures replace its controlled response scenarios; its
-behavior is not declared fixture-verified from invented responses.
+with real public-response replay for the lifecycle and selected errors. The remaining qualification
+gaps are listed above.
 
 ### `http-value` is now implemented
 
@@ -198,7 +198,7 @@ The original pitch's stages remain unchanged. This repository's practical sequen
 2. GitHub Actions pipeline status.
 3. Independent live polling.
 4. HTTP value panels.
-5. Fixture-backed Azure DevOps pipeline-status validation.
+5. Fixture-backed Azure DevOps pipeline-status validation, with remaining failure evidence tracked above.
 6. Radiator polish: layout, staleness emphasis, and TV-distance legibility.
 
 Authentication, custom widgets, shared caching, trends, test counts, and multi-user credentials are

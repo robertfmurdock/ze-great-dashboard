@@ -1,0 +1,16 @@
+{
+  "builds": {
+    "url": "https://dev.azure.com/mseng/AzureDevOps/_apis/build/builds?api-version=7.1&queryOrder=queueTimeDescending&%24top=1&definitions=1",
+    "status": 401,
+    "date": "Wed, 02 Dec 2026 19:36:31 GMT",
+    "body": {
+      "$id": "1",
+      "innerException": null,
+      "message": "[redacted]",
+      "typeName": "Microsoft.TeamFoundation.Framework.Server.UnauthorizedRequestException, Microsoft.TeamFoundation.Framework.Server",
+      "typeKey": "UnauthorizedRequestException",
+      "errorCode": 0,
+      "eventId": 3000
+    }
+  }
+}

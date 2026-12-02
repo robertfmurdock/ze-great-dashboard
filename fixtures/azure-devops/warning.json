@@ -1,0 +1,25 @@
+{
+  "builds": {
+    "url": "https://dev.azure.com/azure-sdk/public/_apis/build/builds?api-version=7.1&queryOrder=queueTimeDescending&%24top=1&resultFilter=partiallySucceeded",
+    "status": 200,
+    "date": "Wed, 02 Dec 2026 19:36:29 GMT",
+    "body": {
+      "count": 1,
+      "value": [
+        {
+          "id": 7135866,
+          "buildNumber": "20261202.37",
+          "status": "completed",
+          "result": "partiallySucceeded",
+          "startTime": "2026-12-02T19:24:33.6738334Z",
+          "finishTime": "2026-12-02T19:34:50.6286531Z",
+          "definition": {
+            "id": 7515
+          },
+          "sourceBranch": "refs/pull/48642/merge",
+          "lastChangedDate": "2026-12-02T19:34:51.2Z"
+        }
+      ]
+    }
+  }
+}

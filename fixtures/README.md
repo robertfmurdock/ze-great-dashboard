@@ -18,7 +18,7 @@ redact identifying values without changing its structure, and commit one file pe
 For each signal source, capture distinct responses for:
 
 - a successful run;
-- warning or partial-success states such as Azure DevOps `succeededWithIssues`;
+- warning or partial-success states such as Azure DevOps `partiallySucceeded`;
 - cancelled and in-progress runs;
 - a completed run with no test results;
 - authentication failure, rate limiting, and a missing pipeline when available.
@@ -37,11 +37,11 @@ useful protocol metadata such as status codes, cache headers, and error envelope
 `github-actions/` contains redacted workflow-run responses for `success`, `failure`, `in_progress`,
 and `cancelled`; its README records the capture details.
 
-Azure DevOps captures still require a read-scoped token and a suitable project and pipeline. Add
-them only after recording real responses, including the distinct `succeededWithIssues` result.
+`azure-devops/` contains anonymous Build API captures for the lifecycle, an empty build list, and
+a provider 401. Its README records the capture and replay boundaries.
 
 | Adapter        | Controlled conformance | Fixture qualification                                                                                                          |
 | -------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | GitHub Actions | Required and covered   | Partial: success, failure, in-progress, and cancelled runs are captured; warning/partial success and failure responses remain. |
 | GitLab CI      | Required and covered   | Not yet captured.                                                                                                              |
-| Azure DevOps   | Required and covered   | Not yet captured; begin with success, `succeededWithIssues`, lifecycle states, and failure responses.                          |
+| Azure DevOps   | Required and covered   | Partial: build lifecycle, no-runs, and 401 are captured. Provider outage and throttling responses remain.                      |
