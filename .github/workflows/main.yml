@@ -495,19 +495,30 @@ jobs:
 
       - name: Confirm the published versions are visible
         if: endsWith(needs.check.outputs.version, '-SNAPSHOT') != true
+        timeout-minutes: 15
         env:
           RELEASE_VERSION: ${{ needs.check.outputs.version }}
         run: |
-          for package in \
-            @continuous-excellence/ze-great-dashboard-client \
-            @continuous-excellence/ze-great-dashboard-aws; do
-            for attempt in {1..60}; do
-              published_version="$(npm view "$package@$RELEASE_VERSION" version --prefer-online 2>/dev/null || true)"
-              if [ "$published_version" = "$RELEASE_VERSION" ]; then break; fi
-              echo "Waiting for $package@$RELEASE_VERSION to become visible (attempt $attempt of 60)."
-              sleep 5
+          pending=(
+            "@continuous-excellence/ze-great-dashboard-client@$RELEASE_VERSION"
+            "@continuous-excellence/ze-great-dashboard-aws@$RELEASE_VERSION"
+          )
+          delay=5
+          while (("${#pending[@]}" > 0)); do
+            remaining=()
+            for package in "${pending[@]}"; do
+              if published_version="$(npm view "$package" version --prefer-online --fetch-retries=0 --fetch-timeout=10000)" &&
+                [ "$published_version" = "$RELEASE_VERSION" ]; then
+                echo "Confirmed $package is visible."
+              else
+                remaining+=("$package")
+              fi
             done
-            test "$published_version" = "$RELEASE_VERSION"
+            pending=("${remaining[@]}")
+            if (("${#pending[@]}" == 0)); then break; fi
+            echo "Waiting ${delay}s for ${pending[*]} to become visible."
+            sleep "$delay"
+            if ((delay < 15)); then delay=$((delay + 5)); fi
           done
 
       - name: Log in to GHCR
