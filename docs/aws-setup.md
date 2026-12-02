@@ -220,9 +220,25 @@ restricted to SSM and the parameter's encryption context. At cold start, the run
 validates the map and fails closed when a configured key is missing. Tokens are never placed in Git,
 CloudFormation parameters, Lambda environment variables, logs, API responses, or browser data.
 
-Credential maps are cached for the Lambda execution environment. Rotation is visible on the next
-cold start. For immediate uptake, deploy a configuration-only stack update or otherwise restart the
-Lambda execution environments after changing the value.
+Lambda reads the credential map on the first invocation in each execution environment. Subsequent
+invocations reuse the loaded map after a successful startup. If startup fails, the next invocation
+retries initialization and can read the map again. A new execution environment reads the current
+value. To roll out rotated credentials promptly, deploy a Lambda configuration change that replaces
+the existing execution environments after updating the value.
+
+### Track Parameter Store decrypt usage
+
+For a `SecureString` reference, startup calls `GetParameter` with decryption enabled, which causes
+Parameter Store to call KMS. New execution environments and startup retries can generate decrypt
+activity. API Gateway request volume alone cannot tell you how many decrypts the dashboard caused.
+
+To estimate the dashboard's contribution to monthly KMS usage, review CloudTrail events for the
+same billing period in the deployment Region. Count events with source `kms.amazonaws.com` and name
+`Decrypt` whose `userIdentity.sessionContext.sessionIssuer.arn` matches the Lambda execution role
+and whose `requestParameters.encryptionContext.PARAMETER_ARN` matches `SecretReference`. Compare
+that count with account-wide usage for the same period. Use CloudTrail data that covers the full
+period and includes KMS management events. See [KMS logging in CloudTrail](https://docs.aws.amazon.com/kms/latest/developerguide/logging-using-cloudtrail.html)
+and the [Parameter Store encryption context](https://docs.aws.amazon.com/systems-manager/latest/userguide/secure-string-parameter-kms-encryption.html).
 
 See GitHub's [workflow-runs documentation](https://docs.github.com/en/rest/actions/workflow-runs)
 for endpoint permissions.
