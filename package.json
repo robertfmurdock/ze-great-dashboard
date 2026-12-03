@@ -61,7 +61,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@continuous-excellence/testmints-js": "0.0.9",
     "@playwright/test": "^1.64.0",
     "@testing-library/react": "^16.3.3",
