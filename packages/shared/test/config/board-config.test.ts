@@ -11,6 +11,18 @@ function panelConfig<PanelInput extends object>(panel: PanelInput) {
 
 const validConfig = panelConfig({ id: 'api-build', type: 'pipeline-status' })
 
+const github = { type: 'github-actions', repo: 'example-org/example-repo' }
+/** A complete pull-request-health panel, so each scenario varies only the field it is about. */
+const pullRequestHealthPanel = {
+  id: 'updates',
+  type: 'pull-request-health',
+  source: 'github',
+  base_branch: 'main',
+  build_workflow: 'main.yml',
+  update_workflows: [{ workflow: 'gradle-update.yml', branch_prefixes: ['main'] }],
+  pull_requests: { branch_prefixes: ['create-pull-request/'] },
+}
+
 describe('the example board configs', () => {
   const examplePath = fileURLToPath(new URL('../../../../boards/example.yaml', import.meta.url))
 
@@ -188,16 +200,84 @@ describe('the board config schema', () => {
     )
   })
 
+  describe('pull-request-health change discovery', () => {
+    test(
+      'accepts update-job prefixes kept separate from pull-request prefixes',
+      mint({
+        setup: () => ({ config: { sources: { github }, ...panelConfig(pullRequestHealthPanel) } }),
+        exercise: ({ config }) => boardConfigSchema.safeParse(config),
+        verify: (result, { config }) => {
+          expect(result.error?.issues ?? []).toEqual([])
+          expect(result.data?.boards.a?.panels[0]?.pull_requests).toEqual(
+            config.boards.a.panels[0]?.pull_requests,
+          )
+        },
+      }),
+    )
+    test(
+      'rejects a panel that does not name its pull-request branches, naming the migration',
+      mint({
+        setup: () => {
+          const { pull_requests: _omitted, ...withoutPullRequests } = pullRequestHealthPanel
+          return { config: { sources: { github }, ...panelConfig(withoutPullRequests) } }
+        },
+        exercise: ({ config }) => boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.issues).toEqual([
+            expect.objectContaining({
+              path: ['boards', 'a', 'panels', 0, 'pull_requests'],
+              params: {
+                constraint: expect.stringContaining('update_workflows prefixes select only'),
+              },
+            }),
+          ]),
+      }),
+    )
+    // Overlap would observe builds of merged pull requests as update-job evidence, in either direction.
+    const overlappingPrefixes = [
+      { name: 'the same prefix', updatePrefix: 'create-pull-request/' },
+      { name: 'a prefix inside the pull-request prefix', updatePrefix: 'create-pull-request/x' },
+      { name: 'a prefix containing the pull-request prefix', updatePrefix: 'create-' },
+    ]
+    for (const { name, updatePrefix } of overlappingPrefixes) {
+      test(
+        `rejects an update-workflow prefix that overlaps pull_requests: ${name}`,
+        mint({
+          setup: () => ({
+            config: {
+              sources: { github },
+              ...panelConfig({
+                ...pullRequestHealthPanel,
+                update_workflows: [{ workflow: 'main.yml', branch_prefixes: [updatePrefix] }],
+              }),
+            },
+          }),
+          exercise: ({ config }) => boardConfigSchema.safeParse(config),
+          verify: (result) =>
+            expect(result.error?.issues).toEqual([
+              expect.objectContaining({
+                path: ['boards', 'a', 'panels', 0, 'update_workflows', 0, 'branch_prefixes', 0],
+                params: {
+                  constraint: expect.stringContaining('only while the pull request is open'),
+                },
+              }),
+            ]),
+        }),
+      )
+    }
+  })
+
   describe('pull-request build event restrictions', () => {
-    const github = { type: 'github-actions', repo: 'example-org/example-repo' }
-    const panel = { id: 'updates', type: 'pull-request-health', source: 'github' }
     test(
       'accepts GitHub Actions pull-request build events',
       mint({
         setup: () => ({
           config: {
             sources: { github },
-            ...panelConfig({ ...panel, build_events: ['push', 'workflow_dispatch'] }),
+            ...panelConfig({
+              ...pullRequestHealthPanel,
+              build_events: ['push', 'workflow_dispatch'],
+            }),
           },
         }),
         exercise: ({ config }) => boardConfigSchema.parse(config),
@@ -219,7 +299,7 @@ describe('the board config schema', () => {
           setup: () => ({
             config: {
               sources: { github },
-              ...panelConfig({ ...panel, build_events: scenario.buildEvents }),
+              ...panelConfig({ ...pullRequestHealthPanel, build_events: scenario.buildEvents }),
             },
           }),
           exercise: ({ config }) => boardConfigSchema.safeParse(config),
@@ -233,7 +313,11 @@ describe('the board config schema', () => {
         setup: () => ({
           config: {
             sources: { github },
-            ...panelConfig({ ...panel, type: 'pipeline-status', build_events: ['push'] }),
+            ...panelConfig({
+              ...pullRequestHealthPanel,
+              type: 'pipeline-status',
+              build_events: ['push'],
+            }),
           },
         }),
         exercise: ({ config }) => boardConfigSchema.safeParse(config),

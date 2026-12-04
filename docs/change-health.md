@@ -36,6 +36,13 @@ evidence accepts every GitHub Actions trigger; a panel may explicitly narrow tha
 `build_events` list. A workflow run on an unrelated branch, including the default branch, is not
 evidence for the panel.
 
+Candidate discovery is configured separately from update jobs: `pull_requests.branch_prefixes`
+selects changes and is the only source of branches the build observation may read, while each
+update workflow's prefixes select only that job's own runs. The two must not overlap. A change's
+build evidence is relevant only while the change is open; once merged or closed, what landed is the
+target branch's pipeline panel's concern, not this panel's. The `pull_requests` block is the place
+future discovery criteria (labels, authorship, same-repository heads) belong.
+
 The aggregate passes only when all required observations pass. Running, failed, cancelled, or
 unknown observations remain visible in the summary. No matching pull requests is valid, but the
 panel says so explicitly. Request and parsing failures are error envelopes, still returned as HTTP

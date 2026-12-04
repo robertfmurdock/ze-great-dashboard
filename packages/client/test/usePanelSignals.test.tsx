@@ -30,7 +30,7 @@ const pullRequestBoard: Board = {
       id: 'updates',
       type: 'pull-request-health',
       refresh: '1s' as Board['panels'][number]['refresh'],
-      update_workflows: [{ workflow: 'dependency-update.yml' }],
+      update_workflows: [{ workflow: 'dependency-update.yml', branch_prefixes: ['main'] }],
     },
   ],
 }

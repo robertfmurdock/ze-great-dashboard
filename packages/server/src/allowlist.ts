@@ -1,6 +1,11 @@
-import type { BoardConfig, Panel, Source } from '@ze-great-dashboard/shared'
+import {
+  type BoardConfig,
+  type Panel,
+  type PullRequestHealthPanel,
+  pullRequestHealthPanelSchema,
+  type Source,
+} from '@ze-great-dashboard/shared'
 import { ZodError } from 'zod'
-import { pullRequestHealthCapabilities } from './adapters/github-actions.ts'
 import {
   ConfigurationError,
   configurationLocation,
@@ -94,6 +99,16 @@ function derive(config: BoardConfig, rejectUnsupported: boolean): Map<string, Se
   return allowed
 }
 
+/**
+ * The browser supplies the branch on `pull-request-build`, so this decides which branches the
+ * proxy will read builds for under its credential. Only configured pull-request head branches
+ * qualify; update-workflow prefixes select update-job runs and never grant a build read. Candidate
+ * discovery uses this same rule, so a listed pull request is always one whose build may be read.
+ */
+export function permitsPullRequestBuildBranch(panel: PullRequestHealthPanel, branch: string) {
+  return panel.pull_requests.branch_prefixes.some((prefix) => branch.startsWith(prefix))
+}
+
 export function permitsPanelOperation(
   allowlist: Map<string, Set<PanelOperation>>,
   board: string,
@@ -109,7 +124,7 @@ function panelCapability(panel: Panel, source: Source | undefined): PanelCapabil
     return { kind: 'server', operations: adapter.testHistory ? ['read', 'test-history'] : ['read'] }
   if (panel.type === 'pull-request-health' && source?.type === 'github-actions') {
     // Parsing here proves this panel's dynamic request capabilities are bounded before startup.
-    pullRequestHealthCapabilities(panel)
+    pullRequestHealthPanelSchema.parse(panel)
     return {
       kind: 'server',
       operations: ['pull-requests', 'update-workflow', 'pull-request-build'],

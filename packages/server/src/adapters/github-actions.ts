@@ -11,6 +11,7 @@ import {
   githubActionsBuildEventSchema,
   githubActionsBuildEventsSchema,
   githubActionsSourceSchema,
+  pullRequestHealthPanelSchema,
   testCountPanelSchema,
   testResultsArtifactSchema,
 } from '@ze-great-dashboard/shared'
@@ -39,23 +40,6 @@ const pipelinePanelSchema = z.object({
   source: z.string().min(1),
   /** GitHub accepts a workflow filename or numeric workflow id in this URL segment. */
   pipeline: z.string().min(1),
-})
-
-const pullRequestHealthPanelSchema = z.object({
-  id: z.string().min(1),
-  type: z.literal('pull-request-health'),
-  source: z.string().min(1),
-  base_branch: z.string().min(1),
-  update_workflows: z
-    .array(
-      z.object({
-        workflow: z.string().min(1),
-        branch_prefixes: z.array(z.string().min(1)).min(1),
-      }),
-    )
-    .min(1),
-  build_workflow: z.string().min(1),
-  build_events: githubActionsBuildEventsSchema.optional(),
 })
 
 const runSchema = z.object({
@@ -180,16 +164,15 @@ export function pullRequestHealthCapabilities(panel: Panel) {
     configuredUpdateWorkflow(workflow: string) {
       return parsed.update_workflows.find((candidate) => candidate.workflow === workflow)
     },
-    permitsBuildBranch(branch: string) {
-      return parsed.update_workflows.some(({ branch_prefixes }) =>
-        branch_prefixes.some((prefix) => branch.startsWith(prefix)),
-      )
-    },
   }
 }
 
+/**
+ * `isCandidateBranch` is the allowlist's build-branch rule, supplied by the route so every listed
+ * pull request is one whose build the proxy will read.
+ */
 export async function fetchGithubActionsPullRequestCandidates(
-  args: AdapterArgs,
+  args: AdapterArgs & { isCandidateBranch: (branch: string) => boolean },
 ): Promise<AdapterResult> {
   const capabilities = pullRequestHealthCapabilities(args.panel)
   const panel = capabilities.panel
@@ -201,7 +184,7 @@ export async function fetchGithubActionsPullRequestCandidates(
     (value, observedAt) => {
       const page = pullRequestsSchema.parse(value)
       const pullRequests = page.filter((pullRequest) =>
-        capabilities.permitsBuildBranch(pullRequest.head.ref),
+        args.isCandidateBranch(pullRequest.head.ref),
       )
       return {
         panelId: panel.id,
@@ -257,14 +240,12 @@ export async function fetchGithubActionsUpdateWorkflow(
   )
 }
 
+/** The route authorizes the browser-supplied branch with `permitsPullRequestBuildBranch` first. */
 export async function fetchGithubActionsPullRequestBuild(
   args: AdapterArgs & { branch: string },
 ): Promise<AdapterResult> {
-  const capabilities = pullRequestHealthCapabilities(args.panel)
-  const panel = capabilities.panel
+  const panel = pullRequestHealthCapabilities(args.panel).panel
   const source = githubActionsSourceSchema.parse(args.source)
-  if (!capabilities.permitsBuildBranch(args.branch))
-    throw new Error('Unpermitted pull request branch')
   return githubObservation(
     args,
     source,

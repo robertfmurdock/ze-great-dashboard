@@ -19,7 +19,12 @@ import {
   pullRequestHealthCapabilities,
 } from './adapters/github-actions.ts'
 import { fetchHttpValueFact, httpValueFact } from './adapters/http-value.ts'
-import { deriveAllowlist, type PanelOperation, permitsPanelOperation } from './allowlist.ts'
+import {
+  deriveAllowlist,
+  type PanelOperation,
+  permitsPanelOperation,
+  permitsPullRequestBuildBranch,
+} from './allowlist.ts'
 import { assetPathId, type ServerConfig } from './config.ts'
 import { type CredentialResolver, environmentCredentials } from './credentials.ts'
 import { createGithubClient } from './github-auth.ts'
@@ -322,6 +327,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       c,
       fetchGithubActionsPullRequestCandidates({
         ...resolved,
+        isCandidateBranch: (branch) =>
+          permitsPullRequestBuildBranch(resolved.capabilities.panel, branch),
         requestHeaders: c.req.raw.headers,
         fetcher: deps.fetcher ?? globalThis.fetch,
         githubClient,
@@ -375,7 +382,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       'pull-request-build',
     )
     const branch = c.req.query('branch')
-    if (!resolved || !branch || !resolved.capabilities.permitsBuildBranch(branch))
+    if (!resolved || !branch || !permitsPullRequestBuildBranch(resolved.capabilities.panel, branch))
       return rejected(c, {
         boardId: c.req.param('board'),
         panelId: c.req.param('panelId'),

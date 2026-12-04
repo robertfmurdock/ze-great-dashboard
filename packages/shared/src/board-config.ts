@@ -60,6 +60,54 @@ export const githubActionsBuildEventsSchema = z
   })
 export type GithubActionsBuildEvent = z.infer<typeof githubActionsBuildEventSchema>
 
+const branchPrefixesSchema = z.array(z.string().min(1)).min(1)
+
+/** A job that produces automated changes; its prefixes select only that job's own runs. */
+export const updateWorkflowSchema = z.object({
+  workflow: z.string().min(1),
+  branch_prefixes: branchPrefixesSchema,
+})
+
+/**
+ * Candidate discovery for changes. Security-relevant: these prefixes are also the only branches
+ * the proxy will read builds for on the browser's behalf (see `permitsPullRequestBuildBranch`).
+ */
+export const pullRequestCandidatesSchema = z.object({ branch_prefixes: branchPrefixesSchema })
+
+/** The complete configuration contract consumed by the GitHub Actions pull-request-health adapter. */
+export const pullRequestHealthPanelSchema = z
+  .object({
+    id: z.string().min(1),
+    type: z.literal('pull-request-health'),
+    source: z.string().min(1),
+    base_branch: z.string().min(1),
+    update_workflows: z.array(updateWorkflowSchema).min(1),
+    pull_requests: pullRequestCandidatesSchema,
+    build_workflow: z.string().min(1),
+    build_events: githubActionsBuildEventsSchema.optional(),
+  })
+  .superRefine((panel, ctx) => {
+    const pullRequestPrefixes = panel.pull_requests.branch_prefixes
+    panel.update_workflows.forEach(({ branch_prefixes }, workflowIndex) => {
+      branch_prefixes.forEach((prefix, prefixIndex) => {
+        // A pull request's build is evidence only while it is open. An update-workflow observation
+        // of the same branches would keep reporting builds of merged or closed pull requests.
+        if (pullRequestPrefixes.some((pr) => prefix.startsWith(pr) || pr.startsWith(prefix)))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['update_workflows', workflowIndex, 'branch_prefixes', prefixIndex],
+            message:
+              'update workflow branch prefix overlaps pull_requests.branch_prefixes; remove it, since open pull-request builds are already observed',
+            params: {
+              constraint:
+                'Remove this prefix: builds on pull-request branches are observed only while the pull request is open.',
+            },
+          })
+      })
+    })
+  })
+export type PullRequestHealthPanel = z.infer<typeof pullRequestHealthPanelSchema>
+
 /** Board-wide presentation selected when an important panel needs attention. */
 export const attentionTreatments = ['beacon', 'alarm', 'steady'] as const
 export const attentionTreatmentSchema = z.enum(attentionTreatments)
@@ -159,6 +207,14 @@ export const panelSchema = z
     facts: httpValueGroupedPanelSchema.shape.facts.optional(),
     /** Optional GitHub Actions-only restriction on which workflow triggers count as build evidence. */
     build_events: githubActionsBuildEventsSchema.optional(),
+    /** Pull-request-health: the branch the update pull requests target. */
+    base_branch: z.string().min(1).optional(),
+    /** Pull-request-health: the workflow whose runs are an open pull request's build evidence. */
+    build_workflow: z.string().min(1).optional(),
+    /** Pull-request-health: the jobs that produce automated changes. */
+    update_workflows: z.array(updateWorkflowSchema).min(1).optional(),
+    /** Pull-request-health: which open pull requests are changes, by head-branch prefix. */
+    pull_requests: pullRequestCandidatesSchema.optional(),
     /** Workflow-run artifact carrying a test-count panel's summary. */
     test_results: testResultsArtifactSchema.optional(),
   })
@@ -192,6 +248,23 @@ export const panelSchema = z
         path: ['test_results'],
         message: 'test_results is only supported by test-count and pipeline-status panels',
       })
+    }
+    if (panel.type === 'pull-request-health') {
+      if (!panel.pull_requests)
+        // Boards written before candidate discovery was separated need a migration, not a type hint.
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pull_requests'],
+          message:
+            'pull-request-health requires pull_requests.branch_prefixes; move pull-request head-branch prefixes there from update_workflows',
+          params: {
+            constraint:
+              'Name the update pull-request head branches in pull_requests.branch_prefixes; update_workflows prefixes select only update-job runs.',
+          },
+        })
+      else
+        for (const issue of pullRequestHealthPanelSchema.safeParse(panel).error?.issues ?? [])
+          ctx.addIssue({ ...issue })
     }
     if (panel.type !== 'http-value') return
     if (panel.facts) {

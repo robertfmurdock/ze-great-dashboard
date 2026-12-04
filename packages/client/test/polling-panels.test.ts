@@ -61,7 +61,7 @@ describe('initial polling schedule', () => {
         const panel = {
           id: 'updates',
           type: 'pull-request-health',
-          update_workflows: [{ workflow }],
+          update_workflows: [{ workflow, branch_prefixes: ['main'] }],
         }
         const refreshMillis = 45_000
         const refresh = durationSchema.parse(`${refreshMillis}ms`)

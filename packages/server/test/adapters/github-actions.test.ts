@@ -1,7 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import type { BoardConfig, PipelineStatus } from '@ze-great-dashboard/shared'
+import type {
+  BoardConfig,
+  PipelineStatus,
+  PullRequestHealthPanel,
+} from '@ze-great-dashboard/shared'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   fetchGithubActionsPipeline,
@@ -615,16 +619,18 @@ describe('the panel route', () => {
 })
 
 describe('pull-request-health observations', () => {
+  /** The update job's own runs happen here; it never names a pull request. */
+  const updateRunBranch = 'master'
+  const pullRequestPrefix = 'cpr-gradle-update/'
   const healthPanel = {
     id: 'updates',
     type: 'pull-request-health',
     source: 'github',
     base_branch: 'master',
-    update_workflows: [
-      { workflow: 'dependency-update.yml', branch_prefixes: ['cpr-gradle-update/'] },
-    ],
+    update_workflows: [{ workflow: 'dependency-update.yml', branch_prefixes: [updateRunBranch] }],
+    pull_requests: { branch_prefixes: [pullRequestPrefix] },
     build_workflow: 'main.yml',
-  } as const
+  } satisfies PullRequestHealthPanel
   const healthSource = { type: 'github-actions', repo: 'example-org/example-repo' } as const
   const successfulRun = {
     status: 'completed',
@@ -651,25 +657,30 @@ describe('pull-request-health observations', () => {
               head: { ref: 'feature/manual' },
               base: { ref: 'master' },
             },
+            {
+              // A fork's default branch shares the update job's run-branch name.
+              number: 100,
+              html_url: 'https://github.com/example-org/example-repo/pull/100',
+              head: { ref: updateRunBranch },
+              base: { ref: 'master' },
+            },
           ]),
         )
-      return new Response(JSON.stringify({ workflow_runs: [successfulRun] }))
+      // Update jobs run on the default branch; builds run on the update PR's head branch.
+      const run = url.includes('/dependency-update.yml/')
+        ? { ...successfulRun, head_branch: updateRunBranch }
+        : successfulRun
+      return new Response(JSON.stringify({ workflow_runs: [run] }))
     }) as unknown as typeof fetch
   }
 
   test(
-    'normalizes configured pull-request candidates',
+    'lists only open pull requests whose head branch matches pull_requests prefixes',
     mint({
-      setup: () => ({ fetcher: healthObservationFetcher() }),
-      exercise: ({ fetcher }) =>
-        fetchGithubActionsPullRequestCandidates({
-          panel: healthPanel,
-          source: healthSource,
-          requestHeaders: new Headers(),
-          fetcher,
-        }),
-      verify: (result) =>
-        expect(result.envelope).toMatchObject({
+      setup: () => healthRoutesFixture(healthObservationFetcher()),
+      exercise: ({ app }) => app.request('/api/panel/team/updates/pull-requests'),
+      verify: async (response) =>
+        expect(await response.json()).toMatchObject({
           state: 'ok',
           link: 'https://github.com/example-org/example-repo',
           signal: { type: 'pull-request-candidates', pullRequests: [{ number: 42 }] },
@@ -741,6 +752,7 @@ describe('pull-request-health observations', () => {
       exercise: ({ fetcher }) =>
         fetchGithubActionsPullRequestCandidates({
           panel: healthPanel,
+          isCandidateBranch: () => true,
           source: { ...healthSource, token_env: 'GITHUB_TOKEN' },
           requestHeaders: new Headers(),
           fetcher,
@@ -766,11 +778,15 @@ describe('pull-request-health observations', () => {
             : new Response(
                 JSON.stringify({
                   workflow_runs: [
-                    { ...successfulRun, conclusion: 'failure', head_branch: 'master' },
+                    {
+                      ...successfulRun,
+                      conclusion: 'failure',
+                      head_branch: 'cpr-gradle-update/create-update-branch/42',
+                    },
                     {
                       ...successfulRun,
                       html_url: 'https://github.com/example-org/example-repo/actions/runs/2',
-                      head_branch: 'cpr-gradle-update/create-update-branch/42',
+                      head_branch: 'master',
                     },
                   ],
                 }),
@@ -925,14 +941,15 @@ describe('pull-request-health observations', () => {
     }),
   )
 
-  function healthRoutesFixture() {
-    const fetcher = vi.fn(
+  function healthRoutesFixture(
+    fetcher: typeof fetch = vi.fn(
       async () =>
         new Response(JSON.stringify([]), {
           headers: { etag: 'W/"prs"', date: '2026-08-29T12:00:00Z' },
         }),
-    ) as unknown as typeof fetch
-    return createApp({
+    ) as unknown as typeof fetch,
+  ) {
+    const app = createApp({
       config: loadConfig({ ASSET_PATH: 'https://assets.example.com/1.0.0' }),
       boardConfig: {
         sources: { github: healthSource },
@@ -940,12 +957,13 @@ describe('pull-request-health observations', () => {
       },
       fetcher,
     })
+    return { app, fetcher }
   }
 
   test(
     'serves the named pull-request observation route and relays validators',
     mint({
-      setup: () => ({ app: healthRoutesFixture() }),
+      setup: () => healthRoutesFixture(),
       exercise: ({ app }) => app.request('/api/panel/team/updates/pull-requests'),
       verify: async (response) => {
         expect(response.status).toBe(200)
@@ -958,19 +976,54 @@ describe('pull-request-health observations', () => {
   )
 
   test(
-    'rejects a pull-request build route for a non-authorized branch',
+    'reads the build for a branch under a pull_requests prefix',
     mint({
-      setup: () => ({ app: healthRoutesFixture() }),
-      exercise: ({ app }) =>
-        app.request('/api/panel/team/updates/pull-request-build?branch=feature/manual'),
-      verify: (response) => expect(response.status).toBe(404),
+      setup: () => ({
+        ...healthRoutesFixture(upstreamRuns([successfulRun])),
+        branch: successfulRun.head_branch,
+      }),
+      exercise: ({ app, branch }) =>
+        app.request(
+          `/api/panel/team/updates/pull-request-build?branch=${encodeURIComponent(branch)}`,
+        ),
+      verify: (response, { fetcher, branch }) => {
+        expect(response.status).toBe(200)
+        expect(fetcher).toHaveBeenCalledWith(
+          expect.stringContaining(`branch=${encodeURIComponent(branch)}`),
+          expect.anything(),
+        )
+      },
     }),
   )
+
+  // Allowlist boundary: the browser chooses this branch, so every refusal must precede any fetch.
+  const unpermittedBuildBranches = [
+    { name: "an update job's run branch", branch: updateRunBranch },
+    { name: 'an unrelated branch', branch: 'feature/manual' },
+    { name: 'the prefix without its separator', branch: pullRequestPrefix.slice(0, -1) },
+    { name: 'a differently cased prefix', branch: `${pullRequestPrefix.toUpperCase()}42` },
+  ]
+  for (const { name, branch } of unpermittedBuildBranches) {
+    test(
+      `refuses a build read for ${name} before any upstream request`,
+      mint({
+        setup: () => ({ ...healthRoutesFixture(upstreamRuns([successfulRun])), branch }),
+        exercise: ({ app, branch }) =>
+          app.request(
+            `/api/panel/team/updates/pull-request-build?branch=${encodeURIComponent(branch)}`,
+          ),
+        verify: (response, { fetcher }) => {
+          expect(response.status).toBe(404)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  }
 
   test(
     'rejects an unconfigured update-workflow route',
     mint({
-      setup: () => ({ app: healthRoutesFixture() }),
+      setup: () => healthRoutesFixture(),
       exercise: ({ app }) =>
         app.request('/api/panel/team/updates/update-workflow/not-configured.yml'),
       verify: (response) => expect(response.status).toBe(404),

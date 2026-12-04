@@ -2,7 +2,9 @@
 
 A team-visible trust dashboard. The design lives in
 `~/git/ze-great-idea-pit/tool-ideas/trust-dashboard.md` — read it before making architectural
-decisions, because most of the surprising choices here are explained there.
+decisions, because most of the surprising choices here are explained there. Changing a board-config
+contract, a panel's data model, or anything the allowlist derives from counts as architectural.
+When local precedent and the design doc disagree, follow the design doc or raise the conflict.
 
 Currently at **Stage 1**: the immutable shell renders, with no data behind it. No adapters, no
 `/api/panel`, no auth.
@@ -16,6 +18,9 @@ discoveries before context is lost, even if nobody separately asks for it. Consu
 [`docs/logging-guidance.md`](docs/logging-guidance.md) for the lightweight prompts. Routine fixes and
 routine passing checks do not require log entries; do not gather extensive historical context first
 or turn verification into a test-results transcript.
+
+When the implementation departs from a plan Rob approved — a step dropped, a placement changed, a
+promise narrowed — say so in the completion report, not only in a log.
 
 When Rob gives a durable engineering or collaboration principle that would help future agents
 understand why current guidance exists, append the wording and context to
@@ -48,7 +53,9 @@ Prefer red/green against the prior implementation; when behavior already exists,
 reversible fault where practical. Check that failure comes from the intended observable assertion,
 not a syntax error, failed setup, or unrelated gate. Restore the implementation and run green.
 Isolate the condition being tested so another condition cannot make the assertion pass for the
-wrong reason. Apply this to meaningful contracts rather than multiplying executions per assertion;
+wrong reason. A rejection scenario starts from an input an accepting scenario proves valid; when a
+schema tightens, complete any partial fixtures so their rejections cannot pass on an unrelated
+missing field. Apply this to meaningful contracts rather than multiplying executions per assertion;
 a passing test alone does not establish that the claimed behavior is protected.
 
 Use relevant focused checks during iteration, but every commit must still run the unified `npm run
@@ -77,6 +84,10 @@ result as a first-time consumer with no repository context:
   contributor workflow, move it to contributor or architecture documentation.
 - Can a consumer understand security boundaries and required ownership without knowing package
   names, internal stages, or the repository's development history?
+
+After `npm run format`, re-read changed documentation code fences; the formatter can rewrite an
+indented YAML fragment so it reads as a top-level key. Prefer complete, copyable examples to bare
+fragments.
 
 Keep the top-level README especially short and consumer-oriented. Do a final pass looking for
 contributor vocabulary such as “the repository currently,” implementation status, test commands,
@@ -265,9 +276,22 @@ two fixture client versions that have different hashed filenames.
   discover later.
 - **Duplicate panel ids fail validation loudly.** Ids will key the Stage 2 allowlist and address
   panels in the proxy URL, so "whichever came first" would silently repoint a URL.
-- **When the allowlist lands (Stage 2), it goes in one small quarantined file with exhaustive
-  tests**, flagged for human review on every change. Wrong there is a vulnerability, not a rendering
-  bug.
+- **The allowlist is `packages/server/src/allowlist.ts`, and every rule deciding what the proxy
+  will fetch belongs there** — including predicates over browser-supplied input such as a branch
+  query. Adapters receive already-authorized input; routes in `app.ts` apply the rule. Test it at
+  the route: pair an accepted case with a table of near-miss refusals (other configured lists,
+  case, separators, prefix stems), and assert each refusal makes no upstream request. Say in the
+  change summary and commit message that the allowlist changed and needs human review. Wrong there
+  is a vulnerability, not a rendering bug.
+- **Board-config fields and their cross-field rules live in the shared schema**
+  (`packages/shared/src/board-config.ts`), not only in an adapter. The published editor schema and
+  the `validate` CLI that consumers run before deploying see only the shared schema, so
+  adapter-only validation passes validation and then fails at server startup — even where
+  neighboring fields set that precedent.
+- **A breaking board-config change is proven against a real consumer board.** Run the built
+  validator on a consumer's current board (it must fail, naming the fix in the error _message_,
+  which is what the CLI prints) and on a migrated copy (it must pass). The consumer guide shows the
+  before and after.
 
 ## Signals and state
 

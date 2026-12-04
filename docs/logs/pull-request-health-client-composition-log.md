@@ -35,3 +35,7 @@ as incomplete evidence rather than silently claiming an exhaustive PR set. A sta
 controller was considered but deferred: at one specialized caller it would chiefly replace direct
 React state access with callback plumbing; extract it when another composed signal needs the same
 lifecycle.
+
+Clarification, 2026-12-04: the build endpoint no longer checks branches against update-workflow
+prefixes. Candidate discovery and the build-branch allowlist now come from a separate
+`pull_requests.branch_prefixes` block; see `pull-request-health-candidate-prefixes-log.md`.

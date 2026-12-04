@@ -259,16 +259,17 @@ For private repositories, the dashboard credential needs GitHub Actions read acc
 retention must cover the intended observation window; an expired or malformed artifact is shown as
 unavailable rather than reused from an older run.
 
-### GitHub update pull-request build evidence
+### GitHub update pull-request health
 
-A GitHub Actions `pull-request-health` panel identifies its build evidence with `build_workflow`.
-By default, the newest run of that workflow on the update PR's branch counts, regardless of whether
-GitHub started it from a push, pull request, or manual dispatch. The panel displays the selected
-trigger beside the result so manual evidence remains visible.
+A GitHub Actions `pull-request-health` panel watches automated updates in two parts:
 
-Set `build_events` only when a team wants to narrow that policy. It is a non-empty, duplicate-free
-list of supported GitHub Actions triggers; invalid names prevent startup rather than silently
-reporting missing evidence:
+- `update_workflows` are the jobs that produce updates. Each job's `branch_prefixes` select which
+  of its runs count — usually the default branch the job is scheduled on. The newest matching run
+  is shown.
+- `pull_requests.branch_prefixes` name the head branches of the pull requests those jobs open.
+  Each **open** pull request targeting `base_branch` with a matching head branch is shown with the
+  newest run of `build_workflow` on that branch. Once a pull request is merged or closed, its builds
+  no longer affect the panel; the target branch's own pipeline panel reports what landed.
 
 ```yaml
 - id: dependency-updates
@@ -276,10 +277,51 @@ reporting missing evidence:
   source: github
   base_branch: main
   build_workflow: main.yml
-  build_events: [push, workflow_dispatch]
   update_workflows:
     - workflow: dependency-update.yml
-      branch_prefixes: [automation/npm-dependencies-]
+      branch_prefixes: [main]
+  pull_requests:
+    branch_prefixes: [automation/npm-dependencies-]
+```
+
+The two prefix lists must not overlap. A prefix in both would report builds of merged pull requests
+as if they were current, so the server refuses to start with that configuration. The panel reads
+builds only for branches matching `pull_requests.branch_prefixes`.
+
+**Boards written before `pull_requests` existed** found pull requests through the
+`update_workflows` prefixes, usually by listing `build_workflow` as an update workflow with the
+pull-request prefixes. The server refuses to start until every `pull-request-health` panel has a
+`pull_requests` block. Move those prefixes there and remove that entry:
+
+```yaml
+# Before
+update_workflows:
+  - workflow: main.yml
+    branch_prefixes: [create-pull-request/]
+  - workflow: gradle-update.yml
+    branch_prefixes: [main]
+
+# After
+update_workflows:
+  - workflow: gradle-update.yml
+    branch_prefixes: [main]
+pull_requests:
+  branch_prefixes: [create-pull-request/]
+```
+
+By default, the newest run of `build_workflow` on the pull request's branch counts, whether GitHub
+started it from a push, pull request, or manual dispatch. The panel shows the trigger beside the
+result, so manual evidence stays visible.
+
+Set `build_events` on the panel only when a team wants to narrow that policy. It is a non-empty,
+duplicate-free list of supported GitHub Actions triggers. Invalid names prevent startup rather
+than silently reporting missing evidence:
+
+```yaml
+- id: dependency-updates
+  type: pull-request-health
+  # ...the fields above...
+  build_events: [push, workflow_dispatch]
 ```
 
 `build_events` is specific to GitHub Actions pull-request-health panels. It is not a generic

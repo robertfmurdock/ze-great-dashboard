@@ -432,3 +432,20 @@ justification. The script tests now use the same Vitest and Testmints path as th
 Vitest can still run the real subprocess checks for watcher startup and signal forwarding.
 The CI summary combines the Vitest and Playwright reports under the existing summary schema.
 The native experiment templates remain comparison controls.
+
+## A closed change's builds are not current evidence — 2026-12-04
+
+Investigating a red updates panel whose cause was a merged pull request's failed build, Rob said:
+"if a PR is merged its builds should be no longer relevant to be checked". When the resulting
+trade-offs were laid out — merged-with-failing-optional-check and closed-unmerged-failing pull
+requests would no longer appear — he judged them "good. we don't want those things." The dashboard
+reports current state; what landed belongs to the target branch's own pipeline panel, and merge
+policy is the repository's to enforce, not the dashboard's to compensate for by retaining past
+changes. Recorded in `docs/change-health.md`.
+
+## Turn self-review into guidance — 2026-12-04
+
+After asking how well a completed slice met the repository's standards, and receiving a list of
+misses, Rob asked to rework it to the standards and to "update repo guidance so you're less likely
+to make these mistakes next time." Shortfalls an agent finds in its own work are evidence about
+where guidance is missing or easy to skip; the corrections went into `CLAUDE.md` and `AGENTS.md`.
