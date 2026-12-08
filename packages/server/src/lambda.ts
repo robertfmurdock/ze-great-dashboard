@@ -1,5 +1,5 @@
+import { handle } from '@hono/aws-lambda'
 import type { Hono } from 'hono'
-import { handle } from 'hono/aws-lambda'
 import type { AppEnvironment } from './app.ts'
 import { startup } from './startup.ts'
 import { StartupFailure } from './startup-failure.ts'
