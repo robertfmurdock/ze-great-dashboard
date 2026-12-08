@@ -7,7 +7,7 @@ append a clarification; do not rewrite history for consistency.
 
 Use the logs to evaluate how the repository's philosophy evolved, how implementation reasoning held
 up, and where agents followed or drifted from that philosophy. Keep current truth and current
-philosophy in `AGENTS.md`, `CLAUDE.md`, `docs/implementation-status.md`, and the design documents.
+philosophy in `AGENTS.md`, `docs/implementation-status.md`, and the design documents.
 
 ## What belongs in a log
 
