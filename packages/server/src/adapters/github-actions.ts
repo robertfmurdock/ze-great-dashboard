@@ -562,7 +562,7 @@ function recentRunsCreatedAt(now = new Date()) {
 
 type GithubRun = z.infer<typeof runSchema>
 
-/** GitHub statuses for a run that exists but has not begun executing. */
+// `waiting` is deliberately absent: an approval-gated run may already have run jobs.
 const notStartedGithubStatuses = new Set(['requested', 'queued', 'pending'])
 
 function newestFirst(a: GithubRun, b: GithubRun) {

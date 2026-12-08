@@ -253,7 +253,6 @@ describe('the pipeline-status route contract', () => {
         'keeps the newest finished result on the panel while a newer run waits to start',
         mint({
           setup: () => {
-            // The stuck run is older than the finished one, so it must not regain the panel.
             const stuck = {
               id: 1,
               lifecycle: 'running',

@@ -523,7 +523,6 @@ describe('the GitHub Actions adapter', () => {
 })
 
 describe('unfinished GitHub run vocabulary', () => {
-  // `waiting` pauses an approval-gated run whose earlier jobs may already have run.
   const unfinishedStatusCases: ReadonlyArray<{
     upstreamStatus: string
     expectedStatus: PipelineStatus['status']

@@ -54,7 +54,6 @@ export function resolveNextPoll(
   return { delayMillis: settings.runningRefreshMillis, cadence: 'running' }
 }
 
-/** A queued run polls like a running one: its start is the next change worth seeing promptly. */
 function activePipeline(envelope: Envelope | undefined): PipelineStatus | undefined {
   if (envelope?.state !== 'ok') return undefined
   const result = pipelineStatusSchema.safeParse(envelope.signal)

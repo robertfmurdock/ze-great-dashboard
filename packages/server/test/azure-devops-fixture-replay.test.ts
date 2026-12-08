@@ -24,12 +24,11 @@ function replayCapture(builds: CapturedResponse, definition: number, timeline?: 
   const capturedBuildUrl = new URL(builds.url)
   const [, organization, project] = capturedBuildUrl.pathname.split('/')
   const branch = capturedBuildUrl.searchParams.get('branchName') ?? undefined
-  // Capture filters select historical cases. The dashboard always asks for the latest build.
+  // Captures used filters and a one-build page to select historical cases; the replay answers the
+  // dashboard's own request with them.
   capturedBuildUrl.searchParams.delete('resultFilter')
   capturedBuildUrl.searchParams.delete('statusFilter')
   capturedBuildUrl.searchParams.set('definitions', String(definition))
-  // Captures asked for one build. A one-build list is an equally valid page for the dashboard's
-  // bounded recent-run window, so the replay answers the dashboard's real request with it.
   capturedBuildUrl.searchParams.set('$top', String(RECENT_RUN_WINDOW))
   capturedBuildUrl.searchParams.sort()
 
@@ -152,7 +151,6 @@ describe('Azure DevOps Build API captures through the panel route', () => {
   test(
     'reports a not-started build as queued without reading its Timeline',
     mint({
-      // The capture retains the queued build's Timeline; a queued build no longer requests it.
       setup: () => setupBuild({ builds: queued.builds }),
       exercise: ({ app }) => app.request('/api/panel/replay/pipeline'),
       verify: async (response, input) => {

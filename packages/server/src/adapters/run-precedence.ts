@@ -1,17 +1,14 @@
 import type { PipelineStatus } from '@ze-great-dashboard/shared'
 
 /**
- * How many recent runs a provider lists so queued runs cannot hide the newest started run behind
- * them. A deeper queue than this pushes every started run out of the window; the panel then shows
- * the newest run as queued, which is true of the source but loses the started run.
+ * A queue deeper than this window hides every started run, and the panel then shows the newest run
+ * as queued.
  */
 export const RECENT_RUN_WINDOW = 10
 
 /**
- * The one `pipeline-status` selection rule, shared by every CI adapter: given runs newest first, the
- * newest started run is displayed, running or finished. Runs waiting behind it (a concurrency
- * group, a busy agent pool) cannot displace a running build or hide a finished result. A queued run
- * is displayed only when no run in the window has started.
+ * The one `pipeline-status` selection rule: the newest started run is displayed, running or
+ * finished, so runs waiting behind it can neither displace a running build nor hide its result.
  */
 export function displayedRun<Run>(
   newestFirst: readonly Run[],
@@ -20,7 +17,6 @@ export function displayedRun<Run>(
   return newestFirst.find((run) => status(run) !== 'queued') ?? newestFirst[0]
 }
 
-/** A queued run has not begun, so it discloses no start for the client's elapsed timer. */
 export function disclosedRunStart(
   status: PipelineStatus['status'],
   startedAt: string | undefined,

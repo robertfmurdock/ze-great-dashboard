@@ -228,7 +228,7 @@ function buildsCall(definitionId: number, source: AzureDevOpsSource): PermittedC
   const url = apiUrl(source, 'build/builds')
   url.searchParams.set('definitions', String(definitionId))
   if (source.branch) url.searchParams.set('branchName', adoBranch(source.branch))
-  // Newest by queue time first; the window lets a build waiting for an agent yield to the one running.
+  // `displayedRun` depends on this newest-first order.
   url.searchParams.set('queryOrder', 'queueTimeDescending')
   url.searchParams.set('$top', String(RECENT_RUN_WINDOW))
   return { url: url.toString(), headers: new Headers({ accept: 'application/json' }) }

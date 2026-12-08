@@ -147,7 +147,7 @@ export async function fetchGitlabCiPipeline(args: {
 function pipelinesCall(source: GitlabCiSource): PermittedCall {
   const url = new URL(source.url)
   url.pathname = `${url.pathname.replace(/\/$/, '')}/api/v4/projects/${encodeURIComponent(source.project)}/pipelines`
-  // Newest first; the window lets a pipeline waiting for a runner yield to the one running.
+  // `displayedRun` depends on GitLab's default newest-first order.
   url.searchParams.set('per_page', String(RECENT_RUN_WINDOW))
   if (source.branch) url.searchParams.set('ref', source.branch)
   return { url: url.toString(), headers: new Headers({ accept: 'application/json' }) }

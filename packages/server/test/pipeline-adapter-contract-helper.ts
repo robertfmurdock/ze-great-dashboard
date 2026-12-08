@@ -19,14 +19,10 @@ export type PipelineAdapterContract = {
     sourceRunId: string
     link: string
   }
-  /**
-   * Renders provider-neutral runs, given newest first, as this provider's run listing. Every run
-   * reports a start so that withholding one must come from the adapter's status rule.
-   */
+  /** Report a start for every run, queued included, so a withheld start is the adapter's doing. */
   runListing: (runs: readonly ControlledRun[]) => unknown
 }
 
-/** A run lifecycle each provider expresses in its own vocabulary. */
 export type ControlledRun = {
   id: number
   lifecycle: 'queued' | 'running' | 'failed'
