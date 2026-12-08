@@ -44,3 +44,9 @@ When npm publishes first, the updater restores the preceding Playwright constrai
 lockfile for the other updates, and reports the deferral. An MCR error other than an absent manifest
 fails the updater rather than treating an unavailable registry as a safe deferral. This retains the
 fast containerized browser evidence while making the release-artifact boundary explicit.
+
+Clarification, 2026-12-08: The Hono 5 update removed `hono/aws-lambda`, which the Lambda
+entry point imported. The existing typecheck and Lambda bundle build caught the missing export.
+The server now depends on Hono's standalone `@hono/aws-lambda` adapter to keep the same Lambda
+event and response conversion. This adds one direct package to track and bundle, with Hono as
+its only package dependency (a peer already present in the server).
