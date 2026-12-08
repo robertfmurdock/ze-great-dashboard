@@ -522,6 +522,42 @@ describe('the GitHub Actions adapter', () => {
   )
 })
 
+describe('a captured concurrency overlap', () => {
+  test(
+    'keeps the in-progress run on the panel while a newer run is pending behind it',
+    mint({
+      setup: () => {
+        const capture = JSON.parse(
+          readFileSync(
+            fileURLToPath(
+              new URL('workflow-runs-pending-behind-in-progress.json', fixtureDirectory),
+            ),
+            'utf-8',
+          ),
+        )
+        const [, inProgress] = capture.body.workflow_runs
+        const fetcher = vi.fn(
+          async () =>
+            new Response(JSON.stringify(capture.body), { headers: { date: capture.date } }),
+        ) as unknown as typeof fetch
+        return { inProgress, fetcher }
+      },
+      exercise: ({ fetcher }) =>
+        fetchGithubActionsPipeline({ panel, source, requestHeaders: new Headers(), fetcher }),
+      verify: (result, { inProgress }) => {
+        expect(result.envelope).toMatchObject({
+          link: inProgress.html_url,
+          signal: {
+            status: 'running',
+            sourceRunId: String(inProgress.id),
+            runStartedAt: inProgress.run_started_at,
+          },
+        })
+      },
+    }),
+  )
+})
+
 describe('unfinished GitHub run vocabulary', () => {
   const unfinishedStatusCases: ReadonlyArray<{
     upstreamStatus: string

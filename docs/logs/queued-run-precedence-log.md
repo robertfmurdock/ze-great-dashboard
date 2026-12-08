@@ -190,3 +190,19 @@ scenario with two others:
 it is actually shown, so a finished result waiting on a queued successor polls at the normal
 cadence. The successor's start can therefore appear up to one `refresh` late. That is acceptable
 for now and a natural thing for the queued indicator to revisit.
+
+## 2026-12-08 — live confirmation and a real capture
+
+Pushing the fix and then the two guidance commits to `main` reproduced the reported condition in
+this repository's own Build. Run 47981497201 was `pending` behind in-progress run 47981447439. The
+live response settled both assumptions that had been open:
+
+- GitHub reports the waiting run as `pending`.
+- GitHub fills in `run_started_at` for the pending run, equal to its `created_at`. This is why the
+  original adapter restarted the panel timer.
+
+The redacted list is now `fixtures/github-actions/workflow-runs-pending-behind-in-progress.json`.
+A replay test runs it through the adapter. Against the original adapter, the test failed by
+selecting the pending run and its later start; against the fix, it passes. This closes the deferred
+real-capture item. The other deferred items remain open: the queued indicator, the README
+screenshot, and the design doc.
