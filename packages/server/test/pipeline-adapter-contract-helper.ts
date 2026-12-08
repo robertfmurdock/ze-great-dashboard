@@ -29,7 +29,7 @@ export type PipelineAdapterContract = {
 /** A run lifecycle each provider expresses in its own vocabulary. */
 export type ControlledRun = {
   id: number
-  lifecycle: 'queued' | 'running' | 'passed'
+  lifecycle: 'queued' | 'running' | 'failed'
   startedAt: string
 }
 

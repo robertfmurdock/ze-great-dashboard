@@ -407,7 +407,6 @@ describe('source evidence presentation', () => {
         ),
       verify: () => {
         expect(screen.getByText('Queued')).toBeTruthy()
-        expect(screen.queryByText('Running')).toBeNull()
         expect(screen.queryByText(/Expected duration/)).toBeNull()
       },
     }),

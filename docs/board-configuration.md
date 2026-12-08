@@ -163,14 +163,14 @@ coordinates. Panels that cannot receive a legal cell retain all primary settings
 
 ### Which run a pipeline panel shows
 
-A `pipeline-status` panel shows the newest run of its pipeline, with one exception: a run that has
-started and is still running stays on the panel while newer runs wait behind it, for example in a
-GitHub Actions `concurrency` group, a GitLab resource group, or a busy Azure DevOps agent pool. Its
-elapsed time and estimate continue uninterrupted. When nothing is running, a waiting run is shown
-as **⧖ Queued**, with no elapsed time until it starts. The dashboard reads a bounded window of
-recent runs to find the running one: ten for Azure DevOps and GitLab CI, and up to a hundred from
-the last 30 days for GitHub Actions. A queue deeper than that window hides the running run, and the
-panel then shows the newest queued one.
+A `pipeline-status` panel shows the newest run of its pipeline that has started, whether it is
+still running or has finished. Newer runs that are waiting to start, for example in a GitHub
+Actions `concurrency` group, a GitLab resource group, or a busy Azure DevOps agent pool, do not
+replace it: a running build keeps its elapsed time and estimate, and a finished result, including a
+failure, stays visible until the next run actually starts. A run is shown as **⧖ Queued**, with no
+elapsed time, only when no recent run has started, such as the first run on a new branch. The
+dashboard reads a bounded window of recent runs: ten for Azure DevOps and GitLab CI, and up to a
+hundred from the last 30 days for GitHub Actions.
 
 ### Adaptive pipeline polling
 

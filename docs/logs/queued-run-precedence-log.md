@@ -166,3 +166,27 @@ The duplicate GitHub precedence tests became a GitHub vocabulary table. It also 
 `startTime` against real captures. In production, `disclosedRunStart` in `run-precedence.ts` is now
 the single owner of "a queued run discloses no start". It replaces three differently written
 checks, including a GitHub-only predicate.
+
+## 2026-12-07 — correction: the newest started run wins, finished or not
+
+A review against the recorded decision ("a run that hasn't started is shown only when nothing has
+started") found that the implementation had departed from it. Once the newest started run
+finished, a newer queued run took the panel. That hides a finished failure while its successor
+waits for a runner: the panel went from "Running" straight to "Queued", and the failure never
+appeared. The stuck-run argument used above to justify the extra branch was wrong. It refutes
+"the newest _running_ run wins", but the literal rule ("the newest _started_ run wins") already
+handles a stuck older run, because the newer finished run is the newest started one.
+
+Rob confirmed the literal rule, noting it suits the possible queued indicator: a finished result
+can be shown alongside "runs waiting". `displayedRun` is now
+`newestFirst.find(started) ?? newestFirst[0]`. Conformance replaces the queued-after-finished
+scenario with two others:
+
+- A failed run, between a stuck older run and a newer queued run, stays on the panel. This fails
+  against both the previous rule and the naive running-only rule.
+- A listing whose only run is queued reports it as queued, without a start.
+
+`queued` is now rare on a busy pipeline. A queued panel also polls at `running_refresh` only when
+it is actually shown, so a finished result waiting on a queued successor polls at the normal
+cadence. The successor's start can therefore appear up to one `refresh` late. That is acceptable
+for now and a natural thing for the queued indicator to revisit.

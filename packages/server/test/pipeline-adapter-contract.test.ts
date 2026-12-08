@@ -13,15 +13,15 @@ const credentials = (name: string): PipelineAdapterContract['credentials'] => ({
 const githubLifecycles = {
   queued: { status: 'pending', conclusion: null },
   running: { status: 'in_progress', conclusion: null },
-  passed: { status: 'completed', conclusion: 'success' },
+  failed: { status: 'completed', conclusion: 'failure' },
 } as const
 
-const gitlabLifecycles = { queued: 'pending', running: 'running', passed: 'success' } as const
+const gitlabLifecycles = { queued: 'pending', running: 'running', failed: 'failed' } as const
 
 const adoLifecycles = {
   queued: { status: 'notStarted', result: null },
   running: { status: 'inProgress', result: null },
-  passed: { status: 'completed', result: 'succeeded' },
+  failed: { status: 'completed', result: 'failed' },
 } as const
 
 const adapters: PipelineAdapterContract[] = [
@@ -250,7 +250,7 @@ describe('the pipeline-status route contract', () => {
       )
 
       test(
-        'shows a newer run as queued, without a start, once the newest started run has finished',
+        'keeps the newest finished result on the panel while a newer run waits to start',
         mint({
           setup: () => {
             // The stuck run is older than the finished one, so it must not regain the panel.
@@ -259,9 +259,9 @@ describe('the pipeline-status route contract', () => {
               lifecycle: 'running',
               startedAt: '2026-10-05T11:00:00Z',
             } as const
-            const finished = {
+            const failed = {
               id: 2,
-              lifecycle: 'passed',
+              lifecycle: 'failed',
               startedAt: '2026-10-05T12:00:00Z',
             } as const
             const queued = {
@@ -269,7 +269,31 @@ describe('the pipeline-status route contract', () => {
               lifecycle: 'queued',
               startedAt: '2026-10-05T12:05:00Z',
             } as const
-            const fetcher = upstream(adapter.runListing([queued, finished, stuck]))
+            const fetcher = upstream(adapter.runListing([queued, failed, stuck]))
+            return { failed, app: pipelineAdapterApp(adapter, fetcher) }
+          },
+          exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),
+          verify: async (response, { failed }) => {
+            const envelope = envelopeSchema.parse(await response.json())
+            if (envelope.state !== 'ok') throw new Error('expected a successful observation')
+            expect(pipelineStatusSchema.parse(envelope.signal)).toMatchObject({
+              status: 'failed',
+              sourceRunId: String(failed.id),
+            })
+          },
+        }),
+      )
+
+      test(
+        'reports a run as queued, without a start, when no run has started',
+        mint({
+          setup: () => {
+            const queued = {
+              id: 3,
+              lifecycle: 'queued',
+              startedAt: '2026-10-05T12:05:00Z',
+            } as const
+            const fetcher = upstream(adapter.runListing([queued]))
             return { queued, app: pipelineAdapterApp(adapter, fetcher) }
           },
           exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),

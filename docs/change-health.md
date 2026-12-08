@@ -43,8 +43,8 @@ build evidence is relevant only while the change is open; once merged or closed,
 target branch's pipeline panel's concern, not this panel's. The `pull_requests` block is the place
 future discovery criteria (labels, authorship, same-repository heads) belong.
 
-The aggregate passes only when all required observations pass. Running, failed, cancelled, or
-unknown observations remain visible in the summary. No matching pull requests is valid, but the
+The aggregate passes only when all required observations pass. Queued, running, failed, cancelled,
+or unknown observations remain visible in the summary. No matching pull requests is valid, but the
 panel says so explicitly. Request and parsing failures are error envelopes, still returned as HTTP
 200 because the upstream fact failed, not the dashboard proxy.
 
