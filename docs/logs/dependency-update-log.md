@@ -50,3 +50,21 @@ entry point imported. The existing typecheck and Lambda bundle build caught the 
 The server now depends on Hono's standalone `@hono/aws-lambda` adapter to keep the same Lambda
 event and response conversion. This adds one direct package to track and bundle, with Hono as
 its only package dependency (a peer already present in the server).
+
+## Dependabot baseline and npm remediation — 2026-12-08
+
+Dependabot alerts were disabled. After enabling them, GitHub reported alerts #1–#5 on the
+experiment template's development-only Hono 4.13.13 pin. All five list 4.13.16 as the first
+patched release. The shared template now pins Hono 4.13.24 for both experiment conditions. The
+experiment sits outside the npm workspaces, so the daily updater and the root audit miss it.
+The shipped server already resolved Hono 5.0.0 on `main`.
+
+The root npm audit independently reported one high-severity advisory, GHSA-37g9-w4hg-h9qr,
+against `ws` 8.21.3. npm also counted three affected dependents. `ws` comes from the client
+workspace's `happy-dom` test environment and the production-only audit was clear. GitHub later
+listed the same advisory as auto-dismissed alert #6. Refreshing
+`ws` within the existing range selected 8.23.1, above the 8.23.0 fix, without adding an override.
+
+After merge, check Dependabot alerts #1–#5 for the fixed state and review any new alerts from the
+default-branch scan. Verify `ws` separately with npm audit because GitHub already auto-dismissed
+#6. The GitHub setting enables alerting alongside the existing daily npm update workflow.
