@@ -522,81 +522,41 @@ describe('the GitHub Actions adapter', () => {
   )
 })
 
-describe('run precedence among unfinished runs', () => {
-  const run = (id: number, status: string, createdAt: string) => ({
-    id,
-    status,
-    conclusion: status === 'completed' ? 'success' : null,
-    name: 'Build',
-    html_url: `https://github.com/example-org/example-repo/actions/runs/${id}`,
-    created_at: createdAt,
-    run_started_at: createdAt,
-    updated_at: createdAt,
-  })
-
-  test(
-    'keeps an in-progress run ahead of a newer run waiting behind it',
-    mint({
-      setup: () => {
-        const active = run(41, 'in_progress', '2026-08-17T14:00:00Z')
-        const waiting = run(42, 'pending', '2026-08-17T14:05:00Z')
-        return { active, fetcher: upstreamRuns([waiting, active]) }
-      },
-      exercise: ({ fetcher }) =>
-        fetchGithubActionsPipeline({ panel, source, requestHeaders: new Headers(), fetcher }),
-      verify: (result, { active }) => {
-        expect(result.envelope).toMatchObject({
-          link: active.html_url,
-          signal: {
-            status: 'running',
-            rawStatus: active.status,
-            sourceRunId: String(active.id),
-            runStartedAt: active.run_started_at,
-          },
-        })
-      },
-    }),
-  )
-
-  test(
-    'reports a newer waiting run as queued once nothing is in progress',
-    mint({
-      setup: () => {
-        const stuck = run(40, 'in_progress', '2026-08-17T13:00:00Z')
-        const finished = run(41, 'completed', '2026-08-17T14:00:00Z')
-        const waiting = run(42, 'pending', '2026-08-17T14:05:00Z')
-        return { waiting, fetcher: upstreamRuns([waiting, finished, stuck]) }
-      },
-      exercise: ({ fetcher }) =>
-        fetchGithubActionsPipeline({ panel, source, requestHeaders: new Headers(), fetcher }),
-      verify: (result, { waiting }) => {
-        expect(result.envelope).toMatchObject({
-          link: waiting.html_url,
-          signal: { status: 'queued', rawStatus: waiting.status, sourceRunId: String(waiting.id) },
-        })
-        expect(result.envelope?.state === 'ok' && result.envelope.signal).not.toHaveProperty(
-          'runStartedAt',
-        )
-      },
-    }),
-  )
-
-  const notStartedStatuses = ['requested', 'queued', 'pending'] as const
-  for (const upstreamStatus of notStartedStatuses) {
+describe('unfinished GitHub run vocabulary', () => {
+  // `waiting` pauses an approval-gated run whose earlier jobs may already have run.
+  const unfinishedStatusCases: ReadonlyArray<{
+    upstreamStatus: string
+    expectedStatus: PipelineStatus['status']
+  }> = [
+    { upstreamStatus: 'requested', expectedStatus: 'queued' },
+    { upstreamStatus: 'queued', expectedStatus: 'queued' },
+    { upstreamStatus: 'pending', expectedStatus: 'queued' },
+    { upstreamStatus: 'in_progress', expectedStatus: 'running' },
+    { upstreamStatus: 'waiting', expectedStatus: 'running' },
+  ]
+  for (const { upstreamStatus, expectedStatus } of unfinishedStatusCases)
     test(
-      `normalizes a ${upstreamStatus} run as queued`,
+      `normalizes a ${upstreamStatus} run as ${expectedStatus}`,
       mint({
         setup: () => ({
-          fetcher: upstreamRuns([run(42, upstreamStatus, '2026-08-17T14:05:00Z')]),
+          fetcher: upstreamRuns([
+            {
+              id: 42,
+              status: upstreamStatus,
+              conclusion: null,
+              name: 'Build',
+              html_url: 'https://github.com/example-org/example-repo/actions/runs/42',
+            },
+          ]),
         }),
         exercise: ({ fetcher }) =>
           fetchGithubActionsPipeline({ panel, source, requestHeaders: new Headers(), fetcher }),
-        verify: (result) => {
-          expect(result.envelope).toMatchObject({ signal: { status: 'queued' } })
-        },
+        verify: (result) =>
+          expect(result.envelope).toMatchObject({
+            signal: { status: expectedStatus, rawStatus: upstreamStatus },
+          }),
       }),
     )
-  }
 })
 
 describe('the panel route', () => {

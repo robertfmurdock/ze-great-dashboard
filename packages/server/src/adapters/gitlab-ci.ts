@@ -19,7 +19,7 @@ import {
   upstreamErrorResponse,
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
-import { displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
+import { disclosedRunStart, displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -118,9 +118,7 @@ export async function fetchGitlabCiPipeline(args: {
       rawStatus: pipeline.status,
       name: pipeline.name ?? `Pipeline #${pipeline.id}`,
       ...((pipeline.ref ?? source.branch) ? { branch: pipeline.ref ?? source.branch } : {}),
-      ...(status !== 'queued' && timestamp(pipeline.created_at)
-        ? { runStartedAt: timestamp(pipeline.created_at) }
-        : {}),
+      ...disclosedRunStart(status, timestamp(pipeline.created_at)),
       ...(timestamp(pipeline.updated_at)
         ? { sourceUpdatedAt: timestamp(pipeline.updated_at) }
         : {}),

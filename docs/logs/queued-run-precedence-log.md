@@ -140,3 +140,29 @@ panel's "Invalid signal" error state, an explicit failure rather than a false st
 - A redacted real GitHub capture of an `in_progress` run with a `pending` run behind it.
 - The design doc in `ze-great-idea-pit` still describes the panel as the "latest run" with
   pass/fail/running/unknown statuses. It should record this decision.
+
+## 2026-12-07 — refactor pass: one owner for each piece of evidence
+
+A Testmints review of the slice found the evidence was placed backwards. The provider-neutral
+precedence rule was proven most strongly in a GitHub-only test (stuck, then finished, then queued),
+while the shared conformance suite held a weaker scenario. Two further problems:
+
+- Conformance fixtures repeated run ids as disconnected literals across the fixture and the
+  expectation.
+- The Azure DevOps queued fixture omitted `startTime`, so "a queued signal has no start" passed
+  without the adapter's status rule. Removing that rule did not fail any test.
+
+Conformance now defines provider-neutral runs (`id`, `lifecycle`, `startedAt`) once in setup.
+Each adapter contributes only a `runListing` that renders them in its own vocabulary. Every run
+reports a start, so withholding one is attributable to status. Both precedence scenarios now run
+against every adapter. Two reversible faults confirmed this evidence can fail: dropping the Azure
+DevOps start rule failed exactly its queued scenario, and the naive "newest running run" rule
+failed the stuck-run scenario for all three adapters.
+
+The duplicate GitHub precedence tests became a GitHub vocabulary table. It also records `waiting`
+→ `running`, which was previously a decision with no evidence. The Azure DevOps table gained
+`notStarted`, `postponed`, and `cancelling`. Provider normalization tables no longer assert
+`runStartedAt`: conformance owns start disclosure, and the Azure DevOps replay still checks
+`startTime` against real captures. In production, `disclosedRunStart` in `run-precedence.ts` is now
+the single owner of "a queued run discloses no start". It replaces three differently written
+checks, including a GitHub-only predicate.

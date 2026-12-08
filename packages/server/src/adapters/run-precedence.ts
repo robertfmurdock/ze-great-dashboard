@@ -21,3 +21,11 @@ export function displayedRun<Run>(
   if (newestStarted && status(newestStarted) === 'running') return newestStarted
   return newestFirst[0]
 }
+
+/** A queued run has not begun, so it discloses no start for the client's elapsed timer. */
+export function disclosedRunStart(
+  status: PipelineStatus['status'],
+  startedAt: string | undefined,
+): Pick<PipelineStatus, 'runStartedAt'> {
+  return status !== 'queued' && startedAt ? { runStartedAt: startedAt } : {}
+}

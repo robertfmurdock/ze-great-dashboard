@@ -19,15 +19,18 @@ export type PipelineAdapterContract = {
     sourceRunId: string
     link: string
   }
-  /** Newest-first lists in the provider's own listing order and vocabulary. */
-  precedence: {
-    /** A not-started run listed ahead of the started run it waits behind. */
-    queuedBehindRunning: unknown
-    runningRunId: string
-    /** A not-started run listed ahead of a finished run, with nothing running. */
-    queuedAfterFinished: unknown
-    queuedRunId: string
-  }
+  /**
+   * Renders provider-neutral runs, given newest first, as this provider's run listing. Every run
+   * reports a start so that withholding one must come from the adapter's status rule.
+   */
+  runListing: (runs: readonly ControlledRun[]) => unknown
+}
+
+/** A run lifecycle each provider expresses in its own vocabulary. */
+export type ControlledRun = {
+  id: number
+  lifecycle: 'queued' | 'running' | 'passed'
+  startedAt: string
 }
 
 export function pipelineAdapterApp(adapter: PipelineAdapterContract, fetcher: typeof fetch) {

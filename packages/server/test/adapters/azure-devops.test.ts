@@ -76,7 +76,6 @@ function expectAzureDevOpsPipelineStatus(
       rawStatus: result ?? status,
       sourceRunId: '812',
       branch: 'refs/heads/main',
-      runStartedAt: '2026-08-31T12:00:00Z',
       sourceUpdatedAt: '2026-08-31T12:02:14Z',
       ...(status === 'completed' ? { durationMs: 134_000 } : {}),
     },
@@ -110,7 +109,10 @@ describe('the Azure DevOps pipeline adapter', () => {
       { result: 'failed', status: 'completed', expectedStatus: 'failed' },
       { result: 'canceled', status: 'completed', expectedStatus: 'cancelled' },
       { result: 'partiallySucceeded', status: 'completed', expectedStatus: 'warning' },
+      { result: null, status: 'notStarted', expectedStatus: 'queued' },
+      { result: null, status: 'postponed', expectedStatus: 'queued' },
       { result: null, status: 'inProgress', expectedStatus: 'running' },
+      { result: null, status: 'cancelling', expectedStatus: 'running' },
       { result: 'unrecognised', status: 'completed', expectedStatus: 'unknown' },
     ]
 

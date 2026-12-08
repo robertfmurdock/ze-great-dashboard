@@ -10,44 +10,19 @@ const credentials = (name: string): PipelineAdapterContract['credentials'] => ({
   get: (candidate) => (candidate === name ? 'controlled-server-only-secret' : undefined),
 })
 
-function githubRun(id: number, status: string, conclusion: string | null, createdAt: string) {
-  return {
-    id,
-    status,
-    conclusion,
-    name: 'Build',
-    html_url: `https://github.com/example-org/example-repo/actions/runs/${id}`,
-    created_at: createdAt,
-    run_started_at: createdAt,
-    updated_at: createdAt,
-  }
-}
+const githubLifecycles = {
+  queued: { status: 'pending', conclusion: null },
+  running: { status: 'in_progress', conclusion: null },
+  passed: { status: 'completed', conclusion: 'success' },
+} as const
 
-function gitlabPipeline(id: number, status: string) {
-  return {
-    id,
-    name: 'Build',
-    status,
-    ref: 'main',
-    created_at: '2026-10-05T12:00:00Z',
-    updated_at: '2026-10-05T12:02:00Z',
-    web_url: `https://gitlab.example.test/gitlab/group/platform/service/-/pipelines/${id}`,
-  }
-}
+const gitlabLifecycles = { queued: 'pending', running: 'running', passed: 'success' } as const
 
-function adoBuild(id: number, status: string, result: string | null) {
-  return {
-    id,
-    buildNumber: `20261005.${id}`,
-    status,
-    result,
-    sourceBranch: 'refs/heads/main',
-    ...(status === 'notStarted' || status === 'postponed'
-      ? {}
-      : { startTime: '2026-10-05T12:00:00Z' }),
-    lastChangedDate: '2026-10-05T12:02:00Z',
-  }
-}
+const adoLifecycles = {
+  queued: { status: 'notStarted', result: null },
+  running: { status: 'inProgress', result: null },
+  passed: { status: 'completed', result: 'succeeded' },
+} as const
 
 const adapters: PipelineAdapterContract[] = [
   {
@@ -87,22 +62,17 @@ const adapters: PipelineAdapterContract[] = [
       sourceRunId: '101',
       link: 'https://github.com/example-org/example-repo/actions/runs/101?attempt=2#detail',
     },
-    precedence: {
-      queuedBehindRunning: {
-        workflow_runs: [
-          githubRun(102, 'pending', null, '2026-10-05T12:05:00Z'),
-          githubRun(101, 'in_progress', null, '2026-10-05T12:00:00Z'),
-        ],
-      },
-      runningRunId: '101',
-      queuedAfterFinished: {
-        workflow_runs: [
-          githubRun(102, 'queued', null, '2026-10-05T12:05:00Z'),
-          githubRun(101, 'completed', 'success', '2026-10-05T12:00:00Z'),
-        ],
-      },
-      queuedRunId: '102',
-    },
+    runListing: (runs) => ({
+      workflow_runs: runs.map((run) => ({
+        id: run.id,
+        ...githubLifecycles[run.lifecycle],
+        name: 'Build',
+        html_url: `https://github.com/example-org/example-repo/actions/runs/${run.id}`,
+        created_at: run.startedAt,
+        run_started_at: run.startedAt,
+        updated_at: run.startedAt,
+      })),
+    }),
   },
   {
     name: 'GitLab CI',
@@ -139,12 +109,16 @@ const adapters: PipelineAdapterContract[] = [
       sourceRunId: '202',
       link: 'https://gitlab.example.test/gitlab/group/platform/service/-/pipelines/202',
     },
-    precedence: {
-      queuedBehindRunning: [gitlabPipeline(203, 'pending'), gitlabPipeline(202, 'running')],
-      runningRunId: '202',
-      queuedAfterFinished: [gitlabPipeline(203, 'created'), gitlabPipeline(202, 'success')],
-      queuedRunId: '203',
-    },
+    runListing: (runs) =>
+      runs.map((run) => ({
+        id: run.id,
+        name: 'Build',
+        status: gitlabLifecycles[run.lifecycle],
+        ref: 'main',
+        created_at: run.startedAt,
+        updated_at: run.startedAt,
+        web_url: `https://gitlab.example.test/gitlab/group/platform/service/-/pipelines/${run.id}`,
+      })),
   },
   {
     name: 'Azure DevOps',
@@ -184,16 +158,16 @@ const adapters: PipelineAdapterContract[] = [
       sourceRunId: '303',
       link: 'https://dev.azure.com/example-org/Example%20Project/_build/results?buildId=303',
     },
-    precedence: {
-      queuedBehindRunning: {
-        value: [adoBuild(304, 'notStarted', null), adoBuild(303, 'inProgress', null)],
-      },
-      runningRunId: '303',
-      queuedAfterFinished: {
-        value: [adoBuild(304, 'postponed', null), adoBuild(303, 'completed', 'succeeded')],
-      },
-      queuedRunId: '304',
-    },
+    runListing: (runs) => ({
+      value: runs.map((run) => ({
+        id: run.id,
+        buildNumber: `20261005.${run.id}`,
+        ...adoLifecycles[run.lifecycle],
+        sourceBranch: 'refs/heads/main',
+        startTime: run.startedAt,
+        lastChangedDate: run.startedAt,
+      })),
+    }),
   },
 ]
 
@@ -246,41 +220,64 @@ describe('the pipeline-status route contract', () => {
       )
 
       test(
-        'keeps a started, unfinished run ahead of a newer run waiting behind it',
+        'keeps the newest started run on the panel while it runs, ahead of a newer queued run',
         mint({
-          setup: () => ({
-            adapter,
-            app: pipelineAdapterApp(adapter, upstream(adapter.precedence.queuedBehindRunning)),
-          }),
+          setup: () => {
+            const running = {
+              id: 2,
+              lifecycle: 'running',
+              startedAt: '2026-10-05T12:00:00Z',
+            } as const
+            const queued = {
+              id: 3,
+              lifecycle: 'queued',
+              startedAt: '2026-10-05T12:05:00Z',
+            } as const
+            const fetcher = upstream(adapter.runListing([queued, running]))
+            return { running, app: pipelineAdapterApp(adapter, fetcher) }
+          },
           exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),
-          verify: async (response, { adapter }) => {
+          verify: async (response, { running }) => {
             const envelope = envelopeSchema.parse(await response.json())
             if (envelope.state !== 'ok') throw new Error('expected a successful observation')
             expect(pipelineStatusSchema.parse(envelope.signal)).toMatchObject({
               status: 'running',
-              sourceRunId: adapter.precedence.runningRunId,
-              runStartedAt: expect.any(String),
+              sourceRunId: String(running.id),
+              runStartedAt: running.startedAt,
             })
           },
         }),
       )
 
       test(
-        'reports the newest run as queued, without a start, once nothing is running',
+        'shows a newer run as queued, without a start, once the newest started run has finished',
         mint({
-          setup: () => ({
-            adapter,
-            app: pipelineAdapterApp(adapter, upstream(adapter.precedence.queuedAfterFinished)),
-          }),
+          setup: () => {
+            // The stuck run is older than the finished one, so it must not regain the panel.
+            const stuck = {
+              id: 1,
+              lifecycle: 'running',
+              startedAt: '2026-10-05T11:00:00Z',
+            } as const
+            const finished = {
+              id: 2,
+              lifecycle: 'passed',
+              startedAt: '2026-10-05T12:00:00Z',
+            } as const
+            const queued = {
+              id: 3,
+              lifecycle: 'queued',
+              startedAt: '2026-10-05T12:05:00Z',
+            } as const
+            const fetcher = upstream(adapter.runListing([queued, finished, stuck]))
+            return { queued, app: pipelineAdapterApp(adapter, fetcher) }
+          },
           exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),
-          verify: async (response, { adapter }) => {
+          verify: async (response, { queued }) => {
             const envelope = envelopeSchema.parse(await response.json())
             if (envelope.state !== 'ok') throw new Error('expected a successful observation')
             const signal = pipelineStatusSchema.parse(envelope.signal)
-            expect(signal).toMatchObject({
-              status: 'queued',
-              sourceRunId: adapter.precedence.queuedRunId,
-            })
+            expect(signal).toMatchObject({ status: 'queued', sourceRunId: String(queued.id) })
             expect(signal).not.toHaveProperty('runStartedAt')
           },
         }),

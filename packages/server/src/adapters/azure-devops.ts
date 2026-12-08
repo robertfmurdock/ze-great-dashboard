@@ -19,7 +19,7 @@ import {
   upstreamErrorResponse,
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
-import { displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
+import { disclosedRunStart, displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -149,9 +149,7 @@ export async function fetchAzureDevOpsPipeline(args: {
       ...((build.sourceBranch ?? source.branch)
         ? { branch: build.sourceBranch ?? source.branch }
         : {}),
-      ...(status !== 'queued' && timestamp(build.startTime)
-        ? { runStartedAt: timestamp(build.startTime) }
-        : {}),
+      ...disclosedRunStart(status, timestamp(build.startTime)),
       ...(timestamp(build.lastChangedDate)
         ? { sourceUpdatedAt: timestamp(build.lastChangedDate) }
         : {}),
@@ -230,7 +228,7 @@ function buildsCall(definitionId: number, source: AzureDevOpsSource): PermittedC
   const url = apiUrl(source, 'build/builds')
   url.searchParams.set('definitions', String(definitionId))
   if (source.branch) url.searchParams.set('branchName', adoBranch(source.branch))
-  // Newest queued first; the window lets a build waiting for an agent yield to the one running.
+  // Newest by queue time first; the window lets a build waiting for an agent yield to the one running.
   url.searchParams.set('queryOrder', 'queueTimeDescending')
   url.searchParams.set('$top', String(RECENT_RUN_WINDOW))
   return { url: url.toString(), headers: new Headers({ accept: 'application/json' }) }

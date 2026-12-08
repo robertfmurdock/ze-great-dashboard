@@ -31,7 +31,7 @@ import {
   type TestArtifactFailure,
   testArtifactHttpFailure,
 } from './github-test-evidence.ts'
-import { displayedRun } from './run-precedence.ts'
+import { disclosedRunStart, displayedRun } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -473,19 +473,17 @@ export async function fetchGithubActionsPipeline(args: {
         failure: { kind: 'no-runs', upstreamStatus: upstream.status },
       }
     }
+    const status = normalizeStatus(run.status, run.conclusion)
     const signal: PipelineStatus = {
       type: 'pipeline-status',
-      status: normalizeStatus(run.status, run.conclusion),
+      status,
       rawStatus: run.conclusion ?? run.status,
       name: run.name,
       ...((run.head_branch ?? parsedSource.branch)
         ? { branch: run.head_branch ?? parsedSource.branch }
         : {}),
       ...(timestamp(run.updated_at) ? { sourceUpdatedAt: timestamp(run.updated_at) } : {}),
-      // A queued run has not begun, so it carries no start for the client's elapsed timer.
-      ...(githubRunStarted(run) && timestamp(run.run_started_at)
-        ? { runStartedAt: timestamp(run.run_started_at) }
-        : {}),
+      ...disclosedRunStart(status, timestamp(run.run_started_at)),
       ...(run.id !== undefined ? { sourceRunId: String(run.id) } : {}),
       ...(run.status === 'completed' ? completedRunDuration(run) : {}),
     }
@@ -566,10 +564,6 @@ type GithubRun = z.infer<typeof runSchema>
 
 /** GitHub statuses for a run that exists but has not begun executing. */
 const notStartedGithubStatuses = new Set(['requested', 'queued', 'pending'])
-
-function githubRunStarted(run: GithubRun) {
-  return !notStartedGithubStatuses.has(run.status)
-}
 
 function newestFirst(a: GithubRun, b: GithubRun) {
   const createdAt = Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? '')
