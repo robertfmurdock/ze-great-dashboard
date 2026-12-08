@@ -22,10 +22,17 @@ or turn verification into a test-results transcript.
 When the implementation departs from a plan Rob approved — a step dropped, a placement changed, a
 promise narrowed — say so in the completion report, not only in a log.
 
+Keep agent knowledge in this repository, not in an agent's private memory, so every agent and
+contributor works from the same record.
+
 When Rob gives a durable engineering or collaboration principle that would help future agents
 understand why current guidance exists, append the wording and context to
-`docs/logs/agent-guidance-principles.md`. It is an archival record, not automatically loaded
-guidance; promote a settled principle into this file and `CLAUDE.md` deliberately.
+`docs/logs/agent-guidance-principles.md`. That archive keeps Rob's words and the history behind
+them; this file states the current rules. Promote a settled principle here in the same change, and
+say in the archive entry whether it was promoted. When reviewing work against this repository's
+norms, read the archive as well as this file. An entry that has not been promoted still reflects
+Rob's direction. When a review of your own completed work finds misses, treat them as evidence that
+guidance is missing or easy to skip, and propose the guidance change.
 
 ## The two rules
 
@@ -115,6 +122,13 @@ history when those details help a contributor change the project safely. Tighten
 material, but do not delete contributor information merely because it does not belong in a consumer
 guide; move it to the correctly named document when placement is the problem.
 
+## Code and test design
+
+Let code structure carry the explanation: improve names, grouping, data flow, and types before
+adding a comment. Reserve comments for facts a reader could otherwise break, such as an ordering
+another module depends on or behavior that looks like a bug and is not. In tests, an explanatory
+comment can hide a scenario that is not legible on its own.
+
 **Tests justify themselves by running the code they test through its real interface.** A test that
 only checks source text or repeats an implementation detail has no meaningful behavioral value. For
 example, tests of SQL must execute the SQL against the database engine that interprets it; tests of
@@ -173,6 +187,13 @@ generic event-loop-pumping `settle` helpers as completion signals. Advancing fak
 complete unrelated I/O; await its result separately. Browser animation tests should synchronize on
 frames or animation events rather than fixed-duration sleeps.
 
+Browser (Playwright) tests follow the same Testing Library principles for ordinary interactions:
+accessible roles and names, user actions, and observable outcomes. Use browser measurements only
+when the contract is itself geometry, motion, or navigation. Choose browser scenario boundaries by
+the behavior proved and the setup it needs, never by retry granularity. Scenarios share one
+packaged dashboard process; a test owns its own server lifecycle only when startup or a distinct
+packaging contract is its subject.
+
 Client tests already receive React `afterEach(cleanup)` from `packages/client/test/setup.ts`.
 Do not register duplicate React cleanup in individual tests or fixtures. Keep shared mock, global,
 and timer restoration in ordinary Vitest hooks; reserve scoped disposal for resources specific to
@@ -210,6 +231,9 @@ Create scenario-specific values once in `setup`, return them, carry them through
 compare the resulting public or collaborator evidence to those same values in `verify`. Do not
 repeat meaningful inputs as disconnected literals across phases; phase boundaries should reveal the
 scenario's actual data flow.
+
+A test name must not promise a broader contract than the scenario exercises. Revisit names after
+refactoring.
 
 Prefer one location for each arranged value in the setup result. Reference a value through its
 existing owner when practical instead of returning aliases or duplicate owner/child fields. Keep
@@ -363,8 +387,10 @@ New panels keep source credentials and server adapters server-only. Client lifec
 public evidence through the client `DiagnosticSink`; it must not reach into browser storage or the
 Diagnostics UI. Define each panel's compact public diagnostic projection alongside its presentation
 boundary, and keep `App` as composition rather than feature-specific lifecycle logic. Continue the
-curated-dependencies rule above. Introduce a panel registry only with the next distinct panel type,
-when it replaces the existing selection and presentation logic instead of duplicating it.
+curated-dependencies rule above. Each panel type registers its symbol, renderer, observation
+strategy, and diagnostic projection in `packages/client/src/panel-registry.tsx` under one typed
+contract. Derive supported types from that registry. Do not maintain a separate list of supported
+types.
 
 ## Design constraints for the cosmetic work
 
@@ -377,5 +403,8 @@ Most of the work ahead is visual, and `npm run dev` is the loop for it.
   contrast — if you change a status color, re-validate rather than eyeball it.
 - Status colors (good/warning/serious/critical) are reserved and never reused as categorical series
   colors.
+- Panel real estate is at a premium: prefer symbols to words for panel evidence, and put further
+  explanation behind hover, focus, or tap. This never replaces the glyph and label a status
+  requires.
 
 For shared layout transitions and animation objectives, see [Motion design](docs/motion-design.md).

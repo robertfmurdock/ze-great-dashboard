@@ -449,3 +449,34 @@ After asking how well a completed slice met the repository's standards, and rece
 misses, Rob asked to rework it to the standards and to "update repo guidance so you're less likely
 to make these mistakes next time." Shortfalls an agent finds in its own work are evidence about
 where guidance is missing or easy to skip; the corrections went into `CLAUDE.md` and `AGENTS.md`.
+
+## Keep agent knowledge in the repository, and keep promotion current — 2026-12-07
+
+A comment cleanup exposed that two "review against this repository's norms" passes had missed the
+2026-10-26 comment principle. It lived only in this archive, the reviews consulted only the loaded
+guidance files, and it had never been promoted. Asked why, the agent proposed a private agent
+memory note. Rob rejected that:
+
+> no memory work please - keep it all in repo.
+
+He also asked whether this document's archival framing still fit, guessing that it did. It does.
+This file keeps Rob's words, the context, and the history of corrections, and it stays
+append-only. AGENTS.md has to stay short, current, and imperative. The failure was promotion lag,
+not the framing. AGENTS.md now says to promote a settled principle in the same change that records
+it, to note promotion status here, and to read this archive during norms reviews. It also says
+that agent knowledge stays in the repository, and it carries forward the 2026-12-04 "turn
+self-review into guidance" lesson.
+
+This change promoted these previously unpromoted principles into AGENTS.md:
+
+- Comments are reserved for facts a reader could break (2026-10-26).
+- Test names must not promise a broader contract than the scenario exercises (2026-10-22 to
+  2026-10-26).
+- Feature behavior is registered once, under the panel registry's typed contract (2026-11-02).
+  This replaced the stale "introduce a registry later" line.
+- Panel evidence is symbol-first (2026-11-04).
+- Browser-test principles (2026-11-12, 2026-11-13): Testing Library practice, boundaries that are
+  not driven by retries, and one shared dashboard process.
+
+They were not mirrored into CLAUDE.md, which has drifted from AGENTS.md; Rob is considering making
+AGENTS.md the only guidance source.
