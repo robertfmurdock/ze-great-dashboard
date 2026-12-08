@@ -1,4 +1,4 @@
-import type { BoardConfig } from '@ze-great-dashboard/shared'
+import type { BoardConfig, PipelineStatus } from '@ze-great-dashboard/shared'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 import type { CredentialResolver } from '../src/credentials.ts'
@@ -15,9 +15,18 @@ export type PipelineAdapterContract = {
   successfulUpstream: unknown
   expected: {
     panelId: string
-    status: 'passed' | 'failed' | 'warning' | 'running' | 'cancelled' | 'unknown'
+    status: PipelineStatus['status']
     sourceRunId: string
     link: string
+  }
+  /** Newest-first lists in the provider's own listing order and vocabulary. */
+  precedence: {
+    /** A not-started run listed ahead of the started run it waits behind. */
+    queuedBehindRunning: unknown
+    runningRunId: string
+    /** A not-started run listed ahead of a finished run, with nothing running. */
+    queuedAfterFinished: unknown
+    queuedRunId: string
   }
 }
 

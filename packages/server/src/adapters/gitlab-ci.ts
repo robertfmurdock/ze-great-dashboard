@@ -19,6 +19,7 @@ import {
   upstreamErrorResponse,
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
+import { displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -90,7 +91,10 @@ export async function fetchGitlabCiPipeline(args: {
   }
 
   try {
-    const pipeline = z.array(pipelineSchema).parse(await upstream.json())[0]
+    const pipeline = displayedRun(
+      z.array(pipelineSchema).parse(await upstream.json()),
+      (candidate) => normalizeStatus(candidate.status),
+    )
     if (!pipeline) {
       const detail = source.branch
         ? `No pipelines found for ref "${source.branch}". Check the source's branch setting.`
@@ -107,13 +111,16 @@ export async function fetchGitlabCiPipeline(args: {
         },
       )
     }
+    const status = normalizeStatus(pipeline.status)
     const signal: PipelineStatus = {
       type: 'pipeline-status',
-      status: normalizeStatus(pipeline.status),
+      status,
       rawStatus: pipeline.status,
       name: pipeline.name ?? `Pipeline #${pipeline.id}`,
       ...((pipeline.ref ?? source.branch) ? { branch: pipeline.ref ?? source.branch } : {}),
-      ...(timestamp(pipeline.created_at) ? { runStartedAt: timestamp(pipeline.created_at) } : {}),
+      ...(status !== 'queued' && timestamp(pipeline.created_at)
+        ? { runStartedAt: timestamp(pipeline.created_at) }
+        : {}),
       ...(timestamp(pipeline.updated_at)
         ? { sourceUpdatedAt: timestamp(pipeline.updated_at) }
         : {}),
@@ -142,7 +149,8 @@ export async function fetchGitlabCiPipeline(args: {
 function pipelinesCall(source: GitlabCiSource): PermittedCall {
   const url = new URL(source.url)
   url.pathname = `${url.pathname.replace(/\/$/, '')}/api/v4/projects/${encodeURIComponent(source.project)}/pipelines`
-  url.searchParams.set('per_page', '1')
+  // Newest first; the window lets a pipeline waiting for a runner yield to the one running.
+  url.searchParams.set('per_page', String(RECENT_RUN_WINDOW))
   if (source.branch) url.searchParams.set('ref', source.branch)
   return { url: url.toString(), headers: new Headers({ accept: 'application/json' }) }
 }
@@ -157,8 +165,8 @@ function sourceLink(source: GitlabCiSource): string {
 }
 
 function normalizeStatus(status: string): PipelineStatus['status'] {
-  if (['created', 'waiting_for_resource', 'preparing', 'pending', 'running'].includes(status))
-    return 'running'
+  if (['created', 'waiting_for_resource', 'preparing', 'pending'].includes(status)) return 'queued'
+  if (status === 'running') return 'running'
   if (status === 'success') return 'passed'
   if (status === 'failed') return 'failed'
   if (status === 'canceled') return 'cancelled'

@@ -19,6 +19,7 @@ import {
   upstreamErrorResponse,
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
+import { displayedRun, RECENT_RUN_WINDOW } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -120,7 +121,9 @@ export async function fetchAzureDevOpsPipeline(args: {
   }
 
   try {
-    const build = buildsSchema.parse(await upstream.json()).value[0]
+    const build = displayedRun(buildsSchema.parse(await upstream.json()).value, (candidate) =>
+      normalizeStatus(candidate.status, candidate.result),
+    )
     if (!build) {
       return {
         response: errorResponse(
@@ -137,15 +140,18 @@ export async function fetchAzureDevOpsPipeline(args: {
         failure: { kind: 'no-runs', upstreamStatus: upstream.status },
       }
     }
+    const status = normalizeStatus(build.status, build.result)
     const signal: PipelineStatus = {
       type: 'pipeline-status',
-      status: normalizeStatus(build.status, build.result),
+      status,
       rawStatus: build.result ?? build.status ?? 'unknown',
       name: build.buildNumber,
       ...((build.sourceBranch ?? source.branch)
         ? { branch: build.sourceBranch ?? source.branch }
         : {}),
-      ...(timestamp(build.startTime) ? { runStartedAt: timestamp(build.startTime) } : {}),
+      ...(status !== 'queued' && timestamp(build.startTime)
+        ? { runStartedAt: timestamp(build.startTime) }
+        : {}),
       ...(timestamp(build.lastChangedDate)
         ? { sourceUpdatedAt: timestamp(build.lastChangedDate) }
         : {}),
@@ -224,9 +230,9 @@ function buildsCall(definitionId: number, source: AzureDevOpsSource): PermittedC
   const url = apiUrl(source, 'build/builds')
   url.searchParams.set('definitions', String(definitionId))
   if (source.branch) url.searchParams.set('branchName', adoBranch(source.branch))
-  // Queue time keeps a currently-running newest build ahead of its last completed predecessor.
+  // Newest queued first; the window lets a build waiting for an agent yield to the one running.
   url.searchParams.set('queryOrder', 'queueTimeDescending')
-  url.searchParams.set('$top', '1')
+  url.searchParams.set('$top', String(RECENT_RUN_WINDOW))
   return { url: url.toString(), headers: new Headers({ accept: 'application/json' }) }
 }
 
@@ -281,13 +287,8 @@ function normalizeStatus(
   status: string | null | undefined,
   result: string | null | undefined,
 ): PipelineStatus['status'] {
-  if (
-    status === 'notStarted' ||
-    status === 'postponed' ||
-    status === 'inProgress' ||
-    status === 'cancelling'
-  )
-    return 'running'
+  if (status === 'notStarted' || status === 'postponed') return 'queued'
+  if (status === 'inProgress' || status === 'cancelling') return 'running'
   if (status !== 'completed') return 'unknown'
   if (result === 'succeeded') return 'passed'
   if (result === 'failed') return 'failed'

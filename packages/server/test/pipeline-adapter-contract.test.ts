@@ -10,6 +10,45 @@ const credentials = (name: string): PipelineAdapterContract['credentials'] => ({
   get: (candidate) => (candidate === name ? 'controlled-server-only-secret' : undefined),
 })
 
+function githubRun(id: number, status: string, conclusion: string | null, createdAt: string) {
+  return {
+    id,
+    status,
+    conclusion,
+    name: 'Build',
+    html_url: `https://github.com/example-org/example-repo/actions/runs/${id}`,
+    created_at: createdAt,
+    run_started_at: createdAt,
+    updated_at: createdAt,
+  }
+}
+
+function gitlabPipeline(id: number, status: string) {
+  return {
+    id,
+    name: 'Build',
+    status,
+    ref: 'main',
+    created_at: '2026-10-05T12:00:00Z',
+    updated_at: '2026-10-05T12:02:00Z',
+    web_url: `https://gitlab.example.test/gitlab/group/platform/service/-/pipelines/${id}`,
+  }
+}
+
+function adoBuild(id: number, status: string, result: string | null) {
+  return {
+    id,
+    buildNumber: `20261005.${id}`,
+    status,
+    result,
+    sourceBranch: 'refs/heads/main',
+    ...(status === 'notStarted' || status === 'postponed'
+      ? {}
+      : { startTime: '2026-10-05T12:00:00Z' }),
+    lastChangedDate: '2026-10-05T12:02:00Z',
+  }
+}
+
 const adapters: PipelineAdapterContract[] = [
   {
     name: 'GitHub Actions',
@@ -48,6 +87,22 @@ const adapters: PipelineAdapterContract[] = [
       sourceRunId: '101',
       link: 'https://github.com/example-org/example-repo/actions/runs/101?attempt=2#detail',
     },
+    precedence: {
+      queuedBehindRunning: {
+        workflow_runs: [
+          githubRun(102, 'pending', null, '2026-10-05T12:05:00Z'),
+          githubRun(101, 'in_progress', null, '2026-10-05T12:00:00Z'),
+        ],
+      },
+      runningRunId: '101',
+      queuedAfterFinished: {
+        workflow_runs: [
+          githubRun(102, 'queued', null, '2026-10-05T12:05:00Z'),
+          githubRun(101, 'completed', 'success', '2026-10-05T12:00:00Z'),
+        ],
+      },
+      queuedRunId: '102',
+    },
   },
   {
     name: 'GitLab CI',
@@ -83,6 +138,12 @@ const adapters: PipelineAdapterContract[] = [
       status: 'passed',
       sourceRunId: '202',
       link: 'https://gitlab.example.test/gitlab/group/platform/service/-/pipelines/202',
+    },
+    precedence: {
+      queuedBehindRunning: [gitlabPipeline(203, 'pending'), gitlabPipeline(202, 'running')],
+      runningRunId: '202',
+      queuedAfterFinished: [gitlabPipeline(203, 'created'), gitlabPipeline(202, 'success')],
+      queuedRunId: '203',
     },
   },
   {
@@ -122,6 +183,16 @@ const adapters: PipelineAdapterContract[] = [
       status: 'passed',
       sourceRunId: '303',
       link: 'https://dev.azure.com/example-org/Example%20Project/_build/results?buildId=303',
+    },
+    precedence: {
+      queuedBehindRunning: {
+        value: [adoBuild(304, 'notStarted', null), adoBuild(303, 'inProgress', null)],
+      },
+      runningRunId: '303',
+      queuedAfterFinished: {
+        value: [adoBuild(304, 'postponed', null), adoBuild(303, 'completed', 'succeeded')],
+      },
+      queuedRunId: '304',
     },
   },
 ]
@@ -170,6 +241,47 @@ describe('the pipeline-status route contract', () => {
               status: adapter.expected.status,
               sourceRunId: adapter.expected.sourceRunId,
             })
+          },
+        }),
+      )
+
+      test(
+        'keeps a started, unfinished run ahead of a newer run waiting behind it',
+        mint({
+          setup: () => ({
+            adapter,
+            app: pipelineAdapterApp(adapter, upstream(adapter.precedence.queuedBehindRunning)),
+          }),
+          exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),
+          verify: async (response, { adapter }) => {
+            const envelope = envelopeSchema.parse(await response.json())
+            if (envelope.state !== 'ok') throw new Error('expected a successful observation')
+            expect(pipelineStatusSchema.parse(envelope.signal)).toMatchObject({
+              status: 'running',
+              sourceRunId: adapter.precedence.runningRunId,
+              runStartedAt: expect.any(String),
+            })
+          },
+        }),
+      )
+
+      test(
+        'reports the newest run as queued, without a start, once nothing is running',
+        mint({
+          setup: () => ({
+            adapter,
+            app: pipelineAdapterApp(adapter, upstream(adapter.precedence.queuedAfterFinished)),
+          }),
+          exercise: ({ app }) => app.request('/api/panel/controlled/pipeline'),
+          verify: async (response, { adapter }) => {
+            const envelope = envelopeSchema.parse(await response.json())
+            if (envelope.state !== 'ok') throw new Error('expected a successful observation')
+            const signal = pipelineStatusSchema.parse(envelope.signal)
+            expect(signal).toMatchObject({
+              status: 'queued',
+              sourceRunId: adapter.precedence.queuedRunId,
+            })
+            expect(signal).not.toHaveProperty('runStartedAt')
           },
         }),
       )

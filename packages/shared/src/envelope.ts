@@ -101,7 +101,8 @@ export type TestEvidence = z.infer<typeof testEvidenceSchema>
 /** The normalized vocabulary used by every CI adapter. */
 export const pipelineStatusSchema = z.object({
   type: z.literal('pipeline-status'),
-  status: z.enum(['passed', 'failed', 'warning', 'running', 'cancelled', 'unknown']),
+  /** `queued` is a run that exists but has not started; `running` has started and not finished. */
+  status: z.enum(['passed', 'failed', 'warning', 'queued', 'running', 'cancelled', 'unknown']),
   /** The source's unmodified status/result vocabulary, for an honest display. */
   rawStatus: z.string(),
   /** Test evidence bound to this exact run; failures do not erase build status. */
@@ -130,9 +131,10 @@ const pipelineStatusPriorities: Record<PipelineStatus['status'], number> = {
   passed: 0,
   cancelled: 1,
   unknown: 2,
-  running: 3,
-  warning: 4,
-  failed: 5,
+  queued: 3,
+  running: 4,
+  warning: 5,
+  failed: 6,
 }
 
 export function pipelineStatusPriority(status: PipelineStatus['status']): number {

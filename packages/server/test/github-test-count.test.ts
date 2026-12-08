@@ -357,7 +357,7 @@ describe('test evidence embedded in a run panel', () => {
           state: 'ok',
           link: selectedRun.html_url,
           signal: {
-            status: 'running',
+            status: 'queued',
             sourceRunId: String(selectedRun.id),
             testResults: { state: 'ok', signal: { type: 'test-count', status: 'pending' } },
           },

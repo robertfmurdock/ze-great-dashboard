@@ -395,6 +395,24 @@ describe('source evidence presentation', () => {
     }),
   )
   test(
+    'shows a queued run as waiting, without an active-run field or elapsed timing',
+    mint({
+      setup: () => ({ envelope: evidence({ status: 'queued', rawStatus: 'pending' }) }),
+      exercise: ({ envelope }) =>
+        render(
+          <PipelinePanel
+            panel={{ ...panel, running_animation: 'telemetry-bloom' }}
+            envelope={envelope}
+          />,
+        ),
+      verify: () => {
+        expect(screen.getByText('Queued')).toBeTruthy()
+        expect(screen.queryByText('Running')).toBeNull()
+        expect(screen.queryByText(/Expected duration/)).toBeNull()
+      },
+    }),
+  )
+  test(
     'shows the live activity rather than its raw status',
     mint({
       setup: () => ({

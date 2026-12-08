@@ -89,3 +89,54 @@ The tests checked "newest run" without ever making "newest" and "active" point a
   as queued, not as running.
 - **Possible follow-up, not committed to:** a UI element showing that queued runs are waiting
   behind the current one.
+
+## 2026-12-07 — started-run precedence and the `queued` status
+
+`packages/server/src/adapters/run-precedence.ts` holds the one selection rule for every
+`pipeline-status` adapter. Given runs newest first: if the newest started run is still running, it
+is shown; otherwise the newest run is shown. The second branch matters. A naive reading, "the
+newest started, unfinished run wins", would let a run stuck in progress for days hide every newer
+completed result. The isolating test (an old stuck run, then a newer completed run, then a newer
+queued run) fails under that naive rule and passes under this one.
+
+`queued` is a new canonical status in the shared schema. It means the run exists and has not
+started:
+
+- GitHub: `requested`, `queued`, `pending`. (`action_required` is a conclusion on a completed run, not a status.)
+- Azure DevOps: `notStarted`, `postponed`.
+- GitLab: `created`, `waiting_for_resource`, `preparing`, `pending`.
+
+GitHub `waiting` (an environment approval mid-run) stays `running`, because jobs may already have
+run. A queued signal omits `runStartedAt`, since nothing has begun, and does not read jobs or a
+Timeline for activity. The client shows `⧖ Queued` in the neutral ink colour, so the status palette
+is unchanged and needs no revalidation. It polls a queued panel at `running_refresh`, so the start
+is seen promptly, and never shows a running treatment or timer for it.
+
+Azure DevOps and GitLab previously listed one run, which made precedence impossible. Both now list
+`RECENT_RUN_WINDOW` (10) runs in their existing newest-first order. This changes the permitted
+calls' query strings, not the operations, and `allowlist.ts` does not inspect query parameters.
+The cost is a slightly larger response per poll; validator relay is unchanged. GitHub already
+listed up to 100 runs from the last 30 days. The Azure DevOps replay now answers the dashboard's
+`$top=10` request with the captured one-build lists, which are equally valid pages. The queued
+capture no longer exercises its retained Timeline, because a queued build does not request one.
+
+**Test miss.** The reported behaviour was unprotected because no pipeline test, provider-specific
+or shared, ever listed two unfinished runs. "Newest" and "active" therefore never named different
+runs. The shared conformance suite now gives every adapter both overlap scenarios in its own
+vocabulary and listing order. Against the prior adapters, all six scenarios failed on their status
+and run-id assertions.
+
+**Compatibility.** Each server image defaults to its matching client, so only a deliberate client
+rollback pairs an older client with this server. That client cannot parse `queued` and shows the
+panel's "Invalid signal" error state, an explicit failure rather than a false status.
+
+**Deferred.**
+
+- An indicator that runs are waiting behind the current one (Rob's possible follow-up).
+- Pull-request health build and update-workflow items report `queued` through the shared GitHub
+  normalizer, but they do not use the precedence rule. Their selection fetches a single run when
+  no `build_events` filter is set.
+- The README status-vocabulary screenshot does not yet include `queued`.
+- A redacted real GitHub capture of an `in_progress` run with a `pending` run behind it.
+- The design doc in `ze-great-idea-pit` still describes the panel as the "latest run" with
+  pass/fail/running/unknown statuses. It should record this decision.

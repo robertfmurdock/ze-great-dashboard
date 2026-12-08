@@ -52,7 +52,7 @@ describe('the GitLab CI pipeline adapter', () => {
         exercise: ({ panel, source }) => permittedGitlabCiCalls(panel, source),
         verify: ([call]) => {
           expect(call?.url).toBe(
-            'https://gitlab.example.com/gitlab/api/v4/projects/group%2Fplatform%2Fservice/pipelines?per_page=1&ref=main',
+            'https://gitlab.example.com/gitlab/api/v4/projects/group%2Fplatform%2Fservice/pipelines?per_page=10&ref=main',
           )
           expect(call?.headers.get('private-token')).toBeNull()
         },
@@ -86,7 +86,7 @@ describe('the GitLab CI pipeline adapter', () => {
         exercise: ({ panel, source }) => permittedGitlabCiCalls(panel, source),
         verify: ([call]) => {
           expect(call?.url).toBe(
-            'https://gitlab.com/api/v4/projects/group%2Fplatform%2Fservice/pipelines?per_page=1&ref=main',
+            'https://gitlab.com/api/v4/projects/group%2Fplatform%2Fservice/pipelines?per_page=10&ref=main',
           )
         },
       }),
@@ -182,8 +182,10 @@ describe('the GitLab CI pipeline adapter', () => {
       upstreamStatus: string
       expectedStatus: PipelineStatus['status']
     }> = [
-      { upstreamStatus: 'created', expectedStatus: 'running' },
-      { upstreamStatus: 'pending', expectedStatus: 'running' },
+      { upstreamStatus: 'created', expectedStatus: 'queued' },
+      { upstreamStatus: 'waiting_for_resource', expectedStatus: 'queued' },
+      { upstreamStatus: 'preparing', expectedStatus: 'queued' },
+      { upstreamStatus: 'pending', expectedStatus: 'queued' },
       { upstreamStatus: 'running', expectedStatus: 'running' },
       { upstreamStatus: 'success', expectedStatus: 'passed' },
       { upstreamStatus: 'failed', expectedStatus: 'failed' },
@@ -386,7 +388,6 @@ function expectGitlabPipelineStatus(
       name: 'build and test',
       sourceRunId: '812',
       branch: 'main',
-      runStartedAt: '2026-09-01T12:00:00Z',
       sourceUpdatedAt: '2026-09-01T12:02:14Z',
     },
   })

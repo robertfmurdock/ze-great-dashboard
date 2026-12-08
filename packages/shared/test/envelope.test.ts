@@ -66,10 +66,18 @@ describe('pipeline signal activity', () => {
     'orders compact pipeline evidence from passed to failed',
     mint({
       setup: () => ({
-        statuses: ['passed', 'cancelled', 'unknown', 'running', 'warning', 'failed'] as const,
+        statuses: [
+          'passed',
+          'cancelled',
+          'unknown',
+          'queued',
+          'running',
+          'warning',
+          'failed',
+        ] as const,
       }),
       exercise: ({ statuses }) => statuses.map((status) => pipelineStatusPriority(status)),
-      verify: (priorities) => expect(priorities).toEqual([0, 1, 2, 3, 4, 5]),
+      verify: (priorities) => expect(priorities).toEqual([0, 1, 2, 3, 4, 5, 6]),
     }),
   )
 })

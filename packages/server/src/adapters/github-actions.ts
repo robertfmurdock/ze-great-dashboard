@@ -31,6 +31,7 @@ import {
   type TestArtifactFailure,
   testArtifactHttpFailure,
 } from './github-test-evidence.ts'
+import { displayedRun } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
@@ -481,7 +482,10 @@ export async function fetchGithubActionsPipeline(args: {
         ? { branch: run.head_branch ?? parsedSource.branch }
         : {}),
       ...(timestamp(run.updated_at) ? { sourceUpdatedAt: timestamp(run.updated_at) } : {}),
-      ...(timestamp(run.run_started_at) ? { runStartedAt: timestamp(run.run_started_at) } : {}),
+      // A queued run has not begun, so it carries no start for the client's elapsed timer.
+      ...(githubRunStarted(run) && timestamp(run.run_started_at)
+        ? { runStartedAt: timestamp(run.run_started_at) }
+        : {}),
       ...(run.id !== undefined ? { sourceRunId: String(run.id) } : {}),
       ...(run.status === 'completed' ? completedRunDuration(run) : {}),
     }
@@ -558,20 +562,23 @@ function recentRunsCreatedAt(now = new Date()) {
   return new Date(now.valueOf() - 30 * 24 * 60 * 60 * 1_000).toISOString()
 }
 
-function newestGithubRun(runs: z.infer<typeof runSchema>[]) {
-  return runs.reduce<z.infer<typeof runSchema> | undefined>((newest, candidate) => {
-    if (!newest) return candidate
-    const candidateCreatedAt = Date.parse(candidate.created_at ?? '')
-    const newestCreatedAt = Date.parse(newest.created_at ?? '')
-    if (candidateCreatedAt > newestCreatedAt) return candidate
-    if (candidateCreatedAt < newestCreatedAt) return newest
-    // Equal timestamps are uncommon, but a stable id makes unordered API results deterministic.
-    return (candidate.id ?? 0) > (newest.id ?? 0) ? candidate : newest
-  }, undefined)
+type GithubRun = z.infer<typeof runSchema>
+
+/** GitHub statuses for a run that exists but has not begun executing. */
+const notStartedGithubStatuses = new Set(['requested', 'queued', 'pending'])
+
+function githubRunStarted(run: GithubRun) {
+  return !notStartedGithubStatuses.has(run.status)
+}
+
+function newestFirst(a: GithubRun, b: GithubRun) {
+  const createdAt = Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? '')
+  // Equal timestamps are uncommon, but a stable id makes unordered API results deterministic.
+  return createdAt || (b.id ?? 0) - (a.id ?? 0)
 }
 
 /**
- * Selects the same newest workflow run for every GitHub Actions panel. The recent query avoids
+ * Selects the same displayed workflow run for every GitHub Actions panel. The recent query avoids
  * GitHub's stale listing behavior; only an empty bounded page falls back to history.
  */
 async function selectGithubWorkflowRun(
@@ -603,7 +610,9 @@ async function selectGithubWorkflowRun(
   return {
     response,
     observedAt: observedAt(response.headers.get('date')),
-    run: newestGithubRun(runs),
+    run: displayedRun([...runs].sort(newestFirst), (run) =>
+      normalizeStatus(run.status, run.conclusion),
+    ),
   }
 }
 
@@ -718,6 +727,7 @@ function timestamp(value: string | null | undefined): string | undefined {
 }
 
 function normalizeStatus(status: string, conclusion: string | null): PipelineStatus['status'] {
+  if (notStartedGithubStatuses.has(status)) return 'queued'
   if (status !== 'completed') return 'running'
   if (conclusion === 'success') return 'passed'
   if (conclusion === 'failure' || conclusion === 'timed_out') return 'failed'

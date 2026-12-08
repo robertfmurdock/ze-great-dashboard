@@ -35,7 +35,7 @@ export function resolveNextPoll(
   nowMillis: number,
   settings: PollingSettings,
 ): { delayMillis: number; cadence: PollingCadence } {
-  const pipeline = runningPipeline(envelope)
+  const pipeline = activePipeline(envelope)
   if (!pipeline) return { delayMillis: settings.refreshMillis, cadence: 'normal' }
 
   const completionAt = estimatedCompletionAt(pipeline)
@@ -54,10 +54,13 @@ export function resolveNextPoll(
   return { delayMillis: settings.runningRefreshMillis, cadence: 'running' }
 }
 
-function runningPipeline(envelope: Envelope | undefined): PipelineStatus | undefined {
+/** A queued run polls like a running one: its start is the next change worth seeing promptly. */
+function activePipeline(envelope: Envelope | undefined): PipelineStatus | undefined {
   if (envelope?.state !== 'ok') return undefined
   const result = pipelineStatusSchema.safeParse(envelope.signal)
-  return result.success && result.data.status === 'running' ? result.data : undefined
+  return result.success && (result.data.status === 'running' || result.data.status === 'queued')
+    ? result.data
+    : undefined
 }
 
 function estimatedCompletionAt(signal: PipelineStatus): number | undefined {

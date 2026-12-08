@@ -148,7 +148,7 @@ motion-averse spaces. The board never combines treatments: when multiple importa
 attention, one header rail names every panel and its reason, with a link to the unchanged panel.
 The cue activates for failed pipeline or pull-request health, error envelopes, invalid signal
 payloads, unreadable grouped HTTP facts, and missed client updates. It does not activate for
-loading, passed, warning, running, cancelled, or unknown statuses. The panel’s normal glyph,
+loading, passed, warning, queued, running, cancelled, or unknown statuses. The panel’s normal glyph,
 label, evidence, and source link remain authoritative and usable; reduced-motion preferences turn
 animated treatments into the same high-contrast static cue.
 
@@ -161,10 +161,21 @@ makes deterministic nearest-cell adjustments, plus an authored download that pre
 coordinates. Panels that cannot receive a legal cell retain all primary settings but use
 `{ x: 0, y: 0, w: 0, h: 0 }`. Narrow screens intentionally use a single-column flow.
 
+### Which run a pipeline panel shows
+
+A `pipeline-status` panel shows the newest run of its pipeline, with one exception: a run that has
+started and is still running stays on the panel while newer runs wait behind it, for example in a
+GitHub Actions `concurrency` group, a GitLab resource group, or a busy Azure DevOps agent pool. Its
+elapsed time and estimate continue uninterrupted. When nothing is running, a waiting run is shown
+as **⧖ Queued**, with no elapsed time until it starts. The dashboard reads a bounded window of
+recent runs to find the running one: ten for Azure DevOps and GitLab CI, and up to a hundred from
+the last 30 days for GitHub Actions. A queue deeper than that window hides the running run, and the
+panel then shows the newest queued one.
+
 ### Adaptive pipeline polling
 
 `refresh` controls the normal cadence and defaults to `60s`. For panels whose latest
-`pipeline-status` signal is running, `running_refresh` defaults to `15s`. The browser estimates
+`pipeline-status` signal is queued or running, `running_refresh` defaults to `15s`. The browser estimates
 completion from the median of recent successful runs; when none is available, the latest completed
 run of any status is used as a fallback. When the signal includes
 both `runStartedAt` and `estimatedDurationMs`, polling switches to `running_completion_refresh`

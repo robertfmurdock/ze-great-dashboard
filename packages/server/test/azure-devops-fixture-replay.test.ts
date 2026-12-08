@@ -9,6 +9,7 @@ import queued from '../../../fixtures/azure-devops/queued.json'
 import running from '../../../fixtures/azure-devops/running.json'
 import unauthorized from '../../../fixtures/azure-devops/unauthorized.json'
 import warning from '../../../fixtures/azure-devops/warning.json'
+import { RECENT_RUN_WINDOW } from '../src/adapters/run-precedence.ts'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 
@@ -27,6 +28,9 @@ function replayCapture(builds: CapturedResponse, definition: number, timeline?: 
   capturedBuildUrl.searchParams.delete('resultFilter')
   capturedBuildUrl.searchParams.delete('statusFilter')
   capturedBuildUrl.searchParams.set('definitions', String(definition))
+  // Captures asked for one build. A one-build list is an equally valid page for the dashboard's
+  // bounded recent-run window, so the replay answers the dashboard's real request with it.
+  capturedBuildUrl.searchParams.set('$top', String(RECENT_RUN_WINDOW))
   capturedBuildUrl.searchParams.sort()
 
   const responses = new Map([[capturedBuildUrl.href, builds]])
@@ -146,12 +150,13 @@ describe('Azure DevOps Build API captures through the panel route', () => {
   }
 
   test(
-    'reports a queued build when its Timeline cannot supply activity',
+    'reports a not-started build as queued without reading its Timeline',
     mint({
-      setup: () => setupBuild(queued),
+      // The capture retains the queued build's Timeline; a queued build no longer requests it.
+      setup: () => setupBuild({ builds: queued.builds }),
       exercise: ({ app }) => app.request('/api/panel/replay/pipeline'),
       verify: async (response, input) => {
-        const signal = await verifyBuild(response, input, 'running')
+        const signal = await verifyBuild(response, input, 'queued')
         expect(signal.activity).toBeUndefined()
       },
     }),

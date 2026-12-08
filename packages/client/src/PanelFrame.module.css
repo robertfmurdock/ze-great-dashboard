@@ -172,6 +172,7 @@
 .running {
   color: var(--status-warning);
 }
+.queued,
 .cancelled,
 .unknown {
   color: var(--ink-secondary);

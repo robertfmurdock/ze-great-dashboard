@@ -92,7 +92,7 @@ describe('the Azure DevOps pipeline adapter', () => {
         exercise: ({ panel, source }) => permittedAzureDevOpsCalls(panel, source),
         verify: ([call]) => {
           expect(call?.url).toBe(
-            'https://dev.azure.com/example-org/Example%20Project/_apis/build/builds?api-version=7.1&definitions=42&branchName=refs%2Fheads%2Fmain&queryOrder=queueTimeDescending&%24top=1',
+            'https://dev.azure.com/example-org/Example%20Project/_apis/build/builds?api-version=7.1&definitions=42&branchName=refs%2Fheads%2Fmain&queryOrder=queueTimeDescending&%24top=10',
           )
           expect(call?.headers.get('authorization')).toBeNull()
         },

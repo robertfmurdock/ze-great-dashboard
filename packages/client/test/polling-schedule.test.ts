@@ -91,6 +91,22 @@ describe('nextPollDelayMillis', () => {
         verify: (delayMillis) => expect(delayMillis).toBe(15_000),
       }),
     )
+
+    test(
+      'uses running cadence for a queued run so its start is seen promptly',
+      mint({
+        setup: () => ({
+          envelope: running({
+            status: 'queued',
+            rawStatus: 'pending',
+            runStartedAt: undefined,
+            estimatedDurationMs: undefined,
+          }),
+        }),
+        exercise: ({ envelope }) => nextPollDelayMillis(envelope, estimateAt, settings),
+        verify: (delayMillis) => expect(delayMillis).toBe(15_000),
+      }),
+    )
   })
 
   describe('estimated completion window', () => {
