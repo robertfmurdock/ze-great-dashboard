@@ -70,6 +70,48 @@ function upstreamRunWithJobs(run: unknown, jobs: unknown[], jobsStatus = 200): t
 }
 
 describe('the GitHub Actions adapter', () => {
+  test(
+    'reports the commit of the selected running workflow rather than a newer queued workflow',
+    mint({
+      setup: () => {
+        const running = {
+          id: 100,
+          name: 'Build',
+          status: 'in_progress',
+          conclusion: null,
+          html_url: 'https://github.com/example-org/example-repo/actions/runs/100',
+          head_sha: 'a'.repeat(40),
+          created_at: '2026-12-11T10:00:00Z',
+        }
+        const queued = {
+          ...running,
+          id: 101,
+          status: 'queued',
+          head_sha: 'b'.repeat(40),
+          created_at: '2026-12-11T10:01:00Z',
+        }
+        const fetcher = vi.fn(async (url: string) =>
+          url.includes('/jobs')
+            ? Response.json({ jobs: [] })
+            : Response.json({ workflow_runs: [queued, running] }),
+        ) as unknown as typeof fetch
+        return { running, fetcher }
+      },
+      exercise: ({ fetcher }) =>
+        fetchGithubActionsPipeline({
+          panel,
+          source,
+          requestHeaders: new Headers(),
+          fetcher,
+        }),
+      verify: (result, { running }) => {
+        expect(result.envelope).toMatchObject({
+          state: 'ok',
+          signal: { sourceRunId: String(running.id), sourceCommit: running.head_sha },
+        })
+      },
+    }),
+  )
   const recordedRunCases: ReadonlyArray<{
     fixtureName: string
     expectedSignal: Partial<PipelineStatus>

@@ -49,3 +49,12 @@ credentialed HTTP test verifies the requested repository, SHA, filter and page s
 faults changing the filter or removing the commit guard made the respective tests fail. This helper
 is not yet called by the Actions adapter, and no route or board configuration has changed. In
 particular, authorization and incomplete-result presentation still require end-to-end evidence.
+
+## Selected workflow commit
+
+The GitHub Actions pipeline signal now retains a valid full commit SHA from the workflow run it
+already selected. A scenario with a running workflow and a newer queued workflow verifies that the
+SHA follows the displayed run, not simply the newest response entry; it failed on the previous
+adapter because the selected commit was discarded. Invalid or missing SHAs remain absent so they
+cannot be used to guess a commit. This is groundwork for checks, not a check read or a new
+configuration option.

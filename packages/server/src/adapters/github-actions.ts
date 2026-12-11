@@ -485,6 +485,9 @@ export async function fetchGithubActionsPipeline(args: {
       ...(timestamp(run.updated_at) ? { sourceUpdatedAt: timestamp(run.updated_at) } : {}),
       ...disclosedRunStart(status, timestamp(run.run_started_at)),
       ...(run.id !== undefined ? { sourceRunId: String(run.id) } : {}),
+      ...(run.head_sha && /^[a-fA-F0-9]{40}$/.test(run.head_sha)
+        ? { sourceCommit: run.head_sha }
+        : {}),
       ...(run.status === 'completed' ? completedRunDuration(run) : {}),
     }
     if (signal.status === 'running' && run.id !== undefined) {

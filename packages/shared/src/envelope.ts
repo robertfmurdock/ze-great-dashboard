@@ -116,6 +116,11 @@ export const pipelineStatusSchema = z.object({
   runStartedAt: z.iso.datetime().optional(),
   /** Stable source-run identity, when the adapter provides one. */
   sourceRunId: z.string().min(1).optional(),
+  /** Commit identified by the selected source run, when it is a complete Git SHA. */
+  sourceCommit: z
+    .string()
+    .regex(/^[a-fA-F0-9]{40}$/)
+    .optional(),
   /** Best-effort live work detail; adapters may describe a job, stage, or step. */
   activity: pipelineActivitySchema.optional(),
   /** Advisory duration from recent completed runs remembered by this browser. */
