@@ -125,6 +125,9 @@ shared path. Other prerelease conventions are not part of the release contract.
 
 ## Current gaps and next evidence
 
+GitHub check runs are not yet supported. The proposed scope, open design boundaries, and
+incremental evidence plan are tracked in the [GitHub Checks initiative](github-checks-initiative.md).
+
 The next integration milestone is to de-incubate all three CI adapters. For each provider, capture
 and redact representative real responses, replay them through the normal bounded panel route, and
 change support wording only when the full [1.0 integration contract](./1.0-commitment.md#product-and-integrations)
