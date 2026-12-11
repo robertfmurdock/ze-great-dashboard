@@ -23,6 +23,7 @@ export const panelOperations = [
   'pull-requests',
   'update-workflow',
   'pull-request-build',
+  'check-runs',
 ] as const
 export type PanelOperation = (typeof panelOperations)[number]
 type PanelCapability =
@@ -120,8 +121,17 @@ export function permitsPanelOperation(
 
 function panelCapability(panel: Panel, source: Source | undefined): PanelCapability {
   const adapter = readPanelAdapter(panel, source)
-  if (adapter)
-    return { kind: 'server', operations: adapter.testHistory ? ['read', 'test-history'] : ['read'] }
+  if (adapter) {
+    const operations: PanelOperation[] = adapter.testHistory ? ['read', 'test-history'] : ['read']
+    // Checks may only follow the workflow commit for an explicitly configured GitHub panel.
+    if (
+      panel.type === 'pipeline-status' &&
+      source?.type === 'github-actions' &&
+      panel.github_checks
+    )
+      operations.push('check-runs')
+    return { kind: 'server', operations }
+  }
   if (panel.type === 'pull-request-health' && source?.type === 'github-actions') {
     // Parsing here proves this panel's dynamic request capabilities are bounded before startup.
     pullRequestHealthPanelSchema.parse(panel)

@@ -232,6 +232,44 @@ readings. Facts share the panel's refresh setting. Fact IDs are stable addresses
 label rather than the ID when only the wall text changes. Do not combine `facts` with the
 single-value `url` or `json_path` fields.
 
+### GitHub check runs
+
+To show external check activity alongside a GitHub Actions pipeline, select exact check names:
+
+```yaml
+sources:
+  github:
+    type: github-actions
+    repo: your-org/your-repo
+    branch: main
+    token_env: GITHUB_TOKEN
+boards:
+  operations:
+    panels:
+      - id: build
+        type: pipeline-status
+        source: github
+        pipeline: main.yml
+        github_checks:
+          names: [Dependency analysis, Security scan]
+```
+
+The selected workflow run supplies the commit. The panel shows matching checks from any provider,
+including their status, conclusion, title, summary, timestamps, and source link when available.
+Names match exactly; choose external checks deliberately to avoid repeating Actions jobs already
+shown elsewhere. Checks remain evidence about the commit, not proof that the selected workflow
+produced them. A warning appears when the workflow response reveals another run for the same
+commit; an absent warning does not prove no other run exists. Check output is visible to dashboard
+viewers; producers should not put secrets in titles or summaries.
+
+The dashboard reads at most one page of 100 latest check runs per panel refresh. It indicates when
+GitHub reports more than that page, but GitHub's own listing limits can also omit checks. Separate
+panels and viewers make separate requests. Each refresh also reads the workflow, so configure polling
+with your GitHub rate limit in mind. If a check is absent or cannot be read, the panel says so;
+the workflow result remains visible. GitHub Apps and fine-grained tokens need repository
+**Checks: read**, in addition to the permissions required for workflow reads. Public repositories
+may be readable without a token.
+
 ### GitHub Actions test totals
 
 Add `test_results` to a GitHub Actions `pipeline-status` panel to show test totals inside the

@@ -300,6 +300,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         fetcher: deps.fetcher ?? globalThis.fetch,
         credentials,
         githubClient,
+        allowGithubChecks: permitsPanelOperation(allowlist, boardName, panelId, 'check-runs'),
       })
       const response = await observation(c, result, {
         boardId: boardName,

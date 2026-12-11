@@ -1,0 +1,6 @@
+.checks {
+  max-height: 10em;
+  min-height: 2em;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}

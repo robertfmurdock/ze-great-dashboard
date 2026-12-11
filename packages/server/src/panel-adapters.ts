@@ -21,6 +21,7 @@ type ReadArgs = {
   fetcher: typeof fetch
   credentials: CredentialResolver
   githubClient: GithubClient
+  allowGithubChecks?: boolean
 }
 
 export type ReadPanelAdapter = {

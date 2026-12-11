@@ -48,6 +48,63 @@ describe('the example board configs', () => {
 })
 
 describe('the board config schema', () => {
+  describe('GitHub check selection', () => {
+    test(
+      'accepts named checks on a GitHub workflow',
+      mint({
+        setup: () => ({
+          config: {
+            sources: { github },
+            boards: {
+              team: {
+                panels: [
+                  {
+                    id: 'build',
+                    type: 'pipeline-status',
+                    source: 'github',
+                    pipeline: 'main.yml',
+                    github_checks: { names: ['Analysis'] },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        exercise: ({ config }) => boardConfigSchema.safeParse(config),
+        verify: (result) => expect(result.success).toBe(true),
+      }),
+    )
+    test(
+      'rejects check selection on an HTTP value panel',
+      mint({
+        setup: () => ({
+          config: {
+            sources: { github },
+            boards: {
+              team: {
+                panels: [
+                  {
+                    id: 'build',
+                    type: 'http-value',
+                    source: 'github',
+                    url: 'https://example.com/value',
+                    github_checks: { names: ['Analysis'] },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+        exercise: ({ config }) => boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.issues).toEqual(
+            expect.arrayContaining([
+              expect.objectContaining({ path: ['boards', 'team', 'panels', 0, 'github_checks'] }),
+            ]),
+          ),
+      }),
+    )
+  })
   describe('test artifact configuration', () => {
     test(
       'accepts a standalone panel with bounded artifact configuration',

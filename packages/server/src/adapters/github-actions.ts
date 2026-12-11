@@ -25,6 +25,7 @@ import {
   upstreamErrorKind,
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
+import { readGithubChecks } from './github-checks.ts'
 import {
   currentTestEvidence,
   inspectGithubTestArtifact,
@@ -36,6 +37,10 @@ import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
   test_results: testResultsArtifactSchema.optional(),
+  github_checks: z
+    .object({ names: z.array(z.string().min(1)).min(1) })
+    .strict()
+    .optional(),
   id: z.string().min(1),
   type: z.literal('pipeline-status'),
   source: z.string().min(1),
@@ -415,6 +420,7 @@ export async function fetchGithubActionsPipeline(args: {
   fetcher: typeof fetch
   githubClient?: GithubClient
   credentials?: CredentialResolver
+  allowGithubChecks?: boolean
 }): Promise<AdapterResult> {
   const parsedSource = githubActionsSourceSchema.parse(args.source)
   const parsedPanel = pipelinePanelSchema.parse(args.panel)
@@ -425,7 +431,8 @@ export async function fetchGithubActionsPipeline(args: {
       ...args,
       source: parsedSource,
       workflow: parsedPanel.pipeline,
-      requestHeaders: parsedPanel.test_results ? new Headers() : args.requestHeaders,
+      requestHeaders:
+        parsedPanel.test_results || parsedPanel.github_checks ? new Headers() : args.requestHeaders,
       githubClient,
     })
   } catch (error) {
@@ -509,16 +516,55 @@ export async function fetchGithubActionsPipeline(args: {
         ),
       )
     }
+    if (parsedPanel.github_checks) {
+      const observed = new Date().toISOString()
+      try {
+        if (!args.allowGithubChecks) throw new Error('Check read is not authorized')
+        if (!signal.sourceCommit) throw new Error('The selected run has no usable commit')
+        const checks = await readGithubChecks({
+          source: parsedSource,
+          commit: signal.sourceCommit,
+          githubClient,
+          fetcher: args.fetcher,
+        })
+        if (!checks.response.ok || !checks.observation) throw new Error('Checks unavailable')
+        signal.githubChecks = {
+          state: 'ok',
+          observedAt: upstreamObservedAt(checks.response.headers.get('date')),
+          commit: signal.sourceCommit,
+          checks: checks.observation.checks.filter((check) =>
+            parsedPanel.github_checks?.names.includes(check.name),
+          ),
+          moreRunsReported: checks.observation.moreRunsReported,
+          ambiguousWorkflowRuns: selected.ambiguousWorkflowRuns,
+        }
+      } catch {
+        signal.githubChecks = {
+          state: 'error',
+          observedAt: observed,
+          error: {
+            kind: 'upstream-error',
+            message: 'Check runs could not be read for the selected workflow commit.',
+          },
+        }
+      }
+    }
     const envelope: Envelope = {
       panelId: args.panel.id,
       state: 'ok',
-      observedAt: signal.testResults
-        ? oldestObservation(selected.observedAt, signal.testResults.observedAt)
-        : selected.observedAt,
+      observedAt: oldestObservation(
+        selected.observedAt,
+        ...(signal.testResults ? [signal.testResults.observedAt] : []),
+        ...(signal.githubChecks ? [signal.githubChecks.observedAt] : []),
+      ),
       link: run.html_url,
       signal,
     }
-    return { envelope, response: parsedPanel.test_results ? new Response(null) : upstream }
+    return {
+      envelope,
+      response:
+        parsedPanel.test_results || parsedPanel.github_checks ? new Response(null) : upstream,
+    }
   } catch (error) {
     return {
       response: new Response(
@@ -593,7 +639,12 @@ async function selectGithubWorkflowRun(
     args,
   )
   if (response.status === 304 || !response.ok)
-    return { response, observedAt: observedAt(response.headers.get('date')), run: undefined }
+    return {
+      response,
+      observedAt: observedAt(response.headers.get('date')),
+      run: undefined,
+      ambiguousWorkflowRuns: false,
+    }
   let runs = runsSchema.parse(await response.json()).workflow_runs
   if (runs.length === 0) {
     response = await githubFetch(
@@ -601,15 +652,30 @@ async function selectGithubWorkflowRun(
       args,
     )
     if (response.status === 304 || !response.ok)
-      return { response, observedAt: observedAt(response.headers.get('date')), run: undefined }
+      return {
+        response,
+        observedAt: observedAt(response.headers.get('date')),
+        run: undefined,
+        ambiguousWorkflowRuns: false,
+      }
     runs = runsSchema.parse(await response.json()).workflow_runs
   }
+  const run = displayedRun([...runs].sort(newestFirst), (candidate) =>
+    normalizeStatus(candidate.status, candidate.conclusion),
+  )
   return {
     response,
     observedAt: observedAt(response.headers.get('date')),
-    run: displayedRun([...runs].sort(newestFirst), (run) =>
-      normalizeStatus(run.status, run.conclusion),
-    ),
+    run,
+    ambiguousWorkflowRuns:
+      !!run?.head_sha &&
+      runs.some(
+        (candidate) =>
+          candidate.id !== undefined &&
+          run.id !== undefined &&
+          candidate.id !== run.id &&
+          candidate.head_sha === run.head_sha,
+      ),
   }
 }
 

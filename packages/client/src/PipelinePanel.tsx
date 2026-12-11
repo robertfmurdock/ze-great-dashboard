@@ -9,6 +9,7 @@ import {
 import { useRef, useState } from 'react'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
+import { GithubChecks, projectGithubChecks } from './GithubChecks.tsx'
 import { PanelEvidence, PanelFrame, PanelHint, PanelMetadata, PanelStatus } from './PanelFrame.tsx'
 import styles from './PipelinePanel.module.css'
 import type { PanelProps } from './panel-props.ts'
@@ -167,7 +168,7 @@ function PipelineSignalPanel({
       envelope={envelope}
       attentionActive={attentionActive}
       layoutMotionKey={signal.status}
-      layout={usesField || usesLegacyProgress ? undefined : 'status-band'}
+      layout={usesField || usesLegacyProgress || signal.githubChecks ? undefined : 'status-band'}
       field={
         usesField ? (
           <RunningField
@@ -207,6 +208,7 @@ function PipelineSignalPanel({
             motionId="tests"
           />
         )}
+        {signal.githubChecks && <GithubChecks evidence={signal.githubChecks} />}
         {signal.branch && (
           <PanelMetadata
             glyph="⎇"
@@ -276,6 +278,9 @@ export function projectPipelineDiagnostic(envelope: Envelope): RenderedPanelDiag
     status: signal.success ? signal.data.status : undefined,
     ...(signal.success && signal.data.testResults
       ? { tests: projectTestEvidence(signal.data.testResults) }
+      : {}),
+    ...(signal.success && signal.data.githubChecks
+      ? { checks: projectGithubChecks(signal.data.githubChecks) }
       : {}),
   }
 }

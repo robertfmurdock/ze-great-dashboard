@@ -61,6 +61,7 @@ type EventMetadata = {
 }
 
 export type RenderedPanelDiagnostic = {
+  checks?: ReturnType<typeof import('./GithubChecks.tsx').projectGithubChecks>
   testDirection?: ReturnType<typeof import('./test-direction.ts').projectTestDirection>
   tests?: TestEvidenceDiagnostic
   state: Envelope['state']

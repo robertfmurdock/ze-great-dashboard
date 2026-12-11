@@ -1,0 +1,89 @@
+import { mint } from '@continuous-excellence/testmints-js/vitest'
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { GithubChecks } from '../src/GithubChecks.tsx'
+
+test(
+  'shows active check activity and its source details',
+  mint({
+    setup: () => {
+      const user = userEvent.setup()
+      const evidence = {
+        state: 'ok' as const,
+        observedAt: '2026-12-11T12:00:00.000Z',
+        commit: 'a'.repeat(40),
+        moreRunsReported: true,
+        ambiguousWorkflowRuns: true,
+        checks: [
+          {
+            id: '1',
+            name: 'Analysis',
+            commit: 'a'.repeat(40),
+            status: 'in_progress',
+            conclusion: null,
+            provider: { id: '2', slug: 'example', name: 'Example' },
+            title: 'Working',
+            summary: 'Examining files',
+            startedAt: '2026-12-11T11:59:00.000Z',
+            completedAt: null,
+            detailsLink: 'https://example.com/check/1',
+          },
+        ],
+      }
+      render(<GithubChecks evidence={evidence} />)
+      return { user, evidence }
+    },
+    exercise: ({ user }) => user.click(screen.getByText('Check summary')),
+    verify: (_, { evidence }) => {
+      const check = evidence.checks[0]
+      if (!check) throw new Error('Expected arranged check')
+      expect(screen.getByText(new RegExp(`${check.name}.*${check.status}`))).toBeTruthy()
+      expect(screen.getByText(check.title)).toBeTruthy()
+      expect(screen.getByText(check.summary).closest('details')?.open).toBe(true)
+      expect(
+        screen.getByRole('link', { name: `View ${check.name} details` }).getAttribute('href'),
+      ).toBe(check.detailsLink)
+      expect(screen.getByText(/this list is incomplete/)).toBeTruthy()
+      expect(screen.getByText(/association is unclear/)).toBeTruthy()
+    },
+  }),
+)
+
+test(
+  'distinguishes completed success, failure and missing conclusions',
+  mint({
+    setup: () => {
+      const common = {
+        commit: 'a'.repeat(40),
+        status: 'completed',
+        provider: null,
+        title: null,
+        summary: null,
+        startedAt: null,
+        completedAt: null,
+        detailsLink: null,
+      }
+      return {
+        evidence: {
+          state: 'ok' as const,
+          observedAt: '2026-12-11T12:00:00.000Z',
+          commit: common.commit,
+          moreRunsReported: false,
+          ambiguousWorkflowRuns: false,
+          checks: [
+            { ...common, id: '1', name: 'Tests', conclusion: 'success' },
+            { ...common, id: '2', name: 'Scan', conclusion: 'failure' },
+            { ...common, id: '3', name: 'Review', conclusion: null },
+          ],
+        },
+      }
+    },
+    exercise: ({ evidence }) => render(<GithubChecks evidence={evidence} />),
+    verify: () => {
+      expect(screen.getByText(/Tests · completed · success/).textContent).toContain('✓')
+      expect(screen.getByText(/Scan · completed · failure/).textContent).toContain('✕')
+      expect(screen.getByText(/Review · completed · unknown/).textContent).toContain('⚠')
+    },
+  }),
+)

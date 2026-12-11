@@ -58,3 +58,20 @@ SHA follows the displayed run, not simply the newest response entry; it failed o
 adapter because the selected commit was discarded. Invalid or missing SHAs remain absent so they
 cannot be used to guess a commit. This is groundwork for checks, not a check read or a new
 configuration option.
+
+## Pipeline-integrated checks
+
+The first slice opts in with exact check names on a GitHub Actions pipeline panel. A new allowlist
+capability permits a one-page latest-results check read only for the configured panel and the
+selected workflow's SHA; browser-supplied values cannot select a commit. Checks remain separate
+evidence from the workflow status, including an error when the commit or check read is unavailable.
+The combined response does not forward one constituent's cache validators. The UI preserves native
+status and conclusion and displays the provider, output, times, links, observation age, truncation,
+and observed same-commit workflow ambiguity. Summary text is rendered as text, not HTML.
+
+The route scenario uses captured check data and a controlled workflow, verifies the check result and
+request destination, and rejects an unconfigured panel without upstream access. Suppressing the new
+allowlist capability or omitting the check read made the intended route assertion fail. The schema
+refusal and visible title also failed under targeted reversible faults. The first slice does not
+share requests across panels or prove GitHub's latest filter preserves every provider; those remain
+explicit limitations. The allowlist change requires human review.

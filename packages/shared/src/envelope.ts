@@ -98,6 +98,32 @@ export const testEvidenceSchema = z.discriminatedUnion('state', [
 ])
 export type TestEvidence = z.infer<typeof testEvidenceSchema>
 
+export const githubCheckSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  commit: z.string().min(1),
+  status: z.string().min(1),
+  conclusion: z.string().nullable(),
+  provider: z.object({ id: z.string(), slug: z.string().nullable(), name: z.string() }).nullable(),
+  title: z.string().nullable(),
+  summary: z.string().nullable(),
+  startedAt: z.string().nullable(),
+  completedAt: z.string().nullable(),
+  detailsLink: z.url().nullable(),
+})
+export const githubChecksEvidenceSchema = z.discriminatedUnion('state', [
+  z.object({
+    state: z.literal('ok'),
+    observedAt: z.iso.datetime(),
+    commit: z.string(),
+    checks: z.array(githubCheckSchema),
+    moreRunsReported: z.boolean(),
+    ambiguousWorkflowRuns: z.boolean(),
+  }),
+  z.object({ state: z.literal('error'), observedAt: z.iso.datetime(), error: envelopeErrorSchema }),
+])
+export type GithubChecksEvidence = z.infer<typeof githubChecksEvidenceSchema>
+
 /** The normalized vocabulary used by every CI adapter. */
 export const pipelineStatusSchema = z.object({
   type: z.literal('pipeline-status'),
@@ -107,6 +133,7 @@ export const pipelineStatusSchema = z.object({
   rawStatus: z.string(),
   /** Test evidence bound to this exact run; failures do not erase build status. */
   testResults: testEvidenceSchema.optional(),
+  githubChecks: githubChecksEvidenceSchema.optional(),
   name: z.string().min(1),
   /** The branch represented by this status, when the upstream supplies or filters by one. */
   branch: z.string().min(1).optional(),

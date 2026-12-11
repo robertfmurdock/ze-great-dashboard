@@ -76,6 +76,8 @@ locally. The current implementation includes:
 - A bounded panel endpoint; the browser supplies a board and panel id, never an arbitrary URL.
 - GitHub Actions `pipeline-status` panels with normalized status, source links, timestamps, cache
   validator forwarding, and explicit upstream error envelopes.
+- Opt-in named GitHub checks on a selected Actions run's commit, with bounded check reads and
+  incomplete or unavailable evidence disclosed alongside the workflow result.
 - GitLab CI `pipeline-status` panels with the same bounded server contract, including GitLab.com
   and configured self-managed instances.
 - Azure DevOps `pipeline-status` panels with the same bounded server contract. This remains an
@@ -125,8 +127,8 @@ shared path. Other prerelease conventions are not part of the release contract.
 
 ## Current gaps and next evidence
 
-GitHub check runs are not yet supported by a panel. A captured response and isolated normalization
-boundary are under development. The proposed scope, open design boundaries, and
+GitHub checks are available within GitHub Actions pipeline panels; independent selection and
+cross-panel request sharing remain open. The scope, remaining design boundaries, and
 incremental evidence plan are tracked in the [GitHub Checks initiative](github-checks-initiative.md).
 
 The next integration milestone is to de-incubate all three CI adapters. For each provider, capture

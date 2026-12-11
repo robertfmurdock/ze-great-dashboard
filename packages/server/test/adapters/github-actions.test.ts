@@ -643,6 +643,155 @@ describe('the panel route', () => {
   }
 
   test(
+    'reads selected checks for the displayed workflow commit and keeps workflow status',
+    mint({
+      setup: () => {
+        const checks = JSON.parse(
+          readFileSync(
+            new URL('../../../../fixtures/github-checks/multiple-runs.json', import.meta.url),
+            'utf8',
+          ),
+        )
+        const selected = checks.check_runs.find(
+          (check: { app: { slug: string } }) => check.app.slug === 'socket-security',
+        )
+        const otherProvider = {
+          ...selected,
+          id: 9999,
+          app: { id: 99, slug: 'another-provider', name: 'Another provider' },
+        }
+        checks.check_runs.push(otherProvider)
+        checks.total_count += 1
+        const workflow = {
+          id: 101,
+          status: 'completed',
+          conclusion: 'success',
+          name: 'Build',
+          html_url: 'https://github.com/example-org/example-repo/actions/runs/101',
+          head_sha: selected.head_sha,
+        }
+        const configuredPanel = { ...panel, github_checks: { names: [selected.name] } }
+        const fetcher = vi.fn(async (url: string) =>
+          url.includes('/check-runs')
+            ? Response.json(checks)
+            : Response.json(
+                { workflow_runs: [workflow, { ...workflow, id: 100 }] },
+                { headers: { etag: '"workflow"' } },
+              ),
+        )
+        const app = createApp({
+          config: loadConfig({ ASSET_PATH: 'https://assets.example.com/1.0.0' }),
+          boardConfig: {
+            sources: { github: source },
+            boards: { 'ze-great-team': { panels: [configuredPanel] } },
+          },
+          fetcher: fetcher as unknown as typeof fetch,
+        })
+        return { app, fetcher, selected, otherProvider, workflow }
+      },
+      exercise: ({ app }) =>
+        app.request('/api/panel/ze-great-team/web-build?commit=untrusted', {
+          headers: { 'if-none-match': '"old"' },
+        }),
+      verify: async (response, { fetcher, selected, otherProvider, workflow }) => {
+        expect(response.status).toBe(200)
+        expect(response.headers.get('etag')).toBeNull()
+        expect(await response.json()).toMatchObject({
+          state: 'ok',
+          signal: {
+            status: 'passed',
+            sourceCommit: workflow.head_sha,
+            githubChecks: {
+              state: 'ok',
+              commit: workflow.head_sha,
+              ambiguousWorkflowRuns: true,
+              checks: [
+                { id: String(selected.id), name: selected.name, title: selected.output.title },
+                {
+                  id: String(otherProvider.id),
+                  name: otherProvider.name,
+                  provider: { slug: otherProvider.app.slug },
+                },
+              ],
+            },
+          },
+        })
+        expect(fetcher).toHaveBeenCalledTimes(2)
+        expect(String(vi.mocked(fetcher).mock.calls[1]?.[0])).toContain(
+          `/commits/${workflow.head_sha}/check-runs`,
+        )
+      },
+    }),
+  )
+
+  test(
+    'discloses unavailable checks without hiding the workflow result',
+    mint({
+      setup: () => {
+        const commit = 'a'.repeat(40)
+        const workflow = {
+          id: 101,
+          status: 'completed',
+          conclusion: 'success',
+          name: 'Build',
+          html_url: 'https://github.com/example-org/example-repo/actions/runs/101',
+          head_sha: commit,
+        }
+        const configuredPanel = { ...panel, github_checks: { names: ['Analysis'] } }
+        const fetcher = vi.fn(async (url: string) =>
+          url.includes('/check-runs')
+            ? new Response('private upstream body', { status: 403 })
+            : Response.json({ workflow_runs: [workflow] }),
+        )
+        const app = createApp({
+          config: loadConfig({ ASSET_PATH: 'https://assets.example.com/1.0.0' }),
+          boardConfig: {
+            sources: { github: source },
+            boards: { 'ze-great-team': { panels: [configuredPanel] } },
+          },
+          fetcher: fetcher as unknown as typeof fetch,
+        })
+        return { app, fetcher }
+      },
+      exercise: ({ app }) => app.request('/api/panel/ze-great-team/web-build'),
+      verify: async (response, { fetcher }) => {
+        const body = await response.text()
+        expect(JSON.parse(body)).toMatchObject({
+          state: 'ok',
+          signal: { status: 'passed', githubChecks: { state: 'error' } },
+        })
+        expect(body).not.toContain('private upstream body')
+        expect(fetcher).toHaveBeenCalledTimes(2)
+      },
+    }),
+  )
+
+  test(
+    'rejects an unconfigured check panel without an upstream request',
+    mint({
+      setup: () => {
+        const fetcher = vi.fn(async () => new Response())
+        const app = createApp({
+          config: loadConfig({ ASSET_PATH: 'https://assets.example.com/1.0.0' }),
+          boardConfig: {
+            sources: { github: source },
+            boards: {
+              'ze-great-team': { panels: [{ ...panel, github_checks: { names: ['Analysis'] } }] },
+            },
+          },
+          fetcher: fetcher as unknown as typeof fetch,
+        })
+        return { app, fetcher }
+      },
+      exercise: ({ app }) => app.request('/api/panel/ze-great-team/web-build-other'),
+      verify: (response, { fetcher }) => {
+        expect(response.status).toBe(404)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+
+  test(
     'serves a normalized envelope and relays cache metadata',
     mint({
       setup: () => ({

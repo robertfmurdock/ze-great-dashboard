@@ -1,7 +1,8 @@
 # GitHub Checks initiative
 
-**Status: discovery and an isolated normalization boundary are underway; no GitHub Checks panel is
-available.** This is a working engineering
+**Status: a first opt-in pipeline-integrated slice is implemented.** Independent check panels,
+cross-panel request sharing, broader provider and pagination evidence, and qualification remain
+future work. This is a working engineering
 plan, not a supported configuration contract. Record consequential discoveries and changes of
 direction in `docs/logs/` as slices are completed, and update this plan and
 [implementation status](implementation-status.md) to reflect current reality.

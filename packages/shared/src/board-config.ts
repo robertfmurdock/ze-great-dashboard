@@ -217,6 +217,11 @@ export const panelSchema = z
     pull_requests: pullRequestCandidatesSchema.optional(),
     /** Workflow-run artifact carrying a test-count panel's summary. */
     test_results: testResultsArtifactSchema.optional(),
+    /** Observe selected check names on the selected GitHub workflow commit. */
+    github_checks: z
+      .object({ names: z.array(z.string().min(1)).min(1) })
+      .strict()
+      .optional(),
   })
   .superRefine((panel, ctx) => {
     if ('display' in panel) {
@@ -567,6 +572,15 @@ export const boardConfigSchema = z
     for (const [boardName, board] of Object.entries(config.boards)) {
       board.panels.forEach((panel, panelIndex) => {
         const source = panel.source ? config.sources[panel.source] : undefined
+        if (
+          panel.github_checks &&
+          (panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
+        )
+          ctx.addIssue({
+            code: 'custom',
+            path: ['boards', boardName, 'panels', panelIndex, 'github_checks'],
+            message: 'github_checks requires a pipeline-status panel with a github-actions source',
+          })
         if (
           panel.build_events !== undefined &&
           (panel.type !== 'pull-request-health' || source?.type !== 'github-actions')
