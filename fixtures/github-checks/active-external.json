@@ -1,0 +1,25 @@
+{
+  "total_count": 1,
+  "check_runs": [
+    {
+      "id": 2001,
+      "name": "🔁 VS Code (CI) (Windows X64 Smoke Tests (Electron))",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "status": "in_progress",
+      "conclusion": null,
+      "started_at": "2026-12-11T15:03:36Z",
+      "completed_at": null,
+      "details_url": "https://ci.example.com/build/results?buildId=123",
+      "html_url": "https://github.com/example/project/runs/2001",
+      "app": {
+        "id": 3,
+        "slug": "azure-pipelines",
+        "name": "Azure Pipelines"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    }
+  ]
+}

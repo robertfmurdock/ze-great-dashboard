@@ -5,6 +5,25 @@ import { normalizeGithubChecks } from '../src/adapters/github-checks.ts'
 
 describe('GitHub check-run observations', () => {
   test(
+    'links to GitHub when an external check details URL depends on a query string',
+    mint({
+      setup: async () => ({
+        response: JSON.parse(
+          await readFile(
+            new URL('../../../fixtures/github-checks/active-external.json', import.meta.url),
+            'utf8',
+          ),
+        ),
+      }),
+      exercise: ({ response }) => normalizeGithubChecks(response),
+      verify: (result, { response }) => {
+        expect(result.checks[0]?.detailsLink).toBe(response.check_runs[0].html_url)
+        expect(result.checks[0]?.status).toBe(response.check_runs[0].status)
+        expect(result.checks[0]?.provider?.slug).toBe(response.check_runs[0].app.slug)
+      },
+    }),
+  )
+  test(
     'preserves repeated executions and different providers on the same commit',
     mint({
       setup: async () => {

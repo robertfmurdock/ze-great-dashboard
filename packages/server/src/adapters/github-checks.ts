@@ -9,6 +9,7 @@ const checkRunSchema = z.object({
   started_at: z.string().nullable().optional(),
   completed_at: z.string().nullable().optional(),
   details_url: z.string().nullable().optional(),
+  html_url: z.string().nullable().optional(),
   app: z
     .object({
       id: z.number().int().positive(),
@@ -44,7 +45,7 @@ export function normalizeGithubChecks(input: unknown) {
       summary: check.output.summary,
       startedAt: validTimestamp(check.started_at),
       completedAt: validTimestamp(check.completed_at),
-      detailsLink: safeLink(check.details_url),
+      detailsLink: safeLink(check.details_url) ?? safeLink(check.html_url),
     })),
   }
 }
@@ -58,10 +59,14 @@ function safeLink(value: string | null | undefined): string | null {
   if (!value) return null
   try {
     const url = new URL(value)
-    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password)
+    if (
+      (url.protocol !== 'https:' && url.protocol !== 'http:') ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash
+    )
       return null
-    url.search = ''
-    url.hash = ''
     return url.toString()
   } catch {
     return null

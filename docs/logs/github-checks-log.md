@@ -14,3 +14,15 @@ active example complements the completed capture; a real active update, paginati
 from providers with identical names remain unobserved. A fault that discarded all but the first
 run failed the run-count assertion; a fault suppressing partial-page disclosure failed its own
 assertion. No user-facing configuration or allowlist changed.
+
+## External details links
+
+A real in-progress Azure Pipelines check in a public VS Code response exposed a link defect in the
+initial normalization: its details URL identifies the build by a query parameter, so stripping
+the query produced a plausible but wrong destination. The earlier link test covered a query-free
+URL and an unsafe scheme; it did not exercise a valid provider URL whose query carries identity.
+The captured active check now reproduces that boundary. The normalizer falls back to the separate
+GitHub check-run URL when a details URL has a query or fragment, preserving the repository's rule
+against disclosing arbitrary query values. The reproduction failed on the original implementation
+at the link assertion and passed after the correction. The fallback still needs route and browser
+evidence when this boundary becomes reachable from a panel.
