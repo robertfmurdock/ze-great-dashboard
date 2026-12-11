@@ -1,0 +1,138 @@
+{
+  "total_count": 7,
+  "check_runs": [
+    {
+      "id": 1000,
+      "name": "Validate consumer bootstrap candidate",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T08:30:54Z",
+      "completed_at": "2026-12-11T08:31:43Z",
+      "details_url": "https://example.com/checks/1000",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    },
+    {
+      "id": 1001,
+      "name": "Release",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T13:25:34Z",
+      "completed_at": "2026-12-11T13:28:30Z",
+      "details_url": "https://example.com/checks/1001",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    },
+    {
+      "id": 1002,
+      "name": "Build and check",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T08:26:18Z",
+      "completed_at": "2026-12-11T08:30:49Z",
+      "details_url": "https://example.com/checks/1002",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    },
+    {
+      "id": 1003,
+      "name": "Release",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-12-11T08:31:46Z",
+      "completed_at": "2026-12-11T08:33:20Z",
+      "details_url": "https://example.com/checks/1003",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    },
+    {
+      "id": 1004,
+      "name": "Validate consumer bootstrap candidate",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T08:30:54Z",
+      "completed_at": "2026-12-11T08:31:43Z",
+      "details_url": "https://example.com/checks/1004",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    },
+    {
+      "id": 1005,
+      "name": "Socket Security: Project Report",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T08:26:18Z",
+      "completed_at": "2026-12-11T08:26:23Z",
+      "details_url": "https://example.com/checks/1005",
+      "app": {
+        "id": 2,
+        "slug": "socket-security",
+        "name": "Socket Security"
+      },
+      "output": {
+        "title": "Project Report: Success",
+        "summary": "|Report|Status|Message|\n|---|---|---|\n|Project report|✅|[View full report](https://example.com/report)|\n\nClick through to the see the full socket security project report page for this commit to see information about every dependency in this project."
+      }
+    },
+    {
+      "id": 1006,
+      "name": "Build and check",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-11T08:26:18Z",
+      "completed_at": "2026-12-11T08:30:49Z",
+      "details_url": "https://example.com/checks/1006",
+      "app": {
+        "id": 1,
+        "slug": "github-actions",
+        "name": "GitHub Actions"
+      },
+      "output": {
+        "title": null,
+        "summary": null
+      }
+    }
+  ]
+}

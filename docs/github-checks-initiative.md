@@ -1,6 +1,7 @@
 # GitHub Checks initiative
 
-**Status: planned; no GitHub Checks capability is implemented.** This is a working engineering
+**Status: discovery and an isolated normalization boundary are underway; no GitHub Checks panel is
+available.** This is a working engineering
 plan, not a supported configuration contract. Record consequential discoveries and changes of
 direction in `docs/logs/` as slices are completed, and update this plan and
 [implementation status](implementation-status.md) to reflect current reality.
