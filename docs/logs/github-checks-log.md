@@ -26,3 +26,16 @@ GitHub check-run URL when a details URL has a query or fragment, preserving the 
 against disclosing arbitrary query values. The reproduction failed on the original implementation
 at the link assertion and passed after the correction. The fallback still needs route and browser
 evidence when this boundary becomes reachable from a panel.
+
+## First-slice selection direction
+
+Rob chose the commit associated with the currently selected GitHub Actions run as the initial
+anchor, preferring the most recent check execution or one reliably associated with that run. He
+asked for reasonable completeness with smart default cut points that do not waste resources. The
+plan now starts with the existing workflow selection and one latest-results check-list page per
+refresh. Because a commit can have multiple workflow runs, the plan does not equate a check on
+that commit with a check produced by the selected run without evidence. Independent check
+selection remains a later goal; actual provider and rerun filtering semantics still need evidence.
+Rob also suggested a lightweight dashboard warning when multiple workflow executions share a
+commit and the relationship is confusing. The plan limits that indicator to ambiguity supported by
+available evidence and does not add a request solely to discover it.

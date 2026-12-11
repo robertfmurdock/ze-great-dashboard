@@ -8,31 +8,57 @@ direction in `docs/logs/` as slices are completed, and update this plan and
 
 ## Outcome
 
-Let a board incorporate GitHub check runs as build and activity evidence independently of GitHub
-Actions workflows. A check can be produced by any GitHub integration. Show its name, native status
+Let a board incorporate GitHub check runs as build and activity evidence. A check can be produced by
+any GitHub integration. Show its name, native status
 and conclusion, output title and summary, available timestamps, and details link as appropriate;
 make active, successful, failed, unknown, missing, and stale evidence distinguishable. Updates to
 active checks should appear through the existing refresh lifecycle. The dashboard remains a lens on
 GitHub, not a progress protocol or a historical record.
 
-Composability matters: a check need not belong to a particular workflow or job, and users must be
-able to use check evidence without adding an Actions pipeline panel. Avoid duplicating Actions-owned
-checks by making selection deliberate rather than assuming every check represents separate work.
-Do not embed knowledge of Gradle or another producer.
+For the first usable slice, checks follow the commit of the GitHub Actions workflow run already
+selected for a pipeline panel. This supplies a useful moving commit without implying that each check
+is a job in that workflow. Independent check selection remains a later composability goal, not a
+prerequisite for this slice. Avoid duplicating Actions-owned checks by making selection deliberate
+rather than assuming every check represents separate work. Do not embed knowledge of Gradle or
+another producer.
+
+## First-slice direction
+
+The selected Actions run is the anchor: while a run is active, read checks for its commit; when the
+selected run completes, keep using its commit until the existing Actions selection moves to another
+run. Reuse that selection rather than independently picking another workflow run. If the selected
+run or its commit is unavailable, disclose that checks cannot be associated; do not silently use a
+different commit.
+
+Prefer the most recent execution of each relevant check from each provider. Keep providers distinct
+when they use the same check name. Use an execution-level relationship to the selected workflow only
+when GitHub supplies reliable evidence; otherwise call the checks evidence for the commit. Two
+workflow runs can share a commit, and the latest check on that commit is not proof that the selected
+run produced it. When already-available evidence shows multiple workflow executions on that commit
+and the check-to-run association is unclear, show a lightweight, accessible ambiguity indicator
+with an explanation available on hover, focus or tap. Absence of that indicator does not prove an
+unobserved execution does not exist; do not make an extra request solely to look for ambiguity.
+The implementation must investigate GitHub's actual filtering and identity
+semantics before promising that its default produces precisely one run per provider and check name.
+
+Use a smart, bounded default: start with at most one check-list page per refresh and request GitHub's
+latest results. Disclose when available response evidence indicates more results; do not fetch pages
+without a deliberate reason or claim the result is exhaustive. This budget is for check-list reads;
+the existing workflow selection can require its own requests. Share overlapping readings where
+practical and safe, but measure the behavior and disclose remaining fan-out rather than promising a
+cache that has not been built.
 
 ## Boundaries to settle before exposing configuration
 
-- **Selection and association.** Decide how a board selects the repository, commit or moving ref,
-  and checks, including whether and how a provider or check name can be selected. Define what a
-  moving branch means when its head changes while checks are running. Show enough commit identity
-  to avoid presenting one commit's checks as another's. Do not infer a workflow/job relationship
-  merely from matching names or timing. Start from actual consumer use cases before fixing field
-  names or the initial selection surface.
-- **Identity and repetitions.** Preserve GitHub check-run identity and provider identity; names are
-  neither unique nor stable identifiers. Decide and document whether the default shows all observed
-  executions or selects a current execution, and how reruns and different providers with the same
-  name remain distinguishable. GitHub's list endpoint defaults to `filter=latest`; do not mistake
-  that default for complete execution history.
+- **Selection and association.** Decide how the pipeline panel expresses check selection, including
+  whether and how a provider or check name can be selected, and how it avoids duplicating
+  Actions-managed checks. Show enough commit identity to avoid presenting one commit's checks as
+  another's. Do not infer a workflow/job relationship merely from matching names or timing. Fix
+  field names and presentation from actual consumer use cases.
+- **Identity and repetitions.** Preserve GitHub check-run and provider identity; names are neither
+  unique nor stable identifiers. Verify how GitHub's `filter=latest` handles repeated executions
+  and providers with the same name, and disclose any limits of the first-page selection. It is not
+  complete execution history.
 - **Bounded observations.** GitHub's list endpoint is paginated and has documented limits on check
   suites considered for a reference. Choose a bounded request budget and a useful ordering or
   selection policy, and disclose truncation or incomplete evidence. An empty or partial result is
@@ -71,18 +97,21 @@ better design; record material departures and their reasons.
 
 1. **Discovery and contract.** Capture representative, redacted real responses where possible,
    including active updates, completion, reruns and multiple providers. Establish a concrete
-   selection and commit-association contract, request budget, incomplete-result behavior, and
-   initial presentation with realistic boards. Identify which cases cannot be captured and the
-   nearest representative evidence. Resolve the open boundaries above before making the shared
-   configuration or allowlist changes.
+   concrete selection and presentation for the selected workflow's commit with realistic boards.
+   Verify the latest-result semantics, one-page budget and incomplete-result behavior. Identify
+   which cases cannot be captured and the nearest representative evidence. Resolve the open
+   boundaries above before making the shared configuration or allowlist changes.
 2. **First usable vertical slice.** Implement one deliberately bounded selection through shared
    validation, allowlist, authenticated adapter, signal, polling, and accessible presentation.
    Include explicit empty, unknown, source-failure, and stale/update-failure behavior. Document the
-   supported configuration and permissions for consumers only when it works. Keep unsupported
+   supported configuration and permissions for consumers only when it works. Surface observed
+   ambiguity between same-commit workflow executions without suggesting unobserved cases are
+   impossible. Keep unsupported
    selectors out of the published contract rather than accepting and ignoring them.
 3. **Identity and breadth.** Extend the slice as needed to cover multiple checks, repeated
-   executions, provider ambiguity, moving commit references, and bounded pagination. Preserve
-   incomplete-evidence disclosure and add representative evidence for each expanded contract.
+   executions, provider ambiguity and independent selection. Expand beyond the initial request
+   budget only when a concrete use case justifies it. Preserve incomplete-evidence disclosure and
+   add representative evidence for each expanded contract.
 4. **Efficiency and qualification.** Demonstrate request behavior for overlapping consumers,
    conditional requests where valid, rate limits, and pagination. Add real-response replay and
    browser evidence for the release-relevant lifecycle and accessible interaction. Document
