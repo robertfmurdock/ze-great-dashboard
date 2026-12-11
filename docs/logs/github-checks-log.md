@@ -83,3 +83,12 @@ one configured name was present but another was absent. The panel then showed th
 without disclosing the missing one. The route scenario now includes both and failed against the
 previous implementation at the missing-name assertion. The signal and panel disclose each missing
 name, including when the one-page limit means it may simply lie beyond the observed page.
+
+### Allowlist approval
+
+On 2026-12-11, after reviewing the explanation of the new `check-runs` capability, Rob said,
+"that makes sense. approved." The explained authority was that an opted-in GitHub Actions panel
+may use its configured repository credential to read the latest checks for the commit GitHub
+reports for the selected workflow run. GitHub returns a page to the server, which filters the
+configured names before returning evidence to dashboard viewers. This records approval of that
+change; later changes to the allowlist still require their own human review.
