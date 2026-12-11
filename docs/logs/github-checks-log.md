@@ -39,3 +39,13 @@ selection remains a later goal; actual provider and rerun filtering semantics st
 Rob also suggested a lightweight dashboard warning when multiple workflow executions share a
 commit and the relationship is confusing. The plan limits that indicator to ambiguity supported by
 available evidence and does not add a request solely to discover it.
+
+## Bounded check read
+
+The server now has an isolated check read for a full workflow commit SHA. It reuses the GitHub
+credential client and asks for one page of latest results, without passing a workflow request's
+validators to a different resource. It rejects results that identify another commit. A controlled
+credentialed HTTP test verifies the requested repository, SHA, filter and page size; reversible
+faults changing the filter or removing the commit guard made the respective tests fail. This helper
+is not yet called by the Actions adapter, and no route or board configuration has changed. In
+particular, authorization and incomplete-result presentation still require end-to-end evidence.

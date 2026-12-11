@@ -1,7 +1,125 @@
 import { readFile } from 'node:fs/promises'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { describe, expect, test } from 'vitest'
-import { normalizeGithubChecks } from '../src/adapters/github-checks.ts'
+import { describe, expect, test, vi } from 'vitest'
+import { normalizeGithubChecks, readGithubChecks } from '../src/adapters/github-checks.ts'
+import { createGithubClient } from '../src/github-auth.ts'
+
+describe('a bounded GitHub check read', () => {
+  test(
+    'rejects a ref instead of a full commit before making an upstream request',
+    mint({
+      setup: () => ({
+        source: { type: 'github-actions', repo: 'example/project' } as const,
+        commit: 'main',
+        githubClient: createGithubClient({ get: () => undefined }),
+        fetcher: vi.fn(async () => new Response()),
+      }),
+      exercise: async ({ source, commit, githubClient, fetcher }) => {
+        try {
+          await readGithubChecks({
+            source,
+            commit,
+            githubClient,
+            fetcher: fetcher as unknown as typeof fetch,
+          })
+        } catch (error) {
+          return error
+        }
+        throw new Error('Expected the check read to reject')
+      },
+      verify: (error, { fetcher }) => {
+        expect(error).toBeInstanceOf(Error)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'requests the selected commit once with the configured credential and latest filter',
+    mint({
+      setup: async () => {
+        const body = JSON.parse(
+          await readFile(
+            new URL('../../../fixtures/github-checks/multiple-runs.json', import.meta.url),
+            'utf8',
+          ),
+        )
+        const source = {
+          type: 'github-actions',
+          repo: 'example/project',
+          token_env: 'GITHUB_TOKEN',
+        } as const
+        const token = 'private-token'
+        const githubClient = createGithubClient({ get: () => token })
+        const fetcher = vi.fn(async () => Response.json(body))
+        return {
+          body,
+          source,
+          token,
+          githubClient,
+          fetcher,
+          commit: body.check_runs[0].head_sha as string,
+        }
+      },
+      exercise: ({ source, commit, githubClient, fetcher }) =>
+        readGithubChecks({
+          source,
+          commit,
+          githubClient,
+          fetcher: fetcher as unknown as typeof fetch,
+        }),
+      verify: (result, { body, source, commit, token, fetcher }) => {
+        expect(result.observation?.checks.map((check) => check.id)).toEqual(
+          body.check_runs.map((check: { id: number }) => String(check.id)),
+        )
+        expect(fetcher).toHaveBeenCalledTimes(1)
+        const [address, options] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+        const url = new URL(address)
+        expect(url.origin).toBe('https://api.github.com')
+        expect(url.pathname).toBe(`/repos/${source.repo}/commits/${commit}/check-runs`)
+        expect(Object.fromEntries(url.searchParams)).toEqual({ filter: 'latest', per_page: '100' })
+        expect(new Headers(options.headers).get('authorization')).toBe(`Bearer ${token}`)
+      },
+    }),
+  )
+  test(
+    'rejects checks returned for a different commit',
+    mint({
+      setup: async () => {
+        const body = JSON.parse(
+          await readFile(
+            new URL('../../../fixtures/github-checks/multiple-runs.json', import.meta.url),
+            'utf8',
+          ),
+        )
+        const source = { type: 'github-actions', repo: 'example/project' } as const
+        return {
+          source,
+          commit: '2'.repeat(40),
+          githubClient: createGithubClient({ get: () => undefined }),
+          fetcher: vi.fn(async () => Response.json(body)),
+        }
+      },
+      exercise: async ({ source, commit, githubClient, fetcher }) => {
+        try {
+          await readGithubChecks({
+            source,
+            commit,
+            githubClient,
+            fetcher: fetcher as unknown as typeof fetch,
+          })
+        } catch (error) {
+          return error
+        }
+        throw new Error('Expected the check read to reject')
+      },
+      verify: (error, { fetcher }) => {
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error).message).toBe('GitHub returned checks for a different commit')
+        expect(fetcher).toHaveBeenCalledTimes(1)
+      },
+    }),
+  )
+})
 
 describe('GitHub check-run observations', () => {
   test(

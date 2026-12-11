@@ -1,4 +1,6 @@
+import { type GithubActionsSource, githubActionsSourceSchema } from '@ze-great-dashboard/shared'
 import { z } from 'zod'
+import type { GithubClient } from '../github-auth.ts'
 
 const checkRunSchema = z.object({
   id: z.number().int().positive(),
@@ -24,6 +26,39 @@ const checkRunsSchema = z.object({
   total_count: z.number().int().nonnegative(),
   check_runs: z.array(checkRunSchema),
 })
+
+/** Reads one bounded page for the commit selected by the workflow adapter. */
+export async function readGithubChecks(args: {
+  source: GithubActionsSource
+  commit: string
+  githubClient: GithubClient
+  fetcher: typeof fetch
+}) {
+  const source = githubActionsSourceSchema.parse(args.source)
+  const commit = z
+    .string()
+    .regex(/^[a-fA-F0-9]{40}$/)
+    .parse(args.commit)
+  const [owner, repo] = source.repo.split('/')
+  if (!owner || !repo || owner === '.' || owner === '..' || repo === '.' || repo === '..')
+    throw new Error('Invalid GitHub repository')
+  const url = new URL(
+    `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${commit}/check-runs`,
+  )
+  url.searchParams.set('filter', 'latest')
+  url.searchParams.set('per_page', '100')
+  const response = await args.githubClient.get({
+    source,
+    url: url.toString(),
+    requestHeaders: new Headers(),
+    fetcher: args.fetcher,
+  })
+  if (!response.ok) return { response }
+  const observation = normalizeGithubChecks(await response.json())
+  if (observation.checks.some((check) => check.commit.toLowerCase() !== commit.toLowerCase()))
+    throw new Error('GitHub returned checks for a different commit')
+  return { response, observation }
+}
 
 /** Normalize a single GitHub list response without merging runs that happen to share a name. */
 export function normalizeGithubChecks(input: unknown) {
