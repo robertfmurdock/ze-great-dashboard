@@ -480,3 +480,16 @@ This change promoted these previously unpromoted principles into AGENTS.md:
 
 They were not mirrored into CLAUDE.md, which has drifted from AGENTS.md; Rob is considering making
 AGENTS.md the only guidance source.
+
+## Every commit is push-ready — 2026-12-11
+
+After the agent marked a user-facing GitHub Checks feature `[none]` because it was still local and
+part of an ongoing initiative, Rob corrected the assumption:
+
+> dude commits shoudl always assume that the commits will be pushed
+
+He then asked to update repository guidance to prevent a repeat. Release markers must describe the
+actual change in each push-ready commit, not defer a release decision because the branch has not
+yet been pushed. The feature and its user-facing fix were corrected to `[minor]` and `[patch]`;
+preparatory and documentation-only commits remained `[none]`. Promoted to AGENTS.md in the same
+change.

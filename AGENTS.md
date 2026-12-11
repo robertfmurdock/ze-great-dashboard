@@ -48,6 +48,12 @@ does both).
 
 ## Release evidence and dependency updates
 
+Assume every commit may be pushed immediately. Make each commit safe to push and choose its
+release marker for the change it actually contains: for example, `[minor]` for a user-facing
+feature, `[patch]` for a user-facing fix, and `[none]` for work with no release impact. Being local,
+unpushed, or part of an ongoing initiative is not a reason to mark a releasable change `[none]`
+or defer its release marker to a later commit.
+
 Tests are release evidence, not coverage theater. Their purpose is extremely high confidence that an
 automatic dependency update works in release-relevant conditions or fails before merge. Spend the
 fast-check budget on distinct real interfaces and failure modes, not duplicated structural
