@@ -15,6 +15,7 @@ test(
         commit: 'a'.repeat(40),
         moreRunsReported: true,
         ambiguousWorkflowRuns: true,
+        missingNames: ['Missing analysis'],
         checks: [
           {
             id: '1',
@@ -46,6 +47,7 @@ test(
       ).toBe(check.detailsLink)
       expect(screen.getByText(/this list is incomplete/)).toBeTruthy()
       expect(screen.getByText(/association is unclear/)).toBeTruthy()
+      expect(screen.getByText(/Check not found: Missing analysis/)).toBeTruthy()
     },
   }),
 )
@@ -71,6 +73,7 @@ test(
           commit: common.commit,
           moreRunsReported: false,
           ambiguousWorkflowRuns: false,
+          missingNames: [],
           checks: [
             { ...common, id: '1', name: 'Tests', conclusion: 'success' },
             { ...common, id: '2', name: 'Scan', conclusion: 'failure' },

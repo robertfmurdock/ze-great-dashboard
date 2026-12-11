@@ -670,7 +670,8 @@ describe('the panel route', () => {
           html_url: 'https://github.com/example-org/example-repo/actions/runs/101',
           head_sha: selected.head_sha,
         }
-        const configuredPanel = { ...panel, github_checks: { names: [selected.name] } }
+        const missingName = 'Missing analysis'
+        const configuredPanel = { ...panel, github_checks: { names: [selected.name, missingName] } }
         const fetcher = vi.fn(async (url: string) =>
           url.includes('/check-runs')
             ? Response.json(checks)
@@ -687,13 +688,13 @@ describe('the panel route', () => {
           },
           fetcher: fetcher as unknown as typeof fetch,
         })
-        return { app, fetcher, selected, otherProvider, workflow }
+        return { app, fetcher, selected, otherProvider, workflow, missingName }
       },
       exercise: ({ app }) =>
         app.request('/api/panel/ze-great-team/web-build?commit=untrusted', {
           headers: { 'if-none-match': '"old"' },
         }),
-      verify: async (response, { fetcher, selected, otherProvider, workflow }) => {
+      verify: async (response, { fetcher, selected, otherProvider, workflow, missingName }) => {
         expect(response.status).toBe(200)
         expect(response.headers.get('etag')).toBeNull()
         expect(await response.json()).toMatchObject({
@@ -705,6 +706,7 @@ describe('the panel route', () => {
               state: 'ok',
               commit: workflow.head_sha,
               ambiguousWorkflowRuns: true,
+              missingNames: [missingName],
               checks: [
                 { id: String(selected.id), name: selected.name, title: selected.output.title },
                 {

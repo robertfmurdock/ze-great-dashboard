@@ -234,9 +234,11 @@ single-value `url` or `json_path` fields.
 
 ### GitHub check runs
 
-To show external check activity alongside a GitHub Actions pipeline, select exact check names:
+To show external check activity alongside a GitHub Actions pipeline, select exact check names.
+Replace the schema URL with the one published alongside your dashboard client:
 
 ```yaml
+# yaml-language-server: $schema=https://your-asset-host/dashboard/your-release-version/board-config.schema.json
 sources:
   github:
     type: github-actions

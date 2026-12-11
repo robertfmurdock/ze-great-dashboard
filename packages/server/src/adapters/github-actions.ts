@@ -535,6 +535,9 @@ export async function fetchGithubActionsPipeline(args: {
           checks: checks.observation.checks.filter((check) =>
             parsedPanel.github_checks?.names.includes(check.name),
           ),
+          missingNames: [...new Set(parsedPanel.github_checks.names)].filter(
+            (name) => !checks.observation?.checks.some((check) => check.name === name),
+          ),
           moreRunsReported: checks.observation.moreRunsReported,
           ambiguousWorkflowRuns: selected.ambiguousWorkflowRuns,
         }

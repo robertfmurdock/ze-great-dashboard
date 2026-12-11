@@ -75,3 +75,11 @@ allowlist capability or omitting the check read made the intended route assertio
 refusal and visible title also failed under targeted reversible faults. The first slice does not
 share requests across panels or prove GitHub's latest filter preserves every provider; those remain
 explicit limitations. The allowlist change requires human review.
+
+### Missing selected checks
+
+The first route scenario selected only a name present in its response, so it missed the case where
+one configured name was present but another was absent. The panel then showed the found check
+without disclosing the missing one. The route scenario now includes both and failed against the
+previous implementation at the missing-name assertion. The signal and panel disclose each missing
+name, including when the one-page limit means it may simply lie beyond the observed page.

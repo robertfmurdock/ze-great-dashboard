@@ -117,6 +117,7 @@ export const githubChecksEvidenceSchema = z.discriminatedUnion('state', [
     observedAt: z.iso.datetime(),
     commit: z.string(),
     checks: z.array(githubCheckSchema),
+    missingNames: z.array(z.string()),
     moreRunsReported: z.boolean(),
     ambiguousWorkflowRuns: z.boolean(),
   }),

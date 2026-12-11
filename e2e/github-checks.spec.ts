@@ -45,6 +45,7 @@ test('opens check activity and source details on a pipeline panel', ({ page }) =
                 observedAt: '2026-12-11T12:00:00.000Z',
                 commit: check.commit,
                 checks: [check],
+                missingNames: [],
                 moreRunsReported: false,
                 ambiguousWorkflowRuns: false,
               },

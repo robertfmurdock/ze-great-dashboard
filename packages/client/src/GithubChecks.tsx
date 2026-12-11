@@ -20,7 +20,9 @@ export function GithubChecks({
           <p>Multiple workflow runs share this commit; checks may belong to another run.</p>
         </details>
       )}
-      {evidence.checks.length === 0 && <PanelHint>No selected checks found</PanelHint>}
+      {evidence.missingNames.map((name) => (
+        <PanelHint key={name}>⚠ Check not found: {name}</PanelHint>
+      ))}
       {evidence.checks.map((check) => {
         const active = ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(
           check.status,
@@ -84,6 +86,7 @@ export function projectGithubChecks(evidence: NonNullable<PipelineStatus['github
     state: evidence.state,
     moreRunsReported: evidence.moreRunsReported,
     ambiguousWorkflowRuns: evidence.ambiguousWorkflowRuns,
+    missingNames: evidence.missingNames,
     checks: evidence.checks.map(({ id, name, status, conclusion }) => ({
       id,
       name,
