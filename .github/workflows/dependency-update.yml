@@ -38,6 +38,12 @@ jobs:
       - name: Refuse unexpected updater changes
         run: node scripts/assert-dependency-update-files.mjs
 
+      - name: Migrate Biome configuration and format
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/biome migrate --write
+          ./node_modules/.bin/biome format --write .
+
       - name: Create an auto-merge pull request
         env:
           GH_TOKEN: ${{ secrets.DASHBOARD_PAT }}
