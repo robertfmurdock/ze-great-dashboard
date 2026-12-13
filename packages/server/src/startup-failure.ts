@@ -1,12 +1,7 @@
 import { type ConfigurationDiagnostic, ConfigurationError } from './configuration-error.ts'
 
 export type StartupFailureCategory =
-  | 'configuration'
-  | 'template'
-  | 'board-config'
-  | 'credentials'
-  | 'authentication'
-  | 'unknown'
+  'configuration' | 'template' | 'board-config' | 'credentials' | 'authentication' | 'unknown'
 
 /** The only startup failure fields that may leave the process. */
 export type StartupFailureDiagnostic = {
