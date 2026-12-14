@@ -6,8 +6,11 @@ decisions, because most of the surprising choices here are explained there. Chan
 contract, a panel's data model, or anything the allowlist derives from counts as architectural.
 When local precedent and the design doc disagree, follow the design doc or raise the conflict.
 
-Currently at **Stage 1**: the immutable shell renders, with no data behind it. No adapters, no
-`/api/panel`, no auth.
+Check [implementation status](docs/implementation-status.md) for current capabilities.
+For substantial planned slices and handoffs, use [work cards](docs/work/README.md).
+Look for an existing card first. State the outcome, what could mislead a viewer or exceed
+operator authority, and how the evidence would expose that mistake. Keep routine work light.
+For card queries use the repository work-cards skill and `npm run cards --` from the root.
 
 `docs/logs/initialization-log.md` records why this repo is shaped the way it is, and — more usefully —
 the handful of things that look like bugs and are not. Read it before "fixing" something odd, and

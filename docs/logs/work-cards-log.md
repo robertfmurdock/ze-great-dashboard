@@ -1,0 +1,21 @@
+# Work cards in the dashboard
+
+## 2026-12-14 — Keeping intent close to evidence
+
+The initiatives describe several possible changes at once. The missing-check fix showed why
+a smaller unit matters. A successful response with one matching name told us nothing about
+a second missing name. The archived example preserves that distinction and links back to the
+investigation. The two open design questions have different evidence needs, so neither card
+assumes a particular implementation or expands the release commitment.
+
+We chose Git-backed Markdown with the upstream Node CLI as an optional reader. The npm
+release at 5.4.0 has no dependencies but requires Node 23. A root development dependency
+would put that constraint on Node 22 contributors. The pinned npm script costs a separate
+download and manual version review outside lockfile automation. When upgrading, compare
+`npm run --silent cards -- skill` with the checked-in skill and retain the repository commands.
+The cards remain usable offline and add no requirement to the product or release gate.
+
+Area and review are useful to search before starting work. Delivery evidence belongs in the
+result and linked records. Duplicating completion flags or test counts in metadata would let a
+card drift away from the evidence it claims. The old Stage 1 summary in agent guidance was
+already an example of that drift, so it now points at the living status document.

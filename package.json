@@ -26,6 +26,7 @@
   ],
   "scripts": {
     "check": "node scripts/check.mjs",
+    "cards": "npm exec --yes --package=@continuous-excellence/work-cards@5.4.0 -- work-cards",
     "verify": "npm run check",
     "lint": "biome ci .",
     "format": "biome check --write .",

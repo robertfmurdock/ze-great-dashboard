@@ -7,6 +7,9 @@ plan, not a supported configuration contract. Record consequential discoveries a
 direction in `docs/logs/` as slices are completed, and update this plan and
 [implementation status](implementation-status.md) to reflect current reality.
 
+[DASH-1](work/archived/DASH-1-missing-checks.md) records the missing-name fix.
+[DASH-3](work/active/DASH-3-check-provider-identity.md) investigates provider identity.
+
 ## Outcome
 
 Let a board incorporate GitHub check runs as build and activity evidence. A check can be produced by

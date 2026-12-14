@@ -6,6 +6,8 @@ concrete, independently shippable implementation slices. Record consequential di
 changes of direction in `docs/logs/` as slices are completed. Update this plan and
 [implementation status](implementation-status.md) to reflect current reality.
 
+Track the first decision in [DASH-2](work/active/DASH-2-remote-panel-design.md).
+
 ## Outcome
 
 Let a board use independently hosted frontend code (a micro frontend) without forking or rebuilding

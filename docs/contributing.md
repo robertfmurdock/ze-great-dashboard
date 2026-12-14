@@ -8,6 +8,11 @@ Browser checks use Docker by default, so install Docker Desktop or use a Linux D
 containerized Playwright server keeps local browsers aligned with CI. If your environment deliberately
 manages Playwright browsers natively, opt out explicitly with `PLAYWRIGHT_DOCKER=0 npm run test:browser`.
 
+## Planning a change
+
+Use [work cards](work/README.md) to find an open question, plan a reviewable slice or hand
+off the evidence behind a decision. Routine fixes can go straight to the change.
+
 ## Local development
 
 ```sh

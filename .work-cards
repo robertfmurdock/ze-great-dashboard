@@ -1,0 +1,10 @@
+{
+  "activeDirectory": "docs/work/active",
+  "archivedDirectory": "docs/work/archived",
+  "prefix": "DASH",
+  "exampleFile": "docs/work/archived/DASH-1-missing-checks.md",
+  "fields": [
+    { "name": "area", "frontmatterKey": "area", "missing": "Unassigned" },
+    { "name": "review", "frontmatterKey": "review", "missing": "Unassessed" }
+  ]
+}
