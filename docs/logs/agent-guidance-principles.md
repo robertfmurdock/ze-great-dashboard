@@ -508,3 +508,17 @@ He identified the boundary and chose the exception explicitly:
 
 Promoted to AGENTS.md. The earlier push-ready rule still applies to each commit. Attribution
 can span the contribution. The dashboard owns its acceptance policy in jq.
+
+## Outcome-owned work cards — 2026-12-14
+
+After the agent split the remote panels initiative into eight chained implementation cards
+(frame runtime, pinning, slot contract, contributor data, Coupling data, two examples and an
+author guide), Rob objected to the structure:
+
+> hm. work card sequences i'm not a fan of... consider work card guidance from ../Coupling I think i have some notes on that there
+
+Coupling's work checklist (_Keep Cards Independently Deliverable_) prefers one card per
+independently deliverable outcome, keeps tightly dependent slices on one card, avoids umbrella
+cards, and lets overlapping cards reuse whichever shared change lands first, with cross-card
+prerequisites as a last resort. The eight cards were consolidated into two outcome cards, DASH-6
+and DASH-7. Promoted to `docs/work/README.md`.

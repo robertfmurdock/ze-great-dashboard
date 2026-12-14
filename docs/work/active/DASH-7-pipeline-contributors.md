@@ -1,0 +1,67 @@
+---
+
+area: remote-panels
+review: allowlist
+---
+
+# DASH-7 — Show who contributed to a pipeline run, in a way a team can make its own
+
+## Outcome
+
+A viewer can see who is associated with the selected pipeline run. A team can then replace
+that plain display with its own playful, independently hosted component inside the
+ordinary pipeline panel, without losing the panel's status or timing. That component is
+one of the two independently hosted examples required by the
+[1.0 commitment](../../1.0-commitment.md). The pipeline envelope carries no contributor
+data today.
+
+## Trust boundary
+
+**Contributor evidence.** Providers mean different things by a contributor. GitHub Actions
+and GitLab CI have actors and head-commit authors; Azure DevOps has `requestedFor` and
+source-version authors. Label which relationship is shown, and don't claim "everyone who
+changed this build." If contributors can't be read, say so rather than showing an empty
+crowd. Names and avatars are personal data on a wall: decide display names versus logins,
+whether avatars are allowed and from which origins, and whether a board can turn this off.
+Prefer data already present in the responses the proxy reads. Any new upstream request
+goes into `allowlist.ts` and gets measured.
+
+**Slot.** A remote slot receives a declared projection, not the whole envelope, and has no
+network authority beyond its frame's CSP. The pipeline status glyph, label, run detail,
+timing and source link stay host-rendered and readable whatever the slot does. A slot
+that fails, stalls or overflows collapses to a small disclosure. Sizing holds at laptop
+and wall sizes and in compact layouts, and follows [motion design](../../motion-design.md).
+A playful example honors `prefers-reduced-motion`, names the same contributors to
+assistive technology and never reuses status colors as categories.
+
+## Evidence
+
+- **Contributor evidence.** Replay captured or redacted responses through the panel route
+  for each supported provider: one author, several authors, a bot actor, and an unreadable
+  author source. The unreadable source must show unavailable evidence. Drop one
+  provider's author mapping as the negative control. If a request is added, pair an
+  accepted case with near-miss refusals that make no upstream request.
+- **Slot.** In a real browser, a fixture slot renders its projection while pipeline status
+  stays correct. A throwing slot and a stalled slot each leave the status, timing and link
+  readable, alongside slot failure disclosure. As the negative control, let a slot failure
+  blank the panel. A field outside the projection must not reach the frame.
+- **Hosted example.** Run the independently published component against a packaged
+  dashboard. Check the names it shows, its accessible names and its reduced-motion
+  behavior. When its origin is unreachable, the pipeline panel must stay readable.
+
+## Delivery
+
+Each slice ships on its own and stays useful if work stops after it.
+
+1. **Built-in contributor evidence** on the pipeline panel. `[minor]`. Call out any
+   allowlist change for human review. Ship provider by provider if the providers differ
+   materially.
+2. **Remote slot** on `pipeline-status` only, with shared-schema fields and a board guide
+   section. `[minor]`. If [DASH-6](DASH-6-coupling-remote-panel.md) hasn't yet delivered the
+   host frame and pinning, deliver them here, with the same isolation evidence.
+3. **Independently hosted contributors component** with a board example that passes
+   `validate`. `[none]` here unless it ships in this repository's published assets.
+
+Slice 2 needs [DASH-2](DASH-2-remote-panel-design.md) to settle slot isolation and the
+frame's bootstrap placement. It is unblocked once those are in the design doc. Slice 1
+has no prerequisite.

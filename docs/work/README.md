@@ -9,6 +9,12 @@ uncertainty. A routine fix can go straight to code. An initiative owns the large
 Link to it and write down just enough for someone else to take the next step. Active means
 open. It implies neither priority nor permission to deploy.
 
+Give each card one independently deliverable outcome. Keep tightly dependent slices
+together on that card rather than splitting them into a chain of cards. Don't open an
+umbrella card that only tracks others. When two cards need the same change, whichever
+lands first delivers it and the other reuses it. Use a cross-card prerequisite only as a
+last resort, and name the missing capability and the observable condition that unblocks it.
+
 ## Read and find
 
 Read or edit the Markdown directly on any machine. With Node 23+ and npm 11+ run these

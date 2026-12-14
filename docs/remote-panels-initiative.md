@@ -127,24 +127,14 @@ Decide what the widget may draw, and how remote failure is projected through `Di
    - negative controls for its security boundary. For example: a widget cannot read host storage,
      cannot reach an origin outside `connect`, and cannot suppress host status disclosure.
 
-2. **Provisional implementation cards**, to be confirmed or reshaped by DASH-2. Dependency
-   order:
-   - [DASH-6](work/active/DASH-6-remote-panel-frame.md): the host frame and bootstrap runtime,
-     and the whole-panel contract with host-owned failure disclosure.
-   - [DASH-7](work/active/DASH-7-remote-module-integrity.md): pinning widget code by content.
-   - [DASH-8](work/active/DASH-8-pipeline-panel-slot.md): the slot contract on the pipeline
-     panel.
-   - [DASH-9](work/active/DASH-9-pipeline-contributors.md): contributor evidence in pipeline
-     envelopes; may need allowlist review.
-   - [DASH-10](work/active/DASH-10-contributors-slot-example.md): an independently hosted
-     contributors slot example.
-   - [DASH-11](work/active/DASH-11-coupling-data-authority.md): the authority for Coupling data;
-     allowlist review if it becomes a server source.
-   - [DASH-12](work/active/DASH-12-coupling-panel-example.md): a Coupling panel from a module
-     Coupling hosts.
-   - [DASH-13](work/active/DASH-13-widget-author-guide.md): the widget author guide.
+2. **Outcome cards**, each owning its own releasable slices. They do not form a sequence:
+   - [DASH-6](work/active/DASH-6-coupling-remote-panel.md): a Coupling-hosted whole panel,
+     including the host frame, pinning and the Coupling data authority.
+   - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
+     panel, and an independently hosted contributors slot.
 
-   DASH-10 and DASH-12 are the two independently hosted examples the 1.0 commitment requires.
+   Whichever card ships the host frame first delivers it; the other reuses it. Each card is one of
+   the two independently hosted examples the 1.0 commitment requires.
 
 Each slice must leave the product and its published configuration coherent and pass
 `npm run check`. Do not expose a configuration option before its host and widget behavior work
