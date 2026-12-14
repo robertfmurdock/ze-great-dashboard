@@ -32,6 +32,7 @@ const diagnosticKinds = [
   'panel-fetch-parse-failure',
   'panel-fetch-failure',
   'panel-rendered',
+  'widget-failure',
   'test-history-repair',
 ] as const
 
@@ -84,6 +85,7 @@ export type DiagnosticEventInput =
       inspectedRuns: number
       samples: number
     }
+  | { kind: 'widget-failure'; panelId: string; reason: import('./widget-session.ts').WidgetFailure }
   | { kind: 'session-start' }
   | ({ kind: 'auth-session' } & (
       | { outcome: 'ready'; hasRefreshToken: boolean }

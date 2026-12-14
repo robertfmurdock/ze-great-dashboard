@@ -196,6 +196,13 @@ The source-agnostic HTTP signal was inexpensive and demonstrated that the board 
 CI-specific, so it followed GitHub polling rather than waiting for ADO. Its allowlist is derived
 from the exact configured URL, and it has no named source or stored credential in the MVP.
 
+### Remote renderer support
+
+[Remote panels](board-configuration.md#remote-panels) can replace a scalar HTTP value or
+pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
+origin in the packaged browser suite. External hosting and pipeline slots remain open.
+See the [trust decisions](remote-panel-design.md).
+
 ### The roadmap is execution-oriented here
 
 The original pitch's stages remain unchanged. This repository's practical sequence is:
@@ -207,7 +214,7 @@ The original pitch's stages remain unchanged. This repository's practical sequen
 5. Fixture-backed Azure DevOps pipeline-status validation, with remaining failure evidence tracked above.
 6. Radiator polish: layout, staleness emphasis, and TV-distance legibility.
 
-Authentication, custom widgets, shared caching, trends, test counts, and multi-user credentials are
+Authentication, shared caching, trends, test counts, and multi-user credentials are
 still outside the current MVP.
 
 ## Working rule

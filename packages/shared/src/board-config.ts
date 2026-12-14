@@ -168,8 +168,44 @@ export type HttpValueGroupedPanel = z.infer<typeof httpValueGroupedPanelSchema>
 export const runningAnimationSchema = z.enum([...visibleRunningAnimations, 'off'])
 export type { RunningAnimation }
 
+const widgetOriginPattern = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::[0-9]+)?$/
+export const widgetOriginSchema = z
+  .string()
+  .regex(widgetOriginPattern)
+  .refine(
+    (value) => URL.parse(value)?.origin === value,
+    'Use a canonical HTTPS origin without a path',
+  )
+
+export const widgetIntegritySchema = z
+  .string()
+  .regex(
+    /^sha256-[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/,
+    'Pin the module with a base64 SHA-256 digest',
+  )
+
+const widgetSchema = z.strictObject({
+  url: z
+    .string()
+    .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+$/)
+    .refine((value) => {
+      const url = URL.parse(value)
+      return (
+        url &&
+        value === url.href &&
+        !url.username &&
+        !url.password &&
+        widgetOriginSchema.safeParse(url.origin).success
+      )
+    }, 'Use a canonical HTTPS module URL without credentials, query or fragment'),
+  integrity: widgetIntegritySchema,
+  connect: z.array(widgetOriginSchema).max(16).optional(),
+  config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
+})
+
 export const panelSchema = z
   .looseObject({
+    widget: widgetSchema.optional(),
     /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
     label: z.string().min(1).optional(),
     id: z.string().min(1),
@@ -224,6 +260,19 @@ export const panelSchema = z
       .optional(),
   })
   .superRefine((panel, ctx) => {
+    if (
+      panel.widget &&
+      !(
+        panel.type === 'pipeline-status' ||
+        (panel.type === 'http-value' && panel.url && !panel.facts)
+      )
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['widget'],
+        message: 'Use a widget on pipeline-status or a scalar http-value with a URL',
+      })
+    }
     if ('display' in panel) {
       ctx.addIssue({
         code: 'custom',

@@ -41,7 +41,7 @@ export function UpdateHealth({ health }: { health: PanelUpdateHealth }) {
         title={health.message}
         emphasis={unavailable ? 'serious' : 'warning'}
       />
-      <TimeAge value={health.lastConfirmedAt} label="Last confirmed" />
+      {health.lastConfirmedAt && <TimeAge value={health.lastConfirmedAt} label="Last confirmed" />}
     </>
   )
 }

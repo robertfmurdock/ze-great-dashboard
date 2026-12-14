@@ -42,6 +42,7 @@ import { renderIndexHtml } from './render.ts'
 import type { DeploymentSecurityState } from './security-posture.ts'
 import { type Fetcher, TemplateCache } from './template.ts'
 import { type AdapterResult, adapterRouteResponse } from './upstream.ts'
+import { widgetFrame } from './widget-frame.ts'
 
 export type AppDependencies = {
   config: ServerConfig
@@ -158,6 +159,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
 
   app.get('/', (c) => renderEntrypoint(c.req.raw, selectedBoard))
+  app.get('/widget/v1', widgetFrame)
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]

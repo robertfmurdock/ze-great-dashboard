@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://public-assets.zegreatrob.com/dashboard/0.18.0/board-config.schema.json
+sources: {}
+boards:
+  releases:
+    panels:
+      - id: latest
+        label: Latest npm release
+        type: http-value
+        url: https://registry.npmjs.org/typescript/latest
+        json_path: $.version
+        link: https://www.npmjs.com/package/typescript
+        position: { x: 0, y: 0, w: 6, h: 6 }
+        widget:
+          url: https://widgets.example.org/v1/release.mjs
+          integrity: sha256-kJ36f26Bsn4BvZjOpaRRc4Y6vWmvA+JDd5r19AI/oe0=
+          config:
+            product: TypeScript

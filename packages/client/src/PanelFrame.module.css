@@ -467,7 +467,7 @@
     display: block;
   }
   /* Text-light portrait treatments retain their full wording for assistive technology. */
-  .identityText,
+  :where(.panel:not([data-widget])) .identityText,
   .statusText,
   .content > [data-panel-evidence-priority="secondary"] > :not([data-panel-status]),
   .content > [data-panel-anchor="evidence"][data-panel-evidence-priority="secondary"] {
@@ -547,4 +547,13 @@
   .statusBand .status {
     font-size: 2.1em;
   }
+}
+
+.panel[data-widget] .content {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  display: flex;
+  flex: 1 1 auto;
+  overflow: auto;
 }

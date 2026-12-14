@@ -1,12 +1,8 @@
 # Remote panels initiative
 
-**Status: design not started.** This is a working engineering plan, not a supported configuration
-contract. The first slice is design work. It ends by rewriting the delivery plan below into
-concrete, independently shippable implementation slices. Record consequential discoveries and
-changes of direction in `docs/logs/` as slices are completed. Update this plan and
-[implementation status](implementation-status.md) to reflect current reality.
-
-Track the first decision in [DASH-2](work/active/DASH-2-remote-panel-design.md).
+The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP values and
+pipeline status. [DASH-6](work/active/DASH-6-remote-panel.md) retains the external publication
+step. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
 
 ## Outcome
 

@@ -38,3 +38,9 @@ spikes actually tested and which remain open.
 design and replace provisional work areas with shippable slices, each with acceptance
 criteria, a release marker and negative controls. No public configuration or proxy change
 here. Flag any later allowlist change for human review.
+
+## Whole-panel decisions
+
+The [renderer design](../../remote-panel-design.md) and [browser observations](../../logs/remote-panels.md)
+resolve isolation, pinning and bootstrap placement for DASH-6. Slot layout, contributor
+privacy and projections still need their own decisions before the DASH-7 slot ships.

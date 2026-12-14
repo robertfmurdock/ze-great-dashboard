@@ -4,7 +4,7 @@ import type { Envelope, Panel, PipelineStatus } from '@ze-great-dashboard/shared
 export type PanelUpdateHealth = {
   consecutiveFailures: number
   message: string
-  lastConfirmedAt: string
+  lastConfirmedAt?: string
 }
 
 /**
@@ -27,6 +27,7 @@ export type HttpValueFactObservation = {
 }
 
 export type PanelProps = {
+  diagnostics?: import('./diagnostics.ts').DiagnosticSink
   testDirection?: import('./test-direction.ts').TestDirection
   panel: Panel
   envelope: Envelope | undefined

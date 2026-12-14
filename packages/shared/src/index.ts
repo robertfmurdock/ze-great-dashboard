@@ -53,6 +53,8 @@ export {
   type TestResultsArtifact,
   testCountPanelSchema,
   testResultsArtifactSchema,
+  widgetIntegritySchema,
+  widgetOriginSchema,
 } from './board-config.ts'
 export {
   boardSchemaFileName,

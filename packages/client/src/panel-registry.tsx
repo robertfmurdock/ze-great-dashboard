@@ -5,6 +5,7 @@ import { PipelinePanel, projectPipelineDiagnostic } from './PipelinePanel.tsx'
 import { PullRequestHealthPanel, projectPullRequestDiagnostic } from './PullRequestHealthPanel.tsx'
 import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
+import { RemotePanel } from './RemotePanel.tsx'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
 
@@ -25,6 +26,7 @@ export const panelFeatures = {
     testHistory: true,
     symbol: { glyph: '▣', label: 'Pipeline status' },
     Renderer: PipelinePanel,
+    WidgetRenderer: RemotePanel,
     polling: singlePolling,
     projectDiagnostic: projectPipelineDiagnostic,
   },
@@ -45,6 +47,7 @@ export const panelFeatures = {
   'http-value': {
     symbol: { glyph: '◌', label: 'HTTP value' },
     Renderer: HttpValuePanel,
+    WidgetRenderer: RemotePanel,
     polling: {
       kind: 'facts',
       initialPaths: (panel, root) =>
@@ -76,26 +79,12 @@ export function panelFeature(type: string) {
   return featuresByType.get(type)
 }
 
-export function PanelRenderer({
-  panel,
-  envelope,
-  attentionActive,
-  updateHealth,
-  rejectedPipeline,
-  facts,
-  testDirection,
-}: PanelRendererProps) {
-  const Renderer = panelFeature(panel.type)?.Renderer
+export function PanelRenderer(props: PanelRendererProps) {
+  const { panel } = props
+  const feature = panelFeature(panel.type)
+  const Renderer = panel.widget ? feature?.WidgetRenderer : feature?.Renderer
   return Renderer ? (
-    <Renderer
-      panel={panel}
-      envelope={envelope}
-      attentionActive={attentionActive}
-      updateHealth={updateHealth}
-      rejectedPipeline={rejectedPipeline}
-      facts={facts}
-      testDirection={testDirection}
-    />
+    <Renderer {...props} />
   ) : (
     <PanelPlaceholder label={panel.type} hint="Not wired yet" wide />
   )

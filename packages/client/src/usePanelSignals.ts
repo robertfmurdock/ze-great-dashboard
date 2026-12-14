@@ -166,7 +166,7 @@ export function usePanelSignals({
       }
       const recordUpdateFailure = (error: unknown) => {
         const confirmedAt = lastConfirmedAt
-        if (cancelled || !confirmedAt) return
+        if (cancelled || (!confirmedAt && !panel.widget)) return
         const message = errorMessage(error)
         setUpdateHealth((current) => {
           const previous = current[panel.id]

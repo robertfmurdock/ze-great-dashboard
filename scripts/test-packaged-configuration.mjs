@@ -5,8 +5,43 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { unzipSync } from 'fflate'
+import { parse, stringify } from 'yaml'
+
+async function testWidgetValidation(artifactRoot) {
+  const cli = 'packages/core/dist/cli.js'
+  const example = 'boards/remote.yaml'
+  const validate = (path) =>
+    execFileSync(process.execPath, [cli, 'validate', '--board-config', path], {
+      encoding: 'utf8',
+      stdio: 'pipe',
+    })
+  assert.equal(JSON.parse(validate(example)).valid, true)
+  const source = await readFile(example, 'utf8')
+  const path = join(artifactRoot, 'invalid-widget.yaml')
+  for (const [field, value] of [
+    ['url', 'http://widgets.example.org/release.mjs'],
+    ['url', 'https://user:pass@widgets.example.org/release.mjs'],
+    ['integrity', 'sha256-invalid'],
+    ['connect', ['https://*.example.org']],
+    ['connect', ['https://api.example.org/path']],
+    ['connect', ['https://api.example.org https://other.example.org']],
+  ]) {
+    const board = parse(source)
+    board.boards.releases.panels[0].widget[field] = value
+    await writeFile(path, `${source.split('\n')[0]}\n${stringify(board)}`)
+    assert.throws(
+      () => validate(path),
+      (error) => {
+        assert.match(error.stderr, new RegExp(`widget\\.${field}`))
+        return error.status === 1
+      },
+      `Expected rejection of ${field} = ${value}`,
+    )
+  }
+}
 
 export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
+  await testWidgetValidation(artifactRoot)
   const cli = join(stagingRoot, 'aws/dist/cli.js')
   const boardPath = join(artifactRoot, 'facts.yaml')
   const modeline = '# yaml-language-server: $schema=https://example.com/board-config.schema.json\n'

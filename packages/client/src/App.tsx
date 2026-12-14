@@ -136,6 +136,7 @@ function Dashboard({
             .map((panel) => (
               <PanelRenderer
                 key={panel.id}
+                diagnostics={diagnostics}
                 panel={panel}
                 envelope={signals[panel.id]}
                 attentionActive={activeAttentionPanels.has(panel.id)}

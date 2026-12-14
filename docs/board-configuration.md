@@ -469,6 +469,30 @@ scales an approximately square-cell field into its interior. Wide panels move pi
 left, while tall and square panels move them from top to bottom. This setting changes only the
 active-running presentation and never replaces the status label or timing text.
 
+## Remote panels
+
+Use a widget to replace the presentation of a scalar `http-value` or `pipeline-status`
+panel. Keep the ordinary signal and source settings. The dashboard continues polling
+and displays the panel label, source status, age and update warnings outside the frame.
+“Widget readings unverified” means the module can present its own data. Only the host
+status describes the polled signal.
+
+Start with the [release board](../boards/remote.yaml). Host the [example module](../examples/widgets/release.mjs)
+on a separate HTTPS origin with public CORS, then replace the placeholder `widget.url`.
+Use a canonical HTTPS file URL without credentials, query, fragment or redirects. Keep
+the supplied `integrity` if the bytes are unchanged. Follow the [author guide](widget-author.md)
+to compute a new SHA-256 pin after reviewing changes. Deploy a matching dashboard server
+and client before enabling widgets. Forward `/widget/v1` with its query and response
+headers intact. Allow room for the frame and host evidence, starting with a 6 × 6 tile.
+
+Review who can receive the **entire signal**, including links and errors, before enabling
+a module. It can read its hosting origin and send data there. Optional `widget.connect`
+adds up to 16 canonical HTTPS origins such as `https://metrics.example.org` without a
+trailing slash, path or wildcard. It defaults to empty. Browser connection restrictions
+cannot prevent all disclosure by malicious code. Put only public strings, numbers and
+booleans in `widget.config`. The module receives no dashboard credentials. Remove the
+`widget` block to return to the built-in view.
+
 ## Local animation demo
 
 `pipeline-animation-demo` is a local visualization aid for comparing active pipeline treatments.

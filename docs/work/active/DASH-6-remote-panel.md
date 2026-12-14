@@ -86,3 +86,15 @@ Needs the isolation, bootstrap-placement and pinning decisions recorded by
 [DASH-2](DASH-2-remote-panel-design.md). It is unblocked once those are in the design doc.
 [DASH-7](DASH-7-pipeline-contributors.md) needs the same host frame for slots, so
 whichever card lands first delivers it.
+
+## Result
+
+The [design](../../remote-panel-design.md) keeps polling on the existing signal. Scalar HTTP
+values and pipelines support the [widget contract](../../widget-author.md). The
+[packaged browser scenarios](../../../e2e/remote-panel.spec.ts) use the
+[example board](../../../boards/remote.yaml) and a separate HTTPS fixture origin.
+See [discovery and controls](../../logs/remote-panels.md).
+
+Keep open for public hosting. The operator requested fixture verification only for now.
+After publication is authorized, replace the placeholder with the immutable public URL,
+verify the hosted bytes and CORS in a browser, and validate the updated board.
