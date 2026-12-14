@@ -522,3 +522,15 @@ independently deliverable outcome, keeps tightly dependent slices on one card, a
 cards, and lets overlapping cards reuse whichever shared change lands first, with cross-card
 prerequisites as a last resort. The eight cards were consolidated into two outcome cards, DASH-6
 and DASH-7. Promoted to `docs/work/README.md`.
+
+## Extension APIs end at the contract — 2026-12-14
+
+Reviewing DASH-6, Rob noticed the card could not close until Coupling integrated with a feature
+the card itself delivered. He restructured it:
+
+> i don't particularly think this repository needs to worry about what coupling does, we just need to define and test that the api works as intended
+
+The dashboard owns the remote panel API and its fixture-module evidence. Consumers own what they
+build on it, including their module's authentication and any data they serve. DASH-6 was rewritten
+to the API outcome, and the initiative dropped the Coupling-specific server source. Recorded in the
+remote panels initiative; not promoted to AGENTS.md.

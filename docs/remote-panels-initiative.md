@@ -45,18 +45,21 @@ rather than letting local precedent drift from it.
 
 Both motivating examples push past the existing sketch.
 
-### Coupling data
+### Data beyond built-in signals
 
-Coupling needs data that is not a built-in signal. The sketch treats a widget as a renderer for an
-existing signal and leaves source extensibility open. Decide whether the Coupling panel gets:
+A remote panel like Coupling's needs data that is not a built-in signal. The dashboard defines
+and tests the API a remote module gets. What a consumer builds on it, including how a module
+authenticates to its own origin, belongs to that consumer. Decide:
 
-- a new server-side Coupling source and adapter, which is allowlist work needing human review;
-- widget-owned network access through `connect`;
-- something else.
+- how a module declares widget-owned network reach through `connect`, and how the host
+  enforces it;
+- how the panel discloses that a widget-owned reading carries the widget's authority, not the
+  host's;
+- what the frame does and doesn't provide to a module that needs its own sign-in. A sandboxed,
+  opaque-origin frame has no host token, and browser privacy policy may block the widget origin's
+  cookies. Verify that in real browsers so the author guide is accurate.
 
-Then decide how authentication works. A sandboxed, opaque-origin iframe on a `security: required`
-board has no host token. Browser privacy policy may block third-party cookies or sessions for the
-widget's own origin. Verify that against real browsers rather than assuming it.
+A consumer-specific server source, such as a Coupling adapter, is out of scope for this initiative.
 
 ### Slots
 
@@ -111,7 +114,7 @@ Decide what the widget may draw, and how remote failure is projected through `Di
    - both extension shapes;
    - the widget contract: lifecycle, envelope or projection, failure behavior and version pinning;
    - the isolation and CSP model;
-   - the data-source answer for Coupling;
+   - the data-access contract for readings that are not built-in signals;
    - security limitations.
 
    Spike the riskiest assumptions and gather browser evidence for at least:
@@ -128,13 +131,13 @@ Decide what the widget may draw, and how remote failure is projected through `Di
      cannot reach an origin outside `connect`, and cannot suppress host status disclosure.
 
 2. **Outcome cards**, each owning its own releasable slices. They do not form a sequence:
-   - [DASH-6](work/active/DASH-6-coupling-remote-panel.md): a Coupling-hosted whole panel,
-     including the host frame, pinning and the Coupling data authority.
+   - [DASH-6](work/active/DASH-6-remote-panel.md): the whole remote panel API, including the host
+     frame, data access, pinning and failure disclosure, proven with fixture modules.
    - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
      panel, and an independently hosted contributors slot.
 
-   Whichever card ships the host frame first delivers it; the other reuses it. Each card is one of
-   the two independently hosted examples the 1.0 commitment requires.
+   Whichever card ships the host frame first delivers it; the other reuses it. What consumers such
+   as Coupling build on the API is theirs to own.
 
 Each slice must leave the product and its published configuration coherent and pass
 `npm run check`. Do not expose a configuration option before its host and widget behavior work

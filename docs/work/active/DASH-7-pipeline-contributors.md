@@ -57,7 +57,7 @@ Each slice ships on its own and stays useful if work stops after it.
    allowlist change for human review. Ship provider by provider if the providers differ
    materially.
 2. **Remote slot** on `pipeline-status` only, with shared-schema fields and a board guide
-   section. `[minor]`. If [DASH-6](DASH-6-coupling-remote-panel.md) hasn't yet delivered the
+   section. `[minor]`. If [DASH-6](DASH-6-remote-panel.md) hasn't yet delivered the
    host frame and pinning, deliver them here, with the same isolation evidence.
 3. **Independently hosted contributors component** with a board example that passes
    `validate`. `[none]` here unless it ships in this repository's published assets.

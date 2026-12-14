@@ -17,7 +17,8 @@ This is [design and discovery](../../remote-panels-initiative.md#incremental-del
 A broken slot must leave the pipeline readable. A broken whole panel must leave an explicit
 host-owned failure with a glyph and label. Decide which public data each renderer needs,
 who may fetch it, and how the operator pins and replaces code without rebuilding the client.
-Resolve contributor privacy and Coupling authentication before proposing any new authority.
+Resolve contributor privacy, and what the frame provides to a module that signs in to its own
+origin, before proposing any new authority. A consumer-specific server source is out of scope.
 
 ## Evidence
 
