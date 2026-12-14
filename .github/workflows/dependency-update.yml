@@ -60,7 +60,8 @@ jobs:
             git switch --create "$branch"
             git add --all
             git diff --cached --quiet && return
-            git commit -m "chore: update npm dependencies"
+            subject="[patch] Update npm dependencies [no-story]"
+            git commit -m "$subject"
             gh auth setup-git
             git push --set-upstream origin "$branch"
 
@@ -76,7 +77,7 @@ jobs:
             pr_url="$(gh pr create \
               --base main \
               --head "$branch" \
-              --title "chore: update npm dependencies" \
+              --title "$subject" \
               --body "Automated update of direct npm dependencies across the root project and all workspaces. The normal Build workflow remains the merge gate.")"
             pr_created=true
             trap - EXIT

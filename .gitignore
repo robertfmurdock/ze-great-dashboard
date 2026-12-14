@@ -1,3 +1,4 @@
+.dashboard-tools/
 node_modules/
 dist/
 packages/aws/client/

@@ -26,6 +26,7 @@
   ],
   "scripts": {
     "check": "node scripts/check.mjs",
+    "setup:digger": "npm install --prefix .dashboard-tools --no-save --ignore-scripts @continuous-excellence/digger@5.4.0",
     "cards": "npm exec --yes --package=@continuous-excellence/work-cards@5.4.0 -- work-cards",
     "verify": "npm run check",
     "lint": "biome ci .",

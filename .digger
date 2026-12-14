@@ -1,0 +1,5 @@
+{
+  "$schema": "https://github.com/robertfmurdock/ze-great-tools/releases/download/5.4.0/digger.schema.json",
+  "tagRegex": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+  "storyIdRegex": "\\[(?<storyId>DASH-[1-9][0-9]*|no-story)\\](?!\\()"
+}

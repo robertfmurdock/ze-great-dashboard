@@ -493,3 +493,18 @@ actual change in each push-ready commit, not defer a release decision because th
 yet been pushed. The feature and its user-facing fix were corrected to `[minor]` and `[patch]`;
 preparatory and documentation-only commits remained `[none]`. Promoted to AGENTS.md in the same
 change.
+
+## Integratable contributions — 2026-12-14
+
+Discussing where to enforce story attribution, Rob explained the unit Digger measures:
+
+> the digger contribution bias is intentional to allow ranges of commits to be the unit that's meaningful rather than just single commits - that's a way to in theory introduce flexibility into the tool, and try to anchor on "integratable unit" rather than just commit by commit, which would be very inflexible
+
+He identified the boundary and chose the exception explicitly:
+
+> pre-push makes sense because the part of our process that 'tags' the contribution boundary is the release anyway
+
+> Require a DASH ID or explicit [no-story] for every contribution.
+
+Promoted to AGENTS.md. The earlier push-ready rule still applies to each commit. Attribution
+can span the contribution. The dashboard owns its acceptance policy in jq.

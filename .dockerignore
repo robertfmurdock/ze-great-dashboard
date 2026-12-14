@@ -1,6 +1,7 @@
 .git
 .github
 .githooks
+.dashboard-tools/
 node_modules
 dist
 coverage

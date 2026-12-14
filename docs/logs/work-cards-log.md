@@ -19,3 +19,22 @@ Area and review are useful to search before starting work. Delivery evidence bel
 result and linked records. Duplicating completion flags or test counts in metadata would let a
 card drift away from the evidence it claims. The old Stage 1 summary in agent guidance was
 already an example of that drift, so it now points at the living status document.
+
+## 2026-12-14 — Contribution evidence at push time
+
+Digger 5.4.0 already distinguishes deliberate non-release work from missing intent.
+The two unmarked single-commit releases 0.34.1 and 0.34.2 omitted the semver property.
+The subsequent documentation contribution returned `"None"`. Tagger's implicit patch
+fallback explains why the unmarked commits shipped. The updater now states that existing
+patch intent explicitly. There was no missing upstream capability to request.
+
+The dashboard uses jq to require both decisions over Digger's release window. Its configured
+story pattern also accepts `no-story`. Reports therefore include that sentinel, which a consumer
+counting actual cards should exclude. The check cannot establish that a card is relevant or
+that every individual commit chose the right marker.
+
+Digger reads HEAD. For another outgoing branch the check uses a temporary local clone sharing
+Git objects, so checking its tip leaves the contributor's checkout alone. The pinned npm tool
+has no runtime dependencies. A separate install keeps its Node 23 floor out of dashboard
+packages at the cost of a manual version update, a CI install and a jq prerequisite. Branch
+builds fetch full history so the same rule applies before merge.

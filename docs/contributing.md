@@ -13,6 +13,45 @@ manages Playwright browsers natively, opt out explicitly with `PLAYWRIGHT_DOCKER
 Use [work cards](work/README.md) to find an open question, plan a reviewable slice or hand
 off the evidence behind a decision. Routine fixes can go straight to the change.
 
+## Contribution checks
+
+Install [jq](https://jqlang.org/download/) and run `npm run setup:digger` once from the root
+with Node 23+ (CI uses Node 24). This installs Digger 5.4.0 under `.dashboard-tools/`.
+On Node 22 put the [JVM CLI](https://github.com/robertfmurdock/ze-great-tools/releases/tag/5.4.0)
+on `PATH` with Java 21 instead. The hook uses the local install first and downloads nothing.
+Run `npm install` to activate the tracked Git hooks.
+
+Start each commit subject with the change's release impact. Use `[major]` for a breaking
+change, `[minor]` for a compatible feature, `[patch]` for a fix and `[none]` for work with
+no release impact. Keep each commit safe to push. Stage intended paths, review the staged
+diff and keep the working tree consistent with it while the pre-commit hook runs.
+
+Attribute work by ending the subject with the card IDs it advances, primary first.
+Use `[no-story]` for work without a card. Two examples follow.
+
+```text
+[patch] Disclose missing selected checks [DASH-1]
+[none] Correct a contributor guide link [no-story]
+```
+
+The pre-push hook and branch builds check the **contribution**. Digger looks back to the
+last numeric release tag such as `0.34.2`. At a tagged tip it reports the contribution ending
+there. At least one subject must supply a release marker and at least one message must supply
+a card ID or `[no-story]`, even for documentation. They can be different commits. An inline
+Markdown link alone does not count. Digger reports `no-story` in its story IDs as an explicit
+exception. Reviewers still check the attribution and actual release impact.
+
+Preview the contribution after committing from a full checkout with current release tags.
+
+```sh
+git fetch --tags
+scripts/check-contribution.sh
+```
+
+Tag pushes and branch deletions need no new decision. Each outgoing branch is checked at
+its proposed tip. CI fetches release history independently. The local push scenarios in
+`npm run check` run when Digger is installed and are required in CI.
+
 ## Local development
 
 ```sh

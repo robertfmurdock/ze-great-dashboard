@@ -53,6 +53,13 @@ how it changes the decision.
   for human review in the summary and commit message. Apply the
   [repository rules](../../AGENTS.md) even when a card omits a risk.
 
+## Connect a card to history
+
+Put a card ID such as [DASH-5](archived/DASH-5-contribution-metadata.md) in brackets at the
+end of a commit subject when the change advances that card.
+A link in a plan alone does not establish delivery. A contribution can span several commits
+and advance several cards. See [contribution checks](../contributing.md#contribution-checks).
+
 ## Close or reopen
 
 Add **Result** with what changed, what remains uncertain and links to evidence. If work

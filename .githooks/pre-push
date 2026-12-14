@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+
+while read -r local_ref tip remote_ref remote_tip; do
+  case "$remote_ref" in refs/heads/*) ;; *) continue ;; esac
+  [ "$local_ref" != "(delete)" ] || continue
+  scripts/check-contribution.sh "$tip" </dev/null
+done

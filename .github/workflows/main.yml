@@ -38,6 +38,9 @@ jobs:
       - name: Install
         run: npm ci --ignore-scripts
 
+      - name: Install Digger for contribution checks
+        run: npm run setup:digger
+
       - name: Auth0 endpoint reader credentials
         if: github.ref == 'refs/heads/main'
         uses: aws-actions/configure-aws-credentials@v6.2.3
@@ -84,13 +87,17 @@ jobs:
           retention-days: 90
 
       - name: Fetch release history
-        if: github.ref == 'refs/heads/main'
+        if: github.ref_type == 'branch'
         run: |
           if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
             git fetch --prune --unshallow --tags
           else
             git fetch --prune --tags
           fi
+
+      - name: Check contribution metadata
+        if: github.ref_type == 'branch'
+        run: scripts/check-contribution.sh
 
       - name: Calculate release version
         if: github.ref == 'refs/heads/main'

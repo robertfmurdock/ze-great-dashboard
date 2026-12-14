@@ -49,6 +49,24 @@ _curated dependencies_ constraint, and it is why there is no test-HTTP library (
 `app.request()` covers it), no husky (`core.hooksPath` covers it), and no separate formatter (Biome
 does both).
 
+## Commit discipline
+
+For requested implementation work, make local commits by default once the scoped change is
+reviewed and green, unless asked to leave it uncommitted. Reviews and proposals stay read-only.
+Get explicit permission to push. Never bypass hooks or amend without an explicit request.
+
+Plan independently safe slices. Stage specific paths and inspect the staged diff. Commit the
+tree that passed `npm run check`, including the tests that prove the behavior. The hook checks
+the working directory, so isolate unrelated changes and leave inputs alone during verification.
+If related changes accumulated, verify them together or independently verify each split.
+After a failed hook, fix the problem and retry as a new commit. Verify status afterward.
+
+Start each subject with its release marker. End it with the IDs of cards meaningfully advanced,
+primary first, for example `[patch] Disclose missing selected checks [DASH-1]`. Simply opening
+or linking a card does not count. Across the contribution since the release tag, include a
+card ID or explicitly record `[no-story]` for work without a card. Digger and jq check the
+combined evidence at push time. See [contribution checks](docs/contributing.md#contribution-checks).
+
 ## Release evidence and dependency updates
 
 Assume every commit may be pushed immediately. Make each commit safe to push and choose its
