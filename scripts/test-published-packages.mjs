@@ -48,7 +48,6 @@ try {
   assert.equal(clientManifest.version, '9.8.7')
   assert.equal(clientManifest.dependencies, undefined)
   assert.equal(clientManifest.devDependencies, undefined)
-  assert.deepEqual(clientManifest.files, ['client', 'README.md', 'LICENSE'])
   assert.match(
     await readFile(join(stagingRoot, 'client', 'README.md'), 'utf8'),
     /not an importable/,
@@ -57,7 +56,9 @@ try {
     await readFile(join(stagingRoot, 'client', 'client', 'index.html'), 'utf8'),
     /__ASSET_PATH__/,
   )
-  const { serializeBoardConfigJsonSchema } = await import('../packages/shared/dist/index.js')
+  const { readBoardSchemaModeline, serializeBoardConfigJsonSchema } = await import(
+    '../packages/shared/dist/index.js'
+  )
   assert.equal(
     await readFile(join(stagingRoot, 'client', 'client', 'board-config.schema.json'), 'utf8'),
     serializeBoardConfigJsonSchema(),
@@ -246,6 +247,32 @@ try {
     assert.equal(
       await readFile(join(extractedClient, 'package', 'client', 'index.html'), 'utf8'),
       await readFile(join(stagingRoot, 'client', 'client', 'index.html'), 'utf8'),
+    )
+    const contents = join(extractedClient, 'package')
+    assert.deepEqual((await readdir(contents)).sort(), [
+      'LICENSE',
+      'README.md',
+      'client',
+      'package.json',
+      'widgets',
+    ])
+    const widgets = join(contents, 'widgets')
+    assert.deepEqual((await readdir(widgets)).sort(), ['release.mjs', 'release.yaml'])
+    const moduleBytes = await readFile(join(widgets, 'release.mjs'))
+    assert.deepEqual(moduleBytes, await readFile(join(root, 'examples/widgets/release.mjs')))
+    const { validateBoardConfig } = await import('../packages/core/dist/index.js')
+    const boardPath = join(widgets, 'release.yaml')
+    const example = await validateBoardConfig(boardPath)
+    const template = await validateBoardConfig(join(root, 'boards/remote.yaml'))
+    template.config.boards.releases.panels[0].widget.url = `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/release.mjs`
+    assert.deepEqual(example.config, template.config)
+    assert.equal(
+      example.config.boards.releases.panels[0].widget.integrity,
+      `sha256-${createHash('sha256').update(moduleBytes).digest('base64')}`,
+    )
+    assert.equal(
+      readBoardSchemaModeline(await readFile(boardPath, 'utf8')),
+      `https://public-assets.zegreatrob.com/dashboard/${clientManifest.version}/board-config.schema.json`,
     )
     await writeFile(
       fakeNpm,

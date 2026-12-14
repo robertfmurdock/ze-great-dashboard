@@ -1,7 +1,8 @@
 # Write a remote panel
 
 Start from the [release display](../examples/widgets/release.mjs) and its
-[board](../boards/remote.yaml). Host the file yourself. The example URL is a placeholder.
+[source board](../boards/remote.yaml), which uses a placeholder host. To use a published
+copy, follow [Use the release widget](board-configuration.md#use-the-release-widget).
 
 ## Preview a release change
 
@@ -48,6 +49,22 @@ The dashboard keeps its own signal status outside your frame. It removes the fra
 download failure, pin mismatch, uncaught exception, empty container or navigation. Startup
 and each update have eight seconds to finish. Check the host notice and download Diagnostics
 for the failure category. Reload the board after correcting the cause.
+
+## Choose a host
+
+Prefer a dedicated HTTPS origin you control, especially for private readings or
+authenticated services. Even with an empty `connect` list, the module can make requests
+to its hosting origin. Pinning verifies the entry file. It leaves the rest of that
+origin reachable, including other publishers' paths on a shared CDN.
+
+We distribute the public showcase in the client npm package for convenience. The
+packaged board uses jsDelivr. If you serve the dashboard client from jsDelivr too,
+you can use UNPKG for the widget to keep the two origins separate. Replace just the
+`https://cdn.jsdelivr.net/npm/` prefix with `https://unpkg.com/`. Keep the scoped
+package name, exact version and `/widgets/release.mjs` path. Both are shared origins.
+
+You can also serve the reviewed file yourself. Keep its pin across hosts and verify
+the new URL delivers the same bytes. Avoid CDN transforms and moving version tags.
 
 ## Publish and pin
 

@@ -73,6 +73,34 @@ tarballs and promotes the verified image to `latest`. Automated dependency PRs u
 Build workflow and required branch checks. [Build workflow](../.github/workflows/main.yml) and
 [dependency workflow](../.github/workflows/dependency-update.yml)
 
+## Verify a published widget
+
+The package smoke test extracts the real npm tarball and verifies that the pinned
+module is byte-identical to the showcase used by Playwright. The browser suite uses
+a controlled second origin so an unpublished candidate can pass the release gate.
+
+After publication, check out the matching tag and install the project prerequisites.
+Follow [Use the release widget](board-configuration.md#use-the-release-widget) in a
+temporary directory with `VERSION` set to the exact release. From that directory,
+compare the jsDelivr response with the extracted file.
+
+```sh
+url="https://cdn.jsdelivr.net/npm/@continuous-excellence/ze-great-dashboard-client@${VERSION:?Set VERSION}/widgets/release.mjs"
+curl --fail --location --max-redirs 0 -H 'Origin: null' -D headers.txt -o served.mjs "$url"
+cmp package/widgets/release.mjs served.mjs
+cat headers.txt
+export BOARD_CONFIG_URL="$PWD/package/widgets/release.yaml"
+```
+
+Require HTTP 200, public CORS (`Access-Control-Allow-Origin: *`), a JavaScript media
+type, long-lived caching and matching bytes. Return to the repository root in the same
+shell and run `npm run dev`. Open the releases board at `http://localhost:3000/boards/releases`.
+Verify that the browser fetched the pinned URL, the dashboard reports a successful value
+read, and the widget displays the version returned by the panel endpoint. Verify the
+next reading updates the comparison. Stop the server and unset `BOARD_CONFIG_URL`.
+Record the version and result on the card. A local tarball check alone cannot establish
+public availability.
+
 ## Reports
 
 The check runner writes stage results and available runner reports under `check-results/`.

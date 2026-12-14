@@ -112,11 +112,32 @@ async function stagePackage(packageSpec, destinationDirectory) {
     delete manifest.dependencies
     delete manifest.devDependencies
     delete manifest.exports
-    manifest.files = ['client', 'README.md', 'LICENSE']
+    manifest.files = ['client', 'widgets', 'README.md', 'LICENSE']
+    await stageReleaseBoard(destinationDirectory, manifest)
   }
   await writeFile(
     join(destinationDirectory, 'package.json'),
     `${JSON.stringify(manifest, null, 2)}\n`,
+  )
+}
+
+async function stageReleaseBoard(directory, { name, version }) {
+  // The later publish-only job restores tarballs without installing build dependencies.
+  const { clientAssetUrl, validateBoardConfig } = await import('../packages/core/dist/index.js')
+  const { boardSchemaModeline, schemaUrlForAssetPath } = await import(
+    '../packages/shared/dist/index.js'
+  )
+  const { stringify } = await import('yaml')
+  const schema = schemaUrlForAssetPath(clientAssetUrl(version))
+  const { config } = await validateBoardConfig(join(root, 'boards/remote.yaml'), schema)
+  const widget = config.boards.releases.panels[0].widget
+  const bytes = await readFile(join(directory, 'widgets/release.mjs'))
+  if (widget.integrity !== `sha256-${createHash('sha256').update(bytes).digest('base64')}`)
+    throw new Error('The release module differs from the reviewed pin in boards/remote.yaml')
+  widget.url = `https://cdn.jsdelivr.net/npm/${name}@${version}/widgets/release.mjs`
+  await writeFile(
+    join(directory, 'widgets/release.yaml'),
+    `${boardSchemaModeline(schema)}\n${stringify(config)}`,
   )
 }
 

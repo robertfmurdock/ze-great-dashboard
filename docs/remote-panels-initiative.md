@@ -1,8 +1,8 @@
 # Remote panels initiative
 
 The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP values and
-pipeline status. [DASH-6](work/active/DASH-6-remote-panel.md) retains the external publication
-step. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
+pipeline status. [DASH-6](work/active/DASH-6-remote-panel.md) tracks first publication through the client
+npm package and live CDN verification. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
 
 ## Outcome
 

@@ -23,3 +23,15 @@ environment-free. Do not replace files at a published version path.
 The normal AWS deployment uses its versioned S3/CloudFront asset path. This package is the
 portable alternative for jsDelivr, other npm CDNs, internal CDNs, and other static hosts. Select a
 reviewed exact version, never a moving tag.
+
+## Optional remote widget
+
+The sibling `widgets/` directory contains `release.mjs` and an example board,
+`release.yaml`. The board pins the module to this package version on jsDelivr.
+Review the code before using it. The widget can make requests across the entire
+hosting origin, including unrelated packages on a shared CDN.
+
+For private readings, prefer a dedicated HTTPS origin you control. Serve the same
+file with public CORS and change only the widget URL. Keep the SHA-256 pin. If the
+client uses jsDelivr, UNPKG is another shared origin for the widget.
+See the [widget guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/widget-author.md#choose-a-host).

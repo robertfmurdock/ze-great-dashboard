@@ -112,6 +112,9 @@ changed, repeated and unavailable readings. See [discovery and controls](../../l
 for the isolated authoring exercise, local Lambda checks and observed panel sizes.
 An independent author has yet to try the guide.
 
-Keep open for public hosting. The operator requested fixture verification only for now.
-After publication is authorized, replace the placeholder with the immutable public URL,
-verify the hosted bytes and CORS in a browser, and validate the updated board.
+The [client publication](../../../packages/client/README.md#optional-remote-widget) now
+includes the reviewed module and a board pinned to the exact release on jsDelivr.
+The [package smoke test](../../../scripts/test-published-packages.mjs) checks the extracted
+files. Keep open until the first public release is verified. Follow the
+[CDN verification procedure](../../test-architecture.md#verify-a-published-widget)
+and record the version and browser result here.

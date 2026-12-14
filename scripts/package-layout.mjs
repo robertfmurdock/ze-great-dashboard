@@ -2,7 +2,10 @@ export const packageLayout = [
   {
     id: 'client',
     directory: 'packages/client',
-    publishFiles: [{ source: 'dist', destination: 'client' }],
+    publishFiles: [
+      { source: 'dist', destination: 'client' },
+      { source: '../../examples/widgets/release.mjs', destination: 'widgets/release.mjs' },
+    ],
   },
   {
     id: 'aws',

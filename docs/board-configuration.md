@@ -479,13 +479,41 @@ host status describes the polled signal. The example below uses simulated releas
 
 ![The TypeScript widget compares version 5.9.2 with 5.8.1 while the dashboard shows the source status and age](assets/remote-release.png)
 
-Start with the [release board](../boards/remote.yaml). Host the [example module](../examples/widgets/release.mjs)
-on a separate HTTPS origin with public CORS, then replace the placeholder `widget.url`.
-Use a canonical HTTPS file URL without credentials, query, fragment or redirects. Keep
-the supplied `integrity` if the bytes are unchanged. Follow the [author guide](widget-author.md)
-to compute a new SHA-256 pin after reviewing changes. Deploy a matching dashboard server
-and client before enabling widgets. Forward `/widget/v1` with its query and response
-headers intact. Allow room for the frame and host evidence, starting with a 6 × 6 tile.
+### Use the release widget
+
+Choose a reviewed version of `@continuous-excellence/ze-great-dashboard-client` that
+includes `widgets/release.yaml`. Set `VERSION` to that exact version, then run these
+commands in an empty directory to extract the example without installing dependencies.
+
+```sh
+archive=$(npm pack --silent --ignore-scripts "@continuous-excellence/ze-great-dashboard-client@${VERSION:?Set VERSION to the exact release}")
+tar -xzf "$archive" package/widgets/release.yaml package/widgets/release.mjs
+```
+
+Review both files. Use `package/widgets/release.yaml` as a board or copy its `widget`
+block onto a compatible HTTP value panel. The example reads the latest TypeScript
+version from npm. The widget URL names the exact package version on jsDelivr. Its
+SHA-256 pin covers the module file. You can keep that widget version when you upgrade
+the dashboard client. Keep the [schema modeline](#validation) on the first line
+matched to the deployed client asset path, even if the widget uses an older version.
+
+The browser permits widget requests to the **whole hosting origin**, including unrelated
+packages on a shared CDN. For private signals, prefer a dedicated origin you control.
+See the [hosting options](widget-author.md#choose-a-host) for UNPKG and self-hosting.
+
+### Host your own module
+
+The [source board](../boards/remote.yaml) uses a placeholder host. Replace `widget.url`
+with a canonical HTTPS file URL without credentials, query, fragment or redirects. Keep
+the supplied `integrity` for an unchanged copy of the [example module](../examples/widgets/release.mjs).
+Follow the [author guide](widget-author.md#publish-and-pin) to compute a new pin after
+reviewing changes. Serve the module separately from the dashboard client with public CORS.
+
+### Operate a remote panel
+
+Deploy a matching dashboard server and client before enabling widgets. Forward
+`/widget/v1` with its query and response headers intact. Allow room for the frame and
+host evidence, starting with a 6 × 6 tile.
 
 Review who can receive the **entire signal**, including links and errors, before enabling
 a module. It can read its hosting origin and send data there. Optional `widget.connect`

@@ -74,3 +74,22 @@ source link covering the top edge of the disclosure button because it measured c
 and clicked the center. The packaged compact case reproduced 7.28 pixels of overlap when
 we compared both clickable rectangles. Reserving the corner across the host evidence
 kept the full frame width and separated the targets in all four measured layouts.
+
+## 2026-12-14 — Publishing through the client package
+
+The showcase rides the existing client npm publication. Only the reviewed module and
+a public example board go in the sibling `widgets/` directory. The preview and any
+operator configuration stay out. The existing CloudFront upload takes only `client/`.
+The packaged board gets its URL and schema version at pack time so a tag calculation
+cannot leave a guessed version in a copyable example. The reviewed source pin remains
+authoritative. A one-byte edit caused packaging to refuse the stale pin.
+
+This shares publication cadence while allowing boards to select widget and client
+versions separately. Sharing a CDN also permits connections to other publishers'
+paths on that origin. The guides distinguish that convenience from a dedicated origin.
+
+The previous tarball lacked the widget directory. The new extracted example passed
+the built validator and rendered two controlled readings in Chromium using the
+extracted module at its simulated jsDelivr URL. Both jsDelivr and UNPKG returned the
+same bytes as npm for an existing 0.34.2 client script with an opaque-origin request.
+That release predates the widget. The first live widget check still needs publication.

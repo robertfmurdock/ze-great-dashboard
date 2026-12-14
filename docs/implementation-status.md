@@ -200,7 +200,9 @@ from the exact configured URL, and it has no named source or stored credential i
 
 [Remote panels](board-configuration.md#remote-panels) can replace a scalar HTTP value or
 pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
-origin in the packaged browser suite. External hosting and pipeline slots remain open.
+origin in the packaged browser suite. The client npm tarball includes the same bytes and
+a board pinned to its exact version on jsDelivr. Live CDN verification and pipeline slots
+remain open.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here
