@@ -419,6 +419,13 @@ strategy, and diagnostic projection in `packages/client/src/panel-registry.tsx` 
 contract. Derive supported types from that registry. Do not maintain a separate list of supported
 types.
 
+**Mind your own backyard.** This repository owns its contracts, not its consumers' features or
+backlogs. Define an extension or integration API and prove it with fixtures through its real
+interface: fixture modules, fixture origins and captured or controlled responses. Scope work so it
+completes at that interface. Do not make completion wait on another product adopting the API, and
+do not plan, track or build a consumer's side of an integration here. A named consumer can
+motivate the design and serve as an example, not a deliverable.
+
 ## Design constraints for the cosmetic work
 
 Most of the work ahead is visual, and `npm run dev` is the loop for it.

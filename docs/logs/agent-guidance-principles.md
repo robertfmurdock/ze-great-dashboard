@@ -533,4 +533,8 @@ the card itself delivered. He restructured it:
 The dashboard owns the remote panel API and its fixture-module evidence. Consumers own what they
 build on it, including their module's authentication and any data they serve. DASH-6 was rewritten
 to the API outcome, and the initiative dropped the Coupling-specific server source. Recorded in the
-remote panels initiative; not promoted to AGENTS.md.
+remote panels initiative. Rob then asked for it as general guidance:
+
+> we probably should get "mind your own backyard" "do not covet thy neighbor's features or backlog" rule somehow into guidance lol
+
+Promoted to AGENTS.md under _Feature-module evolution_ as **Mind your own backyard**.
