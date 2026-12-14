@@ -151,7 +151,7 @@ Other 1.0 evidence gaps follow in priority order:
 2. Documented and verified Cloud Run and Cloud Functions paths, each with a live reference
    deployment.
 3. The remote extension/widget trust contract and independently hosted examples required by the
-   extension commitment.
+   extension commitment, planned in the [remote panels initiative](remote-panels-initiative.md).
 4. Browser accessibility and resilience evidence across representative boards and every supported
    panel state.
 5. A clearly fast local feedback tier if the 21-second unified gate becomes a workflow problem;
