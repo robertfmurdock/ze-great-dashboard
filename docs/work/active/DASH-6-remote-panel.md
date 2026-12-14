@@ -17,6 +17,11 @@ theirs. This card defines the API and proves it with fixture modules. Its workin
 module is a showcase a prospective user can see on a real board. It is one of the two
 independently hosted examples the [1.0 commitment](../../1.0-commitment.md) requires.
 
+A prospective author can implement a useful display from the guide alone. A wall viewer
+can distinguish the source reading from the module's interpretation at a glance. The
+showcase should make an actual change between polls easier to see and avoid implying a
+history the dashboard doesn't have.
+
 ## Trust boundary
 
 **Host frame.** The module runs in a sandboxed, opaque-origin frame. The frame loads a
@@ -51,6 +56,15 @@ origin.
   updates when the next poll arrives. It's a believable whole-panel presentation, written
   only against the published contract, so it uses the API the way a real author would. A
   minimal module that lists its own origin in `connect` can read from it.
+- **Authoring.** Exercise the guide in isolation with a fresh module and no private dashboard
+  imports. Record any assumptions and where an independent author still needs to try it.
+- **Legibility.** Inspect the working showcase at laptop, wall and compact panel sizes.
+  Check that the current value, comparison, host status and authority disclosure fit.
+  Preserve the distinction without motion or color. Exercise an ordinary unchanged poll
+  so a past change cannot masquerade as a new one.
+- **Maintenance.** Type-check the bootstrap as browser code. Keep the host in control of
+  the exact script and CSP through development, container and Lambda delivery. A broken
+  script hash must prevent the working example from mounting.
 - **Load failures.** Each failing fixture must produce the matching host disclosure:
   - a module the second origin refuses through CORS;
   - a module that throws;
@@ -82,8 +96,7 @@ near-miss boards with bad URLs, bad hashes and bad `connect` origins.
 Don't publish the fields until host and module behavior work together. Use native ESM,
 iframes and `postMessage`, and justify any new dependency.
 
-Needs the isolation, bootstrap-placement and pinning decisions recorded by
-[DASH-2](DASH-2-remote-panel-design.md). It is unblocked once those are in the design doc.
+The [DASH-2](DASH-2-remote-panel-design.md) whole-panel decisions are recorded.
 [DASH-7](DASH-7-pipeline-contributors.md) needs the same host frame for slots, so
 whichever card lands first delivers it.
 
@@ -93,7 +106,11 @@ The [design](../../remote-panel-design.md) keeps polling on the existing signal.
 values and pipelines support the [widget contract](../../widget-author.md). The
 [packaged browser scenarios](../../../e2e/remote-panel.spec.ts) use the
 [example board](../../../boards/remote.yaml) and a separate HTTPS fixture origin.
-See [discovery and controls](../../logs/remote-panels.md).
+The [typed bootstrap](../../../packages/server/src/widget-bootstrap.ts) runs in a host-served
+document. The [author preview](../../widget-author.md#preview-a-release-change) exercises
+changed, repeated and unavailable readings. See [discovery and controls](../../logs/remote-panels.md)
+for the isolated authoring exercise, local Lambda checks and observed panel sizes.
+An independent author has yet to try the guide.
 
 Keep open for public hosting. The operator requested fixture verification only for now.
 After publication is authorized, replace the placeholder with the immutable public URL,

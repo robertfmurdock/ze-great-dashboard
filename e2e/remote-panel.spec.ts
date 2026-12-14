@@ -50,34 +50,101 @@ async function fixture(
   return page.frameLocator('iframe[title="Widget for Latest npm release"]')
 }
 
-test('the pinned release showcase compares the next poll with the previous version', ({ page }) =>
+const showcase = readFileSync('examples/widgets/release.mjs', 'utf8')
+const viewName = 'Unverified widget data'
+const working = 'export function render({container}) { container.textContent = "A" }'
+
+async function releaseBoard(page: Page, position = example.position) {
+  const first = '5.8.1'
+  const next = '5.9.2'
+  let value = first
+  const frame = await fixture(page, showcase, {
+    ...example.widget,
+    panel: { ...example, position },
+    signal: () => reading(value),
+  })
+  await page.clock.install()
+  await page.goto('/')
+  await frame.getByText(first).waitFor()
+  value = next
+  return { frame, first, next }
+}
+
+for (const size of [
+  { name: 'laptop', width: 1280, height: 720, position: example.position },
+  { name: 'wall', width: 3840, height: 2160, position: example.position },
+  { name: 'compact', width: 1280, height: 720, position: { x: 0, y: 0, w: 4, h: 4 } },
+]) {
+  test(`the pinned release showcase fits a ${size.name} panel after a version change`, ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: size.width, height: size.height })
+        return releaseBoard(page, size.position)
+      },
+      exercise: () => page.clock.fastForward(60000),
+      verify: async (_, { frame, first, next }) => {
+        const version = frame.getByRole('status')
+        await expect(version).toHaveText(next)
+        const source = page.getByRole('link', { name: /View source for latest/ })
+        const notice = page.getByRole('button', { name: viewName })
+        await expect(source).toHaveAttribute('href', example.link)
+        expect(
+          await version.evaluate(() => ({
+            horizontal: document.documentElement.scrollWidth - innerWidth,
+            vertical: document.documentElement.scrollHeight - innerHeight,
+          })),
+        ).toEqual({ horizontal: 0, vertical: 0 })
+        for (const element of [
+          version,
+          frame.getByRole('heading', { name: example.widget.config.product }),
+          frame.getByText(`Previous reading · ${first}`),
+          source,
+          notice,
+          page.getByText('✓ Value read'),
+        ]) {
+          await expect(element).toBeVisible()
+          await expect(element).toBeInViewport({ ratio: 1 })
+        }
+        const link = await source.boundingBox()
+        const button = await notice.boundingBox()
+        if (!link || !button) throw new Error('Missing panel action')
+        expect(
+          Math.min(button.x + button.width - link.x, link.y + link.height - button.y),
+          'Source and disclosure targets overlap',
+        ).toBeLessThanOrEqual(0)
+      },
+    }))
+}
+
+test('an unchanged poll clears the previous release comparison', ({ page }) =>
   mint({
     setup: async () => {
-      const first = '5.8.1'
-      const next = '5.9.2'
-      let value = first
-      const frame = await fixture(page, readFileSync('examples/widgets/release.mjs', 'utf8'), {
-        ...example.widget,
-        signal: () => reading(value),
-      })
-      await page.clock.install()
-      await page.goto('/')
-      await frame.getByText(first).waitFor()
-      value = next
-      return { frame, first, next }
+      const { frame, first, next } = await releaseBoard(page)
+      await page.clock.fastForward(60000)
+      await frame.getByText(`Previous reading · ${first}`).waitFor()
+      return { frame, next }
     },
     exercise: () => page.clock.fastForward(60000),
-    verify: async (_, { frame, first, next }) => {
+    verify: async (_, { frame, next }) => {
+      await expect(frame.getByText('Same as last reading')).toBeVisible()
       await expect(frame.getByRole('status')).toHaveText(next)
-      await expect(frame.getByText(`Previous poll · ${first}`)).toBeVisible()
+      await expect(frame.getByText(/Previous reading ·/)).toHaveCount(0)
+    },
+  }))
+
+test('the authority notice explains which reading the dashboard checked', ({ page }) =>
+  mint({
+    setup: async () => {
+      await fixture(page, working)
+      await page.goto('/')
+    },
+    exercise: () => page.getByRole('button', { name: viewName }).click(),
+    verify: async () => {
       await expect(
-        frame.getByRole('heading', { name: example.widget.config.product }),
+        page.getByText(
+          'The dashboard checks the source signal. The widget controls its display and can read other data.',
+        ),
       ).toBeVisible()
-      await expect(page.getByText('Widget readings unverified')).toBeVisible()
-      await expect(page.getByRole('link', { name: /View source for latest/ })).toHaveAttribute(
-        'href',
-        example.link,
-      )
     },
   }))
 
@@ -123,7 +190,6 @@ test('a missed pipeline poll keeps the failed status and discloses delayed updat
     },
   }))
 
-const working = 'export function render({container}) { container.textContent = "A" }'
 for (const scenario of [
   {
     name: 'denied CORS',

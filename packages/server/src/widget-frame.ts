@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { widgetIntegritySchema, widgetOriginSchema } from '@ze-great-dashboard/shared'
 import type { Context } from 'hono'
+import { bootstrap } from './widget-bootstrap.ts'
 
 export function widgetFrame(c: Context) {
   const origins = c.req.queries('origin') ?? []
@@ -34,61 +35,4 @@ export function widgetFrame(c: Context) {
   )
 }
 
-// A self-contained document in both the container and Lambda bundles. The digest is restricted to the SHA-256 alphabet.
-const bootstrap = `
-if (parent !== window) {
-  const { port1: port, port2 } = new MessageChannel()
-  const container = document.querySelector('main')
-  const listeners = new Set()
-  const report = status => port.postMessage(status)
-  const fail = () => report('render')
-  addEventListener('error', fail)
-  addEventListener('unhandledrejection', fail)
-
-  async function mount({url, config, data}) {
-    let blob
-    try {
-      const response = await fetch(url, { credentials: 'omit', redirect: 'error' })
-      if (!response.ok) return 'download'
-      blob = new Blob([await response.arrayBuffer()], {type:'text/javascript'})
-    } catch {
-      return 'download'
-    }
-    const source = URL.createObjectURL(blob)
-    try {
-      // SRI checks the same immutable bytes that import will execute, without a second network read.
-      try {
-        const pin = container.dataset.pin
-        const request = new Request(source, { integrity: pin })
-        if (!pin || request.integrity !== pin) return 'integrity'
-        await fetch(request)
-      } catch {
-        return 'integrity'
-      }
-      const { render } = await import(source)
-      const cleanup = await render({container, config, data, onData: callback => listeners.add(callback)})
-      if (typeof cleanup === 'function') addEventListener('pagehide', cleanup, {once:true})
-    } finally {
-      URL.revokeObjectURL(source)
-    }
-  }
-
-  let mounted = false
-  port.onmessage = async ({data}) => {
-    try {
-      if (!mounted) {
-        mounted = true
-        const failure = await mount(data)
-        if (failure) return report(failure)
-      } else {
-        for (const callback of listeners) await callback(data)
-      }
-      report(container.childElementCount || container.textContent.trim() ? 'ready' : 'empty')
-    } catch {
-      fail()
-    }
-  }
-  parent.postMessage('widget-v1', location.origin, [port2])
-}
-`
 const scriptHash = createHash('sha256').update(bootstrap).digest('base64')

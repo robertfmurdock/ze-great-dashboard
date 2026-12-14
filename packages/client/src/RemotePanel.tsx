@@ -1,5 +1,5 @@
 import { httpValueSchema, pipelineStatusSchema } from '@ze-great-dashboard/shared/browser'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { errorPresentation } from './error-presentation.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
@@ -21,6 +21,7 @@ function sourceStatus({ panel, envelope, updateHealth }: PanelProps) {
 
 export function RemotePanel(props: PanelProps) {
   const { panel, envelope, updateHealth, rejectedPipeline, attentionActive, diagnostics } = props
+  const notice = useId()
   const [state, setState] = useState<WidgetState>('loading')
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget> | null>(null)
@@ -48,7 +49,13 @@ export function RemotePanel(props: PanelProps) {
         {envelope && <ObservedAt value={envelope.observedAt} />}
         {envelope && updateHealth && <UpdateHealth health={updateHealth} />}
         {rejectedPipeline && <span>⚠ Older pipeline update rejected</span>}
-        <span>Widget readings unverified</span>
+        <button type="button" className={styles.notice} popoverTarget={notice}>
+          Unverified widget data
+        </button>
+        <div id={notice} className={styles.details} popover="auto">
+          The dashboard checks the source signal. The widget controls its display and can read other
+          data.
+        </div>
       </div>
       {failure ? (
         <strong role="alert">⚠ {failure}</strong>

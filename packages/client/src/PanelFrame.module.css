@@ -39,8 +39,11 @@
   display: contents;
 }
 /* The source link owns its corner, so the label and evidence never render beneath it. */
-:where(.panel:has(.sourceAction)) .content {
+:where(.panel:has(.sourceAction):not([data-widget])) .content {
   padding-inline-end: 2.25em;
+}
+:where(.panel[data-widget]:has(.sourceAction)) .content > :not(iframe) {
+  padding-inline-end: 2.75em;
 }
 .content > *,
 .details > * {
@@ -556,4 +559,17 @@
   display: flex;
   flex: 1 1 auto;
   overflow: auto;
+}
+
+@container panel (max-width: 28rem) {
+  .panel[data-widget] .meta:has(.compactValue) .fullValue {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .panel[data-widget] .meta:has(.compactValue) .compactValue {
+    display: inline;
+  }
 }

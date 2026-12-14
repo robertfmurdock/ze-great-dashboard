@@ -75,6 +75,10 @@ feature, `[patch]` for a user-facing fix, and `[none]` for work with no release 
 unpushed, or part of an ongoing initiative is not a reason to mark a releasable change `[none]`
 or defer its release marker to a later commit.
 
+Committing means the change is releasable. Card completion is independent of release timing.
+When an increment must leave consumers unaffected, enforce that in the code. An open card,
+an unpushed branch or an expectation about when someone will release cannot protect consumers.
+
 Tests are release evidence, not coverage theater. Their purpose is extremely high confidence that an
 automatic dependency update works in release-relevant conditions or fails before merge. Spend the
 fast-check budget on distinct real interfaces and failure modes, not duplicated structural

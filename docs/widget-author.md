@@ -3,6 +3,25 @@
 Start from the [release display](../examples/widgets/release.mjs) and its
 [board](../boards/remote.yaml). Host the file yourself. The example URL is a placeholder.
 
+## Preview a release change
+
+Save [preview.html](../examples/widgets/preview.html) and [release.mjs](../examples/widgets/release.mjs)
+in an empty directory. From that directory, run the following command with Python 3.
+
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+```
+
+Open [the preview](http://127.0.0.1:8080/preview.html). Click the display or press Right Arrow to step through
+a first reading, a changed version, an unchanged poll and an offline source. Click again to
+recover. The first successful reading after the error has no comparison. Resize the window
+to check the space your module needs. Stop the server with Ctrl+C.
+
+To try your own HTTP value module, change the import in the preview and adapt the sample
+values. Use only code you trust here. This local page runs it directly. Check the pinned
+module on a [real board](board-configuration.md#remote-panels) for sandbox, network and
+timeout behavior.
+
 ## Build one module
 
 Export `render({ container, config, data, onData })` from one self-contained ES module.

@@ -6,8 +6,36 @@
   font-size: 0.85em;
 }
 .frame {
+  margin-top: 0.18em;
+  border-radius: 0.35em;
   width: 100%;
   border: 0;
   flex: 1 1 10em;
   min-height: 4em;
+}
+
+.notice {
+  margin-inline-start: auto;
+  border: 1px solid var(--ink-muted);
+  border-radius: 1em;
+  color: var(--ink-secondary);
+  background: transparent;
+  font: inherit;
+  font-size: 0.82em;
+  padding: 0.08em 0.55em;
+  cursor: pointer;
+}
+.notice:hover,
+.notice:focus-visible {
+  color: var(--ink-primary);
+  border-color: currentColor;
+}
+.details {
+  width: min(90vw, 30em);
+  color: var(--ink-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--ink-muted);
+  border-radius: var(--radius);
+  padding: 1em;
+  line-height: 1.45;
 }

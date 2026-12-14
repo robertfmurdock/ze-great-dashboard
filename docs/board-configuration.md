@@ -474,8 +474,10 @@ active-running presentation and never replaces the status label or timing text.
 Use a widget to replace the presentation of a scalar `http-value` or `pipeline-status`
 panel. Keep the ordinary signal and source settings. The dashboard continues polling
 and displays the panel label, source status, age and update warnings outside the frame.
-“Widget readings unverified” means the module can present its own data. Only the host
-status describes the polled signal.
+Select **Unverified widget data** to see which reading the dashboard checked. Only the
+host status describes the polled signal. The example below uses simulated release numbers.
+
+![The TypeScript widget compares version 5.9.2 with 5.8.1 while the dashboard shows the source status and age](assets/remote-release.png)
 
 Start with the [release board](../boards/remote.yaml). Host the [example module](../examples/widgets/release.mjs)
 on a separate HTTPS origin with public CORS, then replace the placeholder `widget.url`.

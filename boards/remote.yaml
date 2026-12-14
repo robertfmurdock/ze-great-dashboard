@@ -12,6 +12,6 @@ boards:
         position: { x: 0, y: 0, w: 6, h: 6 }
         widget:
           url: https://widgets.example.org/v1/release.mjs
-          integrity: sha256-kJ36f26Bsn4BvZjOpaRRc4Y6vWmvA+JDd5r19AI/oe0=
+          integrity: sha256-eveG7avTpOx8uuFmERFi3x9NN097YqhBwvjJHk0/Npg=
           config:
             product: TypeScript

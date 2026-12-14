@@ -38,3 +38,39 @@ also needed separate evidence. A missed refresh test starts with a confirmed rea
 whereas the original update-health path discarded failures before the first confirmation.
 Aborting that first proxy request reproduced a perpetual loading notice. Widget panels now
 report unavailability without inventing a confirmation time.
+
+## 2026-12-14 — Authoring and wall readability
+
+A disposable HTTP value module in a separate directory used only the documented render
+context. It showed a changed reading and then an offline error in Chromium through the
+development dashboard. The exercise revealed a missing local feedback loop. The guide now
+includes a two-file preview with controlled readings. A click and Right Arrow exercised
+change, repeat, error and recovery. This was an author simulation by someone familiar with
+the code. An independent author's first attempt and public hosting remain unobserved.
+
+The showcase compares delivered readings. A busy widget can skip intermediate polls, so
+claiming the previous poll would overstate the evidence. A repeated value clears the
+comparison and an error clears the baseline. The illustrated parcel is decorative. The
+value and comparison remain text. On a 1280 × 720 display the 4 × 4 panel originally
+wrapped the authority notice and reserved source-link space down the entire panel.
+Keeping that space beside the host controls and shortening the age gave the module 383 × 101
+pixels instead of 343 × 87. The disclosure still names unverified data and opens an
+explanation. The laptop, wall and compact browser checks include clipping. Temporarily
+forcing a 22em frame pushed the version out of view and failed the compact assertion.
+A 390 × 844 phone preview also fit. The [board guide image](../assets/remote-release.png)
+is the laptop panel after the simulated 5.8.1 to 5.9.2 change.
+
+The bootstrap is type-checked with the server and delivered as two self-contained functions.
+Their emitted JavaScript is the CSP hash input. Capturing an outer helper would break the
+frame when a bundler renames or inserts bindings. In addition to the container browser suite,
+Chromium mounted the example using local responses from the packaged and minified Lambda
+handlers. No AWS deployment was involved. Hashing an extra space caused an inline script
+CSP refusal before the disposable module mounted.
+
+### Test miss during layout review
+
+The initial geometry check established that both controls were visible. It missed the
+source link covering the top edge of the disclosure button because it measured clipping
+and clicked the center. The packaged compact case reproduced 7.28 pixels of overlap when
+we compared both clickable rectangles. Reserving the corner across the host evidence
+kept the full frame width and separated the targets in all four measured layouts.

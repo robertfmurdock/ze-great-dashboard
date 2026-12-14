@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Release module preview</title>
+  <div id="display"></div>
+  <script type="module">
+    import { render } from './release.mjs'
+
+    const listeners = new Set()
+    await render({
+      container: document.querySelector('#display'),
+      config: { product: 'TypeScript' },
+      data: null,
+      onData: (listener) => listeners.add(listener),
+    })
+
+    const readings = [
+      { state: 'ok', signal: { type: 'http-value', value: '5.8.1' } },
+      { state: 'ok', signal: { type: 'http-value', value: '5.9.2' } },
+      { state: 'ok', signal: { type: 'http-value', value: '5.9.2' } },
+      { state: 'error', error: { kind: 'unreachable', message: 'Offline' } },
+    ]
+    let next = 0
+    async function advance() {
+      const envelope = {
+        panelId: 'latest',
+        link: null,
+        observedAt: new Date().toISOString(),
+        ...readings[next],
+      }
+      next = (next + 1) % readings.length
+      for (const listener of listeners) await listener(envelope)
+    }
+    document.addEventListener('click', advance)
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') advance()
+    })
+  </script>
+</html>

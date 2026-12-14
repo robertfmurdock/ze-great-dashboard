@@ -550,3 +550,13 @@ release evidence. A separate showcase would duplicate that scenario, and an unte
 Failure and hostile modules stay minimal. Rob agreed: "hell yeah, now you're getting it." DASH-6 and
 DASH-7 each now carry their showcase as their working-case module. Promoted to AGENTS.md beside
 **Mind your own backyard**.
+
+## Releasable increments and card completion — 2026-12-14
+
+While discussing what still belonged on DASH-6 after its first releasable implementation,
+Rob clarified:
+
+> yes, in our world, commiting is calling something releasable. if we need to make incremental progress without affecting customers, we code such that it does not affect consumers.
+
+An outcome can still need refinement or publication after a safe increment ships. The code
+owns consumer exposure during that interval. Promoted to AGENTS.md under release evidence.
