@@ -13,7 +13,9 @@ renders it without a fork or rebuild. The host still says plainly when the modul
 loading, broken, slow or unverified. A module author gets a documented contract they can
 build against. The contract covers lifecycle, the pushed envelope, network reach, pinning
 and failure behavior. Coupling is the motivating consumer, but what consumers build is
-theirs. This card defines the API and proves it with fixture modules.
+theirs. This card defines the API and proves it with fixture modules. Its working-case
+module is a showcase a prospective user can see on a real board. It is one of the two
+independently hosted examples the [1.0 commitment](../../1.0-commitment.md) requires.
 
 ## Trust boundary
 
@@ -45,8 +47,10 @@ panel's `DiagnosticSink` projection.
 Run real browsers against the packaged server, with fixture modules served from a second
 origin.
 
-- **Contract.** A fixture module renders a pushed envelope and updates when the next poll
-  arrives. A module listing its own origin in `connect` can read from it.
+- **Contract.** The showcase module renders a pushed envelope from an existing signal and
+  updates when the next poll arrives. It's a believable whole-panel presentation, written
+  only against the published contract, so it uses the API the way a real author would. A
+  minimal module that lists its own origin in `connect` can read from it.
 - **Load failures.** Each failing fixture must produce the matching host disclosure:
   - a module the second origin refuses through CORS;
   - a module that throws;
@@ -56,7 +60,8 @@ origin.
   accurate. It reads host `localStorage`; the read must fail. It fetches an origin outside
   `connect`; the request must be refused.
 
-Each of those checks needs a negative control. Loosen the sandbox, merge the CSP with the
+Keep the failure and hostile modules tiny and single-purpose. The showcase must not double
+as one of them. Each of those checks needs a negative control. Loosen the sandbox, merge the CSP with the
 host's, or drop integrity, and the check must fail on its own assertion. Validate the new
 fields through the shared schema and the `validate` CLI. Test an accepted board, plus
 near-miss boards with bad URLs, bad hashes and bad `connect` origins.
@@ -69,7 +74,10 @@ near-miss boards with bad URLs, bad hashes and bad `connect` origins.
 - the panel registry entry;
 - the host frame and pinning;
 - a board guide section;
-- a short widget-author guide that states the limits above.
+- a short widget-author guide that states the limits above and points to the showcase
+  source;
+- the showcase, published to an origin separate from the dashboard client, with a board
+  example that passes `validate`.
 
 Don't publish the fields until host and module behavior work together. Use native ESM,
 iframes and `postMessage`, and justify any new dependency.

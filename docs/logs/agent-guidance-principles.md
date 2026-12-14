@@ -538,3 +538,15 @@ remote panels initiative. Rob then asked for it as general guidance:
 > we probably should get "mind your own backyard" "do not covet thy neighbor's features or backlog" rule somehow into guidance lol
 
 Promoted to AGENTS.md under _Feature-module evolution_ as **Mind your own backyard**.
+
+## Showcases are working-case evidence — 2026-12-14
+
+Rob wanted a showcase example for remote panels without caring which card owned it, and asked:
+
+> we do need some kind of showcase example, and i'm not particular about which card it lands on. what does our philosophy of testing suggest?
+
+The agent answered that the showcase should be the realistic working-case module in the contract's
+release evidence. A separate showcase would duplicate that scenario, and an untested one would rot.
+Failure and hostile modules stay minimal. Rob agreed: "hell yeah, now you're getting it." DASH-6 and
+DASH-7 each now carry their showcase as their working-case module. Promoted to AGENTS.md beside
+**Mind your own backyard**.

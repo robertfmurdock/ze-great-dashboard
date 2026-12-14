@@ -426,6 +426,12 @@ completes at that interface. Do not make completion wait on another product adop
 do not plan, track or build a consumer's side of an integration here. A named consumer can
 motivate the design and serve as an example, not a deliverable.
 
+A showcase example is the working-case test module for the contract it demonstrates, not a
+separate deliverable with separate tests. Write it only against the published contract and run it
+in that contract's release evidence, so a dependency update that breaks it fails before merge.
+Keep failure and hostile cases in tiny single-purpose modules; the showcase does not double as a
+negative control.
+
 ## Design constraints for the cosmetic work
 
 Most of the work ahead is visual, and `npm run dev` is the loop for it.
