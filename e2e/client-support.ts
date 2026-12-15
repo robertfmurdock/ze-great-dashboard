@@ -1,6 +1,12 @@
 import type { Locator, Page } from '@playwright/test'
 import type { ClientEnv } from '@ze-great-dashboard/shared/browser'
 
+// Opt in per public spec. Traces can include request headers and response bodies.
+export const publicFailureEvidence = {
+  trace: 'retain-on-failure',
+  screenshot: 'only-on-failure',
+} as const
+
 export const assetPath = `${process.env.PW_TEST_ASSET_ORIGIN}/build`
 
 /** Reads browser text geometry for visibility, size, and panel-boundary assertions. */

@@ -4,7 +4,9 @@ import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { parse } from 'yaml'
-import { stubDashboard } from './client-support'
+import { publicFailureEvidence, stubDashboard } from './client-support'
+
+test.use(publicFailureEvidence)
 
 const example = parse(readFileSync('boards/remote.yaml', 'utf8')).boards.releases.panels[0]
 const url = example.widget.url

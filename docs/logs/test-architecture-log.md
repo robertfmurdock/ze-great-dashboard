@@ -48,3 +48,17 @@ inputs. The local test also passed with shared dist moved aside, so missing shar
 did not reproduce the CI failure. The gate now orders the suite after the build, matching the
 focused command, and the test allows for slower startup while still waiting on actual process
 exit. On timeout it kills the process group and includes the captured output and exit signal.
+
+## 2026-12-15 — First-attempt browser diagnostics
+
+In [run 49628678314](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/49628678314)
+Testmints identified a navigation waiting for load. The Playwright error context only
+reported a timeout. Repeating the animation file could not recover the missing network
+history. Retain traces and failure images for public browser specs by explicit file
+opt-in. A new file starts without capture because authentication flows can expose tokens.
+
+Three deliberate script faults produced identical screenshots. Network and page-error
+events in the built-in traces separated an unfinished request, an abort and a successful
+response that threw. That evidence removed the need for a custom request recorder.
+Recording still costs time on successful runs. One local two-worker Docker comparison
+took 27.2 seconds before and 27.4 seconds after, too little evidence to predict CI cost.

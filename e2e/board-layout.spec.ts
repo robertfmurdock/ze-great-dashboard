@@ -1,6 +1,13 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { positionedBoard, renderedTextGeometry, stubDashboard } from './client-support'
+import {
+  positionedBoard,
+  publicFailureEvidence,
+  renderedTextGeometry,
+  stubDashboard,
+} from './client-support'
+
+test.use(publicFailureEvidence)
 
 /** Reads the observable scan-grid contract without coupling the test to CSS implementation. */
 async function renderedPanelGrid(page: Page) {

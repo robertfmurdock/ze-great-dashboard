@@ -1,6 +1,13 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { positionedBoard, renderedTextGeometry, stubDashboard } from './client-support'
+import {
+  positionedBoard,
+  publicFailureEvidence,
+  renderedTextGeometry,
+  stubDashboard,
+} from './client-support'
+
+test.use(publicFailureEvidence)
 
 test.describe('attention rail', () => {
   test('important failures retain readable panel evidence and expose a reduced-motion attention rail', ({

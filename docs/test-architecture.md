@@ -107,9 +107,33 @@ The check runner writes stage results and available runner reports under `check-
 CI publishes the Markdown stage summary and uploads that directory as `check-evidence`.
 It also generates a bounded `test-summary.json` and uploads it separately as `ci-evidence`
 for the dashboard's test-count reader. Use the stage results and raw runner reports to
-investigate a failed gate. The public CDN startup scenario retains a Playwright trace on failure.
+investigate a failed gate.
 [Public startup spec](../e2e/client-startup.spec.ts), [check runner](../scripts/check-runner.mjs),
 [summary generator](../scripts/test-summary.mjs), and [artifact upload](../.github/workflows/main.yml)
+
+### Investigate a public browser failure
+
+Download and unpack the failed run's `check-evidence` artifact. Find the test in
+`playwright.xml` and follow its attachment paths under `playwright-artifacts/`.
+Local `npm run check` uses the same layout under `check-results/`. Open the failure
+PNG for a quick look. From the repository root with dependencies installed, replace
+the path below with the absolute path to the inner ZIP and keep that ZIP intact.
+
+```sh
+npx playwright show-trace /path/to/trace.zip
+```
+
+Select the failed action. For navigation timeouts, check Network for the document
+and any unfinished or failed assets. Compare Console and Errors with the snapshots.
+The test's `testmints-events.ndjson` can identify the interrupted phase and call
+even when the browser exits before saving a trace.
+
+Public fixture specs opt in at file scope with
+[`test.use(publicFailureEvidence)`](../e2e/client-support.ts). Playwright records
+the first attempt and keeps traces and screenshots on failure. Captures can contain
+request headers, page content and response bodies. Review the whole file before
+opting in. Keep Auth0, OIDC and hosted bearer scenarios in separate files without
+capture. Inspect artifacts locally before sharing them.
 
 ## Auth and packaging boundaries
 

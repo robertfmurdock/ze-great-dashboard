@@ -1,6 +1,8 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { stubDashboard } from './client-support'
+import { publicFailureEvidence, stubDashboard } from './client-support'
+
+test.use(publicFailureEvidence)
 
 /** Reads a full-panel field's rendered bounds and the readable layer above it. */
 async function runningFieldGeometry(field: Locator) {

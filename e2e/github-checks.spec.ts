@@ -1,6 +1,8 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, test } from '@playwright/test'
-import { stubDashboard } from './client-support'
+import { publicFailureEvidence, stubDashboard } from './client-support'
+
+test.use(publicFailureEvidence)
 
 test('opens check activity and source details on a pipeline panel', ({ page }) =>
   mint({

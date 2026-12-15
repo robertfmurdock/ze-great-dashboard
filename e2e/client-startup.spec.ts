@@ -1,7 +1,8 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, test } from '@playwright/test'
+import { publicFailureEvidence } from './client-support'
 
-test.use({ trace: 'retain-on-failure' })
+test.use(publicFailureEvidence)
 
 test('the production client loads and renders with CDN modules', ({ page }) =>
   mint({

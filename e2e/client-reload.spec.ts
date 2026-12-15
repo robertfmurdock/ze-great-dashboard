@@ -1,6 +1,8 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, test } from '@playwright/test'
-import { assetPath, stubDashboard } from './client-support'
+import { assetPath, publicFailureEvidence, stubDashboard } from './client-support'
+
+test.use(publicFailureEvidence)
 
 test('reloads the rendered board when a later poll finds a different client', ({ page }) =>
   mint({
