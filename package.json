@@ -14,7 +14,7 @@
     }
   },
   "engines": {
-    "node": ">=22",
+    "node": ">=26",
     "npm": ">=11"
   },
   "workspaces": [
@@ -26,8 +26,7 @@
   ],
   "scripts": {
     "check": "node scripts/check.mjs",
-    "setup:digger": "npm install --prefix .dashboard-tools --no-save --ignore-scripts @continuous-excellence/digger@5.4.0",
-    "cards": "npm exec --yes --package=@continuous-excellence/work-cards@5.4.0 -- work-cards",
+    "cards": "work-cards",
     "verify": "npm run check",
     "lint": "biome ci .",
     "format": "biome check --write .",
@@ -64,7 +63,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@continuous-excellence/digger": "^5.4.0",
     "@continuous-excellence/testmints-js": "0.0.10",
+    "@continuous-excellence/work-cards": "^5.4.0",
     "@playwright/test": "^1.64.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",

@@ -48,7 +48,7 @@
   `[no-story]` across the contribution since the release tag at push.
 - Daily `Update npm dependencies` PRs cover direct dependencies in root and all workspaces.
   Rebase auto-merge relies solely on Build and normal branch protection. Review GitHub Actions,
-  Docker base images and the npm pin separately (CI uses Node 24/npm 11.19.0).
+  Docker base images and the npm pin separately (CI uses Node 26/npm 11.19.0).
 
 ## Documentation
 

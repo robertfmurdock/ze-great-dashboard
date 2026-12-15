@@ -20,10 +20,9 @@ last resort, and name the missing capability and the observable condition that u
 
 ## Read and find
 
-Read or edit the Markdown directly on any machine. With Node 23+ and npm 11+ run these
-from the project root. The first invocation downloads the pinned
-[work-cards CLI](https://github.com/robertfmurdock/ze-great-tools/tree/main/command-line-tools/work-cards-cli)
-into npm's cache. Node 24 matches CI. The dashboard still supports Node 22.
+Read or edit the Markdown directly on any machine. For the
+[work-cards CLI](https://github.com/robertfmurdock/ze-great-tools/tree/main/command-line-tools/work-cards-cli),
+run `npm ci` from the project root with Node.js 26+ and npm 11+. Then use the local CLI.
 
 ```sh
 npm run cards -- list

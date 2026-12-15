@@ -116,7 +116,7 @@ Actions and Docker base-image updates remain deliberate review work.
 
 Focused interface checks are encouraged during implementation to preserve fast feedback, but every
 commit remains subject to the unified `npm run check` gate. The current updater also deliberately
-excludes the pinned npm toolchain; updating npm requires a separate review of the Node 24/npm
+excludes the pinned npm toolchain; updating npm requires a separate review of the Node 26/npm
 11.19.0 CI contract.
 
 Snapshot versions such as `0.6.0-SNAPSHOT` use the same checks and exact tarball path, then run

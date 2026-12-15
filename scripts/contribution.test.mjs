@@ -1,18 +1,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, test } from 'vitest'
 
-const bin = resolve('.dashboard-tools/node_modules/.bin')
-const installed = existsSync(join(bin, 'digger')) || spawnSync('digger', ['--help']).status === 0
-
 function pushFixture(scope, subjects) {
   const cwd = mkdtempSync(join(tmpdir(), 'dashboard-contribution-'))
   scope.defer('local Git repositories', () => rmSync(cwd, { recursive: true, force: true }))
-  const env = { ...process.env, PATH: `${bin}:${process.env.PATH}` }
+  const env = { ...process.env }
   for (const key of execFileSync('git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' })
     .trim()
     .split('\n')) {
@@ -23,6 +20,7 @@ function pushFixture(scope, subjects) {
   git('init', '-q', '-b', 'main')
   git('init', '-q', '--bare', 'remote.git')
   git('config', 'core.hooksPath', resolve('.githooks'))
+  symlinkSync(resolve('node_modules'), join(cwd, 'node_modules'), 'dir')
   mkdirSync(join(cwd, 'scripts'))
   for (const file of ['.digger', '.tagger', 'scripts/check-contribution.sh']) {
     copyFileSync(file, join(cwd, file))
@@ -40,7 +38,7 @@ function pushFixture(scope, subjects) {
   return { options, git }
 }
 
-describe.skipIf(!installed && !process.env.CI)('pre-push contribution check', () => {
+describe('pre-push contribution check', () => {
   for (const { name, subjects, diagnostic } of [
     {
       name: 'rejects a story without release intent',

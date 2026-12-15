@@ -6,7 +6,7 @@ description: Look up Git-backed Markdown work cards by ID or section, find links
 
 # Work cards
 
-Follow AGENTS.md and docs/work/README.md. On Node 22 read the Markdown directly. Run only the reports needed from the project root.
+Follow AGENTS.md and docs/work/README.md. If dependencies are unavailable, read the Markdown directly. Run only the reports needed from the project root.
 Substitute the project's ID, heading, field, value and prefix in the examples.
 These commands read files. Check implementation separately for delivery claims.
 

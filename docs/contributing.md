@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Use Node.js 22+ and npm 11+.
+Use Node.js 26+ and npm 11+.
 
 Browser checks use Docker by default, so install Docker Desktop or use a Linux Docker engine. The
 containerized Playwright server keeps local browsers aligned with CI. If your environment deliberately
@@ -15,11 +15,9 @@ off the evidence behind a decision. Routine fixes can go straight to the change.
 
 ## Contribution checks
 
-Install [jq](https://jqlang.org/download/) and run `npm run setup:digger` once from the root
-with Node 23+ (CI uses Node 24). This installs Digger 5.4.0 under `.dashboard-tools/`.
-On Node 22 put the [JVM CLI](https://github.com/robertfmurdock/ze-great-tools/releases/tag/5.4.0)
-on `PATH` with Java 21 instead. The hook uses the local install first and downloads nothing.
-Run `npm install` to activate the tracked Git hooks.
+Install [jq](https://jqlang.org/download/) and run `npm ci` from the root. This installs
+Digger and work-cards from the lockfile and activates the tracked Git hooks. The pre-push
+hook runs the local Digger binary without downloading anything.
 
 Start each commit subject with the change's release impact. Use `[major]` for a breaking
 change, `[minor]` for a compatible feature, `[patch]` for a fix and `[none]` for work with
@@ -50,7 +48,7 @@ scripts/check-contribution.sh
 
 Tag pushes and branch deletions need no new decision. Each outgoing branch is checked at
 its proposed tip. CI fetches release history independently. The local push scenarios in
-`npm run check` run when Digger is installed and are required in CI.
+`npm run check` run both locally and in CI.
 
 ## Local development
 
@@ -124,7 +122,7 @@ lines keep concurrent work readable; failed child output is grouped beneath its 
 ledger is always in the same order. It is the release-evidence boundary for
 unexpected cross-package, browser, container, board-validation, and published-package effects. The
 automated updater deliberately excludes the pinned npm toolchain for now; updating npm itself needs
-a separate review of its relationship to the Node 24/npm 11.19.0 CI contract.
+a separate review of its relationship to the Node 26/npm 11.19.0 CI contract.
 
 ## AWS bootstrap output contract
 
@@ -145,9 +143,9 @@ or the approved migration path.
 
 ## Container image
 
-The Dockerfile deliberately splits the build and runtime concerns. An Alpine Node 24 builder runs
+The Dockerfile deliberately splits the build and runtime concerns. An Alpine Node 26 builder runs
 the existing `esbuild` dependency and emits one standalone server bundle; the production image is
-the free, shell-free Google Distroless Node 24 Debian 13 `nonroot` image and contains only that
+the free, shell-free Google Distroless Node 26 Debian 13 `nonroot` image and contains only that
 bundle and the board files. This keeps npm, `tsx`, source files, and build-time dependencies out of
 the deployed image without adding a dependency to the repository.
 

@@ -74,7 +74,7 @@ services:
           --template-config /experiment/runner.template.toml
 
   seed:
-    image: node:24-alpine
+    image: node:26-alpine
     profiles: [tools]
     environment:
       GITLAB_DASHBOARD_TOKEN: ${GITLAB_DASHBOARD_TOKEN}
@@ -86,7 +86,7 @@ services:
     command: ["node", "/experiment/seed.mjs"]
 
   probe:
-    image: node:24-alpine
+    image: node:26-alpine
     profiles: [tools]
     volumes:
       - ./:/experiment:ro
@@ -94,7 +94,7 @@ services:
     depends_on: [dashboard]
 
   retry:
-    image: node:24-alpine
+    image: node:26-alpine
     profiles: [tools]
     environment:
       GITLAB_DASHBOARD_TOKEN: ${GITLAB_DASHBOARD_TOKEN}

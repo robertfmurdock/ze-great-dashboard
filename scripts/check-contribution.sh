@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-PATH="$PWD/.dashboard-tools/node_modules/.bin:$PATH"
-command -v digger >/dev/null || { echo 'Install Digger with npm run setup:digger or put digger on PATH.' >&2; exit 1; }
+digger="$PWD/node_modules/.bin/digger"
+[ -x "$digger" ] || { echo 'Run npm ci to install Digger.' >&2; exit 1; }
 command -v jq >/dev/null || { echo 'Install jq to check contribution metadata.' >&2; exit 1; }
 if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   echo 'Contribution checks need release history. Run git fetch --unshallow --tags.' >&2
@@ -21,7 +21,7 @@ if [ "$tip" != "$head" ]; then
   cp .digger .tagger "$repo/"
 fi
 
-report=$(digger current-contribution-data "$repo" --format=json)
+report=$("$digger" current-contribution-data "$repo" --format=json)
 printf '%s\n' "$report" | jq -e --arg tip "$tip" '
   if .status != "success" or .data.lastCommit != $tip then
     error("Digger did not report the proposed contribution tip " + $tip)

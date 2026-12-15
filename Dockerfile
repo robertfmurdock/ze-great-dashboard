@@ -8,7 +8,7 @@
 # Google Distroless Node image: it contains Node and its runtime libraries, but no package manager,
 # shell, or other general-purpose utilities. These multi-architecture index digests are reviewed
 # deliberately; update them as a pair when accepting a new Node or Distroless release.
-FROM node:24-alpine@sha256:d32cdf619f63fe0471182d08996dd516c6275bb5fd31ae06e55a570bd9e1ad43 AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 
 WORKDIR /app
 
@@ -27,14 +27,14 @@ COPY packages/server/src ./packages/server/src
 # before bundling the container entry point. The second step pulls every runtime dependency into a
 # single ESM file; the final image therefore needs no node_modules at all.
 RUN ./node_modules/.bin/esbuild packages/shared/src/index.ts \
-  --bundle --format=esm --platform=node --target=node24 --external:zod \
+  --bundle --format=esm --platform=node --target=node26 --external:zod \
   --outfile=packages/shared/dist/index.js
 RUN ./node_modules/.bin/esbuild packages/server/src/node-server.ts \
-  --bundle --format=esm --platform=node --target=node24 \
+  --bundle --format=esm --platform=node --target=node26 \
   --banner:js="import{createRequire}from'node:module';const require=createRequire(import.meta.url);" \
   --outfile=dist/server.mjs
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:4ac45c93b6c4b2304876569196e5962e55e8ba4ba095e7dde7bf6d7e00efc3b8
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:98f3e55809fbef854a14bbcfc7a83e70906ff818643b60ff1c997a1c9ff49ac9
 
 WORKDIR /app
 ENV NODE_ENV=production

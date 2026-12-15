@@ -48,12 +48,12 @@ The current output is approximately 1.1 MB. If visual changes make the asset sub
 reduce the capture duration or palette/colors in `scripts/capture-readme-demo.mjs` and re-check that
 the status text and glyphs are still legible.
 
-Requirements: Node.js 22+, installed npm dependencies, a local Playwright browser, and `ffmpeg`.
+Requirements: Node.js 26+, installed npm dependencies, a local Playwright browser, and `ffmpeg`.
 No npm dependency is added for GIF encoding.
 
 ## Regenerate locally
 
-Requirements: Node.js 22+, installed npm dependencies, a locally installed Playwright browser, and
+Requirements: Node.js 26+, installed npm dependencies, a locally installed Playwright browser, and
 `ffmpeg` on `PATH`. Install the repository dependencies first if needed:
 
 ```sh

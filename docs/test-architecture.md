@@ -52,7 +52,7 @@ be reproduced, record the missing condition and the closest representative evide
   [commands](../package.json), and [gate](../scripts/check.mjs)
 - Browser checks use a Docker-hosted Playwright browser by default. A contributor with a
   native Playwright installation can set `PLAYWRIGHT_DOCKER=0`. The packaged endpoint check
-  still uses Docker. CI runs the gate on Node 24 with npm 11.19.0. [Browser runner](../scripts/test-browser.mjs)
+  still uses Docker. CI runs the gate on Node 26 with npm 11.19.0. [Browser runner](../scripts/test-browser.mjs)
   and [Build workflow](../.github/workflows/main.yml)
 
 ## Provider and release evidence

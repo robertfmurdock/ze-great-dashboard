@@ -50,3 +50,15 @@ resolve it and remove a conditional frame implementation from DASH-7.
 These findings depended on reading assertions and revisiting related plans. A heading
 check would have accepted the same sections with incorrect claims. Keep this a review
 responsibility and use the existing section lookup for navigation.
+
+## 2026-12-15 — Separating development and consumer runtimes
+
+The Node 22 workaround in DASH-4 and DASH-5 mixed the contributor environment with
+consumer compatibility. Node 26 now covers development, CI and the Docker server.
+Keep the package builds, AWS doctor and Lambda target on their existing Node 22 contract.
+
+Root development installs now always download two more CLI packages, each with no
+runtime dependencies. This trades optional downloads for lockfile integrity and daily
+update review. Work-cards no longer fetches on first use. The hook selects local Digger
+directly, so a global install cannot mask a missing binary. Neither tool ships in the
+runtime image. Keep legacy .dashboard-tools directories ignored for existing checkouts.
