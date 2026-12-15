@@ -4,7 +4,8 @@ The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP 
 pipeline status. [DASH-6](work/archived/DASH-6-remote-panel.md) records the client 0.35.0
 publication and live CDN verification. [DASH-2](work/archived/DASH-2-remote-panel-design.md#result)
 settled the [slot contract](remote-panel-design.md#pipeline-contributors-slot).
-The questions below record the original brief. DASH-7 owns the remaining delivery.
+The questions below record the original brief. [DASH-9](work/active/DASH-9-widget-policy.md)
+owns the shared policy and disclosure work. DASH-7 owns contributor evidence and the slot.
 
 ## Outcome
 
@@ -128,9 +129,11 @@ Decide what the widget may draw, and how remote failure is projected through `Di
    - negative controls for its security boundary. For example: a widget cannot read host storage,
      cannot reach an origin outside `connect`, and cannot suppress host status disclosure.
 
-2. **Outcome cards**, each owning its own releasable slices. They do not form a sequence:
+2. **Outcome cards**, each owning its own releasable slices. Built-in contributor evidence can proceed independently:
    - [DASH-6](work/archived/DASH-6-remote-panel.md): the whole remote panel API, including the host
      frame, data access, pinning and failure disclosure, proven with fixture modules.
+   - [DASH-9](work/active/DASH-9-widget-policy.md): disclose widget permissions and require
+     both code and author policy pins before execution, including for the upcoming slot.
    - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
      panel, and an independently hosted contributors slot.
 

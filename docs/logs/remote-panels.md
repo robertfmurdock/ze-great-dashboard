@@ -173,3 +173,14 @@ The Azure and GitLab list samples also returned sourceVersion and sha respective
 including merge refs. A revision alone cannot supply attribution. Defer additional
 reads to separate review. [DASH-7](../work/active/DASH-7-pipeline-contributors.md#plan)
 now tests the distinction between trailer data, prose and unrelated identities.
+
+## 2026-12-15 — Approving the author's declaration
+
+A live policy link can drift while module bytes stay pinned. Rob asked to pin the
+policy too and accepted withdrawal by the publisher. [DASH-9](../work/active/DASH-9-widget-policy.md)
+moves shared disclosure out of the contributor card. The dialog should preserve the
+verified text for the current mount alongside the link. Rechecking at mount bounds
+the promise without adding polling to every running widget. Caches and open frames
+limit withdrawal. This is a design decision, with browser and migration proof pending.
+The current strict widget schema has no policy field. Requiring it affects both
+existing boards and older validators, so the migration needs explicit release planning.

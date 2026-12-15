@@ -199,7 +199,8 @@ roll back via one server environment variable.
   Never plan, track or build the consumer's side here. Completion never depends on adoption.
 - The dashboard owns identity disclosure policy, and the widget owns personalization.
   Where Security details is available, disclose what each external widget can receive.
-  Explain why operators must trust its author.
+  Explain why operators must trust its author. For the planned widget contract, pin both
+  the module and author policy and require both checks before execution.
 - Use each showcase as the contract's working-case release test module, written solely against
   the published API. Dependency breakage must fail before merge. Keep hostile and failure
   controls in tiny separate modules.

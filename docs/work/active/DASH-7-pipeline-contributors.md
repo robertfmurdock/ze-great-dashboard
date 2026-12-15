@@ -51,17 +51,13 @@ near-miss route cases proving zero upstream calls on refusal.
      expect the wrong author. Remove the SHA check and catch an unrelated commit.
      Bypass opt-in or send a raw trailer and catch the marker name or private address
      in the wrong response.
-2. **Widget disclosure in Security details** `[minor]`. Independently useful for
-   existing whole-panel widgets. Follow the [disclosure design](../../remote-panel-design.md#widget-disclosure-in-security-details).
-   On an authenticated board with two widgets, check each panel’s data categories,
-   module origin and additional connection origins alongside the existing access policy.
-   Include a failed mount, a board without widgets and unavailable policy. Keep the
-   existing visibility rule. Verify no sample values or other board’s entries appear.
-   Update the board guide with the trust decision.
-   - Omit the implicit module origin on an empty connect list and expect the origin
-     assertion to fail. Echo a config marker and expect the value exclusion to fail.
-3. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
+2. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
    integration, typed projection, bounded slot and author and board guides together.
+   Reuse [DASH-9](DASH-9-widget-policy.md#plan) once the host refuses execution
+   without both verified artifacts. Built-in attribution can ship independently.
+   Publish the showcase policy alongside its code. Verify both pins and the policy
+   link. Withdraw the policy and check that only the slot fails, with plain detail
+   and pipeline evidence intact. Bypass the gate to expose unintended execution.
    Exercise the playful showcase solely through the public API from a second origin.
    Pack it and its validated example with the client as in DASH-6. Verify extracted
    bytes against the pin, then check the published CDN response and rendered board

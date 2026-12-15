@@ -37,6 +37,39 @@ rules do not prevent all channels such as navigating the frame itself. A blocked
 can also delay timers. Keep board authority outside the frame. Browser privacy policy and
 the module service own sign-in. No guaranteed cookies, popup flow or host login relay.
 
+## Pinned author policy
+
+**The author controls publication. The operator controls approval. The dashboard
+enforces integrity and discloses trust.** This is the [DASH-9 plan](work/active/DASH-9-widget-policy.md).
+Current releases verify module bytes only.
+
+For every whole view and slot, require an independently pinned public security and
+privacy statement alongside the module. The proposed `security_policy` block carries
+its own canonical HTTPS `url` and SHA-256 `integrity`. Review both files and record
+both pins in board configuration. Review the pair again on changes and roll back as
+a pair. Authors choose their hosting and versioning. Encourage immutable URLs and a
+change history. The pins bind bytes even when a URL is reused.
+
+Provide a standard template in the author guide. Ask what inputs the widget uses
+and why, what leaves the browser, who receives it, what is retained and for how long,
+and how to report security issues. A local-only widget can say so briefly. Publish a
+statement for each showcase using the same contract as external authors.
+
+Before each new mount, the dashboard must obtain and verify the policy before
+allowing module evaluation or delivery of readings. Use a bounded, credential-free
+browser read with CORS, no redirects or referrer, and request fresh bytes. Keep
+policy access separate from widget connection permissions and the server proxy.
+Require nonempty UTF-8 text. Display the exact verified content as inert text,
+including any Markdown syntax. Never execute HTML or load embedded resources.
+Verify the module independently using the existing sandbox path.
+
+If either file is unavailable, times out or fails verification, refuse execution
+even on boards without Security details. Identify the artifact and failure in a
+host-owned warning. Preserve source evidence and the slot's plain fallback. Never
+use a previously approved copy to bypass a failed check. Authors can take either
+file down. A running frame can continue until remount, and intermediaries can still
+serve cached bytes. Withdrawal cannot recall prior disclosures.
+
 ## Widget disclosure in Security details
 
 **The dashboard owns identity disclosure policy, and the widget owns personalization.**
@@ -44,7 +77,7 @@ the module service own sign-in. No guaranteed cookies, popup flow or host login 
 Today the [Security details dialog](../packages/client/src/SecurityDetails.tsx) describes
 access policy on authenticated boards. Extend it where it already appears. Keep the
 existing access explanation and add a host-rendered entry for each configured external
-renderer on the current board. A viewer should be able to answer three questions.
+renderer on the current board. A viewer should be able to answer four questions.
 
 - **Which code?** Identify the panel, whole view or slot, and module origin.
 - **What can it receive?** Name the data categories from the same policy that builds
@@ -56,6 +89,10 @@ renderer on the current board. A viewer should be able to answer three questions
   plus any additional allowed connection origins. Describe permission separately
   from delivery. Loading a module does not itself send the reading to its web server.
   The dashboard cannot attest to what the code forwards or retains.
+- **What does the author declare?** Link directly to the author's policy and offer
+  the verified text from the same load in the dialog. Label the link as external.
+  The live page may have changed. Show verification state even if code fails later.
+  Never present a fresh, unverified download as the reviewed statement.
 
 For example, a names-only slot entry might look like this.
 
