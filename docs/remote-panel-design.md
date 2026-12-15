@@ -2,7 +2,7 @@
 
 [Whole-panel widgets](work/archived/DASH-6-remote-panel.md) receive every pushed
 reading, including links and errors. The planned [contributors slot](#pipeline-contributors-slot)
-receives only two account roles. Both narrow the original Widget Extensibility sketch
+receives only commit attribution. Both narrow the original Widget Extensibility sketch
 by requiring integrity and forbidding trusted mode.
 
 ## Authority
@@ -42,10 +42,10 @@ the module service own sign-in. No guaranteed cookies, popup flow or host login 
 This is the [DASH-7 delivery contract](work/active/DASH-7-pipeline-contributors.md#plan).
 Only whole-panel widgets ship today. A board owner should make two separate decisions.
 
-1. **May everyone with board access and everyone near the display see account handles?**
+1. **May everyone with board access and everyone near the display see commit author and co-author names?**
    Leave contributors off unless the team permits that audience. Enabling built-in
-   evidence makes the handles readable through the panel API even on a small screen.
-2. **May this particular module and its hosting service receive those handles?**
+   evidence makes those names readable through the panel API even on a small screen.
+2. **May this particular module and its hosting service receive those names?**
    Keep the built-in display unless both are trusted. Review the self-contained code,
    HTTPS URL, exact SHA-256 and origin together. A shared CDN can serve other publishers
    on that origin. Change or roll back URL and digest together in board review. Removing
@@ -58,32 +58,47 @@ default. Reject a slot without evidence enabled, either option alongside a whole
 widget, and unsupported sources or panel types in the shared schema. A whole-panel
 widget already receives its entire envelope. Enrichment must never silently widen that
 grant. When disabled omit the field on the server, even for a second panel reading the
-same run. Keep handles out of diagnostics, history, logs and persistent caches.
+same run. Keep names out of diagnostics, history, logs and persistent caches.
 
-Use only the selected workflow list entry. Show “Run actor” for actor.login and
-“Triggering actor” for triggering_actor.login. Preserve bot handles and label both roles
-even when the account matches. Never infer authorship, responsibility for failure or
-a count of people. Defer [other providers](logs/remote-panels.md#2026-12-15--contributor-evidence-on-the-selected-run)
-until an equally narrow role and permitted identifier are established. No extra fetch.
+Label the evidence “Head commit” and distinguish “Author” from “Co-authors”.
+Use the selected run’s head commit, even when a newer run is queued. This describes
+the attribution recorded on one commit. It cannot establish who contributed across
+a range, what a workflow checked out, or who caused a failure. A merge commit carries
+its own attribution. Never substitute a run actor, committer or parent commit.
+
+On GitHub Actions require head_commit.id to match the full head_sha. Read
+head_commit.author.name and parse repeated, case-insensitive `Co-authored-by`
+entries from the final Git trailer block in head_commit.message. Ignore mentions
+in prose and other trailers. Extract only the name from each `Name <email>` value
+on the server. Preserve order and distinct entries even when display names match.
+[Observed workflow lists](logs/remote-panels.md#2026-12-15--commit-attribution)
+support this without another fetch. Defer Azure and GitLab until matching commit
+metadata can be obtained within reviewed authority.
+
+Treat names as unverified, author-controlled personal data. Bound length and count,
+reject address-like values, control characters and blank names, and render as text.
+Show “⚠ Contributors unavailable” for missing or mismatched commit identity or no
+usable names. Keep readable names with a visible incomplete warning for missing
+author, unreadable message, malformed attribution or exceeded limits. A readable
+message without co-author trailers is an ordinary author-only case. Preserve pipeline
+status throughout. Use plain host detail alone for partial or unavailable evidence.
 
 The only slot is named `contributors`. Construct a fresh value for both initial data
-and every update. For example, two different accounts produce
-`{"actor":"octo-bot[bot]","triggeringActor":"octo"}`. Each key holds a validated
-GitHub login or null. Render handles as text. Reject email-like values, controls and
-malformed handles independently. The host labels any missing role unavailable. With
-neither role usable show “⚠ Contributors unavailable” and mount nothing. Never substitute
-a display name, email, ID, avatar, commit or previous run. No provider objects, links,
-timing, status, errors, board context or theme. Use empty config and no extra connect
-origins. The module origin remains reachable under the existing CSP. No sign-in required.
+and every update, for example `{"author":"Alex","coAuthors":["Sam","Jo"]}`.
+Use an empty array for an author-only commit. Keep raw messages, trailers and email
+addresses out of the panel API. Never forward the SHA, provider objects, avatars,
+links, timing, status, errors, board context or theme. Use empty config and no extra
+connect origins. The module origin remains reachable under the existing CSP. No
+sign-in required.
 
 ### What stays on the board
 
 Keep PipelinePanel in charge of status, checks, branch, timing, age, update health and
 source action. Place the slot last in evidence with a visible host label identifying
-external presentation and access to the plain role values on focus or tap. Give the
-frame an accessible title. The module names the same roles and handles in visible
+external presentation and access to the plain attribution on focus or tap. Give the
+frame an accessible title. The module names the same roles and names in visible
 and accessible text. Follow [motion design](motion-design.md), including live reduced
-motion. Use decorative shapes and neutral colors for accounts.
+motion. Use decorative shapes and neutral colors for contributors.
 
 Reserve one 2em row at the panel font size, assigning the frame the remaining width
 after the label. Never let child content resize the panel. [Measurements](logs/remote-panels.md#2026-12-15--slot-fit-inside-pipelinepanel)

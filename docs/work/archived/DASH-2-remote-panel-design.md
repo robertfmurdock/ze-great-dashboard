@@ -46,6 +46,12 @@ settled isolation, pinning and bootstrap placement for [DASH-6](DASH-6-remote-pa
 
 ## Result
 
+**2026-12-15 clarification after closeout.** Rob meant the commit author and
+`Co-authored-by` trailers. This supersedes the account-role choice below.
+[Workflow list evidence](../../logs/remote-panels.md#2026-12-15--commit-attribution)
+supports the [revised projection](../../remote-panel-design.md#what-crosses-the-boundary)
+without changing frame authority. The original investigation follows.
+
 Design complete. [DASH-7](../active/DASH-7-pipeline-contributors.md#plan) can proceed
 with opt-in GitHub account roles and then the separately approved slot. No public
 schema, proxy or renderer changed here. The second hosted example remains unshipped.

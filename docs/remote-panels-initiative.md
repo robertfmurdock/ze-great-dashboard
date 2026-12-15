@@ -72,7 +72,7 @@ The sketch does not cover slots. Define:
 ### Contributor data
 
 The pipeline envelope does not carry contributors today, so the slot example needs adapter
-enrichment, such as commit authors or actors for each provider. Decide which of that data is public
+enrichment, using the commit author and co-author trailers. Decide which of that data is public
 evidence and which is personal data. Avatars bring in external image origins under CSP.
 
 ### Host-owned honesty
@@ -135,7 +135,7 @@ Decide what the widget may draw, and how remote failure is projected through `Di
      panel, and an independently hosted contributors slot.
 
    DASH-6 delivered the frame and pinning. DASH-7 reuses them with a narrower projection
-   of opt-in GitHub account roles. Consumers own their modules.
+   of the head commit author and credited co-authors. Consumers own their modules.
 
 Each slice must leave the product and its published configuration coherent and pass
 `npm run check`. Do not expose a configuration option before its host and widget behavior work

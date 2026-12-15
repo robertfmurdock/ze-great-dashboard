@@ -153,3 +153,23 @@ A ready message cannot establish fit. The wall frame also retained its intrinsic
 300px width. Explicitly allocate remaining width and skip the frame where evidence
 cannot fit. This probe measured outer boxes only. Long handles, dense running panels,
 accessible text, live failure recovery and the final showcase still need release tests.
+
+## 2026-12-15 — Commit attribution
+
+Rob clarified “yeah author and coauthor trailers stuff is really what i meant by contributor”.
+The earlier actor choice answered who ran the workflow. It missed the requested
+authorship evidence. Use the selected run’s head commit as the unit of attribution.
+
+In the same public GitHub workflow list query above, all five head_commit IDs matched
+head_sha and all five entries included an author name and message. Piping each message
+through `git interpret-trailers --parse` and counting Co-authored-by keys without
+regard to case returned 0, 0, 1, 1 and 2 for runs 49548951627, 49548566235,
+49452984210, 49414243730 and 49400860087 respectively. Git was an offline reference
+for this investigation. No additional GitHub request per commit is needed for those
+examples. Missing data must stay visible. This sample cannot establish completeness
+for every event or message length.
+
+The Azure and GitLab list samples also returned sourceVersion and sha respectively,
+including merge refs. A revision alone cannot supply attribution. Defer additional
+reads to separate review. [DASH-7](../work/active/DASH-7-pipeline-contributors.md#plan)
+now tests the distinction between trailer data, prose and unrelated identities.
