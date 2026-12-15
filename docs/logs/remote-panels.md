@@ -93,3 +93,12 @@ the built validator and rendered two controlled readings in Chromium using the
 extracted module at its simulated jsDelivr URL. Both jsDelivr and UNPKG returned the
 same bytes as npm for an existing 0.34.2 client script with an opaque-origin request.
 That release predates the widget. The first live widget check still needs publication.
+
+## 2026-12-15 — First public release widget
+
+The [published widget procedure](../test-architecture.md#verify-a-published-widget)
+used client 0.35.0. Only AGENTS.md differed between the tag and the checkout at
+the start of the review. Docker occupied port 3000, so the development server used
+3218. The [card result](../work/archived/DASH-6-remote-panel.md#result) records the
+public bytes, headers and Chromium observations. The two identical observation times
+matter. A comparison can advance on a repeated delivery without a new upstream sample.

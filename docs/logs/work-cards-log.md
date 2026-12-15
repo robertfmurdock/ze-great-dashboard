@@ -38,3 +38,15 @@ Git objects, so checking its tip leaves the contributor's checkout alone. The pi
 has no runtime dependencies. A separate install keeps its Node 23 floor out of dashboard
 packages at the cost of a manual version update, a CI install and a jq prerequisite. Branch
 builds fetch full history so the same rule applies before merge.
+
+## 2026-12-15 — Reviewing the accumulated change
+
+DASH-8 tried the review on a small retrospective fix and an open feature. Following
+DASH-1’s named scenarios showed where the warning is asserted and where the browser
+fixture supplies no missing check. Following DASH-6’s fixture and package checks left
+one unanswered question about live delivery. The published version allowed us to
+resolve it and remove a conditional frame implementation from DASH-7.
+
+These findings depended on reading assertions and revisiting related plans. A heading
+check would have accepted the same sections with incorrect claims. Keep this a review
+responsibility and use the existing section lookup for navigation.

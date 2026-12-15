@@ -201,8 +201,8 @@ from the exact configured URL, and it has no named source or stored credential i
 [Remote panels](board-configuration.md#remote-panels) can replace a scalar HTTP value or
 pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
 origin in the packaged browser suite. The client npm tarball includes the same bytes and
-a board pinned to its exact version on jsDelivr. Live CDN verification and pipeline slots
-remain open.
+a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/DASH-6-remote-panel.md#result)
+was verified against the public CDN in Chromium. Pipeline slots remain open.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here

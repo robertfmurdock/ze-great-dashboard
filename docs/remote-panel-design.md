@@ -1,7 +1,7 @@
 # Remote renderer design
 
 This resolves the whole-panel decisions in the original Widget Extensibility sketch for
-[DASH-6](work/active/DASH-6-remote-panel.md). The operator reviews the module as a recipient
+[DASH-6](work/archived/DASH-6-remote-panel.md). The operator reviews the module as a recipient
 of every pushed reading, including links and errors.
 
 ## Authority

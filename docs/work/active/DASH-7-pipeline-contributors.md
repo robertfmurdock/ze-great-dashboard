@@ -52,9 +52,12 @@ assistive technology and never reuses status colors as categories.
 
 Each slice ships on its own and stays useful if work stops after it.
 
+## Plan
+
 1. **Built-in contributor evidence** on the pipeline panel. `[minor]`. Call out any
-   allowlist change for human review. Ship provider by provider if the providers differ
-   materially.
+   allowlist change for human review. First compare redacted provider responses to identify
+   which relationships can be named accurately. Ship provider by provider if they differ
+   materially. Verify the label and unavailable case through the route and panel.
 2. **Remote slot** on `pipeline-status` only. `[minor]`. Covers:
    - the shared-schema fields and a board guide section;
    - the showcase contributors component, which serves as the slot's working-case test
@@ -62,9 +65,10 @@ Each slice ships on its own and stays useful if work stops after it.
    - publication of the showcase to an origin separate from the dashboard client, with a
      board example that passes `validate`.
 
-   If [DASH-6](DASH-6-remote-panel.md) hasn't yet delivered the host frame and pinning,
-   deliver them here, with the same isolation evidence.
+   Reuse [DASH-6’s frame and pinning](../archived/DASH-6-remote-panel.md#component-map).
+   Recheck isolation with the slot’s restricted projection and failure behavior.
 
-Slice 2 needs [DASH-2](DASH-2-remote-panel-design.md) to settle slot isolation and the
-frame's bootstrap placement. It is unblocked once those are in the design doc. Slice 1
-has no prerequisite.
+Slice 1 can proceed independently. Start slice 2 once
+[DASH-2](DASH-2-remote-panel-design.md) records the slot’s privacy limits, allowed
+fields, layout and failure behavior in the [design](../../remote-panel-design.md#reuse).
+The whole-panel bootstrap is settled. Its full envelope cannot cross the slot boundary.

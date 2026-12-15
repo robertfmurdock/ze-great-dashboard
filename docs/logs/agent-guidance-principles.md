@@ -560,3 +560,12 @@ Rob clarified:
 
 An outcome can still need refinement or publication after a safe increment ships. The code
 owns consumer exposure during that interval. Promoted to AGENTS.md under release evidence.
+
+## Reviews while writing work cards — 2026-12-15
+
+While comparing the dashboard’s cards with Coupling, Rob identified what was missing:
+
+> hey for this card's work card rules, i'm missing the plan, diagram, and test review aspects that ../Coupling does. especially the links to specific tests that emphasize the feature. and i believe the review associated with generating those sections was likely helping firm up the relationships between all of the tasks and helping make the final refactoring and updating passes more effective.
+
+Promoted to [AGENTS.md](../../AGENTS.md) and the [card review procedure](../work/closeout.md).
+Draft the walkthrough while it can still change the implementation and related plans.

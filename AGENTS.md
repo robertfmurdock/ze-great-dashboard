@@ -9,6 +9,11 @@
   [work cards](docs/work/README.md) first. Query with the work-cards skill and `npm run cards --`
   from root. State the outcome, risks of misleading viewers or exceeding operator authority,
   and evidence that would expose each mistake.
+- On substantial cards keep the feature flow and remaining plan current. Reconcile
+  affected cards as shared capabilities land. Before archiving, follow the
+  [whole-change review](docs/work/closeout.md). Review production design and tests
+  separately across all slices, link each claim to named scenarios, fix in-scope
+  findings and refresh the account of what shipped.
 - At substantial milestones, promptly [log](docs/logging-guidance.md) reasoning and discoveries
   without prompting. Skip history dives, routine fixes, passing checks and test transcripts.
   Report every departure from Rob's approved plan in the final response.

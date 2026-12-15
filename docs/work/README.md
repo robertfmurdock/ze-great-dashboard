@@ -2,7 +2,10 @@
 
 Open [active work](active/) to pick up a decision or a shippable change. Start with the
 [missing checks example](archived/DASH-1-missing-checks.md) to see how a small omission
-could lead a team to trust an incomplete reading.
+could lead a team to trust an incomplete reading. The [remote panel review](archived/DASH-6-remote-panel.md#feature-flow)
+shows how a larger change connects a diagram, delivery decisions and named scenarios.
+See the [contributors plan](active/DASH-7-pipeline-contributors.md#plan) for a shared
+decision that blocks only one slice.
 
 Keep a card when a slice benefits from review, a handoff or an explicit decision under
 uncertainty. A routine fix can go straight to code. An initiative owns the larger sequence.
@@ -27,11 +30,12 @@ npm run cards -- list
 npm run cards -- list --status all --filter-field area --filter-value github-checks
 npm run cards -- list --filter-field review --filter-value allowlist
 npm run cards -- explain DASH-1 --section Evidence
+npm run cards -- explain DASH-6 --section "Test walkthrough"
 npm run cards -- example
 npm run cards -- next
 ```
 
-## Write one reviewable slice
+## Plan one outcome
 
 Check both directories for related work. Use the suggested ID in
 `active/DASH-<number>-<slug>.md` and the title. Check again before merging concurrent work.
@@ -50,14 +54,32 @@ how it changes the decision.
   displays, preserve meaning without color or motion. For integration work, identify who
   owns credentials, what reaches the browser and what the operator must pay for or adopt.
   Explain any new dependency and how the operator can leave.
+- **Feature flow** — Trace one caller or viewer goal through the actual owners. Show what
+  crosses each boundary, what works today and where proposed work ends. Use a small
+  Mermaid diagram when branches, independent sources or trust boundaries interact.
+  A short path in prose works for a simple fix.
 - **Evidence** — Name a realistic input, the interface to exercise and the observable
   result. Which broken implementation would fail here? Demonstrate that failure and the
-  corrected result. For discovery, separate observations from assumptions and name the
-  closest evidence for conditions you cannot reproduce.
+  corrected result. For a defect, explain how it escaped and which existing or improved
+  check will catch a recurrence. State what each check cannot establish. For discovery,
+  separate observations from assumptions and name the closest evidence for conditions you cannot reproduce.
 - **Delivery** — Bound the change and state the expected release marker. Keep every
   commit independently push-ready and mark its actual impact. Call out allowlist changes
   for human review in the summary and commit message. Apply the
   [repository rules](../../AGENTS.md) even when a card omits a risk.
+- **Plan** — List remaining independently releasable slices in order, next action first.
+  Name the observable outcome, owner and evidence in the same terms as the flow. Keep
+  all changes needed for a safe stopping point together. Name decisions and blockers
+  where they affect the work. For visible changes, plan the baseline and rendered
+  review at the sizes and states that matter.
+- **Execution log** — As work lands, note the slice, what changed the next step and why.
+  Link significant reasoning to [the logs](../logging-guidance.md). Skip check transcripts.
+
+Keep this proportionate. A small card can use a sentence per section. Before writing
+tests, check the slice against the flow and identify the failure the scenario must
+expose. Update the flow and remaining plan when the design changes. Revisit affected
+cards and initiatives when a shared capability lands or an assumption changes. Replace
+conditional plans with the actual owner and identify any decision still open.
 
 ## Connect a card to history
 
@@ -68,10 +90,16 @@ and advance several cards. See [contribution checks](../contributing.md#contribu
 
 ## Close or reopen
 
-Add **Result** with what changed, what remains uncertain and links to evidence. If work
-stopped, say why and what would reopen it. Update the initiative and
+Draft the [closeout review](closeout.md) while fixes can still change the outcome.
+Keep **Plan** current until acceptance, then replace completed steps with the disposition.
+Preserve the execution log. Add **Result** with what changed, what remains uncertain and links
+to evidence. If work stopped, say why and what would reopen it. Update the initiative and
 [implementation status](../implementation-status.md) where appropriate. Preserve significant
 decisions in the [logs](../logging-guidance.md). Archive location alone proves no delivery.
+
+Treat archived cards as snapshots. Repair moved links and label later observations.
+Reopen for a direct continuation, explain why and refresh the review when closing again.
+Link distinct later outcomes from their own cards. There is no general backfill requirement.
 
 Before moving a card, run `npm run cards -- references DASH-1` and
 `npm run cards -- explain DASH-1` with its ID. Move the file between sibling directories

@@ -1,8 +1,8 @@
 # Remote panels initiative
 
 The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP values and
-pipeline status. [DASH-6](work/active/DASH-6-remote-panel.md) tracks first publication through the client
-npm package and live CDN verification. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
+pipeline status. [DASH-6](work/archived/DASH-6-remote-panel.md) records the client 0.35.0
+publication and live CDN verification. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
 
 ## Outcome
 
@@ -127,13 +127,13 @@ Decide what the widget may draw, and how remote failure is projected through `Di
      cannot reach an origin outside `connect`, and cannot suppress host status disclosure.
 
 2. **Outcome cards**, each owning its own releasable slices. They do not form a sequence:
-   - [DASH-6](work/active/DASH-6-remote-panel.md): the whole remote panel API, including the host
+   - [DASH-6](work/archived/DASH-6-remote-panel.md): the whole remote panel API, including the host
      frame, data access, pinning and failure disclosure, proven with fixture modules.
    - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
      panel, and an independently hosted contributors slot.
 
-   Whichever card ships the host frame first delivers it; the other reuses it. What consumers such
-   as Coupling build on the API is theirs to own.
+   DASH-6 delivered the frame and pinning. DASH-7 reuses them with a narrower projection
+   once DASH-2 resolves slot privacy, sizing and failure behavior. Consumers own their modules.
 
 Each slice must leave the product and its published configuration coherent and pass
 `npm run check`. Do not expose a configuration option before its host and widget behavior work

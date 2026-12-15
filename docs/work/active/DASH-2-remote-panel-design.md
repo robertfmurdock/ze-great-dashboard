@@ -42,5 +42,7 @@ here. Flag any later allowlist change for human review.
 ## Whole-panel decisions
 
 The [renderer design](../../remote-panel-design.md) and [browser observations](../../logs/remote-panels.md)
-resolve isolation, pinning and bootstrap placement for DASH-6. Slot layout, contributor
-privacy and projections still need their own decisions before the DASH-7 slot ships.
+settled isolation, pinning and bootstrap placement for [DASH-6](../archived/DASH-6-remote-panel.md).
+Use that implementation to evaluate the smaller region. Record which contributor fields
+may cross it, how privacy is preserved and how a failed slot leaves the pipeline readable.
+These decisions gate only the [DASH-7 slot](DASH-7-pipeline-contributors.md#plan).
