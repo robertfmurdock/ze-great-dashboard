@@ -123,7 +123,7 @@ The slot remains a separate outcome under [DASH-7](../active/DASH-7-pipeline-con
 ## Execution log
 
 - Retrospective from the delivery commits. `2557c30` delivered the host and isolated
-  module together after [DASH-2](../active/DASH-2-remote-panel-design.md) settled the whole-panel design.
+  module together after [DASH-2](DASH-2-remote-panel-design.md) settled the whole-panel design.
 - `a265b20` clarified the source of the reading and added the [author preview](../../widget-author.md#preview-a-release-change).
   A [compact layout miss](../../logs/remote-panels.md#test-miss-during-layout-review)
   showed that visible controls can still overlap.

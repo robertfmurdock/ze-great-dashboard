@@ -2,7 +2,9 @@
 
 The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP values and
 pipeline status. [DASH-6](work/archived/DASH-6-remote-panel.md) records the client 0.35.0
-publication and live CDN verification. [DASH-2](work/active/DASH-2-remote-panel-design.md) still owns slot discovery.
+publication and live CDN verification. [DASH-2](work/archived/DASH-2-remote-panel-design.md#result)
+settled the [slot contract](remote-panel-design.md#pipeline-contributors-slot).
+The questions below record the original brief. DASH-7 owns the remaining delivery.
 
 ## Outcome
 
@@ -133,7 +135,7 @@ Decide what the widget may draw, and how remote failure is projected through `Di
      panel, and an independently hosted contributors slot.
 
    DASH-6 delivered the frame and pinning. DASH-7 reuses them with a narrower projection
-   once DASH-2 resolves slot privacy, sizing and failure behavior. Consumers own their modules.
+   of opt-in GitHub account roles. Consumers own their modules.
 
 Each slice must leave the product and its published configuration coherent and pass
 `npm run check`. Do not expose a configuration option before its host and widget behavior work

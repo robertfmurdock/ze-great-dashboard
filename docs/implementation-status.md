@@ -202,7 +202,9 @@ from the exact configured URL, and it has no named source or stored credential i
 pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
 origin in the packaged browser suite. The client npm tarball includes the same bytes and
 a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/DASH-6-remote-panel.md#result)
-was verified against the public CDN in Chromium. Pipeline slots remain open.
+was verified against the public CDN in Chromium. The [contributors slot design](remote-panel-design.md#pipeline-contributors-slot)
+is settled. [DASH-7](work/active/DASH-7-pipeline-contributors.md) still owns both the
+opt-in GitHub evidence and the second hosted example. Neither is available today.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here

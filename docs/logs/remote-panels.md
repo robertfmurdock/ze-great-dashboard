@@ -102,3 +102,54 @@ the start of the review. Docker occupied port 3000, so the development server us
 3218. The [card result](../work/archived/DASH-6-remote-panel.md#result) records the
 public bytes, headers and Chromium observations. The two identical observation times
 matter. A comparison can advance on a repeated delivery without a new upstream sample.
+
+## 2026-12-15 — Contributor evidence on the selected run
+
+The [GitHub captures](../../fixtures/github-actions/README.md) are individual runs.
+The [adapter](../../packages/server/src/adapters/github-actions.ts#L651) selects from a
+list and may skip the newest entry. To check the actual response shape, anonymous GETs
+inspected keys and types on public list endpoints. No identities were retained.
+
+- [Workflow runs](https://api.github.com/repos/robertfmurdock/ze-great-dashboard/actions/workflows/main.yml/runs?per_page=5)
+  had string actor and triggering actor logins and a head author name in five of five
+  rows. These are separate relationships. Nothing here establishes a complete author
+  list or permission to display a name.
+- [Azure builds](https://dev.azure.com/azure-sdk/public/_apis/build/builds?api-version=7.1&definitions=5525&queryOrder=queueTimeDescending&%24top=1)
+  exposed displayName and uniqueName on requestedFor. The
+  [saved fixtures](../../fixtures/azure-devops/README.md) deliberately strip identities.
+  Neither field establishes a suitable public handle.
+- The [GitLab pipeline list](https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab/pipelines?per_page=1)
+  returned one row without a user or author. This matches the limits of our
+  [list read](../../packages/server/src/adapters/gitlab-ci.ts#L94).
+
+These are samples, not provider guarantees. Start with GitHub account roles under
+explicit consent. Adding a detail call would expand authority and cost for a different
+question. Keep it out of [DASH-7](../work/active/DASH-7-pipeline-contributors.md).
+
+## 2026-12-15 — Slot fit inside PipelinePanel
+
+Fresh headless Playwright Chromium 156 and Firefox 157 on macOS used the development
+dashboard on IPv6 loopback with controlled board and panel responses. A failed Build
+on main showed duration 72 seconds, age and a source action. After baseline measurement
+a disposable script appended a flex row to the evidence container (height 2em, gap
+0.5em, “Actor · external” plus a flexible borderless frame). It called the actual
+[startWidget](../../packages/client/src/widget-session.ts) and /widget/v1 with a
+matching SHA-256 and intercepted HTTPS module with wildcard CORS. The script supplied
+a synthetic login directly in JavaScript, bypassing the current Envelope type. Both
+browsers acknowledged a text mount in every case. Replacing the row contents manually
+with “⚠ Contributor display failed” simulated disclosure at the same height.
+
+| Viewport  | Grid | Panel px | Frame px, Chromium / Firefox | Host observations                                |
+| --------- | ---- | -------- | ---------------------------- | ------------------------------------------------ |
+| 1280×720  | 6×6  | 616×267  | 300×44 / 300×44              | Metadata moved up 44px                           |
+| 3840×2160 | 6×6  | 1896×975 | 300×56 / 300×56              | Metadata moved up 56px                           |
+| 1280×720  | 4×4  | 405×173  | 215×35 / 214×35              | Status moved up 12px, 10px to first metadata row |
+| 1280×720  | 3×2  | 300×78   | 92×40 / 91×40                | Row began at y=219, panel ended at y=181         |
+
+Rounded bounding boxes put status, metadata and the extra row in order inside the
+first three panels. The source action stayed fixed, including after replacement.
+The shallow control already placed some metadata outside the box before insertion.
+A ready message cannot establish fit. The wall frame also retained its intrinsic
+300px width. Explicitly allocate remaining width and skip the frame where evidence
+cannot fit. This probe measured outer boxes only. Long handles, dense running panels,
+accessible text, live failure recovery and the final showcase still need release tests.

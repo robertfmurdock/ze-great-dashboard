@@ -4,8 +4,8 @@ Open [active work](active/) to pick up a decision or a shippable change. Start w
 [missing checks example](archived/DASH-1-missing-checks.md) to see how a small omission
 could lead a team to trust an incomplete reading. The [remote panel review](archived/DASH-6-remote-panel.md#feature-flow)
 shows how a larger change connects a diagram, delivery decisions and named scenarios.
-See the [contributors plan](active/DASH-7-pipeline-contributors.md#plan) for a shared
-decision that blocks only one slice.
+See the [contributors plan](active/DASH-7-pipeline-contributors.md#plan) for how a design
+decision shapes independently releasable slices.
 
 Keep a card when a slice benefits from review, a handoff or an explicit decision under
 uncertainty. A routine fix can go straight to code. An initiative owns the larger sequence.

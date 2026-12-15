@@ -12,63 +12,54 @@ A viewer can see who is associated with the selected pipeline run. A team can th
 that plain display with its own independently hosted component inside the ordinary
 pipeline panel, without losing the panel's status or timing. A playful contributors
 component shows this off. It is the slot's working-case module and one of the two
-independently hosted examples the [1.0 commitment](../../1.0-commitment.md) requires. The pipeline envelope carries no contributor data today.
+independently hosted examples the [1.0 commitment](../../1.0-commitment.md) requires.
+The pipeline envelope carries no contributor data today.
+
+## Feature flow
+
+Board owner opts in → selected GitHub workflow run → panel route → built-in role
+detail → optional pinned contributors frame. The host keeps pipeline evidence and
+plain detail available throughout. [DASH-2](../archived/DASH-2-remote-panel-design.md#result)
+settled the [privacy, layout and failure rules](../../remote-panel-design.md#pipeline-contributors-slot).
 
 ## Trust boundary
 
-**Contributor evidence.** Providers mean different things by a contributor. GitHub Actions
-and GitLab CI have actors and head-commit authors; Azure DevOps has `requestedFor` and
-source-version authors. Label which relationship is shown, and don't claim "everyone who
-changed this build." If contributors can't be read, say so rather than showing an empty
-crowd. Names and avatars are personal data on a wall: decide display names versus logins,
-whether avatars are allowed and from which origins, and whether a board can turn this off.
-Prefer data already present in the responses the proxy reads. Any new upstream request
-goes into `allowlist.ts` and gets measured.
-
-**Slot.** A remote slot receives a declared projection, not the whole envelope, and has no
-network authority beyond its frame's CSP. The pipeline status glyph, label, run detail,
-timing and source link stay host-rendered and readable whatever the slot does. A slot
-that fails, stalls or overflows collapses to a small disclosure. Sizing holds at laptop
-and wall sizes and in compact layouts, and follows [motion design](../../motion-design.md).
-The showcase component honors `prefers-reduced-motion`, names the same contributors to
-assistive technology and never reuses status colors as categories.
-
-## Evidence
-
-- **Contributor evidence.** Replay captured or redacted responses through the panel route
-  for each supported provider: one author, several authors, a bot actor, and an unreadable
-  author source. The unreadable source must show unavailable evidence. Drop one
-  provider's author mapping as the negative control. If a request is added, pair an
-  accepted case with near-miss refusals that make no upstream request.
-- **Slot.** In a real browser, with modules served from a second origin, the showcase
-  contributors component renders its projection while pipeline status stays correct. It
-  shows the projected names visually and to assistive technology, and holds still under
-  reduced motion. Tiny single-purpose modules cover failure: a throwing slot and a
-  stalled slot each leave the status, timing and link readable, alongside slot failure
-  disclosure. As the negative control, let a slot failure blank the panel. A field
-  outside the projection must not reach the frame.
-
-## Delivery
-
-Each slice ships on its own and stays useful if work stops after it.
+The actor may be a bot. Neither role proves who wrote a change. Board access, wall
+visibility and disclosure to external code all matter. Keep the default response free
+of contributor fields. No avatars, extra provider calls or added origins. Defer Azure,
+GitLab and commit attribution for the [recorded reasons](../../logs/remote-panels.md#2026-12-15--contributor-evidence-on-the-selected-run).
+Any future allowlist change requires human review and measured cost, with accepted and
+near-miss route cases proving zero upstream calls on refusal.
 
 ## Plan
 
-1. **Built-in contributor evidence** on the pipeline panel. `[minor]`. Call out any
-   allowlist change for human review. First compare redacted provider responses to identify
-   which relationships can be named accurately. Ship provider by provider if they differ
-   materially. Verify the label and unavailable case through the route and panel.
-2. **Remote slot** on `pipeline-status` only. `[minor]`. Covers:
-   - the shared-schema fields and a board guide section;
-   - the showcase contributors component, which serves as the slot's working-case test
-     module;
-   - publication of the showcase to an origin separate from the dashboard client, with a
-     board example that passes `validate`.
-
-   Reuse [DASH-6’s frame and pinning](../archived/DASH-6-remote-panel.md#component-map).
-   Recheck isolation with the slot’s restricted projection and failure behavior.
-
-Slice 1 can proceed independently. Start slice 2 once
-[DASH-2](DASH-2-remote-panel-design.md) records the slot’s privacy limits, allowed
-fields, layout and failure behavior in the [design](../../remote-panel-design.md#reuse).
-The whole-panel bootstrap is settled. Its full envelope cannot cross the slot boundary.
+1. **Built-in GitHub evidence** `[minor]`. Start with a redacted workflow **list**
+   replay through the route. Ship shared validation, optional selected-run evidence,
+   PipelinePanel detail and board guidance together. Verify distinct and matching
+   roles, a bot and missing or malformed values. A skipped newer run must contribute
+   nothing. Compare enabled and disabled panels sharing the same run, including a
+   whole-panel widget. Check diagnostics and history for leaks. Reject incompatible
+   configurations through the built validator. Review ordinary, compact and wall
+   layouts with running, failed and unavailable evidence.
+   - Remove one role mapping and expect the corresponding label to lose its value.
+     Select the first row instead and expect the displayed login to disagree. Bypass
+     opt-in and expect the disabled API response to expose the marker login.
+2. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
+   integration, typed projection, bounded slot and author and board guides together.
+   Exercise the playful showcase solely through the public API from a second origin.
+   Pack it and its validated example with the client as in DASH-6. Verify extracted
+   bytes against the pin, then check the published CDN response and rendered board
+   when released. A one-byte edit must fail packaging.
+   - Compare mount and update keys exactly, including a missing role. Inject the full
+     reading on each path separately and catch a sentinel branch in the frame. Remove
+     stale names on source failure or delay. Check no frame request without consent.
+   - Repeat storage and network probes with the slot. Relax both sandbox layers and
+     the origin check to expose a storage marker. Widen CSP to make a forbidden
+     CORS-enabled request reach its fixture. Check the approved origin first.
+   - At laptop and wall sizes compare against the built-in baseline. Include 4×4,
+     shallow fallback, resizing, long handles, checks and running timing. Check both
+     roles visually and by accessible name, keyboard detail and live reduced motion.
+     Force a row into the shallow case to expose clipping. Use separate throwing,
+     stalled, empty, overflowing and false-success modules. Verify the warning where
+     applicable, bounded diagnostics and readable status, branch, timing and usable
+     source link. Replace the whole panel on slot failure to make those checks fail.
