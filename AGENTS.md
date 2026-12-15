@@ -13,7 +13,9 @@
   affected cards as shared capabilities land. Before archiving, follow the
   [whole-change review](docs/work/closeout.md). Review production design and tests
   separately across all slices, link each claim to named scenarios, fix in-scope
-  findings and refresh the account of what shipped.
+  findings and refresh the account of what shipped. Capture useful
+  [process observations](docs/work/closeout.md#process-retrospective) at closeout.
+  Review patterns across cards only when Rob asks. Look first for rules to cut or simplify.
 - At substantial milestones, promptly [log](docs/logging-guidance.md) reasoning and discoveries
   without prompting. Skip history dives, routine fixes, passing checks and test transcripts.
   Report every departure from Rob's approved plan in the final response.

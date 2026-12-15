@@ -569,3 +569,15 @@ While comparing the dashboard’s cards with Coupling, Rob identified what was m
 
 Promoted to [AGENTS.md](../../AGENTS.md) and the [card review procedure](../work/closeout.md).
 Draft the walkthrough while it can still change the implementation and related plans.
+
+## Keeping the work-card process small — 2026-12-15
+
+When discussing whether to review observations after a fixed number of cards, Rob said:
+
+> ok for now leave the process reviews for when i ask for them. go ahead and update the process with this in mind, i think this is good
+
+> agents tend to love buerocracy, so anything that puts pressure to cut and simplify is good
+
+Promoted to [AGENTS.md](../../AGENTS.md) and [card closeout](../work/closeout.md#process-retrospective).
+Collect useful examples as they happen. Leave cross-card reviews to Rob’s request and
+consider what can be removed first.

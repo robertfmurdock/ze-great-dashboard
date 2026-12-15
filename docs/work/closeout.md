@@ -60,3 +60,17 @@ departures and remaining gaps. A clean review needs no invented refactor.
 Refresh the flow, links and walkthrough after fixes. Promote lasting rules to their
 owning guidance, reconcile related plans, then [close or reopen](README.md#close-or-reopen).
 Review never grants permission to change proxy authority, push or deploy.
+
+## Process retrospective
+
+At closeout, ask what we could cut, combine or simplify without losing useful evidence.
+What changed the result? Where did the process cost more than it helped, or miss
+something important? What would we try differently?
+
+If something stands out, append a few lines to the [shared log](../logs/work-card-retrospectives.md)
+with the date, card link and concrete example. Label uncertainties. Skip the entry
+when nothing stands out. These prompts need no checklist or extra section on the card.
+
+Review the accumulated observations only when Rob asks. Look for recurring costs,
+misses and practices worth keeping. Consider removing or simplifying an existing rule
+before proposing another. Explain what evidence a change would preserve or lose.
