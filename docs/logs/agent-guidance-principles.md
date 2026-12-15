@@ -581,3 +581,17 @@ When discussing whether to review observations after a fixed number of cards, Ro
 Promoted to [AGENTS.md](../../AGENTS.md) and [card closeout](../work/closeout.md#process-retrospective).
 Collect useful examples as they happen. Leave cross-card reviews to Rob’s request and
 consider what can be removed first.
+
+## Widget identity disclosure — 2026-12-15
+
+While discussing optional identifiers for contributor personalization, Rob said:
+
+> My suspicion is that we want to give people control of what gets sent to the widget, and make it clear that they have to trust the widget author in order for it to be safe
+
+Rob endorsed the formulation “the dashboard owns identity disclosure policy, and the widget owns personalization.” He added:
+
+> yeah i think what's being transmitted to outside widget earns a place in the security disclosure panel when that's enabled on a board
+
+Promoted to [AGENTS.md](../../AGENTS.md) and the [renderer design](../remote-panel-design.md#widget-disclosure-in-security-details).
+The identifier representation remains open. [DASH-7](../work/active/DASH-7-pipeline-contributors.md#plan)
+owns the planned dialog changes.

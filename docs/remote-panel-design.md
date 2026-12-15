@@ -37,6 +37,39 @@ rules do not prevent all channels such as navigating the frame itself. A blocked
 can also delay timers. Keep board authority outside the frame. Browser privacy policy and
 the module service own sign-in. No guaranteed cookies, popup flow or host login relay.
 
+## Widget disclosure in Security details
+
+**The dashboard owns identity disclosure policy, and the widget owns personalization.**
+
+Today the [Security details dialog](../packages/client/src/SecurityDetails.tsx) describes
+access policy on authenticated boards. Extend it where it already appears. Keep the
+existing access explanation and add a host-rendered entry for each configured external
+renderer on the current board. A viewer should be able to answer three questions.
+
+- **Which code?** Identify the panel, whole view or slot, and module origin.
+- **What can it receive?** Name the data categories from the same policy that builds
+  the payload. Whole views get public widget configuration and the full selected
+  reading, including source links and error details. Contributor slots get author and
+  co-author names and any explicitly selected identifier representation. Show categories
+  only. Never echo actual names, identifiers, config values, source URLs or errors.
+- **Where can it connect?** List the module origin even with an empty connect list,
+  plus any additional allowed connection origins. Describe permission separately
+  from delivery. Loading a module does not itself send the reading to its web server.
+  The dashboard cannot attest to what the code forwards or retains.
+
+For example, a names-only slot entry might look like this.
+
+> **Build · Contributors** — Code from widgets.example.org can read the head commit
+> author and co-author names. It receives no email identifiers. It can connect to
+> widgets.example.org. Trust the widget author with these names. Their code can
+> send the names elsewhere.
+
+Keep this information available when a frame fails or never mounts. An unavailable
+policy must not appear as “nothing shared”. Never rely on widget self-reporting.
+Explain the same trust decision in board guidance for operators, including on boards
+without the dialog. Pinning verifies bytes. Sandboxing limits access to the host.
+Neither controls how a module uses data deliberately given to it.
+
 ## Pipeline contributors slot
 
 This is the [DASH-7 delivery contract](work/active/DASH-7-pipeline-contributors.md#plan).
@@ -85,8 +118,15 @@ status throughout. Use plain host detail alone for partial or unavailable eviden
 
 The only slot is named `contributors`. Construct a fresh value for both initial data
 and every update, for example `{"author":"Alex","coAuthors":["Sam","Jo"]}`.
-Use an empty array for an author-only commit. Keep raw messages, trailers and email
-addresses out of the panel API. Never forward the SHA, provider objects, avatars,
+Use an empty array for an author-only commit. Keep raw messages and trailers out of
+the panel API. Start with names only. Before publishing the slot contract, settle how
+to represent an optional opaque identifier per author and co-author without requiring
+widgets to parse email. Candidate operator choices are omission, a deterministic email
+hash or the original address. A hash can still be guessed or correlated. Neither
+identifier mode is approved by enabling names. If introduced, enforce the choice on
+the server before data reaches the board, explain that board viewers can inspect it,
+and disclose the exact representation in [Security details](#widget-disclosure-in-security-details).
+Never forward the SHA, provider objects, avatars,
 links, timing, status, errors, board context or theme. Use empty config and no extra
 connect origins. The module origin remains reachable under the existing CSP. No
 sign-in required.

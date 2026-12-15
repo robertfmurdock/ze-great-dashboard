@@ -197,6 +197,9 @@ roll back via one server environment variable.
 - **Mind your own backyard.** Prove extension and integration APIs through real interfaces with
   fixture modules, origins and captured or controlled responses. Consumers may motivate examples.
   Never plan, track or build the consumer's side here. Completion never depends on adoption.
+- The dashboard owns identity disclosure policy, and the widget owns personalization.
+  Where Security details is available, disclose what each external widget can receive.
+  Explain why operators must trust its author.
 - Use each showcase as the contract's working-case release test module, written solely against
   the published API. Dependency breakage must fail before merge. Keep hostile and failure
   controls in tiny separate modules.

@@ -26,8 +26,8 @@ settled the [privacy, layout and failure rules](../../remote-panel-design.md#pip
 
 Commit attribution is self-reported. Never infer authorship from the person who
 started a run or claim coverage of earlier commits. Board viewers and remote code
-need separate opt-ins. Omit contributor data by default. Keep messages, email
-addresses and raw trailers server-side. No avatars or extra provider calls.
+need separate opt-ins. Omit contributor data by default. Keep messages and raw trailers server-side.
+Start with names only. Decide optional identifier modes before freezing the slot API. No avatars or extra provider calls.
 [GitHub list observations](../../logs/remote-panels.md#2026-12-15--commit-attribution)
 support this first slice. GitLab and Azure need separate evidence beyond their SHAs.
 Any future allowlist change requires human review and measured cost, with accepted and
@@ -51,12 +51,26 @@ near-miss route cases proving zero upstream calls on refusal.
      expect the wrong author. Remove the SHA check and catch an unrelated commit.
      Bypass opt-in or send a raw trailer and catch the marker name or private address
      in the wrong response.
-2. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
+2. **Widget disclosure in Security details** `[minor]`. Independently useful for
+   existing whole-panel widgets. Follow the [disclosure design](../../remote-panel-design.md#widget-disclosure-in-security-details).
+   On an authenticated board with two widgets, check each panel’s data categories,
+   module origin and additional connection origins alongside the existing access policy.
+   Include a failed mount, a board without widgets and unavailable policy. Keep the
+   existing visibility rule. Verify no sample values or other board’s entries appear.
+   Update the board guide with the trust decision.
+   - Omit the implicit module origin on an empty connect list and expect the origin
+     assertion to fail. Echo a config marker and expect the value exclusion to fail.
+3. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
    integration, typed projection, bounded slot and author and board guides together.
    Exercise the playful showcase solely through the public API from a second origin.
    Pack it and its validated example with the client as in DASH-6. Verify extracted
    bytes against the pin, then check the published CDN response and rendered board
    when released. A one-byte edit must fail packaging.
+   - Extend Security details in the same release. Compare its description against
+     what a fixture actually receives on mount and update for each supported policy.
+     Mislabel the slot as a whole reading and catch the incorrect disclosure. If
+     identifiers ship, test server omission independently and catch a raw email
+     substituted for a hash. Keep personal values out of the dialog in every mode.
    - Compare mount and update keys exactly, including an author-only update. Inject the full
      reading on each path separately and catch a sentinel branch in the frame. Remove
      stale names on source failure or delay. Check no frame request without consent or for partial attribution.
