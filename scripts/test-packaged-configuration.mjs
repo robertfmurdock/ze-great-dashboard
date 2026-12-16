@@ -366,7 +366,9 @@ async function testPackagedRuntime(output, artifactRoot, boardPath) {
     await testWidgetFrame({ handler, event, runtime })
   } finally {
     console.log = log
-    process.env = previous
+    // Reassigning process.env leaves the real environment that child processes inherit untouched.
+    for (const key of Object.keys(process.env)) if (!(key in previous)) delete process.env[key]
+    Object.assign(process.env, previous)
     await new Promise((resolve) => template.close(resolve))
   }
 }

@@ -638,3 +638,14 @@ Rob prioritized a single owner for the runtime and editor schema selection.
 Promoted to [AGENTS.md](../../AGENTS.md#release-evidence). Look for a shared
 decision before adding another conditional. Server and client enforcement still
 need independent evidence.
+
+## CI failures as red runs — 2026-12-16
+
+When a published-packages check failed only in CI (Node 26.13.1 on Linux) and local reproduction
+on Node 26.15 passed, Rob accepted the CI failure as the red run for the fix:
+
+> yeah i think the build failure is a sufficient red run for me - build processes qualify as tests on the fly. you can make and commit the change and we'll see if it resolves the problem correctly
+
+Not yet promoted. It refines "Reproduce production and release test misses before fixing" in
+[AGENTS.md](../../AGENTS.md#release-evidence): a failing build counts as the red run, and the next
+build on the fix is the green evidence.
