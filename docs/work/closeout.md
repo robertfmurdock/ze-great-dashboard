@@ -43,10 +43,11 @@ caller behavior held across the changed boundary.
 
 ### Whole-change review
 
-Look for problems visible only across slices. Check for abandoned wiring, duplicate
-helpers, ownership drift, inconsistent names and tests that now overlap or exercise the
-wrong interface. Revisit applicable repository guidance and skills on the combined
-change. For UI, compare the rendered page with the baseline, including compact and wall
+How well does the combined change serve the repository’s principles and the card’s
+objective? Would another refactor help? Answer from the production flow and test
+walkthrough while there is time to act. Look for split decisions, unused wiring,
+overlapping scenarios or evidence that tests the wrong interface.
+For UI, compare the rendered page with the baseline, including compact and wall
 layouts, accessible meaning and failure states. Distinguish earlier captures from new
 observations.
 
@@ -55,7 +56,7 @@ Simplify unclear ownership or strengthen the existing scenario if the difficulty
 the code. Reproduce a product gap before fixing it under the [release rules](../../AGENTS.md#release-evidence).
 Fix in-scope findings and recheck the integrated result. Keep separate outcomes on
 their own cards. Record what each review changed or why the design held, deliberate
-departures and remaining gaps. A clean review needs no invented refactor.
+departures and remaining gaps. A clean review needs no invented refactor or extra sign-off.
 
 Refresh the flow, links and walkthrough after fixes. Promote lasting rules to their
 owning guidance, reconcile related plans, then [close or reopen](README.md#close-or-reopen).

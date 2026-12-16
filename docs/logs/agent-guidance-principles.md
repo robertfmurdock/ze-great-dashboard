@@ -649,3 +649,19 @@ on Node 26.15 passed, Rob accepted the CI failure as the red run for the fix:
 Not yet promoted. It refines "Reproduce production and release test misses before fixing" in
 [AGENTS.md](../../AGENTS.md#release-evidence): a failing build counts as the red run, and the next
 build on the fix is the green evidence.
+
+## Review alignment while the change can still improve — 2026-12-16
+
+After the first paired widget implementation on DASH-9, Rob asked:
+
+> how well has this work aligned with the repository's philosophies and objectives, and should we do another refactor pass
+
+He then requested:
+
+> do the additional pass.
+>
+> if there's a way we could incorporate the question i asked in the last turn into the regular work card process, i suspect that would be good.
+
+Promoted to [AGENTS.md](../../AGENTS.md) and the existing
+[whole-change review](../work/closeout.md#whole-change-review).
+Use the evidence to decide whether a further pass would improve this change.

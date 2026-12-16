@@ -17,8 +17,10 @@ export const failures = {
   navigation: 'Widget navigated away',
 }
 export type WidgetFailure = keyof typeof failures
-export type WidgetEvidence = { failure: WidgetFailure | undefined; policy: string | undefined }
-export type WidgetState = WidgetFailure | 'loading' | 'ready'
+export type WidgetEvidence =
+  | { state: 'loading'; policy?: string; failure?: never }
+  | { state: 'ready'; policy: string; failure?: never }
+  | { state: 'failed'; policy: string | undefined; failure: WidgetFailure }
 
 export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
   return [...new Set([new URL(widget.url).origin, ...(widget.connect ?? [])])]
@@ -27,7 +29,7 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
 export function startWidget(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
-  change: (state: WidgetState, policy?: string) => void,
+  change: (evidence: WidgetEvidence) => void,
 ) {
   let port: MessagePort | undefined
   let latest: Envelope | null = null
@@ -50,7 +52,7 @@ export function startWidget(
   function fail(reason: WidgetFailure) {
     if (closed) return
     close()
-    change(reason, verified)
+    change({ state: 'failed', failure: reason, policy: verified })
   }
   function loadedDocument() {
     if (loaded) fail('navigation')
@@ -65,7 +67,9 @@ export function startWidget(
     timer = window.setTimeout(() => fail('timeout'), 8000)
   }
   function connect(event: MessageEvent) {
+    const policy = verified
     if (
+      !policy ||
       event.source !== frame.contentWindow ||
       event.origin !== 'null' ||
       event.data !== 'widget-v2' ||
@@ -73,6 +77,7 @@ export function startWidget(
     )
       return
     window.removeEventListener('message', connect)
+    const ready: WidgetEvidence = { state: 'ready', policy }
     port = event.ports[0]
     port.onmessage = ({ data }) => {
       if (closed) return
@@ -82,7 +87,7 @@ export function startWidget(
       }
       window.clearTimeout(timer)
       busy = false
-      change('ready', verified)
+      change(ready)
       push(latest)
     }
     sent = latest
@@ -93,7 +98,7 @@ export function startWidget(
       if (closed) return
       if (typeof result === 'string') return fail(result)
       verified = result.text
-      change('loading', verified)
+      change({ state: 'loading', policy: verified })
       window.clearTimeout(timer)
       timer = window.setTimeout(() => fail('timeout'), 8000)
       const frameParams = new URLSearchParams({ pin: widget.integrity })

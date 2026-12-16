@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { SecurityDetails } from '../src/SecurityDetails.tsx'
+import { WidgetPermissions } from '../src/widget-presentation.tsx'
 import { clientTestFixture, env } from './client-test-fixture.tsx'
 
 afterEach(() => {
@@ -10,6 +11,39 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('Widget permissions', () => {
+  test(
+    'a replacement board reusing a panel ID cannot inherit the prior statement',
+    mint({
+      setup: () => {
+        const integrity = `sha256-${'A'.repeat(43)}=`
+        const original = {
+          id: 'release',
+          type: 'http-value',
+          widget: {
+            url: 'https://example.org/release.mjs',
+            integrity,
+            security_policy: { url: 'https://example.org/policy.txt', integrity },
+          },
+        }
+        const policy = 'Previous board statement'
+        const evidence = new Map([[original, { state: 'ready' as const, policy }]])
+        const { rerender } = render(
+          <WidgetPermissions prerelease board={{ panels: [original] }} widgetEvidence={evidence} />,
+        )
+        const replacement = { panels: [{ ...original, label: 'Replacement' }] }
+        return { rerender, replacement, evidence, policy }
+      },
+      exercise: ({ rerender, replacement, evidence }) =>
+        rerender(<WidgetPermissions prerelease board={replacement} widgetEvidence={evidence} />),
+      verify: (_, { policy }) => {
+        const entry = screen.getByRole('region', { name: 'Replacement · Whole panel' })
+        expect(entry.textContent).not.toContain(policy)
+        expect(entry.textContent).toContain('No author policy has been verified')
+      },
+    }),
+  )
+})
 describe('SecurityDetails', () => {
   test(
     'identifies disabled widgets without claiming reading or connection permissions',

@@ -84,16 +84,75 @@ widget board was available. The built CLI rejected it at security_policy and acc
 the migrated copy. Each one-byte append in an isolated staging copy stopped packaging.
 
 “Widget policy before module evaluation” covers a changed byte, denied CORS, redirect,
-oversize, invalid text, stalled read and removal of either file on reload. “Host discloses
-one byte changed” covers the independent module check. Skipping SRI exposed the module
+oversize, invalid text, stalled read and removal of either file on reload. “Refuses execution
+after one byte changed” covers the independent module check. Skipping SRI exposed the module
 evaluation marker for each changed artifact. The authenticated disclosure scenarios
 exercise long inert statements and a changed live page, including a crashed widget.
 The host keeps policy evidence separate from diagnostic reasons and connection permissions.
+
+## Closeout review
+
+### Component map
+
+1. **Review and pin.** [Package staging](../../../scripts/publish-packages.mjs#L124)
+   compares both files to the reviewed board and emits versioned URLs. The
+   [prerelease schema](../../../packages/shared/src/board-config.ts#L205) requires
+   both pins. The operator still approves the author and connection origins.
+2. **Verify and run.** [RemotePanel](../../../packages/client/src/RemotePanel.tsx#L26)
+   gives the [session](../../../packages/client/src/widget-session.ts#L29) a frame
+   and the latest envelope. The [policy reader](../../../packages/client/src/widget-policy.ts#L6)
+   checks bounded bytes before the session starts v2. The [sandbox](../../../packages/server/src/widget-bootstrap.ts#L10)
+   verifies the module before import. Neither fetch goes through the dashboard proxy.
+3. **Disclose.** The session emits one [observation](../../../packages/client/src/widget-session.ts#L20).
+   RemotePanel keeps source evidence visible and reports only failure reasons to diagnostics.
+   [Security details](../../../packages/client/src/widget-presentation.tsx#L55)
+   uses that same observation, [keyed by mounted panel](../../../packages/client/src/useWidgetEvidence.ts#L5),
+   alongside the configured permissions. Verified text survives a module crash.
+
+### Test walkthrough
+
+- **Review and pin.** [requires a policy for a module-only board](../../../packages/shared/test/config/widget.test.ts#L40)
+  removes the policy from an accepted example. The [built validator](../../../scripts/test-packaged-configuration.mjs#L32)
+  must explain the repair. [Tarball checks](../../../scripts/test-published-packages.mjs#L261)
+  compare generated URLs and digests with the reviewed pair.
+- **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L476)
+  serves the extracted board, module and statement through controlled routes in an
+  authenticated browser. Substituting a different ready statement broke exact text comparison.
+  This verifies the local tarball. Public CDN readback remains open.
+- **Refuse unsafe startup.** [changed byte](../../../e2e/remote-panel.spec.ts#L79)
+  and [refuses execution after one byte changed](../../../e2e/remote-panel.spec.ts#L420)
+  check the policy and module independently. [withdrawn policy stops the next mount](../../../e2e/remote-panel.spec.ts#L140)
+  and its module row start from visible output, reload and require silence from the
+  evaluation probe, a warning, source status and link. [host discloses throw after evaluation](../../../e2e/remote-panel.spec.ts#L438)
+  and the empty render row require the marker once.
+- **Disclose.** [matches whole-panel deliveries and allowed connections even after a crash at 1280px](../../../e2e/oidc-session.spec.ts#L531)
+  and the 3840px row compare actual deliveries, allowed origins and inert text after
+  the live policy changes. Dropping the statement on failure broke the crashed entry.
+  [a replacement board reusing a panel ID cannot inherit the prior statement](../../../packages/client/test/SecurityDetails.test.tsx#L15)
+  caught a temporary lookup by ID.
+
+### Whole-change review
+
+**Production design.** The first implementation split state and policy in React
+and reconstructed evidence for the dialog. The session now owns that decision.
+A ready observation requires a statement. Separate host and sandbox checks preserve
+independent enforcement. Keep whole-panel delivery local until the contributors
+slot supplies a second real caller.
+
+**Test clarity.** One table asserted silence even for renderers that had to run.
+Splitting the cases made both outcomes observable. The packaged example now connects
+the release and browser checks. The existing [showcase layout cases](../../../e2e/remote-panel.spec.ts#L292)
+cover compact, laptop and wall sizing. This refactor changes no styling and adds
+no new visual baseline.
+
+The change meets the operator-control and evidence objectives in incubation.
+Another structural pass has no concrete benefit identified here. Revisit if public
+delivery exposes a mismatch or the slot needs different ownership.
 
 ## Plan
 
 After an authorized release, fetch the published release.yaml and both pinned files
 from the exact package version. Compare digests and exercise the public pair in a
-browser. Review the whole change before archiving. Keep incubation until explicit
+browser. Refresh this review with the public result before archiving. Keep incubation until explicit
 owner review of the contract, off/on evidence and disclosure. [DASH-7](DASH-7-pipeline-contributors.md#plan)
 can reuse the gate for the first slot.

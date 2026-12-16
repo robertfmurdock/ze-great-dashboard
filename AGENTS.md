@@ -10,8 +10,9 @@
   from root. State the outcome, risks of misleading viewers or exceeding operator authority,
   and evidence that would expose each mistake.
 - On substantial cards keep the feature flow and remaining plan current. Reconcile
-  affected cards as shared capabilities land. Before archiving, follow the
-  [whole-change review](docs/work/closeout.md). Review production design and tests
+  affected cards as shared capabilities land. Once the feature works across slices, use the
+  [whole-change review](docs/work/closeout.md) to assess alignment with repository
+  principles and decide whether another refactor would help. Review design and tests
   separately across all slices, link each claim to named scenarios, fix in-scope
   findings and refresh the account of what shipped. Capture useful
   [process observations](docs/work/closeout.md#process-retrospective) at closeout.

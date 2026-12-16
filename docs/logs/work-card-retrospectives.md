@@ -35,3 +35,10 @@ an adjacent notice still suggested widget data was present. Review disabled and
 failed states through the viewer’s other entry points, especially Security.
 Move input permutations down to the shared schema when a single real CLI failure
 already proves the diagnostic survives packaging.
+
+## 2026-12-16 — [DASH-9](../work/active/DASH-9-widget-policy.md#whole-change-review)
+
+Asking whether the change served the trust objective before public release exposed
+a passing assertion that could never detect execution in two rows. Splitting refusal
+from render failure made the same probe useful in both directions. The existing
+whole-change review now asks that question while the card is still active.

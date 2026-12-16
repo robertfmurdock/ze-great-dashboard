@@ -1,4 +1,8 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import {
@@ -9,6 +13,7 @@ import {
   type Route,
   test,
 } from '@playwright/test'
+import { parse } from 'yaml'
 
 const dashboardOrigin = new URL(process.env.PW_TEST_HTTP_ORIGIN ?? 'http://127.0.0.1')
 const publicHost = new URL(process.env.PW_TEST_ORIGIN ?? 'http://public.dashboard.test').host
@@ -423,7 +428,102 @@ async function reportingWidget(
   }
 }
 
+async function serveWidgetDashboard(page: Page, request: APIRequestContext) {
+  await serveDashboard(page, request, true)
+  await serveProvider(page)
+  await page.context().addCookies([providerSession])
+  await page.route(`${dashboard}/widget/v2?**`, async (route) => {
+    const url = new URL(route.request().url())
+    const response = await request.get(new URL(url.pathname + url.search, dashboardOrigin).href, {
+      headers: { host: publicHost.replace('public.', 'preview.') },
+    })
+    await route.fulfill({ response })
+  })
+}
+
+async function packagedRelease(directory: string) {
+  const client = join(directory, 'client.tgz')
+  execFileSync(
+    process.execPath,
+    [
+      'scripts/publish-packages.mjs',
+      '--no-build',
+      '--pack',
+      client,
+      '--pack',
+      join(directory, 'aws.tgz'),
+    ],
+    {
+      env: {
+        ...process.env,
+        RELEASE_VERSION: '9.8.7',
+        PUBLISH_STAGING_DIR: join(directory, 'stage'),
+      },
+      stdio: 'pipe',
+    },
+  )
+  execFileSync('tar', ['-xzf', client, '-C', directory, 'package/widgets'])
+  const file = (name: string) => join(directory, 'package/widgets', name)
+  const config = parse(await readFile(file('release.yaml'), 'utf8'))
+  return {
+    board: config.boards.releases,
+    modulePath: file('release.mjs'),
+    policyPath: file('release.txt'),
+  }
+}
+
 test.describe('Security details for external widgets', () => {
+  test('the packaged release board renders its reading and discloses the pinned author statement', ({
+    page,
+    request,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const directory = await scope.using(
+          'packaged release',
+          () => mkdtemp(join(tmpdir(), 'widget-release-')),
+          (path) => rm(path, { recursive: true, force: true }),
+        )
+        const release = await packagedRelease(directory)
+        const panel = release.board.panels[0]
+        await serveWidgetDashboard(page, request)
+        const headers = { 'access-control-allow-origin': '*' }
+        await page.route(panel.widget.url, (r) => r.fulfill({ headers, path: release.modulePath }))
+        await page.route(panel.widget.security_policy.url, (r) =>
+          r.fulfill({ headers, path: release.policyPath }),
+        )
+        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: release.board }))
+        await page.route(`**/api/boards/${board}/security`, (r) =>
+          r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+        )
+        const reading = {
+          panelId: panel.id,
+          state: 'ok',
+          observedAt: new Date().toISOString(),
+          link: panel.link,
+          signal: { type: 'http-value', value: '5.9.2' },
+        }
+        await page.route(`**/api/panel/${board}/${panel.id}`, (r) => r.fulfill({ json: reading }))
+        await page.goto(boardUrl)
+        return { panel, reading, statement: await readFile(release.policyPath, 'utf8') }
+      },
+      exercise: () => page.getByRole('button', { name: 'Security', exact: true }).click(),
+      verify: async (_, { panel, reading, statement }) => {
+        const frame = page.frameLocator(`iframe[title="Widget for ${panel.label}"]`)
+        await expect(
+          frame.getByRole('heading', { name: panel.widget.config.product }),
+        ).toBeVisible()
+        await expect(frame.getByText(reading.signal.value, { exact: true })).toBeVisible()
+        await expect(page.getByText('✓ Value read')).toBeVisible()
+        const entry = page.getByRole('region', { name: `${panel.label} · Whole panel` })
+        await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
+          'href',
+          panel.widget.security_policy.url,
+        )
+        await expect(entry.locator('pre')).toHaveJSProperty('textContent', statement)
+      },
+    }))
+
   for (const viewport of [
     { width: 1280, height: 720 },
     { width: 3840, height: 2160 },
@@ -436,17 +536,7 @@ test.describe('Security details for external widgets', () => {
       mint({
         setup: async () => {
           await page.setViewportSize(viewport)
-          await serveDashboard(page, request, true)
-          await serveProvider(page)
-          await context.addCookies([providerSession])
-          await page.route(`${dashboard}/widget/v2?**`, async (route) => {
-            const url = new URL(route.request().url())
-            const response = await request.get(
-              new URL(url.pathname + url.search, dashboardOrigin).href,
-              { headers: { host: publicHost.replace('public.', 'preview.') } },
-            )
-            await route.fulfill({ response })
-          })
+          await serveWidgetDashboard(page, request)
           const deliveries = [
             await reportingWidget(
               page,
@@ -505,7 +595,7 @@ test.describe('Security details for external widgets', () => {
               reading,
             })
             const entry = dialog.getByRole('region', { name: `${panel.id} · Whole panel` })
-            expect(await entry.locator('pre').textContent()).toBe(statement)
+            await expect(entry.locator('pre')).toHaveJSProperty('textContent', statement)
             await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
               'href',
               panel.widget.security_policy.url,

@@ -109,7 +109,8 @@ try {
   }
 
   if (!noBuild && !interruptedBy) {
-    exitCode = (await run(npmCommand, [...(npmCli ? [npmCli] : []), 'run', 'build'])).exitCode
+    exitCode = (await run(npmCommand, [...(npmCli ? [npmCli] : []), 'run', 'build:packages']))
+      .exitCode
   }
 
   if (exitCode === 0 && !interruptedBy && useDocker) {
