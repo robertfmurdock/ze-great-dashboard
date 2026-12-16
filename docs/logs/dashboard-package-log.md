@@ -254,3 +254,11 @@ passing release verification. `aws-dashboard-release/` is ignored as disposable 
 Verification: `npm run check` passed with 144 unit tests, production-client browser tests, board
 validation, and published-package staging. The work was committed as
 `eab3198 feat(aws): package deploy-ready release handoff`.
+
+## 2026-12-16 — Packaged Lambda isolation (DASH-13)
+
+The old refusal loop reused a handler until a valid board succeeded. That accidentally
+tested retry after startup failure. Moving every request to a fresh process would let
+a runtime that caches failed startup pass. The release check now isolates each scenario
+and gives recovery its own local board source that corrects the second response.
+The same handler must recover without rewriting a fixture or changing its environment.

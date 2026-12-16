@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { execFile, execFileSync } from 'node:child_process'
+import { mkdtempSync } from 'node:fs'
+import { mkdir, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { unzipSync } from 'fflate'
 import { parseDocument } from 'yaml'
 
@@ -16,26 +18,42 @@ const facts = Array.from({ length: 5 }, (_, i) => ({
 const board = (panel) =>
   modeline + JSON.stringify({ boards: { team: { panels: [{ id: 'values', ...panel }] } } })
 
+async function input(directory, name, contents) {
+  const path = join(directory, name)
+  await writeFile(path, contents, { flag: 'wx' })
+  return path
+}
+
 async function testCoreCommands(artifactRoot) {
   const cli = 'packages/core/dist/cli.js'
   const example = 'boards/remote.yaml'
   const runCore = (path, mode, command) =>
     execFileSync(
       process.execPath,
-      [cli, command, '--board-config', path, '--output', join(artifactRoot, 'core')],
+      [
+        cli,
+        command,
+        '--board-config',
+        path,
+        '--output',
+        join(mkdtempSync(join(artifactRoot, 'core-')), 'output'),
+      ],
       {
         env: { ENABLE_PRERELEASE_FEATURES: mode },
         encoding: 'utf8',
         stdio: 'pipe',
       },
     )
-  const invalidPath = join(artifactRoot, 'invalid-widget.yaml')
   const source = await readFile(example, 'utf8')
   const legacy = parseDocument(source)
   legacy.deleteIn(['boards', 'releases', 'panels', 0, 'widget', 'security_policy'])
-  await writeFile(invalidPath, legacy.toString())
-  assert.throws(() => runCore(invalidPath, 'true', 'validate'), /Add security_policy/)
-  await writeFile(invalidPath, source.replace(/integrity: .+/, 'integrity: sha256-invalid'))
+  const legacyPath = await input(artifactRoot, 'legacy.yaml', legacy.toString())
+  assert.throws(() => runCore(legacyPath, 'true', 'validate'), /Add security_policy/)
+  const invalidPath = await input(
+    artifactRoot,
+    'invalid-integrity.yaml',
+    source.replace(/integrity: .+/, 'integrity: sha256-invalid'),
+  )
   assert.throws(
     () => runCore(invalidPath, 'true', 'validate'),
     /boards.releases.panels\[0\].widget.integrity/,
@@ -110,9 +128,11 @@ function packageCommand(cli, parameters, mode) {
 
 async function testWidgetDeployment(packageBoard, deployment, artifactRoot) {
   const previewOutput = join(artifactRoot, `${deployment.mode}-preview`)
-  const assemble = (flag) => packageBoard('boards/remote.yaml', previewOutput, flag)
-  assert.throws(() => assemble('false'), /ENABLE_PRERELEASE_FEATURES=true/)
-  assemble('true')
+  assert.throws(
+    () => packageBoard('boards/remote.yaml', join(artifactRoot, 'disabled'), 'false'),
+    /ENABLE_PRERELEASE_FEATURES=true/,
+  )
+  packageBoard('boards/remote.yaml', previewOutput, 'true')
   const values = JSON.parse(await readFile(join(previewOutput, 'parameters.json'), 'utf8'))
   assert.deepEqual(
     values.find((p) => p.ParameterKey === 'EnablePrereleaseFeatures'),
@@ -126,7 +146,7 @@ async function testWidgetDeployment(packageBoard, deployment, artifactRoot) {
   assert.match(await deployment.board(previewOutput), /board-config\.prerelease\.schema\.json/)
 }
 
-async function testAssemblyRefusals(packageBoard, mode, artifactRoot, boardPath) {
+async function testAssemblyRefusals(packageBoard, artifactRoot) {
   for (const scenario of [
     { name: 'five', panel: { type: 'http-value', facts }, expected: /facts[\s\S]*4/ },
     {
@@ -136,8 +156,9 @@ async function testAssemblyRefusals(packageBoard, mode, artifactRoot, boardPath)
     },
     { name: 'missing', panel: { type: 'http-value' }, expected: /url/ },
   ]) {
-    await writeFile(boardPath, board(scenario.panel))
-    const output = join(artifactRoot, `${mode}-${scenario.name}`)
+    const directory = await mkdtemp(join(artifactRoot, scenario.name))
+    const boardPath = await input(directory, 'facts.yaml', board(scenario.panel))
+    const output = join(directory, 'output')
     assert.throws(
       () => packageBoard(boardPath, output),
       (error) => {
@@ -150,7 +171,9 @@ async function testAssemblyRefusals(packageBoard, mode, artifactRoot, boardPath)
   }
 }
 
-async function testStartupRefusals({ handler, event, boardPath, logs }) {
+const team = { path: '/api/boards/team' }
+
+async function testStartupRefusals(invoke) {
   for (const invalid of [
     {
       text: (await readFile('boards/remote.yaml', 'utf8')).replace('releases:', 'team:'),
@@ -289,8 +312,10 @@ async function testStartupRefusals({ handler, event, boardPath, logs }) {
       constraint: /unique panel id/,
     },
   ]) {
-    await writeFile(boardPath, invalid.text)
-    const response = await handler(event, {})
+    const {
+      responses: [response],
+      logs,
+    } = await invoke({ contents: invalid.text }, [team])
     assert.equal(response.statusCode, 503)
     assert.equal(response.headers['cache-control'], 'no-store')
     const body = JSON.parse(response.body)
@@ -308,105 +333,135 @@ async function testStartupRefusals({ handler, event, boardPath, logs }) {
   }
 }
 
-async function testWidgetFrame({ handler, event, runtime }) {
-  const frame = {
-    ...event,
-    rawPath: '/widget/v2',
-    rawQueryString: new URLSearchParams({
-      origin: 'https://example.org',
-      pin: `sha256-${'A'.repeat(43)}=`,
-    }).toString(),
-  }
-  const ordinary = await handler({ ...event, rawPath: '/' }, {})
+const frame = {
+  path: '/widget/v2',
+  query: new URLSearchParams({
+    origin: 'https://example.org',
+    pin: `sha256-${'A'.repeat(43)}=`,
+  }).toString(),
+}
+const index = { path: '/' }
+
+async function testStableFrame(invoke, packagedBoard) {
+  const {
+    responses: [ordinary, denied],
+  } = await invoke({ contents: packagedBoard }, [index, frame])
   assert.equal(ordinary.statusCode, 200)
   assert.doesNotMatch(ordinary.body, /"prerelease":true/)
-  const denied = await handler(frame, {})
   assert.equal(denied.statusCode, 404)
   assert.doesNotMatch(denied.body, /<script/)
-  process.env.ENABLE_PRERELEASE_FEATURES = 'true'
-  process.env.BOARD = 'releases'
-  process.env.BOARD_CONFIG_URL = 'boards/remote.yaml'
-  const preview = await import(`${pathToFileURL(join(runtime, 'index.mjs'))}?preview`)
-  const legacy = await preview.handler({ ...frame, rawPath: '/widget/v1' }, {})
-  assert.equal(legacy.statusCode, 404)
-  const accepted = await preview.handler(frame, {})
-  assert.equal(accepted.statusCode, 200)
-  assert.match(accepted.body, /<script/)
-  const index = await preview.handler({ ...event, rawPath: '/' }, {})
-  assert.equal(index.statusCode, 200)
-  assert.match(index.body, /"prerelease":true/)
 }
 
-async function testPackagedRuntime(output, artifactRoot, boardPath) {
+async function testPreviewFrame(invoke) {
+  const remote = await readFile('boards/remote.yaml')
+  const {
+    responses: [legacy, accepted, page],
+  } = await invoke({ boardName: 'releases', contents: remote, flag: 'true' }, [
+    { ...frame, path: '/widget/v1' },
+    frame,
+    index,
+  ])
+  assert.equal(legacy.statusCode, 404)
+  assert.equal(accepted.statusCode, 200)
+  assert.match(accepted.body, /<script/)
+  assert.equal(page.statusCode, 200)
+  assert.match(page.body, /"prerelease":true/)
+}
+
+async function testStartupRecovery(invoke, packagedBoard) {
+  let first = true
+  await using source = createServer((_request, response) => {
+    response.end(first ? 'invalid: [' : packagedBoard)
+    first = false
+  })
+  await new Promise((resolve) => source.listen(0, '127.0.0.1', resolve))
+  const url = `http://127.0.0.1:${source.address().port}/board.yaml`
+  const {
+    responses: [failed, recovered],
+  } = await invoke({ url }, [team, team])
+  assert.equal(failed.statusCode, 503)
+  assert.equal(recovered.statusCode, 200)
+  assert.deepEqual(JSON.parse(recovered.body).panels[0].facts, facts.slice(0, 4))
+}
+
+const execute = promisify(execFile)
+const driver = fileURLToPath(new URL('./invoke-packaged-lambda.mjs', import.meta.url))
+
+async function testPackagedRuntime(output, artifactRoot) {
   const runtime = join(artifactRoot, 'runtime')
   await mkdir(runtime)
   for (const [name, bytes] of Object.entries(unzipSync(await readFile(join(output, 'lambda.zip')))))
-    await writeFile(join(runtime, name), bytes)
-  const template = createServer((_request, response) =>
+    await input(runtime, name, bytes)
+  const packagedBoard = await readFile(join(runtime, 'board.yaml'))
+  await using server = createServer((_request, response) =>
     response.end('<html><head></head><body></body></html>'),
   )
-  await new Promise((resolve) => template.listen(0, '127.0.0.1', resolve))
-  const previous = { ...process.env }
-  const logs = []
-  const log = console.log
-  try {
-    process.env.ASSET_PATH = `http://127.0.0.1:${template.address().port}`
-    process.env.BOARD_CONFIG_URL = boardPath
-    process.env.BOARD = 'team'
-    delete process.env.ENABLE_PRERELEASE_FEATURES
-    delete process.env.SECRET_REFERENCE
-    console.log = (message) => logs.push(JSON.parse(message))
-    const { handler } = await import(pathToFileURL(join(runtime, 'index.mjs')))
-    const event = {
-      version: '2.0',
-      rawPath: '/api/boards/team',
-      rawQueryString: '',
-      headers: { host: 'localhost' },
-      requestContext: { http: { method: 'GET', path: '/api/boards/team', sourceIp: '127.0.0.1' } },
-    }
-    await testStartupRefusals({ handler, event, boardPath, logs })
-    await writeFile(boardPath, await readFile(join(runtime, 'board.yaml')))
-    const response = await handler(event, {})
-    assert.equal(response.statusCode, 200)
-    assert.deepEqual(JSON.parse(response.body).panels[0].facts, facts.slice(0, 4))
-    await testWidgetFrame({ handler, event, runtime })
-  } finally {
-    console.log = log
-    // Reassigning process.env leaves the real environment that child processes inherit untouched.
-    for (const key of Object.keys(process.env)) if (!(key in previous)) delete process.env[key]
-    Object.assign(process.env, previous)
-    await new Promise((resolve) => template.close(resolve))
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${server.address().port}`
+  async function invoke({ boardName = 'team', contents, url, flag }, requests) {
+    const cwd = await mkdtemp(join(artifactRoot, 'lambda-'))
+    const config = url ?? (await input(cwd, 'board.yaml', contents))
+    const { stdout } = await execute(
+      process.execPath,
+      [driver, join(runtime, 'index.mjs'), JSON.stringify(requests)],
+      {
+        cwd,
+        env: {
+          ASSET_PATH: origin,
+          BOARD_CONFIG_URL: config,
+          BOARD: boardName,
+          ENABLE_PRERELEASE_FEATURES: flag,
+        },
+      },
+    )
+    const responses = JSON.parse(await readFile(join(cwd, 'responses.json'), 'utf8'))
+    const logs = stdout
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+    return { responses, logs }
   }
+  await testPreviewFrame(invoke)
+  await testStartupRefusals(invoke)
+  await testStartupRecovery(invoke, packagedBoard)
+  await testStableFrame(invoke, packagedBoard)
 }
 
 export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
-  await testCoreCommands(artifactRoot)
+  await testCoreCommands(await mkdtemp(join(artifactRoot, 'core-')))
   const cli = join(stagingRoot, 'aws/dist/cli.js')
-  const boardPath = join(artifactRoot, 'facts.yaml')
-  const parameters = join(artifactRoot, 'validation-parameters.json')
   for (const deployment of deployments) {
     const { mode } = deployment
-    await writeFile(
-      parameters,
+    const directory = await mkdtemp(join(artifactRoot, mode))
+    const parameters = await input(
+      directory,
+      'validation-parameters.json',
       JSON.stringify([
         { ParameterKey: 'ComputeMode', ParameterValue: mode },
         ...deployment.parameters,
       ]),
     )
     const packageBoard = packageCommand(cli, parameters, mode)
-    await testWidgetDeployment(packageBoard, deployment, artifactRoot)
-    await testAssemblyRefusals(packageBoard, mode, artifactRoot, boardPath)
+    await testWidgetDeployment(packageBoard, deployment, directory)
+    await testAssemblyRefusals(packageBoard, directory)
   }
-  await writeFile(
-    parameters,
+  const release = await mkdtemp(join(artifactRoot, 'release-'))
+  const parameters = await input(
+    release,
+    'validation-parameters.json',
     JSON.stringify([{ ParameterKey: 'LambdaArtifactBucket', ParameterValue: 'test-artifacts' }]),
   )
-  await writeFile(boardPath, board({ type: 'http-value', facts: facts.slice(0, 4) }))
-  const output = join(artifactRoot, 'four-facts')
+  const boardPath = await input(
+    release,
+    'facts.yaml',
+    board({ type: 'http-value', facts: facts.slice(0, 4) }),
+  )
+  const output = join(release, 'four-facts')
   execFileSync(
     process.execPath,
     [cli, 'package', '--board-config', boardPath, '--parameters', parameters, '--output', output],
     { stdio: 'pipe', env: {} },
   )
-  await testPackagedRuntime(output, artifactRoot, boardPath)
+  await testPackagedRuntime(output, artifactRoot)
 }
