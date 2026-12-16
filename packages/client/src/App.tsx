@@ -73,9 +73,10 @@ function Dashboard({
   )
   useClientUpdate({ env, diagnostics, auth })
   const { board, loadedBoardName } = useBoardConfig({ env, diagnostics, auth })
+  const currentBoard = loadedBoardName === env.board ? board : undefined
   const { signals, updateHealth, factSignals, schedules, rejectedPipelines, testDirections } =
     usePanelSignals({
-      board: loadedBoardName === env.board ? board : undefined,
+      board: currentBoard,
       env,
       diagnostics,
       auth,
@@ -152,7 +153,7 @@ function Dashboard({
       <footer className={styles.footer} data-board-footer>
         <span>Signals are read live from their configured authorities.</span>
         <div className={styles.footerTools}>
-          {auth && <SecurityDetails env={env} auth={auth} />}
+          {auth && <SecurityDetails env={env} auth={auth} board={currentBoard} />}
           {layout && layout.issues.length > 0 && (
             <LayoutWarning board={env.board} layout={layout} env={env} auth={auth} />
           )}

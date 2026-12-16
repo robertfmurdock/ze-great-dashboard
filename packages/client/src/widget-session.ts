@@ -11,6 +11,10 @@ export const failures = {
 export type WidgetFailure = keyof typeof failures
 export type WidgetState = WidgetFailure | 'loading' | 'ready'
 
+export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
+  return [...new Set([new URL(widget.url).origin, ...(widget.connect ?? [])])]
+}
+
 export function startWidget(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
@@ -72,8 +76,8 @@ export function startWidget(
     sent = latest
     port.postMessage({ url: widget.url, config: widget.config ?? {}, data: sent })
   }
-  const policy = new URLSearchParams({ pin: widget.integrity, origin: new URL(widget.url).origin })
-  for (const origin of widget.connect ?? []) policy.append('origin', origin)
+  const policy = new URLSearchParams({ pin: widget.integrity })
+  for (const origin of widgetOrigins(widget)) policy.append('origin', origin)
   window.addEventListener('message', connect)
   frame.addEventListener('load', loadedDocument)
   frame.src = `/widget/v1?${policy}`

@@ -199,3 +199,13 @@ a representation and adds no upstream capability. Any authorized board viewer ca
 request it. This keeps ordinary polls safe across client rollbacks and leaves
 [DASH-7](../work/active/DASH-7-pipeline-contributors.md) free to add separate frame
 consent after policy verification.
+
+## 2026-12-15 — Widget permissions survive a failed display
+
+A fixture module sent its config and source error to an approved origin before
+throwing. Basing disclosure on mounted frames would have hidden that permission
+just when it mattered. Security details uses the loaded board and shares the
+frame's connection origin calculation. Access metadata loads separately, so a
+failed access explanation cannot erase configured permissions. The dialog makes
+no claim about actual forwarding or retention. DASH-7 still needs its own data
+description when the slot projection exists.

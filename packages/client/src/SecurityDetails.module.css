@@ -7,7 +7,10 @@
 }
 
 .dialog {
-  width: min(32rem, calc(100% - 2 * var(--gap)));
+  overflow-wrap: anywhere;
+  overflow: auto;
+  font-size: clamp(1rem, 0.6rem + 0.5vw, 1.75rem);
+  width: min(40em, calc(100% - 2 * var(--gap)));
   max-height: calc(100% - 2 * var(--gap));
   padding: 1rem;
   border: 1px solid var(--edge);
@@ -16,6 +19,30 @@
   color: var(--ink-primary);
 }
 
+.dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  margin-bottom: 1em;
+}
+.dialog h3,
+.dialog p {
+  margin: 0 0 0.65em;
+}
 .dialog h2 {
-  margin-top: 0;
+  margin: 0;
+}
+
+.dialog section {
+  border-top: 1px solid var(--edge);
+  padding-block: 0.75rem;
+}
+.dialog h4,
+.dialog ul {
+  margin: 0;
+}
+.dialog ul {
+  padding-inline-start: 1.4em;
+  margin-top: 0.35em;
 }

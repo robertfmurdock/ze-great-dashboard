@@ -61,13 +61,23 @@ Documentation and planning use `[none]`. Requiring a policy breaks existing widg
 boards and falls under [breaking release rules](../../contributing.md). Resolve release
 timing before shipping. This card gives no authorization for a major release.
 
+## Execution log
+
+Whole-panel disclosure `[minor]` is available from Security on authenticated boards.
+The [operator guide](../../board-configuration.md#operate-a-remote-panel) covers boards
+without the dialog too. The flow above still describes the planned verification gate.
+
+“Matches whole-panel deliveries and allowed connections even after a crash” compares
+two sandboxed modules' requests with their entries in an authenticated session.
+“Lists the module origin even without extra connections” covers access metadata
+failure. Removing the implicit origin and echoing config each broke its assertion.
+At 1280×720 the initial dialog hid Close below the fold. Its keyboard target now
+sits beside the title and was visible there and at 3840×2160. Long verified text
+and withdrawal still need the paired artifacts.
+
 ## Plan
 
-1. **Disclose existing whole-panel permissions** `[minor]`. Extend Security details
-   and the board guide together using the [disclosure design](../../remote-panel-design.md#widget-disclosure-in-security-details).
-   Prove the two-widget case above. Keep existing boards working and make no claim
-   that a policy has been verified.
-2. **Require the reviewed pair** `[major]`. First prove the browser path with the
+1. **Require the reviewed pair** `[major]`. First prove the browser path with the
    existing opaque frame and a credential-free policy read. Ship strict shared schema,
    validator, execution gate, verified text and author link together. Include the
    policy template, showcase policy, packaged pair, generated board, operator migration

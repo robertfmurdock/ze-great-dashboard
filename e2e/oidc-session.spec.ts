@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { type APIRequestContext, expect, type Page, type Route, test } from '@playwright/test'
@@ -345,3 +346,132 @@ for (const name of ['Security', 'Update activity']) {
       },
     }))
 }
+
+async function reportingWidget(
+  page: Page,
+  id: string,
+  type: string,
+  connect: string[],
+  finish: string,
+) {
+  const origin = `https://${id}.example.test`
+  const destination = connect[0] ?? origin
+  const config = { product: `config-marker-${id}` }
+  const link = `https://source.example.test/${id}`
+  const error = { kind: 'unreachable', message: `error-marker-${id}` }
+  const reading = {
+    panelId: id,
+    state: 'error',
+    observedAt: new Date().toISOString(),
+    link,
+    error,
+  }
+  const body = `
+    export async function render({ container, config, data, onData }) {
+      async function show(reading) {
+        if (!reading) return
+        await fetch("${destination}/receipt", {
+          method: "POST", body: JSON.stringify({config, reading})
+        })
+        ${finish}
+      }
+      onData(show)
+      await show(data)
+    }`
+  const widget = {
+    url: `${origin}/module-marker.mjs`,
+    integrity: `sha256-${createHash('sha256').update(body).digest('base64')}`,
+    connect,
+    config,
+  }
+
+  await page.route(widget.url, (r) =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      headers: { 'access-control-allow-origin': '*' },
+      body,
+    }),
+  )
+  await page.route(`${destination}/receipt`, (r) =>
+    r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'ok' }),
+  )
+  await page.route(`**/api/panel/${board}/${id}`, (r) => r.fulfill({ json: reading }))
+
+  return {
+    panel: { id, type, widget },
+    origin,
+    reading,
+    receipt: page.waitForRequest(`${destination}/receipt`),
+  }
+}
+
+test.describe('Security details for external widgets', () => {
+  test('matches whole-panel deliveries and allowed connections even after a crash', ({
+    page,
+    request,
+    context,
+  }) =>
+    mint({
+      setup: async () => {
+        await serveDashboard(page, request)
+        await serveProvider(page)
+        await context.addCookies([providerSession])
+        await page.route(`${dashboard}/widget/v1?**`, async (route) => {
+          const url = new URL(route.request().url())
+          const response = await request.get(
+            new URL(url.pathname + url.search, dashboardOrigin).href,
+            { headers: { host: publicHost } },
+          )
+          await route.fulfill({ response })
+        })
+        const deliveries = [
+          await reportingWidget(
+            page,
+            'release',
+            'http-value',
+            [],
+            'container.textContent = "Delivered"',
+          ),
+          await reportingWidget(
+            page,
+            'build',
+            'pipeline-status',
+            ['https://metrics.example.test'],
+            'throw Error()',
+          ),
+        ]
+        const panels = deliveries.map(({ panel }) => panel)
+        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: { panels } }))
+        await page.route(`**/api/boards/${board}/security`, (r) =>
+          r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+        )
+        await page.goto(boardUrl)
+        await page.getByText(/Widget crashed/).waitFor()
+        return { deliveries }
+      },
+      exercise: () => page.getByRole('button', { name: 'Security', exact: true }).press('Enter'),
+      verify: async (_, { deliveries }) => {
+        const dialog = page.getByRole('dialog', { name: 'Security details' })
+        await expect(dialog).toContainText('Any verified API access token')
+        for (const { panel, origin, reading, receipt } of deliveries) {
+          expect((await receipt).postDataJSON()).toEqual({
+            config: panel.widget.config,
+            reading,
+          })
+          const entry = dialog.getByRole('region', { name: `${panel.id} · Whole panel` })
+          await expect(entry).toContainText(`Code from ${origin}`)
+          await expect(entry.getByRole('listitem')).toHaveText([origin, ...panel.widget.connect])
+          await expect(entry).toContainText('public configuration')
+          await expect(entry).toContainText('full reading')
+          await expect(entry).toContainText('source links and error details')
+        }
+        await expect(dialog).not.toContainText(
+          /config-marker|error-marker|module-marker|source.example.test/,
+        )
+        await expect(dialog).toContainText('No author policy has been verified')
+        await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({
+          ratio: 1,
+        })
+      },
+    }))
+})

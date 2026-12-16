@@ -203,7 +203,8 @@ pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separat
 origin in the packaged browser suite. The client npm tarball includes the same bytes and
 a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/DASH-6-remote-panel.md#result)
 was verified against the public CDN in Chromium. Only the module is pinned today.
-[Policy verification and widget disclosure](work/active/DASH-9-widget-policy.md) are planned.
+Security details on authenticated boards lists whole-panel widget permissions.
+[Author policy verification](work/active/DASH-9-widget-policy.md) remains planned.
 The [slot design](remote-panel-design.md#pipeline-contributors-slot) leaves optional
 identifier modes open. Built-in GitHub pipelines support [opt-in head commit names](board-configuration.md#head-commit-names-on-github-actions).
 [DASH-7](work/active/DASH-7-pipeline-contributors.md) still owns the remote slot and second hosted

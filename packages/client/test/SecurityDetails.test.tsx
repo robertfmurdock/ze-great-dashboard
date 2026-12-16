@@ -20,7 +20,7 @@ describe('SecurityDetails', () => {
         const auth = { accessToken: 'access-token', onAuthenticationFailure: vi.fn() }
         const fetcher = vi.fn(async () => Response.json(metadata))
         vi.stubGlobal('fetch', fetcher)
-        render(<SecurityDetails env={env} auth={auth} />)
+        render(<SecurityDetails env={env} auth={auth} board={{ panels: [] }} />)
         return {
           fetcher,
           auth,
@@ -40,6 +40,7 @@ describe('SecurityDetails', () => {
         expect(dialog.textContent).toContain(metadata.policy.claim)
         expect(dialog.textContent).toContain(metadata.policy.match)
         expect(dialog.textContent).not.toContain(auth.accessToken)
+        expect(dialog.textContent).not.toContain('External widgets')
       },
     }),
   )
@@ -66,6 +67,40 @@ describe('SecurityDetails', () => {
     }),
   )
 
+  test(
+    'lists the module origin even without extra connections when access details fail',
+    mint({
+      setup: () => {
+        clientTestFixture()
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async () => new Response(null, { status: 500 })),
+        )
+        const origin = 'https://widgets.example.org'
+        const widget = {
+          url: `${origin}/module.mjs`,
+          integrity: `sha256-${'A'.repeat(43)}=`,
+          config: { secret: 'private-marker' },
+        }
+        render(
+          <SecurityDetails
+            env={env}
+            auth={{}}
+            board={{ panels: [{ id: 'build', label: 'Build', type: 'pipeline-status', widget }] }}
+          />,
+        )
+        return { origin, user: userEvent.setup() }
+      },
+      exercise: ({ user }) => user.click(screen.getByRole('button', { name: 'Security' })),
+      verify: async (_, { origin }) => {
+        await screen.findByRole('alert')
+        expect(
+          screen.getByRole('list', { name: 'Allowed connections for Build' }).textContent,
+        ).toBe(origin)
+        expect(screen.getByRole('dialog').textContent).not.toContain('private-marker')
+      },
+    }),
+  )
   test(
     'forwards a denied security response to the authentication handler',
     mint({
