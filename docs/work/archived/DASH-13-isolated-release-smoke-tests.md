@@ -76,8 +76,7 @@ dependency unless `node:child_process` and the existing fixtures fall short.
 
 ## Plan
 
-Observe the next hosted Build's published-packages result before archiving.
-CI tracks Node 26. The container run covers the original exact version locally.
+Complete. The hosted Build confirmed the local results on the original Node version.
 
 ## Execution log
 
@@ -129,4 +128,8 @@ The existing script can drive these checks without another runner or dependency.
 
 ## Result
 
-Implementation and local cross-platform checks complete. Hosted CI observation remains open.
+[Build and check](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/49860054142/job/153642113930)
+passed published-packages in 23.1 seconds on hosted Linux with Node 26.13.1 at
+`970b5d3`, matching the local verdict. The [Release job](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/49860054142/job/153643709294)
+dry-ran both 0.37.1-SNAPSHOT packages as expected for a test-only change.
+It published no packages and created no release tag.
