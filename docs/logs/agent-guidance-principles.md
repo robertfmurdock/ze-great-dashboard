@@ -608,3 +608,20 @@ Rob said:
 Promoted to [AGENTS.md](../../AGENTS.md) and the [policy design](../remote-panel-design.md#pinned-author-policy).
 [DASH-9](../work/active/DASH-9-widget-policy.md) now owns the shared disclosure and
 policy gate. DASH-7 owns their use in the contributors slot.
+
+## Feature incubation — 2026-12-16
+
+While discussing the cost of changing the published widget contract before
+its first known adoption, Rob said:
+
+> nobody is using widget configurations yet. hm we probably need to introduce a 'feature incubating' feature that allows us to clearly fully iterate within an 'incubating' feature in such a way that doesn't affect the officially supported surface area
+>
+> see how ../Coupling treats prerelease mode i think its called
+
+After reviewing the shared switch, separate schemas and promotion sequence:
+
+> yeah you've got it. write up a work card for introducing incubation by moving the remote widgets in there, like you suggest in the sequence. write it in such a way a fresh agent can pick it up and know what to do safely. obviously these principles need to be added to the guidance during that card bc otherwise agents won't take advantage of it correctly
+
+Accepted for [DASH-12](../work/active/DASH-12-feature-incubation.md). Promotion to
+agent and contribution guidance is part of implementing that card. The existing
+release rules still govern the initial move of already published widgets.

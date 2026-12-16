@@ -57,9 +57,10 @@ flowchart LR
 
 ## Delivery
 
-Documentation and planning use `[none]`. Requiring a policy breaks existing widget
-boards and falls under [breaking release rules](../../contributing.md). Resolve release
-timing before shipping. This card gives no authorization for a major release.
+[DASH-12](DASH-12-feature-incubation.md#delivery) owns the initial move of published
+widgets into incubation. Wait until default validation and execution exclude widgets
+and the compatibility guidance is in place. Then change the incubating contract
+under those rules. Preserve all supported boards. No major release is authorized.
 
 ## Execution log
 
@@ -77,12 +78,13 @@ and withdrawal still need the paired artifacts.
 
 ## Plan
 
-1. **Require the reviewed pair** `[major]`. First prove the browser path with the
+1. **Require the reviewed pair inside incubation**. First prove the browser path with the
    existing opaque frame and a credential-free policy read. Ship strict shared schema,
    validator, execution gate, verified text and author link together. Include the
    policy template, showcase policy, packaged pair, generated board, operator migration
    and rollback instructions. Reject missing pins through the built validator on a
-   real current consumer widget board with an actionable error. Pass its migrated copy
+   current widget board with an actionable error. Follow DASH-12’s migration guidance
+   if there is no consumer board. Pass the migrated copy
    and show both in the guide. Verify a board without widgets remains valid.
    Check mixed client/server versions cannot silently skip enforcement. Prove each
    failure above, packaging refusal on stale pins and public readback after release.

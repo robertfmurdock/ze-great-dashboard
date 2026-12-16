@@ -38,8 +38,9 @@ near-miss route cases proving zero upstream calls on refusal.
 Built-in GitHub evidence `[minor]` uses the existing workflow list. See the
 [board guide](../../board-configuration.md#head-commit-names-on-github-actions) and
 [diagnostics finding](../../logs/remote-panels.md#2026-12-15--head-commit-disclosure).
-DASH-9 now discloses whole-panel permissions. The remote step still waits for
-its policy gate and release decision. A slot needs a distinct names-only entry.
+DASH-9 now discloses whole-panel permissions. [DASH-12](DASH-12-feature-incubation.md)
+moves widgets into incubation first. DASH-9 then enforces the policy gate there.
+Keep built-in attribution available in both modes.
 
 ## Evidence
 
@@ -59,7 +60,8 @@ its policy gate and release decision. A slot needs a distinct names-only entry.
 
 ## Plan
 
-1. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
+1. **Remote contributors slot inside incubation** `[minor]`. Prove default mode rejects
+   the slot and makes no frame request. Ship the separate schema opt-in, registry
    integration, typed projection, bounded slot and author and board guides together.
    Reuse [DASH-9](DASH-9-widget-policy.md#plan) once the host refuses execution
    without both verified artifacts. Built-in attribution can ship independently.
