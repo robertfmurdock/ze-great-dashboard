@@ -8,7 +8,7 @@ const panel: Panel = { id: 'tests', type: 'test-count' }
 
 describe('TestCountPanel', () => {
   test(
-    'renders a reported total and its outcome evidence',
+    'discloses an unsuccessful workflow alongside the reported outcomes',
     mint({
       setup: () => {
         const total = 12
@@ -25,6 +25,7 @@ describe('TestCountPanel', () => {
             signal: {
               type: 'test-count',
               status: 'reported',
+              successful: false,
               total,
               ...outcomes,
             },
@@ -34,6 +35,7 @@ describe('TestCountPanel', () => {
       exercise: ({ panel, envelope }) =>
         render(<TestCountPanel panel={panel} envelope={envelope} />),
       verify: ({ container }, { total, outcomes }) => {
+        expect(screen.getByText('Workflow unsuccessful')).toBeTruthy()
         expect(container.textContent).toContain(
           `${total} tests · ✕ ${outcomes.failed} · ↷ ${outcomes.skipped}`,
         )

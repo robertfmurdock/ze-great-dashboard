@@ -28,6 +28,7 @@ function reported(
       type: 'test-count',
       status: 'reported',
       total,
+      successful: true,
       run: { id: String(id), attempt, updatedAt },
     },
   } satisfies Envelope
@@ -84,7 +85,7 @@ describe('test-count observation identity', () => {
     }),
   )
   test(
-    'a rerun attempt is a distinct observation',
+    'a successful retry replaces the previous attempt in comparisons',
     mint({
       setup: () => {
         const world = memoryFixture()
@@ -94,11 +95,10 @@ describe('test-count observation identity', () => {
           signal: { ...original.signal, total: 120, run: { ...original.signal.run, attempt: 2 } },
         }
         world.memory.observeTests('board', panel, original)
-        return { ...world, original, rerun }
+        return { ...world, rerun }
       },
       exercise: ({ memory, rerun }) => memory.observeTests('board', panel, rerun),
-      verify: (result, { original, rerun }) =>
-        expect(result?.totals).toEqual([original.signal.total, rerun.signal.total]),
+      verify: (result, { rerun }) => expect(result?.totals).toEqual([rerun.signal.total]),
     }),
   )
   test(
@@ -291,4 +291,70 @@ describe('test-count browser storage', () => {
         }),
     }),
   )
+})
+
+describe('test totals after a failed workflow', () => {
+  function failedBuild() {
+    const world = memoryFixture()
+    const baseline = reported(1, 1302)
+    const failed = reported(2, 579)
+    world.memory.observeTests('board', panel, baseline)
+    world.memory.observeTests('board', panel, {
+      ...failed,
+      signal: { ...failed.signal, successful: false, passed: 579, failed: 0 },
+    })
+    return { ...world, baseline, retry: reported(2, 1302, 2) }
+  }
+  test(
+    'a missed retry cannot turn a partial run into a jump after reload',
+    mint({
+      setup: () => {
+        const { storage, baseline } = failedBuild()
+        return { memory: new BrowserPanelMemory(storage, now), baseline, next: reported(3, 1302) }
+      },
+      exercise: ({ memory, next }) => memory.observeTests('board', panel, next),
+      verify: (direction, { baseline, next }) =>
+        expect(direction).toMatchObject({
+          mode: 'quiet',
+          delta: 0,
+          totals: [baseline.signal.total, next.signal.total],
+        }),
+    }),
+  )
+  test(
+    'a successful retry compares against the preceding successful run',
+    mint({
+      setup: failedBuild,
+      exercise: ({ memory, retry }) => memory.observeTests('board', panel, retry),
+      verify: (direction, { baseline, retry }) =>
+        expect(direction).toMatchObject({
+          mode: 'quiet',
+          delta: 0,
+          totals: [baseline.signal.total, retry.signal.total],
+        }),
+    }),
+  )
+  for (const { total, delta, mode } of [
+    { total: 1302, delta: 0, mode: 'quiet' },
+    { total: 1325, delta: 23, mode: 'change' },
+    { total: 0, delta: -1302, mode: 'zero' },
+  ]) {
+    test(
+      `the next successful build with ${total} tests compares against the retry`,
+      mint({
+        setup: () => {
+          const { memory, baseline, retry } = failedBuild()
+          memory.observeTests('board', panel, retry)
+          return { memory, baseline, retry, next: reported(3, total) }
+        },
+        exercise: ({ memory, next }) => memory.observeTests('board', panel, next),
+        verify: (direction, { baseline, retry, next }) =>
+          expect(direction).toMatchObject({
+            mode,
+            delta,
+            totals: [baseline.signal.total, retry.signal.total, next.signal.total],
+          }),
+      }),
+    )
+  }
 })

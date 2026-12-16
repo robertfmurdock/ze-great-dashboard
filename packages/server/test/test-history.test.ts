@@ -72,6 +72,7 @@ describe('bounded source test history', () => {
       setup: () => {
         clock()
         const runs = Array.from({ length: 10 }, (_, i) => run(i + 1))
+        runs[0] = { ...run(1), conclusion: 'failure' }
         const totals = runs.map((selected) => selected.id * 10)
         const fetcher = vi.fn(async (input: string | URL | Request, _init?: RequestInit) => {
           const url = new URL(String(input))
@@ -107,6 +108,7 @@ describe('bounded source test history', () => {
             id: String(selected.id),
             attempt: selected.run_attempt,
             updatedAt: selected.updated_at,
+            successful: index !== 0,
             total: totals[index],
           })),
         })
@@ -163,7 +165,7 @@ describe('bounded source test history', () => {
     mint({
       setup: () => {
         clock()
-        const runs = [run(1), run(2)]
+        const runs = [{ ...run(1), run_attempt: 2 }, run(2)]
         const total = 37
         const fetcher = vi.fn(async (input: string | URL | Request) => {
           const url = String(input)
@@ -176,13 +178,16 @@ describe('bounded source test history', () => {
             return new Response(archive(runs[0] ?? run(1), total, 'wrong-commit'))
           return new Response(archive(runs[1] ?? run(2), total))
         })
-        return { ...appFixture(fetcher), fetcher, total, retained: runs[1] }
+        return { ...appFixture(fetcher), fetcher, total, retry: runs[0], retained: runs[1] }
       },
       exercise: ({ app, path }) => app.request(path),
-      verify: async (response, { total, retained, fetcher }) => {
+      verify: async (response, { total, retry, retained, fetcher }) => {
         expect(await response.json()).toMatchObject({
           complete: false,
           inspectedRuns: 2,
+          unavailableRuns: [
+            { id: String(retry?.id), attempt: retry?.run_attempt, updatedAt: retry?.updated_at },
+          ],
           samples: [{ id: String(retained?.id), total }],
         })
         expect(fetcher).toHaveBeenCalledTimes(5)

@@ -104,3 +104,14 @@ The first aggregate verification attempt hit the check runner's own two-second s
 fixture timeout; feature tests and the other aggregate stages passed. The check-runner suite then
 passed unchanged in isolation. Its timeout and assertions were left intact; final aggregate
 verification is rerun rather than treating the isolated pass as a substitute for the gate.
+
+## 2026-12-16 — Workflow retries
+
+[DASH-15](../work/archived/DASH-15-test-count-retries.md) reproduced +723 after a failed
+attempt reporting 579 passing tests. Observing all four readings from issue #104 left
+a dip but a quiet final delta. A missed retry explains both symptoms, though the original
+browser history is unknown. A successful result followed by an unreadable or unsuccessful
+retry exposed the converse risk. Filtering to successes first resurrects the superseded
+attempt. Keep retry identity even without a count and select the attempt before testing
+eligibility. Older cache entries lack outcomes, so they contribute no comparison until
+refreshed. No additional archive downloads or provider permissions are needed.

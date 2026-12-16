@@ -5,13 +5,14 @@ import type {
   TestHistory,
 } from '@ze-great-dashboard/shared/browser'
 import { browserLocalStorage, readBrowserJson, writeBrowserJson } from './browser-storage.ts'
-import { reportedTests, type TestSample } from './test-direction.ts'
+import { testObservation } from './test-direction.ts'
 import {
   completeTestRepair,
   confirmTestObservation,
   mergeTestReadings,
   projectTestReadings,
   startTestRepair,
+  type TestObservation,
   type TestRepairState,
   testRepairEligible,
 } from './test-history-model.ts'
@@ -43,7 +44,7 @@ export type DurationSample = {
 }
 type History = {
   repair?: TestRepairState
-  tests?: TestSample[]
+  tests?: TestObservation[]
   latest?: AcceptedPipeline
   durations: Record<string, DurationSample>
   latestCompleted?: DurationSample
@@ -116,10 +117,10 @@ export class BrowserPanelMemory {
   }
 
   observeTests(board: string, panel: Panel, envelope: Envelope) {
-    const tests = reportedTests(envelope)
-    if (!tests?.run) return undefined
+    const current = testObservation(envelope)
+    if (!current) return undefined
     const history = this.testHistory(board, panel)
-    const current: TestSample = { ...tests.run, total: tests.total }
+
     history.tests = mergeTestReadings(history.tests ?? [], [current], this.now().valueOf())
     if (history.repair)
       history.repair = { ...history.repair, hadSamples: Boolean(history.tests.length) }
@@ -128,15 +129,11 @@ export class BrowserPanelMemory {
   }
 
   testDirection(board: string, panel: Panel, envelope: Envelope) {
-    const tests = reportedTests(envelope)
-    if (!tests?.run) return undefined
+    const current = testObservation(envelope)
+    if (!current) return undefined
     const history = this.testHistory(board, panel)
     this.pruneHistory(history)
-    return projectTestReadings(
-      history.tests ?? [],
-      { ...tests.run, total: tests.total },
-      history.repair?.partial,
-    )
+    return projectTestReadings(history.tests ?? [], current, history.repair?.partial)
   }
 
   confirmTestPoll(board: string, panel: Panel) {
@@ -160,7 +157,11 @@ export class BrowserPanelMemory {
   finishTestRepair(board: string, panel: Panel, result?: TestHistory, retryAt?: number) {
     const history = this.testHistory(board, panel)
     const now = this.now().valueOf()
-    history.tests = mergeTestReadings(history.tests ?? [], result?.samples ?? [], now)
+    history.tests = mergeTestReadings(
+      history.tests ?? [],
+      [...(result?.samples ?? []), ...(result?.unavailableRuns ?? [])],
+      now,
+    )
     history.repair = completeTestRepair(
       history.repair,
       result,
@@ -299,8 +300,9 @@ function isHistory(value: unknown): value is History {
           Number(sample.attempt) > 0 &&
           typeof sample.updatedAt === 'string' &&
           Number.isFinite(Date.parse(sample.updatedAt)) &&
-          Number.isInteger(sample.total) &&
-          Number(sample.total) >= 0,
+          (sample.successful === undefined || typeof sample.successful === 'boolean') &&
+          (sample.total === undefined ||
+            (Number.isInteger(sample.total) && Number(sample.total) >= 0)),
       ))
   )
     return false

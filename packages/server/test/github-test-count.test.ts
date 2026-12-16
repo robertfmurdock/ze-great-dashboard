@@ -83,6 +83,7 @@ describe('GitHub Actions test-count evidence', () => {
           signal: {
             type: 'test-count',
             status: 'reported',
+            successful: true,
             run: {
               id: String(run.id),
               attempt: run.run_attempt,
@@ -267,6 +268,72 @@ function expectUncachedSingleRun(response: Response, fetcher: typeof fetch) {
 }
 
 describe('test evidence embedded in a run panel', () => {
+  const artifact = { id: 8, name: panel.test_results.artifact, expired: false }
+  const summary = {
+    schemaVersion: 1,
+    runId: run.id,
+    runAttempt: run.run_attempt,
+    headSha: run.head_sha,
+    total: 579,
+    passed: 579,
+    failed: 0,
+  }
+  test(
+    'a failed workflow still reports its passing tests without qualifying for comparison',
+    mint({
+      setup: () =>
+        embeddedRunFixture({ ...run, conclusion: 'failure' }, [artifact], archive(summary)),
+      exercise: ({ app, path }) => app.request(path),
+      verify: async (response) =>
+        expect(await response.json()).toMatchObject({
+          signal: {
+            status: 'failed',
+            testResults: {
+              state: 'ok',
+              signal: { successful: false, total: summary.total, failed: summary.failed },
+            },
+          },
+        }),
+    }),
+  )
+  for (const scenario of [
+    {
+      name: 'an earlier attempt',
+      artifacts: [artifact],
+      manifest: { ...summary, runAttempt: run.run_attempt - 1 },
+      calls: 3,
+    },
+    {
+      name: 'duplicate artifact names',
+      artifacts: [artifact, { ...artifact, id: 9 }],
+      manifest: summary,
+      calls: 2,
+    },
+  ])
+    test(
+      `a retry with ${scenario.name} exposes its identity without counts`,
+      mint({
+        setup: () => embeddedRunFixture(run, scenario.artifacts, archive(scenario.manifest)),
+        exercise: ({ app, path }) => app.request(path),
+        verify: async (response, { fetcher, selectedRun }) => {
+          expect(await response.json()).toMatchObject({
+            signal: {
+              status: 'passed',
+              testResults: {
+                state: 'error',
+                unavailableTestRun: {
+                  id: String(selectedRun.id),
+                  attempt: selectedRun.run_attempt,
+                  updatedAt: selectedRun.updated_at,
+                },
+              },
+            },
+          })
+          expect(fetcher).toHaveBeenCalledTimes(scenario.calls)
+        },
+      }),
+    )
+
   test(
     'reports totals from the selected run without forwarding its cache validator',
     mint({

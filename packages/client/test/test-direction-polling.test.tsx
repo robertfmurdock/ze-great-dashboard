@@ -21,13 +21,13 @@ const cases: {
     signal: (tests) => tests,
   },
   {
-    name: 'tests in a failed pipeline',
+    name: 'tests in a successful pipeline',
     panel: { id: 'build', type: 'pipeline-status', refresh: '1s' as Panel['refresh'] },
     signal: (tests) => ({
       type: 'pipeline-status',
       name: 'CI',
-      rawStatus: 'failure',
-      status: 'failed',
+      rawStatus: 'success',
+      status: 'passed',
       sourceRunId: tests.run.id,
       sourceUpdatedAt: tests.run.updatedAt,
       testResults: { state: 'ok', observedAt: '2026-11-04T12:00:00Z', signal: tests },
@@ -42,6 +42,7 @@ function counts(id: string, total: number, updatedAt: string) {
   return {
     type: 'test-count',
     status: 'reported',
+    successful: true,
     total,
     run: { id, attempt: 1, updatedAt },
   } satisfies TestCount

@@ -15,8 +15,14 @@ export type GithubTestRun = {
   id?: number
   run_attempt?: number
   head_sha?: string
+  conclusion: string | null
   status: string
   updated_at?: string
+}
+function testRunIdentity(run: GithubTestRun) {
+  const updatedAt = z.iso.datetime().safeParse(run.updated_at)
+  if (run.id && run.run_attempt && updatedAt.success)
+    return { id: String(run.id), attempt: run.run_attempt, updatedAt: updatedAt.data }
 }
 type ReportedTests = Extract<TestCount, { status: 'reported' }>
 export type TestArtifactFailure = {
@@ -103,14 +109,13 @@ export async function inspectGithubTestArtifact(
       summary.headSha !== run.head_sha
     )
       return failed('upstream-error')
-    const updatedAt = z.iso.datetime().safeParse(run.updated_at)
+    const identity = testRunIdentity(run)
     const tests: ReportedTests = {
       type: 'test-count',
       status: 'reported',
       total: summary.total,
-      ...(updatedAt.success
-        ? { run: { id: String(run.id), attempt: summary.runAttempt, updatedAt: updatedAt.data } }
-        : {}),
+      successful: run.conclusion === 'success',
+      ...(identity ? { run: identity } : {}),
       ...(summary.passed === undefined ? {} : { passed: summary.passed }),
       ...(summary.failed === undefined ? {} : { failed: summary.failed }),
       ...(summary.skipped === undefined ? {} : { skipped: summary.skipped }),
@@ -121,7 +126,20 @@ export async function inspectGithubTestArtifact(
   }
 }
 
-export function currentTestEvidence(inspection: TestArtifactInspection): TestEvidence {
+// A newer attempt supersedes a cached success even if its own counts cannot be read.
+export function unavailableRetry(inspection: TestArtifactInspection, run: GithubTestRun) {
+  if (inspection.kind !== 'reported' && run.run_attempt && run.run_attempt > 1)
+    return testRunIdentity(run)
+}
+export function currentTestEvidence(
+  inspection: TestArtifactInspection,
+  run: GithubTestRun,
+): TestEvidence {
+  const evidence = displayEvidence(inspection)
+  const identity = unavailableRetry(inspection, run)
+  return identity ? { ...evidence, unavailableTestRun: identity } : evidence
+}
+function displayEvidence(inspection: TestArtifactInspection): TestEvidence {
   const { observedAt: at } = inspection
   switch (inspection.kind) {
     case 'reported':

@@ -193,6 +193,7 @@ function reading(id: number, total: number, attempt = 1): TestHistorySample {
   return {
     id: String(id),
     total,
+    successful: true,
     attempt,
     updatedAt: new Date(Date.UTC(2026, 10, 4, id)).toISOString(),
   }

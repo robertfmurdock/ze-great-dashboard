@@ -57,3 +57,10 @@ That skips compilation and still attempts public npm publication. It failed
 on the first package and the registry showed no new version. Use the check
 gate for local verification. Consider requiring an explicit publish option
 so an omitted packing argument cannot initiate publication.
+
+## 2026-12-16 — [DASH-15](../work/archived/DASH-15-test-count-retries.md)
+
+Replaying the four provider observations alone missed the reported arrow. Dropping the
+retry from the browser sequence reproduced it. For polling defects, separating what the
+provider recorded from what a browser could have seen proved more useful than speculating
+about the classifier.

@@ -1,9 +1,12 @@
 import { z } from 'zod'
 
-export const testHistorySampleSchema = z.object({
+export const testRunSchema = z.object({
   id: z.string().min(1),
   attempt: z.number().int().positive(),
   updatedAt: z.iso.datetime(),
+})
+export const testHistorySampleSchema = testRunSchema.extend({
+  successful: z.boolean().optional(),
   total: z.number().int().nonnegative(),
 })
 export type TestHistorySample = z.infer<typeof testHistorySampleSchema>
@@ -13,6 +16,7 @@ export const testHistorySchema = z.object({
   inspectedAt: z.iso.datetime(),
   inspectedRuns: z.number().int().min(0).max(8),
   complete: z.boolean(),
+  unavailableRuns: z.array(testRunSchema).max(8).optional(),
   samples: z.array(testHistorySampleSchema).max(8),
   retryAt: z.iso.datetime().optional(),
 })

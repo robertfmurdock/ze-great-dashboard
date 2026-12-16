@@ -375,6 +375,14 @@ For private repositories, the dashboard credential needs GitHub Actions read acc
 retention must cover the intended observation window; an expired or malformed artifact is shown as
 unavailable rather than reused from an older run.
 
+Both panel types show reported counts even when the workflow failed. “May be partial”
+means the workflow did not succeed and could have stopped before running every test.
+The trend and delta compare reported totals from successful workflows only. Each run
+contributes at most one point, from its latest known attempt. If a retry has multiple
+matching artifacts, the dashboard shows the result as unavailable. Open the workflow
+link to inspect the attempts. Browser history can have gaps, and even a successful
+workflow may have run only part of the suite.
+
 ### GitHub update pull-request health
 
 A GitHub Actions `pull-request-health` panel watches automated updates in two parts:

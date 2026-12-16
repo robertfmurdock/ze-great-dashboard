@@ -41,6 +41,12 @@ Supported integrations and presentation details will change. These commitments s
 capability earns its place by strengthening them or, where it creates a tradeoff, making that
 tradeoff explicit and reviewable.
 
+## GitHub Actions test totals
+
+Standalone and embedded counts use the same [comparison policy](board-configuration.md#github-actions-test-totals).
+[DASH-15](work/archived/DASH-15-test-count-retries.md) covers failed attempts, retries
+and older browser history without workflow outcomes. The server remains stateless.
+
 ## Deployment status
 
 `public-assets.zegreatrob.com` is live and is the stable public package contract. The release

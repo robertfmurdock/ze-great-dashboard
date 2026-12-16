@@ -50,7 +50,8 @@ export function TestOutcomeSummary({
   tests: Extract<TestCount, { status: 'reported' }>
   direction?: TestDirection
 }) {
-  const allPassed = tests.total > 0 && tests.failed === 0 && tests.passed !== undefined
+  const partial = tests.successful === false
+  const allPassed = !partial && tests.total > 0 && tests.failed === 0 && tests.passed !== undefined
   return (
     <TestDirectionSummary direction={direction}>
       {allPassed ? (
@@ -64,6 +65,7 @@ export function TestOutcomeSummary({
       {!!tests.skipped && (
         <span className={styles.warning}> · ↷ {tests.skipped.toLocaleString()}</span>
       )}
+      {partial && <span className={styles.warning}> · ⚠ May be partial</span>}
     </TestDirectionSummary>
   )
 }

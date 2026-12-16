@@ -24,10 +24,11 @@ export type TestRepairState = {
 }
 const emptyRepair: TestRepairState = { failures: 0, gapPending: false }
 
-function readingKey(sample: TestHistorySample) {
+export type TestObservation = Omit<TestHistorySample, 'total'> & { total?: number }
+function readingKey(sample: TestObservation) {
   return JSON.stringify([sample.id, sample.attempt])
 }
-function compareReadings(left: TestHistorySample, right: TestHistorySample) {
+function compareReadings(left: TestObservation, right: TestObservation) {
   return (
     Date.parse(left.updatedAt) - Date.parse(right.updatedAt) ||
     left.id.localeCompare(right.id, 'en', { numeric: true }) ||
@@ -37,13 +38,14 @@ function compareReadings(left: TestHistorySample, right: TestHistorySample) {
 
 /** Live observations and historical inspections are readings of the same source. */
 export function mergeTestReadings(
-  existing: readonly TestHistorySample[],
-  incoming: readonly TestHistorySample[],
+  existing: readonly TestObservation[],
+  incoming: readonly TestObservation[],
   now: number,
 ) {
   const readings = new Map(existing.map((reading) => [readingKey(reading), reading]))
   for (const reading of incoming) {
     const previous = readings.get(readingKey(reading))
+    if (previous && reading.total === undefined) continue
     // For the same source timestamp, prefer the latest inspection (including corrected totals).
     if (!previous || Date.parse(reading.updatedAt) >= Date.parse(previous.updatedAt))
       readings.set(readingKey(reading), reading)
@@ -55,13 +57,25 @@ export function mergeTestReadings(
 }
 
 export function projectTestReadings(
-  readings: readonly TestHistorySample[],
-  current: TestHistorySample,
+  readings: readonly TestObservation[],
+  current: TestObservation,
   partial = false,
 ) {
   const anchor = readings.findIndex((reading) => readingKey(reading) === readingKey(current))
   if (anchor < 0) return undefined
-  const direction = classifyTestDirection([...readings.slice(0, anchor), current])
+  const anchored = [...readings.slice(0, anchor), current]
+  const latest = new Map<string, TestObservation>()
+  for (const reading of anchored) {
+    if (reading.attempt > (latest.get(reading.id)?.attempt ?? 0)) latest.set(reading.id, reading)
+  }
+  const comparable = anchored.filter(
+    (reading): reading is TestHistorySample =>
+      latest.get(reading.id) === reading &&
+      reading.successful === true &&
+      reading.total !== undefined,
+  )
+  if (comparable.at(-1) !== current) return
+  const direction = classifyTestDirection(comparable)
   return direction && partial
     ? {
         ...direction,

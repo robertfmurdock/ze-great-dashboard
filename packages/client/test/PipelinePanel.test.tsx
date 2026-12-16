@@ -54,6 +54,49 @@ describe('PipelinePanel', () => {
 
 describe('run panel test evidence composition', () => {
   test(
+    'a failed build discloses a possibly partial passing count',
+    mint({
+      setup: () => {
+        const total = 579
+        const observedAt = '2026-11-02T15:00:00.000Z'
+        return {
+          total,
+          envelope: {
+            panelId: panel.id,
+            state: 'ok',
+            observedAt,
+            link: null,
+            signal: {
+              type: 'pipeline-status',
+              status: 'failed',
+              rawStatus: 'failure',
+              name: 'Build',
+              testResults: {
+                state: 'ok',
+                observedAt,
+                signal: {
+                  type: 'test-count',
+                  status: 'reported',
+                  total,
+                  passed: total,
+                  failed: 0,
+                  successful: false,
+                },
+              },
+            },
+          } satisfies Envelope,
+        }
+      },
+      exercise: ({ envelope }) => render(<PipelinePanel panel={panel} envelope={envelope} />),
+      verify: ({ container }, { total }) => {
+        expect(screen.getByText('Failed')).toBeTruthy()
+        expect(container.textContent).toContain(`${total} tests · ⚠ May be partial`)
+        expect(container.textContent).not.toContain(`✓ ${total}`)
+      },
+    }),
+  )
+
+  test(
     'keeps build status and its test evidence in the same panel',
     mint({
       setup: () => {

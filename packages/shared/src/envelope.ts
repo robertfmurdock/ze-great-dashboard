@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { testRunSchema } from './test-history.ts'
 
 /**
  * The signal envelope.
@@ -33,6 +34,7 @@ export const envelopeErrorSchema = z.object({
 
 export const envelopeSchema = z.discriminatedUnion('state', [
   z.object({
+    unavailableTestRun: testRunSchema.optional(),
     panelId: z.string().min(1),
     state: z.literal('ok'),
     /** From the upstream response `Date`. A cached value must never be shown without its age. */
@@ -42,6 +44,7 @@ export const envelopeSchema = z.discriminatedUnion('state', [
     signal: z.unknown(),
   }),
   z.object({
+    unavailableTestRun: testRunSchema.optional(),
     panelId: z.string().min(1),
     state: z.literal('error'),
     /**
@@ -75,13 +78,8 @@ export const testCountSchema = z.discriminatedUnion('status', [
     status: z.literal('reported'),
     total: z.number().int().nonnegative(),
     /** Public identity for browser-local comparisons, never observation time. */
-    run: z
-      .object({
-        id: z.string().min(1),
-        attempt: z.number().int().positive(),
-        updatedAt: z.iso.datetime(),
-      })
-      .optional(),
+    run: testRunSchema.optional(),
+    successful: z.boolean().optional(),
     passed: z.number().int().nonnegative().optional(),
     failed: z.number().int().nonnegative().optional(),
     skipped: z.number().int().nonnegative().optional(),
@@ -93,8 +91,18 @@ export type TestCount = z.infer<typeof testCountSchema>
 
 /** Public test evidence for one run, without a second panel identity or source link. */
 export const testEvidenceSchema = z.discriminatedUnion('state', [
-  z.object({ state: z.literal('ok'), observedAt: z.iso.datetime(), signal: testCountSchema }),
-  z.object({ state: z.literal('error'), observedAt: z.iso.datetime(), error: envelopeErrorSchema }),
+  z.object({
+    unavailableTestRun: testRunSchema.optional(),
+    state: z.literal('ok'),
+    observedAt: z.iso.datetime(),
+    signal: testCountSchema,
+  }),
+  z.object({
+    unavailableTestRun: testRunSchema.optional(),
+    state: z.literal('error'),
+    observedAt: z.iso.datetime(),
+    error: envelopeErrorSchema,
+  }),
 ])
 export type TestEvidence = z.infer<typeof testEvidenceSchema>
 

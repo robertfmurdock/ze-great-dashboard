@@ -1,4 +1,4 @@
-import type { Envelope, TestCount, TestHistorySample } from '@ze-great-dashboard/shared/browser'
+import type { Envelope, TestHistorySample } from '@ze-great-dashboard/shared/browser'
 import { pipelineStatusSchema, testCountSchema } from '@ze-great-dashboard/shared/browser'
 
 export type TestSample = TestHistorySample
@@ -11,18 +11,16 @@ export type TestDirection = {
   explanation: string
 }
 
-export function reportedTests(
-  envelope: Envelope,
-): Extract<TestCount, { status: 'reported' }> | undefined {
-  if (envelope.state !== 'ok') return
-  const pipeline = pipelineStatusSchema.safeParse(envelope.signal)
-  if (pipeline.success) {
-    if (pipeline.data.status === 'running' || pipeline.data.testResults?.state !== 'ok') return
-    const tests = pipeline.data.testResults.signal
-    return tests.status === 'reported' ? tests : undefined
-  }
-  const tests = testCountSchema.safeParse(envelope.signal)
-  return tests.success && tests.data.status === 'reported' ? tests.data : undefined
+export function testObservation(envelope: Envelope) {
+  const pipeline =
+    envelope.state === 'ok' ? pipelineStatusSchema.safeParse(envelope.signal).data : undefined
+  const evidence = pipeline ? pipeline.testResults : envelope
+  if (!evidence) return
+  if (evidence.unavailableTestRun) return evidence.unavailableTestRun
+  if (evidence.state !== 'ok' || pipeline?.status === 'running') return
+  const tests = testCountSchema.safeParse(evidence.signal).data
+  if (tests?.status === 'reported' && tests.run)
+    return { ...tests.run, total: tests.total, successful: tests.successful }
 }
 
 function largeChange(before: number, after: number) {
@@ -106,7 +104,7 @@ export function classifyTestDirection(samples: readonly TestSample[]): TestDirec
     delta,
     emphasized: mode === 'zero' || mode === 'jump',
     totals,
-    explanation: `${descriptions[mode]} Comparison: ${span} retained run reading${span === 1 ? '' : 's'}. History: ${totals.join(' → ')}. Source readings retained by this browser are included; this is not complete CI history or a measure of test quality.`,
+    explanation: `${descriptions[mode]} Comparison: ${span} retained run reading${span === 1 ? '' : 's'}. History: ${totals.join(' → ')}. Only successful workflow runs retained by this browser are compared. History may be incomplete and does not measure test quality.`,
   }
 }
 

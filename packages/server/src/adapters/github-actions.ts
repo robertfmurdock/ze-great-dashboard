@@ -32,6 +32,7 @@ import {
   inspectGithubTestArtifact,
   type TestArtifactFailure,
   testArtifactHttpFailure,
+  unavailableRetry,
 } from './github-test-evidence.ts'
 import { disclosedRunStart, displayedRun } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
@@ -152,6 +153,7 @@ export async function fetchGithubActionsTestCount(args: {
         },
         panel.test_results,
       ),
+      selected.run,
     )
     return testCountEnvelope({ ...evidence, panelId: panel.id, link: selected.run.html_url })
   } catch (error) {
@@ -521,6 +523,7 @@ export async function fetchGithubActionsPipeline(args: {
           { run, observedAt: selected.observedAt },
           parsedPanel.test_results,
         ),
+        run,
       )
     }
     if (parsedPanel.github_checks) {
@@ -903,13 +906,18 @@ export async function fetchGithubTestHistory(args: {
           { run, observedAt: observedAt(response.headers.get('date')) },
           artifact,
         )
+        const unavailable = unavailableRetry(inspection, run)
+        if (unavailable) {
+          history.unavailableRuns ??= []
+          history.unavailableRuns.push(unavailable)
+        }
         switch (inspection.kind) {
           case 'failed':
             recordFailure(inspection)
             break
           case 'reported': {
-            const { run: identity, total } = inspection.tests
-            if (identity) history.samples.push({ ...identity, total })
+            const { run: identity, total, successful } = inspection.tests
+            if (identity) history.samples.push({ ...identity, total, successful })
             else history.complete = false
             break
           }

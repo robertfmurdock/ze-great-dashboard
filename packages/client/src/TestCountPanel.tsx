@@ -70,7 +70,11 @@ export function TestCountPanel({
   return (
     <PanelFrame panel={panel} envelope={envelope} attentionActive={attentionActive}>
       <PanelEvidence>
-        <PanelStatus glyph="✓" label="Test results reported" compactOnly />
+        {signal.successful === false ? (
+          <PanelStatus glyph="⚠" label="Workflow unsuccessful" />
+        ) : (
+          <PanelStatus glyph="✓" label="Test results reported" compactOnly />
+        )}
         <PanelValue>
           <TestOutcomeSummary tests={signal} direction={testDirection} />
         </PanelValue>

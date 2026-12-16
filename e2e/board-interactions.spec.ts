@@ -157,6 +157,7 @@ test.describe('test-count direction', () => {
           signal: {
             type: 'test-count',
             status: 'reported',
+            successful: true,
             total: observation.total,
             run: { id: observation.id, attempt: 1, updatedAt: observation.updatedAt },
           },

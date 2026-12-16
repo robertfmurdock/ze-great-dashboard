@@ -237,7 +237,9 @@ describe('test direction selection', () => {
             emphasized: scenario.emphasized,
             totals: expectedTotals,
           })
-          expect(result?.explanation).toContain('Source readings retained by this browser')
+          expect(result?.explanation).toContain(
+            'Only successful workflow runs retained by this browser',
+          )
         },
       }),
     )

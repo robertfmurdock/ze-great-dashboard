@@ -20,8 +20,8 @@ const cases = [
     signal: (tests: ReturnType<typeof currentTests>) => ({
       type: 'pipeline-status',
       name: 'CI',
-      rawStatus: 'failure',
-      status: 'failed',
+      rawStatus: 'success',
+      status: 'passed',
       sourceRunId: tests.run.id,
       sourceUpdatedAt: tests.run.updatedAt,
       testResults: { state: 'ok', observedAt: tests.run.updatedAt, signal: tests },
@@ -32,6 +32,7 @@ function currentTests() {
   return {
     type: 'test-count',
     status: 'reported',
+    successful: true,
     total: 120,
     run: { id: '3', attempt: 1, updatedAt: '2026-11-04T12:00:00Z' },
   } as const
@@ -52,8 +53,8 @@ async function pollingFixture(scenario: (typeof cases)[number]) {
     inspectedRuns: 2,
     complete: true,
     samples: [
-      { id: '1', attempt: 1, updatedAt: '2026-11-04T10:00:00Z', total: 100 },
-      { id: '2', attempt: 1, updatedAt: '2026-11-04T11:00:00Z', total: 110 },
+      { id: '1', attempt: 1, updatedAt: '2026-11-04T10:00:00Z', successful: true, total: 100 },
+      { id: '2', attempt: 1, updatedAt: '2026-11-04T11:00:00Z', successful: true, total: 110 },
     ],
   }
   let release: (response: Response) => void = () => {}
