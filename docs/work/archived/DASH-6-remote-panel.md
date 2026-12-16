@@ -118,7 +118,7 @@ iframes and `postMessage`, and justify any new dependency.
 ## Plan
 
 Complete. The last step was the [public CDN check](../../test-architecture.md#verify-a-published-widget).
-The slot remains a separate outcome under [DASH-7](../active/DASH-7-pipeline-contributors.md).
+The slot remains a separate outcome under [DASH-7](../archived/DASH-7-pipeline-contributors.md).
 
 ## Execution log
 

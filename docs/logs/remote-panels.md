@@ -124,7 +124,7 @@ inspected keys and types on public list endpoints. No identities were retained.
 
 These are samples, not provider guarantees. Start with GitHub account roles under
 explicit consent. Adding a detail call would expand authority and cost for a different
-question. Keep it out of [DASH-7](../work/active/DASH-7-pipeline-contributors.md).
+question. Keep it out of [DASH-7](../work/archived/DASH-7-pipeline-contributors.md).
 
 ## 2026-12-15 — Slot fit inside PipelinePanel
 
@@ -171,13 +171,13 @@ for every event or message length.
 
 The Azure and GitLab list samples also returned sourceVersion and sha respectively,
 including merge refs. A revision alone cannot supply attribution. Defer additional
-reads to separate review. [DASH-7](../work/active/DASH-7-pipeline-contributors.md#plan)
+reads to separate review. [DASH-7](../work/archived/DASH-7-pipeline-contributors.md#plan)
 now tests the distinction between trailer data, prose and unrelated identities.
 
 ## 2026-12-15 — Approving the author's declaration
 
 A live policy link can drift while module bytes stay pinned. Rob asked to pin the
-policy too and accepted withdrawal by the publisher. [DASH-9](../work/active/DASH-9-widget-policy.md)
+policy too and accepted withdrawal by the publisher. [DASH-9](../work/archived/DASH-9-widget-policy.md)
 moves shared disclosure out of the contributor card. The dialog should preserve the
 verified text for the current mount alongside the link. Rechecking at mount bounds
 the promise without adding polling to every running widget. Caches and open frames
@@ -197,7 +197,7 @@ panel ID after its board definition changes. The panel route therefore requires
 both board consent and an explicit `?contributors=names` request. The query selects
 a representation and adds no upstream capability. Any authorized board viewer can
 request it. This keeps ordinary polls safe across client rollbacks and leaves
-[DASH-7](../work/active/DASH-7-pipeline-contributors.md) free to add separate frame
+[DASH-7](../work/archived/DASH-7-pipeline-contributors.md) free to add separate frame
 consent after policy verification.
 
 ## 2026-12-15 — Widget permissions survive a failed display
@@ -268,3 +268,28 @@ without improving this example. The shared session waits for the newest acknowle
 so an older render cannot reappear while the next callback stalls. The opaque frame
 checks its own document overflow. A dishonest module can hide content or draw a
 false success, so plain attribution and pipeline evidence stay outside the frame.
+
+## 2026-12-16 — Public widget delivery
+
+Tag [0.37.0](https://github.com/robertfmurdock/ze-great-dashboard/tree/0.37.0)
+points to ee8b9d1. The npm client archive matched the registry SHA-512.
+Both YAML boards, both modules and both statements on jsDelivr matched the
+extracted files. All six returned HTTP 200 without redirects, wildcard CORS
+and immutable one-year caching. Both modules used application/javascript.
+Chromium verified both pairs of SHA-256 pins against the responses.
+
+At 1280×720 the published client with a locally bundled server displayed
+TypeScript 7.0.2 and advanced from “Published version” to “Same as last reading”.
+The unmodified contributors example showed access denied without GITHUB_TOKEN.
+With only token_env removed in a temporary copy, the public actions/checkout
+workflow returned complete author-only attribution twice. The accessible badge
+matched the panel response. Status, timing, plain detail and source remained
+visible. This checks repeat delivery, not a change of author.
+
+The same public artifacts on the tsx server timed out before module download.
+Serializing the connection function also serialized a call to a loader-injected
+helper for the nested overflow function. Its definition stayed in Node. The
+production bundle did not inject the helper. Passing the size check as a separate
+function keeps its dependencies explicit. The regression scenario runs the
+development route through tsx and serves that response to Chromium. Both
+public examples also passed two live polls on the corrected tsx server.

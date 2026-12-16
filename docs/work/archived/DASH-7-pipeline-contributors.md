@@ -128,11 +128,24 @@ inside the showcase and remain available in full through the host. The review
 found the missing subscription case and kept update acknowledgement in the
 shared session. Another frame or polling abstraction would duplicate that ownership.
 
+The [development frame regression](../../../e2e/remote-panel.spec.ts#L594)
+exposed a loader difference that packaged browser scenarios cannot reproduce.
+The original code left the host reading visible but never mounted the module.
+The fix passes the overflow check explicitly into the frame. The existing
+oversized-document scenario still checks enforcement.
+
+## Result
+
+On December 16, 2026, [client 0.37.0](https://github.com/robertfmurdock/ze-great-dashboard/tree/0.37.0)
+delivered the [contributors example](https://cdn.jsdelivr.net/npm/@continuous-excellence/ze-great-dashboard-client@0.37.0/widgets/contributors.yaml).
+[Public verification](../../logs/remote-panels.md#2026-12-16--public-widget-delivery)
+matched both pins. With no GITHUB_TOKEN the unchanged example disclosed access
+denied. Removing just the optional credential reference from a temporary copy
+let Chromium display the public workflow's head author alongside a passed run
+and its source link across two polls. Co-author changes remain fixture evidence.
+
 ## Plan
 
-After an authorized release, check the exact published client version's
-`widgets/contributors.yaml`, module and statement on the public CDN. Compare
-both hashes, render that board in Chromium and record the result before archiving.
-The local package and controlled origins cannot establish public delivery.
-Keep the slot incubating until explicit owner review of both modes, names-only
-disclosure and the author contract. No identifier mode is proposed.
+Complete in incubation. Keep both grants and the shared prerelease switch.
+Graduation requires explicit owner review of the contract, disclosure and
+off/on evidence. No identifier mode is approved.

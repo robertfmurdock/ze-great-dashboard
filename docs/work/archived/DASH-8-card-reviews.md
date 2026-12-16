@@ -76,5 +76,5 @@ final pass. Existing Markdown headings support targeted lookup without a CLI cha
 
 Kept the trigger short and the procedure in one place. Reused the existing historical
 logs for detailed findings. Reading the examples exposed two different evidence limits
-and a [stale dependency](../active/DASH-7-pipeline-contributors.md#plan).
+and a [stale dependency](../archived/DASH-7-pipeline-contributors.md#plan).
 The revised guide asks reviewers to update affected plans as capabilities land.

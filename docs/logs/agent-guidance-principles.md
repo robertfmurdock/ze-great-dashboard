@@ -593,7 +593,7 @@ Rob endorsed the formulation “the dashboard owns identity disclosure policy, a
 > yeah i think what's being transmitted to outside widget earns a place in the security disclosure panel when that's enabled on a board
 
 Promoted to [AGENTS.md](../../AGENTS.md) and the [renderer design](../remote-panel-design.md#widget-disclosure-in-security-details).
-The identifier representation remains open. [DASH-7](../work/active/DASH-7-pipeline-contributors.md#plan)
+The identifier representation remains open. [DASH-7](../work/archived/DASH-7-pipeline-contributors.md#plan)
 owns the planned dialog changes.
 
 ## Pin the widget author's policy — 2026-12-15
@@ -606,7 +606,7 @@ Rob said:
 > yeah. and if they don't like it they can always take it down
 
 Promoted to [AGENTS.md](../../AGENTS.md) and the [policy design](../remote-panel-design.md#pinned-author-policy).
-[DASH-9](../work/active/DASH-9-widget-policy.md) now owns the shared disclosure and
+[DASH-9](../work/archived/DASH-9-widget-policy.md) now owns the shared disclosure and
 policy gate. DASH-7 owns their use in the contributors slot.
 
 ## Feature incubation — 2026-12-16

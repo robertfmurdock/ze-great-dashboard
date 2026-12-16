@@ -61,8 +61,8 @@ The [incubation rules](../../contributing.md#feature-incubation) apply prospecti
 
 Reopened after `88569c9` to review repeated decisions, disclosure accuracy,
 test ownership and CI terminology. Follow-up complete.
-[DASH-9](../active/DASH-9-widget-policy.md#plan) owns the
-policy pin next, then [DASH-7](../active/DASH-7-pipeline-contributors.md#plan)
+[DASH-9](../archived/DASH-9-widget-policy.md#plan) owns the
+policy pin next, then [DASH-7](../archived/DASH-7-pipeline-contributors.md#plan)
 owns the separately consented slot and second showcase. Require owner review
 after both before promotion. The [1.0 commitment](../../1.0-commitment.md) remains open.
 

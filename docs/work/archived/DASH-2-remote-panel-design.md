@@ -52,7 +52,7 @@ settled isolation, pinning and bootstrap placement for [DASH-6](DASH-6-remote-pa
 supports the [revised projection](../../remote-panel-design.md#what-crosses-the-boundary)
 without changing frame authority. The original investigation follows.
 
-Design complete. [DASH-7](../active/DASH-7-pipeline-contributors.md#plan) can proceed
+Design complete. [DASH-7](../archived/DASH-7-pipeline-contributors.md#plan) can proceed
 with opt-in GitHub account roles and then the separately approved slot. No public
 schema, proxy or renderer changed here. The second hosted example remains unshipped.
 

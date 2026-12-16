@@ -8,7 +8,7 @@ The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP 
 pipeline status. [DASH-6](work/archived/DASH-6-remote-panel.md) records the client 0.35.0
 publication and live CDN verification. [DASH-2](work/archived/DASH-2-remote-panel-design.md#result)
 settled the [slot contract](remote-panel-design.md#pipeline-contributors-slot).
-The questions below record the original brief. [DASH-9](work/active/DASH-9-widget-policy.md)
+The questions below record the original brief. [DASH-9](work/archived/DASH-9-widget-policy.md)
 owns the shared policy and disclosure work. DASH-7 owns contributor evidence and the slot.
 
 ## Outcome
@@ -78,8 +78,8 @@ The sketch does not cover slots. Define:
 
 GitHub Actions now supplies opt-in head commit names. The separately authorized
 [slot](board-configuration.md#share-head-commit-names-with-a-widget) receives only
-complete attribution. The client includes a pinned second example. Verification
-on the public CDN awaits release.
+complete attribution. The client includes a pinned second example. [Client 0.37.0](logs/remote-panels.md#2026-12-16--public-widget-delivery)
+served both pinned examples in Chromium. Owner review for graduation remains open.
 
 ### Host-owned honesty
 
@@ -137,9 +137,9 @@ Decide what the widget may draw, and how remote failure is projected through `Di
 2. **Outcome cards**, each owning its own releasable slices. Built-in contributor evidence can proceed independently:
    - [DASH-6](work/archived/DASH-6-remote-panel.md): the whole remote panel API, including the host
      frame, data access, pinning and failure disclosure, proven with fixture modules.
-   - [DASH-9](work/active/DASH-9-widget-policy.md): disclose widget permissions and require
+   - [DASH-9](work/archived/DASH-9-widget-policy.md): disclose widget permissions and require
      both code and author policy pins before execution, including for the contributors slot.
-   - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
+   - [DASH-7](work/archived/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
      panel, and an independently hosted contributors slot.
 
    DASH-6 delivered the frame and pinning. DASH-7 reuses them with a narrower projection

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { text } from 'node:stream/consumers'
@@ -588,3 +589,28 @@ test('a failed first proxy request cannot leave a widget apparently loading fore
       await expect(page.getByText('⚠ Signal unavailable')).toBeVisible()
     },
   }))
+
+test.describe('Development server widgets', () => {
+  test('the frame served through tsx mounts the pinned release module', ({ page }) =>
+    mint({
+      setup: async () => {
+        const version = '7.0.2'
+        const frame = await fixture(page, showcase, {
+          ...example.widget,
+          signal: () => reading(version),
+        })
+        await page.route('**/widget/v2?**', (route) => {
+          const response = execFileSync(
+            process.execPath,
+            ['--import', 'tsx', 'e2e/dev-widget-frame.ts', route.request().url()],
+            { encoding: 'utf8' },
+          )
+          return route.fulfill(JSON.parse(response))
+        })
+        return { frame, version }
+      },
+      exercise: () => page.goto('/'),
+      verify: async (_, { frame, version }) =>
+        await expect(frame.getByRole('status')).toHaveText(version),
+    }))
+})

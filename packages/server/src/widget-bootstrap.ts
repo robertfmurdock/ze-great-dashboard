@@ -54,7 +54,12 @@ async function mount(
   }
 }
 
-function connect(start: typeof mount) {
+function checkOverflow(port: MessagePort) {
+  const root = document.documentElement
+  if (root.scrollHeight > innerHeight || root.scrollWidth > innerWidth) port.postMessage('overflow')
+}
+
+function connect(start: typeof mount, measure: typeof checkOverflow) {
   const container = document.querySelector('main')
   if (parent === window || !container) return
   const { port1: port, port2 } = new MessageChannel()
@@ -63,11 +68,6 @@ function connect(start: typeof mount) {
   addEventListener('error', fail)
   addEventListener('unhandledrejection', fail)
 
-  function checkSize() {
-    const root = document.documentElement
-    if (root.scrollHeight > innerHeight || root.scrollWidth > innerWidth)
-      port.postMessage('overflow')
-  }
   let mounted = false
   port.onmessage = async ({ data }: MessageEvent<Mount | Reading>) => {
     try {
@@ -77,6 +77,7 @@ function connect(start: typeof mount) {
         const failure = await start(container, listeners, data)
         if (failure) return port.postMessage(failure)
         if (data.data && 'author' in data.data) {
+          const checkSize = measure.bind(null, port)
           new ResizeObserver(checkSize).observe(container)
           addEventListener('resize', checkSize)
           new MutationObserver(checkSize).observe(container, {
@@ -101,5 +102,5 @@ function connect(start: typeof mount) {
   parent.postMessage('widget-v2', location.origin, [port2])
 }
 
-// Both functions run in an opaque document. Keep dependencies explicit so bundlers may rename them.
-export const bootstrap = `(${connect})(${mount})`
+// tsx injects a name helper for nested declarations. Only these functions travel to the frame.
+export const bootstrap = `(${connect})(${mount}, ${checkOverflow})`

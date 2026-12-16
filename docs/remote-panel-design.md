@@ -44,7 +44,7 @@ the module service own sign-in. No guaranteed cookies, popup flow or host login 
 ## Pinned author policy
 
 **The author controls publication. The operator controls approval. The dashboard
-enforces integrity and discloses trust.** This is the [DASH-9 plan](work/active/DASH-9-widget-policy.md).
+enforces integrity and discloses trust.** This is the [DASH-9 plan](work/archived/DASH-9-widget-policy.md).
 Whole panels use the paired check in incubation.
 
 For every whole view and slot, require an independently pinned public security and
@@ -113,7 +113,7 @@ Neither controls how a module uses data deliberately given to it.
 
 ## Pipeline contributors slot
 
-This is the [DASH-7 delivery contract](work/active/DASH-7-pipeline-contributors.md#plan).
+This is the [DASH-7 delivery contract](work/archived/DASH-7-pipeline-contributors.md#plan).
 Whole panels and the names-only slot are incubating. A board owner should make two separate decisions.
 
 1. **May everyone with board access and everyone near the display see commit author and co-author names?**

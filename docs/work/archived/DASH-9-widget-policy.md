@@ -118,7 +118,7 @@ The host keeps policy evidence separate from diagnostic reasons and connection p
 - **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L540)
   serves the extracted board, module and statement through controlled routes in an
   authenticated browser. Substituting a different ready statement broke exact text comparison.
-  This verifies the local tarball. Public CDN readback remains open.
+  This verifies the local tarball. See Result for public delivery.
 - **Refuse unsafe startup.** [changed byte](../../../e2e/remote-panel.spec.ts#L79)
   and [refuses execution after one byte changed](../../../e2e/remote-panel.spec.ts#L420)
   check the policy and module independently. [withdrawn policy stops the next mount](../../../e2e/remote-panel.spec.ts#L140)
@@ -136,8 +136,8 @@ The host keeps policy evidence separate from diagnostic reasons and connection p
 **Production design.** The first implementation split state and policy in React
 and reconstructed evidence for the dialog. The session now owns that decision.
 A ready observation requires a statement. Separate host and sandbox checks preserve
-independent enforcement. Keep whole-panel delivery local until the contributors
-slot supplies a second real caller.
+independent enforcement. The [contributors slot](DASH-7-pipeline-contributors.md#result) now shares the
+session and supplies only complete names.
 
 **Test clarity.** One table asserted silence even for renderers that had to run.
 Splitting the cases made both outcomes observable. The packaged example now connects
@@ -146,13 +146,20 @@ cover compact, laptop and wall sizing. This refactor changes no styling and adds
 no new visual baseline.
 
 The change meets the operator-control and evidence objectives in incubation.
-Another structural pass has no concrete benefit identified here. Revisit if public
-delivery exposes a mismatch or the slot needs different ownership.
+Public verification found a development-only serialization failure shared by
+both views. [The frame served through tsx mounts the pinned release module](../../../e2e/remote-panel.spec.ts#L594)
+now tests the development response in Chromium. Both delivery paths use the
+same explicit bootstrap inputs. No new gate or transport was needed.
+
+## Result
+
+On December 16, 2026, Chromium loaded the [0.37.0 release board](https://cdn.jsdelivr.net/npm/@continuous-excellence/ze-great-dashboard-client@0.37.0/widgets/release.yaml)
+and its code and policy from verified public bytes. The host reported a successful
+read, and the module displayed TypeScript 7.0.2 followed by “Same as last reading”.
+[Public verification](../../logs/remote-panels.md#2026-12-16--public-widget-delivery)
+also covers the slot. Authenticated disclosure remains controlled browser evidence.
 
 ## Plan
 
-After an authorized release, fetch the published release.yaml and both pinned files
-from the exact package version. Compare digests and exercise the public pair in a
-browser. Refresh this review with the public result before archiving. Keep incubation until explicit
-owner review of the contract, off/on evidence and disclosure. [DASH-7](DASH-7-pipeline-contributors.md#plan)
-reuses the gate for the first slot.
+Complete in incubation. Keep the switch and both pins pending explicit owner
+review of the contract, disclosure and off/on evidence.

@@ -6,7 +6,7 @@ Append observations from [card closeout](../work/closeout.md#process-retrospecti
 
 - Tracing [the widget tests](../work/archived/DASH-6-remote-panel.md#test-walkthrough)
   showed that public delivery was still unverified. A live check closed DASH-6.
-  Tracing frame ownership also [clarified which work still depends on slot design](../work/active/DASH-7-pipeline-contributors.md#plan).
+  Tracing frame ownership also [clarified which work still depends on slot design](../work/archived/DASH-7-pipeline-contributors.md#plan).
 - Neither [missing-check scenario](../work/archived/DASH-1-missing-checks.md#test-walkthrough)
   names the omission. We justified keeping the assertions together, but may have
   accepted names that make the feature hard to find without the card.
@@ -36,9 +36,16 @@ failed states through the viewer’s other entry points, especially Security.
 Move input permutations down to the shared schema when a single real CLI failure
 already proves the diagnostic survives packaging.
 
-## 2026-12-16 — [DASH-9](../work/active/DASH-9-widget-policy.md#whole-change-review)
+## 2026-12-16 — [DASH-9](../work/archived/DASH-9-widget-policy.md#whole-change-review)
 
 Asking whether the change served the trust objective before public release exposed
 a passing assertion that could never detect execution in two rows. Splitting refusal
 from render failure made the same probe useful in both directions. The existing
 whole-change review now asks that question while the card is still active.
+
+## 2026-12-16 — [DASH-7](../work/archived/DASH-7-pipeline-contributors.md#result)
+
+The public widget check found a development loader failure despite a working
+production bundle. Only the frame response needs to come from tsx to reproduce
+it. Reusing the packaged browser fixture keeps this to one scenario and avoids
+a second full dashboard startup.

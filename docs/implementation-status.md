@@ -211,11 +211,12 @@ a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/D
 was verified against the public CDN in Chromium. That release pinned only the module.
 On authenticated boards, Security details identifies disabled widgets and shows
 enabled widgets’ permissions alongside any reported failure.
-[Author policy verification](work/active/DASH-9-widget-policy.md) now gates frame startup and displays the verified statement in Security details.
+[Author policy verification](work/archived/DASH-9-widget-policy.md) now gates frame startup and displays the verified statement in Security details.
 Built-in GitHub pipelines support [opt-in head commit names](board-configuration.md#head-commit-names-on-github-actions).
-[DASH-7](work/active/DASH-7-pipeline-contributors.md) adds a separately pinned
+[DASH-7](work/archived/DASH-7-pipeline-contributors.md) adds a separately pinned
 [names-only slot](board-configuration.md#share-head-commit-names-with-a-widget)
-and packaged example. Public CDN verification awaits release.
+and packaged example. [Both examples passed public CDN verification](logs/remote-panels.md#2026-12-16--public-widget-delivery)
+with client 0.37.0. The development server needs the subsequent frame fix.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here
