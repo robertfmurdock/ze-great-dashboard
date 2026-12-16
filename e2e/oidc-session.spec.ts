@@ -454,6 +454,12 @@ test.describe('Security details for external widgets', () => {
       verify: async (_, { deliveries }) => {
         const dialog = page.getByRole('dialog', { name: 'Security details' })
         await expect(dialog).toContainText('Any verified API access token')
+        await expect(dialog.getByRole('region', { name: 'build · Whole panel' })).toContainText(
+          'Widget crashed',
+        )
+        await expect(
+          dialog.getByRole('region', { name: 'release · Whole panel' }),
+        ).not.toContainText('Widget crashed')
         for (const { panel, origin, reading, receipt } of deliveries) {
           expect((await receipt).postDataJSON()).toEqual({
             config: panel.widget.config,

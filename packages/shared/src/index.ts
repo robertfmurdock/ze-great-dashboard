@@ -11,10 +11,11 @@ export {
   azureDevOpsSourceSchema,
   type Board,
   type BoardConfig,
-  boardConfigJsonSchema,
+  type BoardValidation,
   boardConfigRuntimeRules,
   boardConfigSchema,
-  boardConfigSchemaFor,
+  boardContractFor,
+  boardContracts,
   boardSchema,
   credentialEnvironmentNames,
   type GithubActionsBuildEvent,
@@ -40,8 +41,10 @@ export {
   panelDensitySchema,
   panelSchema,
   positionSchema,
+  prereleaseBoards,
   prereleaseFlag,
   pullRequestHealthPanelSchema,
+  type ReleaseBoardValidation,
   type RunningAnimation,
   resolveRefreshMillis,
   runningAnimationSchema,
@@ -49,8 +52,8 @@ export {
   type Source,
   securityPolicies,
   securityPolicySchema,
-  serializeBoardConfigJsonSchema,
   sourceSchema,
+  supportedBoards,
   type TestCountPanel,
   type TestResultsArtifact,
   testCountPanelSchema,
@@ -60,11 +63,10 @@ export {
   widgetOriginSchema,
 } from './board-config.ts'
 export {
-  boardSchemaFileName,
   boardSchemaModeline,
-  prereleaseSchemaFileName,
+  modelineGuidance,
   readBoardSchemaModeline,
-  schemaUrlForAssetPath,
+  staleModelineHint,
 } from './board-config-modeline.ts'
 export {
   type ClientEnv,
@@ -121,7 +123,6 @@ export {
   type SecurityDetailsResponse,
   securityDetailsResponseSchema,
 } from './security-details.ts'
-
 export {
   retryAfterTime,
   type TestHistory,

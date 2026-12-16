@@ -1,8 +1,11 @@
 import { readFile } from 'node:fs/promises'
 import {
   type BoardConfig,
-  boardConfigSchemaFor,
+  type BoardValidation,
+  modelineGuidance,
   readBoardSchemaModeline,
+  staleModelineHint,
+  supportedBoards,
 } from '@ze-great-dashboard/shared'
 import { parse as parseYaml, YAMLParseError } from 'yaml'
 import {
@@ -15,8 +18,7 @@ import {
 export async function loadBoardConfig(
   location: string,
   fetcher: typeof fetch = globalThis.fetch,
-  expectedSchemaUrl?: string,
-  prerelease = false,
+  { boardConfigSchema, expectedSchemaUrl }: BoardValidation = supportedBoards,
 ): Promise<BoardConfig> {
   const text = isUrl(location)
     ? await fetchBoardConfig(location, fetcher)
@@ -29,8 +31,7 @@ export async function loadBoardConfig(
       {
         kind: 'modeline',
         location: 'line 1',
-        constraint:
-          'Add a first-line yaml-language-server schema modeline ending in /board-config.schema.json or /board-config.prerelease.schema.json.',
+        constraint: modelineGuidance,
       },
     ])
   }
@@ -51,12 +52,9 @@ export async function loadBoardConfig(
       ],
     )
   }
-  const result = boardConfigSchemaFor(prerelease).safeParse(parsed)
+  const result = boardConfigSchema.safeParse(parsed)
   if (!result.success) {
-    const stale =
-      expectedSchemaUrl && authoredSchemaUrl !== expectedSchemaUrl
-        ? `\nStale schema modeline: expected ${expectedSchemaUrl}`
-        : ''
+    const stale = staleModelineHint(authoredSchemaUrl, expectedSchemaUrl)
     throw new ConfigurationError(
       `Invalid board configuration:\n${result.error.message}${stale}`,
       schemaDiagnostics(result.error, (path) => boardConfigurationLocation(parsed, path)),

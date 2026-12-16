@@ -1,6 +1,6 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, expect, test } from 'vitest'
-import { serializeBoardConfigJsonSchema } from '../../src/board-config.ts'
+import { supportedBoards } from '../../src/board-config.ts'
 
 describe('the published board schema projection', () => {
   test(
@@ -8,8 +8,8 @@ describe('the published board schema projection', () => {
     mint({
       setup: () => ({}),
       exercise: () => ({
-        first: serializeBoardConfigJsonSchema(),
-        second: serializeBoardConfigJsonSchema(),
+        first: supportedBoards.serialize(),
+        second: supportedBoards.serialize(),
       }),
       verify: ({ first, second }) => {
         expect(second).toBe(first)

@@ -1,21 +1,24 @@
-const MODEL_LINE = /^# yaml-language-server:\s*\$schema=(\S+)\s*$/
-const SCHEMA_FILE = 'board-config.schema.json'
+import { prereleaseMode, supportedMode } from './dashboard-mode.ts'
 
-export const prereleaseSchemaFileName = 'board-config.prerelease.schema.json'
-export function schemaUrlForAssetPath(assetPath: string, prerelease = false): string {
-  return `${assetPath.replace(/\/+$/, '')}/${prerelease ? prereleaseSchemaFileName : SCHEMA_FILE}`
+const MODEL_LINE = /^# yaml-language-server:\s*\$schema=(\S+)\s*$/
+const schemaPaths = [supportedMode, prereleaseMode].map((mode) => `/${mode.schemaFile}`)
+const acceptedPaths = schemaPaths.join(' or ')
+export const modelineGuidance = `Add a first-line yaml-language-server schema modeline ending in ${acceptedPaths}.`
+
+export function staleModelineHint(authored: string, expected?: string) {
+  return expected && authored !== expected ? `\nStale schema modeline: expected ${expected}` : ''
 }
 
 export function readBoardSchemaModeline(source: string, expectedSchemaUrl?: string): string {
   const line = source.split(/\r?\n/)[0]
   if (!line?.includes('yaml-language-server'))
     throw new Error(
-      `Board configuration must include a ${SCHEMA_FILE} modeline. Add this as the first line:\n# yaml-language-server: $schema=${expectedSchemaUrl ?? `https://<asset-host>/dashboard/<release-version>/${SCHEMA_FILE}`}`,
+      `Board configuration must include a schema modeline. Add this as the first line:\n# yaml-language-server: $schema=${expectedSchemaUrl ?? `https://<asset-host>/dashboard/<release-version>/${supportedMode.schemaFile}`}`,
     )
   const match = MODEL_LINE.exec(line)
   if (!match?.[1]) {
     throw new Error(
-      `Malformed board schema modeline; expected "# yaml-language-server: $schema=<URL>/${SCHEMA_FILE}"`,
+      `Malformed board schema modeline; expected "# yaml-language-server: $schema=<URL>/${supportedMode.schemaFile}"`,
     )
   }
   let url: URL
@@ -26,13 +29,10 @@ export function readBoardSchemaModeline(source: string, expectedSchemaUrl?: stri
   }
   if (
     !['http:', 'https:'].includes(url.protocol) ||
-    !(
-      url.pathname.endsWith(`/${SCHEMA_FILE}`) ||
-      url.pathname.endsWith(`/${prereleaseSchemaFileName}`)
-    )
+    !schemaPaths.some((path) => url.pathname.endsWith(path))
   ) {
     throw new Error(
-      `Malformed board schema modeline; URL must end in /${SCHEMA_FILE} or /${prereleaseSchemaFileName}: ${match[1]}`,
+      `Malformed board schema modeline; URL must end in ${acceptedPaths}: ${match[1]}`,
     )
   }
   return match[1]
@@ -41,5 +41,3 @@ export function readBoardSchemaModeline(source: string, expectedSchemaUrl?: stri
 export function boardSchemaModeline(url: string): string {
   return `# yaml-language-server: $schema=${url}`
 }
-
-export const boardSchemaFileName = SCHEMA_FILE

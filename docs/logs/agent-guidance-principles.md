@@ -627,3 +627,14 @@ Promoted in [DASH-12](../work/archived/DASH-12-feature-incubation.md) to
 For the one-time transition of the published contract, Rob chose:
 
 > Yes, use [minor] for this migration
+
+## Repeated decisions — 2026-12-16
+
+During the [DASH-12](../work/archived/DASH-12-feature-incubation.md) follow-up,
+Rob prioritized a single owner for the runtime and editor schema selection.
+
+> do all of those recommendations, especially #1. i've noticed that agents are a little too comfortable with introducing repeated if branching in code, heh
+
+Promoted to [AGENTS.md](../../AGENTS.md#release-evidence). Look for a shared
+decision before adding another conditional. Server and client enforcement still
+need independent evidence.

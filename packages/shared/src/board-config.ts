@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { boardSchemaFileName, prereleaseSchemaFileName } from './board-config-modeline.ts'
+import {
+  type DashboardMode,
+  dashboardMode,
+  prereleaseMode,
+  supportedMode,
+} from './dashboard-mode.ts'
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 
@@ -210,11 +215,16 @@ export const prereleaseFlag = z
   .transform((value) => value === 'true')
 export const widgetDisabled =
   'Remove widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
-const createPanelSchema = (prerelease: boolean) =>
+// Loose panels would otherwise accept an unrecognized widget as an extra field.
+const widgetFields = {
+  disabled: z.never({ error: widgetDisabled }),
+  enabled: widgetSchema,
+}
+const createPanelSchema = (mode: DashboardMode) =>
   z
     .looseObject({
       contributors: z.boolean().optional(),
-      widget: (prerelease ? widgetSchema : z.never({ error: widgetDisabled })).optional(),
+      widget: widgetFields[mode.widgets].optional(),
       /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
       label: z.string().min(1).optional(),
       id: z.string().min(1),
@@ -364,8 +374,7 @@ const createPanelSchema = (prerelease: boolean) =>
       }
     })
 
-export const panelSchema = createPanelSchema(false)
-export type Panel = z.infer<typeof panelSchema>
+export type Panel = z.infer<ReturnType<typeof createPanelSchema>>
 
 export const githubAppSchema = z.object({
   app_id_env: z.string().min(1),
@@ -498,7 +507,7 @@ export function credentialEnvironmentNames(source: Source): string[] {
   ]
 }
 
-const createBoardSchema = (panels: typeof panelSchema) =>
+const createBoardSchema = (panels: ReturnType<typeof createPanelSchema>) =>
   z
     .object({
       refresh: durationSchema.optional(),
@@ -539,8 +548,7 @@ const createBoardSchema = (panels: typeof panelSchema) =>
         })
     })
 
-export const boardSchema = createBoardSchema(panelSchema)
-export type Board = z.infer<typeof boardSchema>
+export type Board = z.infer<ReturnType<typeof createBoardSchema>>
 
 export const authorizationSchema = z.discriminatedUnion('mode', [
   z.strictObject({ mode: z.literal('authenticated') }),
@@ -600,7 +608,7 @@ export const securityPolicies = ['warn', 'required', 'unsecured'] as const
 export const securityPolicySchema = z.enum(securityPolicies)
 export type SecurityPolicy = z.infer<typeof securityPolicySchema>
 
-const createBoardConfigSchema = (boards: typeof boardSchema) =>
+const createBoardConfigSchema = (boards: ReturnType<typeof createBoardSchema>) =>
   z
     .object({
       sources: z.record(z.string().min(1), sourceSchema).default({}),
@@ -703,12 +711,33 @@ const createBoardConfigSchema = (boards: typeof boardSchema) =>
       }
     })
 
-export const boardConfigSchema = createBoardConfigSchema(boardSchema)
-const prereleaseBoardConfigSchema = createBoardConfigSchema(
-  createBoardSchema(createPanelSchema(true)),
-)
-export function boardConfigSchemaFor(prerelease = false) {
-  return prerelease === true ? prereleaseBoardConfigSchema : boardConfigSchema
+function createBoardContract(mode: DashboardMode) {
+  const panelSchema = createPanelSchema(mode)
+  const boardSchema = createBoardSchema(panelSchema)
+  const boardConfigSchema = createBoardConfigSchema(boardSchema)
+  const schemaUrl = (assetPath: string) => `${assetPath.replace(/\/+$/, '')}/${mode.schemaFile}`
+  return {
+    mode,
+    schemaUrl,
+    panelSchema,
+    boardSchema,
+    boardConfigSchema,
+    at: (assetPath: string) => ({ boardConfigSchema, expectedSchemaUrl: schemaUrl(assetPath) }),
+    serialize: () => serializeBoardConfigJsonSchema(boardConfigSchema, mode),
+  }
+}
+
+export const supportedBoards = createBoardContract(supportedMode)
+export const prereleaseBoards = createBoardContract(prereleaseMode)
+export const { panelSchema, boardSchema, boardConfigSchema } = supportedBoards
+export const boardContracts = { supported: supportedBoards, prerelease: prereleaseBoards }
+export function boardContractFor(prerelease?: boolean) {
+  return boardContracts[dashboardMode(prerelease).name]
+}
+export type ReleaseBoardValidation = ReturnType<typeof supportedBoards.at>
+export type BoardValidation = {
+  boardConfigSchema: typeof boardConfigSchema
+  expectedSchemaUrl?: string
 }
 export type BoardConfig = z.infer<typeof boardConfigSchema>
 
@@ -748,13 +777,11 @@ export const boardConfigRuntimeRules = [
 ] as const
 
 /** The immutable release schema consumed by YAML-aware editors. */
-export function boardConfigJsonSchema(prerelease = false) {
+function boardConfigJsonSchema(schema: typeof boardConfigSchema, mode: DashboardMode) {
   return withoutDefaults({
-    ...z.toJSONSchema(boardConfigSchemaFor(prerelease), { target: 'draft-2020-12' }),
-    $id: prerelease ? prereleaseSchemaFileName : boardSchemaFileName,
-    title: prerelease
-      ? 'Ze Great Dashboard prerelease board configuration'
-      : 'Ze Great Dashboard board configuration',
+    ...z.toJSONSchema(schema, { target: 'draft-2020-12' }),
+    $id: mode.schemaFile,
+    title: mode.schemaTitle,
     'x-dashboard-runtime-rules': boardConfigRuntimeRules.map((rule) => ({ ...rule })),
   })
 }
@@ -771,8 +798,11 @@ function withoutDefaults(value: unknown): unknown {
 }
 
 /** Keep the generated release artifact stable and readable across builds. */
-export function serializeBoardConfigJsonSchema(prerelease = false): string {
-  return `${JSON.stringify(boardConfigJsonSchema(prerelease), null, 2)}\n`
+function serializeBoardConfigJsonSchema(
+  schema: typeof boardConfigSchema,
+  mode: DashboardMode,
+): string {
+  return `${JSON.stringify(boardConfigJsonSchema(schema, mode), null, 2)}\n`
 }
 
 /**

@@ -226,3 +226,17 @@ widgets. The editor projection must enforce that refusal too. Ajv adds five
 development-only packages to exercise draft 2020-12 against actual boards from
 the packed client. Runtime validation retains URL formats and relational checks.
 Neither shipping package depends on Ajv.
+
+## 2026-12-16 — Incubation follow-up
+
+The original gate stopped requests correctly, yet a disabled client still offered
+“Unverified widget data” and described an ability to read and connect. The security
+dialog also gave identical descriptions for a successful render and a crash.
+[Dashboard modes](../../packages/shared/src/dashboard-mode.ts) now own widget
+availability and editor identity. One client choice pairs the renderer and
+disclosure. Failure evidence belongs to the mounted panel, so a reused panel ID
+cannot inherit an earlier board’s failure. Retain permissions on failure because
+the reporting module can send its receipt before throwing.
+
+A provider with limited replay evidence can still be available in both modes.
+The integration milestone measures evidence quality independently of incubation.

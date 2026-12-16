@@ -12,7 +12,7 @@ export type PanelFeature = {
   testHistory?: true
   symbol: { glyph: string; label: string }
   Renderer: ComponentType<PanelProps>
-  WidgetRenderer?: ComponentType<PanelProps>
+  widgetPresentation?: typeof import('./widget-presentation.tsx').widgetPresentation
   polling: RemotePanelPolling | { kind: 'local' }
   projectDiagnostic: (envelope: Envelope) => RenderedPanelDiagnostic
 }

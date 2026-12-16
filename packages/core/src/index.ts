@@ -3,10 +3,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
   type BoardConfig,
-  boardConfigSchemaFor,
+  type BoardValidation,
+  boardContractFor,
   boardSchemaModeline,
   readBoardSchemaModeline,
-  schemaUrlForAssetPath,
+  staleModelineHint,
+  supportedBoards,
 } from '@ze-great-dashboard/shared'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
@@ -34,17 +36,13 @@ export function clientAssetUrl(version: string, domain = CANONICAL_ASSET_DOMAIN)
 
 export async function validateBoardConfig(
   path: string,
-  expectedSchemaUrl?: string,
-  prerelease = false,
+  { boardConfigSchema, expectedSchemaUrl }: BoardValidation = supportedBoards,
 ): Promise<ValidatedBoard> {
   const source = await readFile(resolve(path), 'utf8')
   const schemaUrl = readBoardSchemaModeline(source, expectedSchemaUrl)
-  const result = boardConfigSchemaFor(prerelease).safeParse(parse(source))
+  const result = boardConfigSchema.safeParse(parse(source))
   if (!result.success) {
-    const stale =
-      expectedSchemaUrl && schemaUrl !== expectedSchemaUrl
-        ? `\nStale schema modeline: expected ${expectedSchemaUrl}`
-        : ''
+    const stale = staleModelineHint(schemaUrl, expectedSchemaUrl)
     throw new Error(`Invalid board configuration:\n${z.prettifyError(result.error)}${stale}`)
   }
   // YAML emitted from the parsed value makes equivalent input produce identical artifacts.
@@ -63,8 +61,7 @@ export async function assembleRelease(input: {
   const metadataUrl = clientAssetUrl(input.version, input.assetDomain)
   const board = await validateBoardConfig(
     input.boardConfigPath,
-    schemaUrlForAssetPath(metadataUrl, input.prerelease),
-    input.prerelease,
+    boardContractFor(input.prerelease).at(metadataUrl),
   )
   const outputDir = resolve(input.outputDir)
   await mkdir(outputDir, { recursive: true })

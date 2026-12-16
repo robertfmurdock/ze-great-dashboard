@@ -80,8 +80,8 @@ locally. The current implementation includes:
   incomplete or unavailable evidence disclosed alongside the workflow result.
 - GitLab CI `pipeline-status` panels with the same bounded server contract, including GitLab.com
   and configured self-managed instances.
-- Azure DevOps `pipeline-status` panels with the same bounded server contract. This remains an
-  incubating adapter with offline replay of captured Build List and Timeline responses.
+- Azure DevOps `pipeline-status` panels with the same bounded server contract.
+  Offline replay covers captured Build List and Timeline responses.
 - Independent client polling with panel/board/default refresh precedence, adaptive active-run
   cadence, no overlapping requests, 304 preservation, and lifecycle cleanup.
 - Server-authoritative client update checks: the browser polls the no-store client identity endpoint
@@ -131,7 +131,8 @@ GitHub checks are available within GitHub Actions pipeline panels; independent s
 cross-panel request sharing remain open. The scope, remaining design boundaries, and
 incremental evidence plan are tracked in the [GitHub Checks initiative](github-checks-initiative.md).
 
-The next integration milestone is to de-incubate all three CI adapters. For each provider, capture
+All three CI adapters are available in both modes. The next integration milestone is
+to establish the evidence needed for their 1.0 support claims. For each provider, capture
 and redact representative real responses, replay them through the normal bounded panel route, and
 change support wording only when the full [1.0 integration contract](./1.0-commitment.md#product-and-integrations)
 is evidenced. A live functional experiment can complement that evidence, but cannot replace a
@@ -208,7 +209,8 @@ pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separat
 origin in the packaged browser suite. The client npm tarball includes the same bytes and
 a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/DASH-6-remote-panel.md#result)
 was verified against the public CDN in Chromium. Only the module is pinned today.
-Security details on authenticated boards lists whole-panel widget permissions.
+On authenticated boards, Security details identifies disabled widgets and shows
+enabled widgets’ permissions alongside any reported failure.
 [Author policy verification](work/active/DASH-9-widget-policy.md) remains planned.
 The [slot design](remote-panel-design.md#pipeline-contributors-slot) leaves optional
 identifier modes open. Built-in GitHub pipelines support [opt-in head commit names](board-configuration.md#head-commit-names-on-github-actions).

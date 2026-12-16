@@ -82,6 +82,7 @@ test.describe('disabled widget client', () => {
           await expect(page.getByText('✓ Value read')).toBeVisible()
           expect(requests).toEqual([])
           await expect(page.getByRole('alert')).toContainText('Widget disabled')
+          await expect(page.getByRole('button', { name: viewName })).toHaveCount(0)
         },
       }))
 })

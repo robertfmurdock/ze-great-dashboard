@@ -60,7 +60,7 @@ try {
     await readFile(join(stagingRoot, 'client', 'client', 'index.html'), 'utf8'),
     /__ASSET_PATH__/,
   )
-  const { readBoardSchemaModeline, serializeBoardConfigJsonSchema } = await import(
+  const { readBoardSchemaModeline, prereleaseBoards, boardContractFor } = await import(
     '../packages/shared/dist/index.js'
   )
   const publishedClientFiles = []
@@ -265,24 +265,9 @@ try {
     const { validateBoardConfig } = await import('../packages/core/dist/index.js')
     const boardPath = join(widgets, 'release.yaml')
     await assert.rejects(validateBoardConfig(boardPath), /ENABLE_PRERELEASE_FEATURES=true/)
-    const example = await validateBoardConfig(boardPath, undefined, true)
-    for (const prerelease of [false, true]) {
-      const file = prerelease ? 'board-config.prerelease.schema.json' : 'board-config.schema.json'
-      const bytes = await readFile(join(contents, 'client', file), 'utf8')
-      assert.equal(bytes, serializeBoardConfigJsonSchema(prerelease))
-      const validate = new Ajv({ strict: false, validateFormats: false }).compile(JSON.parse(bytes))
-      assert.equal(
-        validate(parse(await readFile('boards/example.yaml', 'utf8'))),
-        true,
-        JSON.stringify(validate.errors),
-      )
-      assert.equal(
-        validate(parse(await readFile(boardPath, 'utf8'))),
-        prerelease,
-        JSON.stringify(validate.errors),
-      )
-    }
-    const template = await validateBoardConfig(join(root, 'boards/remote.yaml'), undefined, true)
+    const example = await validateBoardConfig(boardPath, prereleaseBoards)
+    await testPublishedSchemas(contents, boardPath, boardContractFor)
+    const template = await validateBoardConfig(join(root, 'boards/remote.yaml'), prereleaseBoards)
     template.config.boards.releases.panels[0].widget.url = `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/release.mjs`
     assert.deepEqual(example.config, template.config)
     assert.equal(
@@ -387,3 +372,19 @@ throw new Error('unexpected npm command: ' + process.argv.slice(2).join(' '))
   await rm(npmCache, { recursive: true, force: true })
 }
 console.log('Published package staging and smoke test passed')
+
+async function testPublishedSchemas(contents, boardPath, boardContractFor) {
+  const builtin = parse(await readFile('boards/example.yaml', 'utf8'))
+  const widget = parse(await readFile(boardPath, 'utf8'))
+  const ajv = new Ajv({ strict: false, validateFormats: false })
+  for (const [file, prerelease] of [
+    ['board-config.schema.json', false],
+    ['board-config.prerelease.schema.json', true],
+  ]) {
+    const bytes = await readFile(join(contents, 'client', file), 'utf8')
+    assert.equal(bytes, boardContractFor(prerelease).serialize())
+    const validate = ajv.compile(JSON.parse(bytes))
+    assert.equal(validate(builtin), true, JSON.stringify(validate.errors))
+    assert.equal(validate(widget), prerelease, JSON.stringify(validate.errors))
+  }
+}

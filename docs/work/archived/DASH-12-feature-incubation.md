@@ -46,6 +46,7 @@ flowchart LR
   Extended -->|Valid widget| Host[Host evidence and Security details where available]
   Host -->|Disabled client| Warning[Source evidence and disabled warning]
   Host -->|Enabled client| Frame[Sandbox checks module pin before execution]
+  Frame -->|Failure| Disclosure[Report failure alongside configured permissions]
 ```
 
 ## Delivery
@@ -58,7 +59,9 @@ The [incubation rules](../../contributing.md#feature-incubation) apply prospecti
 
 ## Plan
 
-Complete in one release. [DASH-9](../active/DASH-9-widget-policy.md#plan) owns the
+Reopened after `88569c9` to review repeated decisions, disclosure accuracy,
+test ownership and CI terminology. Follow-up complete.
+[DASH-9](../active/DASH-9-widget-policy.md#plan) owns the
 policy pin next, then [DASH-7](../active/DASH-7-pipeline-contributors.md#plan)
 owns the separately consented slot and second showcase. Require owner review
 after both before promotion. The [1.0 commitment](../../1.0-commitment.md) remains open.
@@ -69,6 +72,8 @@ Operators can [opt in or roll back](../../board-configuration.md#enable-or-roll-
 without changing builds. New widget requests fail closed. Already running code
 and delivered data cannot be recalled. [Migration evidence](../../logs/remote-panels.md#2026-12-16--widget-incubation)
 uses a published fixture because no affected consumer board was available.
+[Follow-up review](../../logs/remote-panels.md#2026-12-16--incubation-follow-up)
+corrected two misleading disclosures and reserved incubation for gated features.
 No deployment or new public readback was performed.
 
 ## Closeout review
@@ -77,38 +82,51 @@ No deployment or new public readback was performed.
 
 The [core CLI](../../../packages/core/src/cli.ts) and [AWS CLI](../../../packages/aws/src/cli.ts)
 read the same strict switch as [startup](../../../packages/server/src/startup.ts).
-[Shared validation](../../../packages/shared/src/board-config.ts) explicitly forbids
+[Dashboard modes](../../../packages/shared/src/dashboard-mode.ts) pair availability,
+public settings and editor identity. [Shared validation](../../../packages/shared/src/board-config.ts#L714)
+builds each contract once and explicitly forbids
 `widget` on loose panels by default. [Vite](../../../packages/client/vite.config.ts)
 emits both projections. [AWS assembly](../../../packages/aws/src/release.ts) uses
 server admission and the selected modeline. The [packager](../../../packages/aws/src/index.ts)
 carries the setting into Lambda and ECS templates. [Server routes](../../../packages/server/src/app.ts)
 independently gate the bootstrap and expose the public opt-in. The
 [registry](../../../packages/client/src/panel-registry.tsx) keeps host evidence visible
-without creating a widget session on mismatch. Proxy authority is unchanged.
+without creating a widget session on mismatch. [Widget presentation](../../../packages/client/src/widget-presentation.tsx)
+pairs each renderer and disclosure. [Failure reports](../../../packages/client/src/useWidgetFailures.ts)
+belong to mounted panels. Proxy authority is unchanged.
 
 ### Test walkthrough
 
-- [testWidgetValidation](../../../scripts/test-packaged-configuration.mjs#L10)
+- [testCoreCommands](../../../scripts/test-packaged-configuration.mjs#L19)
   admits built-ins in both modes, then varies only the flag for the widget. The
-  prior CLI accepted it by default. [AWS packaging](../../../scripts/test-packaged-configuration.mjs#L94)
+  prior CLI accepted it by default. [AWS packaging](../../../scripts/test-packaged-configuration.mjs#L107)
   checks both deployment handoffs and the actual board inside the Lambda ZIP.
-  [Packaged startup](../../../scripts/test-packaged-configuration.mjs#L218)
-  requires a safe field location and remedy. [Frame replay](../../../scripts/test-packaged-configuration.mjs#L385)
+  [Packaged startup](../../../scripts/test-packaged-configuration.mjs#L149)
+  requires a safe field location and remedy. [Frame replay](../../../scripts/test-packaged-configuration.mjs#L307)
   distinguishes a disabled 404 from the executable response previously returned.
 - [Extracted client](../../../scripts/test-published-packages.mjs#L263) checks bytes,
-  digest, modeline and both schemas against real inputs.
-  [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L153)
+  digest and modeline. [testPublishedSchemas](../../../scripts/test-published-packages.mjs#L376)
+  exercises the extracted schemas against ordinary and widget boards.
+  [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L154)
   also covers wall and compact sizes. A separate local run used the extracted
   candidate board and module in those same scenarios with intercepted origins.
 - [Keeps host evidence without requesting a frame or module](../../../e2e/remote-panel.spec.ts#L67)
   covers missing and false mode against an enabled server. The previous renderer
-  requested the frame. [An open client cannot reload its frame from a disabled server](../../../e2e/remote-panel.spec.ts#L90)
+  requested the frame. [An open client cannot reload its frame from a disabled server](../../../e2e/remote-panel.spec.ts#L91)
   observes the actual refusal after a successful mount.
-- [Host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L288),
-  [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L351),
-  [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L386)
+- [Host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L289),
+  [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L352),
+  [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L387)
   and [matches whole-panel deliveries and allowed connections even after a crash](../../../e2e/oidc-session.spec.ts#L410)
   retain isolation and disclosure evidence with preview enabled.
+- [The supported contract refuses the widget even on a loose panel](../../../packages/shared/test/config/widget.test.ts#L13)
+  failed when the disabled field admitted widgets. [Prerelease accepts the reviewed module with a canonical extra origin](../../../packages/shared/test/config/widget.test.ts#L28)
+  failed when the enabled field refused them. Relaxing URL, digest or connection
+  validation separately exposed the corresponding [refusal rows](../../../packages/shared/test/config/widget.test.ts#L41).
+- [Identifies disabled widgets without claiming reading or connection permissions](../../../packages/client/test/SecurityDetails.test.tsx#L15)
+  caught the old grant language. The missing and false browser cases above caught
+  the old data notice. The authenticated crash case caught a missing crash label
+  in Security details while retaining its receipt and origin checks.
 
 ### Whole-change review
 
@@ -120,3 +138,9 @@ against the first poll. The hook exposed an empty mount that prevented delivery.
 The rollback test checks the response status because a navigation warning alone
 could also appear on a successful reload. Reviewed layout through browser
 visibility, overflow and source-link assertions. No new published screenshots.
+
+Follow-up production review removed repeated mode decisions from validation,
+publication and widget presentation while retaining separate execution guards.
+Test review moved field permutations to shared validation and kept a malformed
+pin at the CLI boundary. Lambda and ECS each describe how to read their deployed
+setting and board. Both run the same handoff assertions.

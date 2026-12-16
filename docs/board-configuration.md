@@ -608,11 +608,13 @@ cannot prevent all disclosure by malicious code. Put only public strings, number
 booleans in `widget.config`. The module receives no dashboard credentials. Remove the
 `widget` block to return to the built-in view.
 
-On boards with OIDC, open **Security** to check each external widget’s panel,
-code origin, data categories and allowed connections. The list includes the code
-origin even with an empty `connect` list. It describes what the configured widget
-can do, including when it fails to display. Loading the module alone does not
-send the reading to its host. Once running, the code can forward or store it.
+On boards with OIDC, open **Security** to see which widgets this page can run.
+A disabled widget receives no readings from this page. For an enabled widget,
+check the panel, code origin, data categories and allowed connections. The list
+includes the code origin even with an empty `connect` list. If the widget fails,
+its error appears beside its permissions. A crash can happen after delivery.
+Loading the module alone does not send the reading to its host. Once running,
+the code can forward or store it.
 The dashboard checks the module bytes and does not verify an author policy.
 
 On boards without that dialog, review the same permissions in the board file.

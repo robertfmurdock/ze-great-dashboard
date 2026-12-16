@@ -1,6 +1,7 @@
 import {
   type Board,
   type ClientEnv,
+  type Panel,
   type SecurityDetailsResponse,
   securityDetailsResponseSchema,
 } from '@ze-great-dashboard/shared/browser'
@@ -8,17 +9,20 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { DashboardAuth } from './dashboard-fetch.ts'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import styles from './SecurityDetails.module.css'
-import { widgetOrigins } from './widget-session.ts'
+import { WidgetPermissions } from './widget-presentation.tsx'
+import type { WidgetFailure } from './widget-session.ts'
 
 /** Safe policy metadata for an already admitted viewer; values and identity claims stay server-side. */
 export function SecurityDetails({
   env,
   auth,
   board,
+  widgetFailures,
 }: {
   env: ClientEnv
   auth: DashboardAuth
   board?: Board | undefined
+  widgetFailures?: ReadonlyMap<Panel, WidgetFailure>
 }) {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -90,7 +94,13 @@ export function SecurityDetails({
           {state === 'loading' && <p aria-live="polite">Loading security details…</p>}
           {state === 'error' && <p role="alert">Security details are unavailable.</p>}
           {details && <PolicyDetails details={details} />}
-          {board && <WidgetPermissions board={board} />}
+          {board && (
+            <WidgetPermissions
+              board={board}
+              prerelease={env.prerelease}
+              widgetFailures={widgetFailures}
+            />
+          )}
         </dialog>
       )}
     </>
@@ -109,42 +119,5 @@ function PolicyDetails({ details }: { details: SecurityDetailsResponse }) {
     <p>OIDC is enabled. Any verified API access token with a subject may view this board.</p>
   ) : (
     <p>OIDC is enabled. Access is limited to a server-held subject policy.</p>
-  )
-}
-
-function WidgetPermissions({ board }: { board: Board }) {
-  const widgets = board.panels.flatMap(({ id, label, widget }) =>
-    widget ? [{ id, name: label ?? id, widget }] : [],
-  )
-  if (!widgets.length) return null
-  return (
-    <>
-      <h3>External widgets</h3>
-      <p>
-        Loading a widget alone does not send readings to its host. Its author can write code that
-        stores or forwards data even if the display fails. Only use widgets from authors you trust.
-      </p>
-      <p>No author policy has been verified.</p>
-      {widgets.map(({ id, name, widget }) => {
-        const title = `${name} · Whole panel`
-        return (
-          <section key={id} aria-label={title}>
-            <h4>{title}</h4>
-            <p>
-              Code from <code>{new URL(widget.url).origin}</code> can read the public configuration
-              and the full reading, including source links and error details.
-            </p>
-            <strong>Allowed connections</strong>
-            <ul aria-label={`Allowed connections for ${name}`}>
-              {widgetOrigins(widget).map((origin) => (
-                <li key={origin}>
-                  <code>{origin}</code>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )
-      })}
-    </>
   )
 }

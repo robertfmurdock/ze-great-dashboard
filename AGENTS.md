@@ -77,7 +77,9 @@ remove only that feature's gate and admit it to the supported schema. See
 
 ## Release evidence
 
-Prefer clear names, grouping, types and data flow. Comment only easily broken facts such as
+Prefer clear names, grouping, types and data flow. When several branches answer the same
+question, give the decision one owner and pass the result to its callers. Preserve independent
+enforcement at trust boundaries. Comment only easily broken facts such as
 cross-module ordering or surprising intentional behavior. Make test scenarios self-explanatory.
 
 - Catch dependency regressions before merge with minimal tests of distinct real interfaces and

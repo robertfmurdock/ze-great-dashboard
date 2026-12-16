@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { ResourceScope } from '@continuous-excellence/testmints-js'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
+import { supportedBoards } from '@ze-great-dashboard/shared'
 import { describe, expect, test } from 'vitest'
 import { stringify } from 'yaml'
 import { assembleRelease, clientAssetUrl, validateBoardConfig } from '../src/index.ts'
@@ -79,6 +80,7 @@ describe('consumer board validation', () => {
 })
 
 describe('consumer schema modelines', () => {
+  const release = supportedBoards.at(clientAssetUrl('1.2.3'))
   test(
     'canonicalizes an older schema modeline for a valid release',
     mint({
@@ -90,8 +92,7 @@ describe('consumer schema modelines', () => {
         expectedSchemaUrl:
           'https://public-assets.zegreatrob.com/dashboard/1.2.3/board-config.schema.json',
       }),
-      exercise: ({ boardPath, expectedSchemaUrl }) =>
-        validateBoardConfig(boardPath, expectedSchemaUrl),
+      exercise: ({ boardPath }) => validateBoardConfig(boardPath, release),
       verify: (result, { expectedSchemaUrl }) =>
         expect(result.yaml.split('\n')[0]).toBe(
           `# yaml-language-server: $schema=${expectedSchemaUrl}`,
@@ -110,8 +111,8 @@ describe('consumer schema modelines', () => {
         expectedSchemaUrl:
           'https://public-assets.zegreatrob.com/dashboard/1.2.3/board-config.schema.json',
       }),
-      exercise: rejects<{ boardPath: string; expectedSchemaUrl: string }>(
-        ({ boardPath, expectedSchemaUrl }) => validateBoardConfig(boardPath, expectedSchemaUrl),
+      exercise: rejects<{ boardPath: string; expectedSchemaUrl: string }>(({ boardPath }) =>
+        validateBoardConfig(boardPath, release),
       ),
       verify: (error, { expectedSchemaUrl }) => {
         expect(error).toMatchObject({
@@ -138,8 +139,8 @@ describe('consumer schema modelines', () => {
           expectedSchemaUrl,
         }
       },
-      exercise: rejects<{ boardPath: string; expectedSchemaUrl: string }>(
-        ({ boardPath, expectedSchemaUrl }) => validateBoardConfig(boardPath, expectedSchemaUrl),
+      exercise: rejects<{ boardPath: string; expectedSchemaUrl: string }>(({ boardPath }) =>
+        validateBoardConfig(boardPath, release),
       ),
       verify: (error, { expectedSchemaUrl }) =>
         expect(error).toMatchObject({

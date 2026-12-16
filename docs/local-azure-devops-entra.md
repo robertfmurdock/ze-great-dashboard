@@ -4,9 +4,9 @@ Use this guide to show Azure DevOps Services pipeline status locally with the de
 from your Azure CLI session. It is for an interactive developer session—not a deployed identity
 mechanism—and it does not support Azure DevOps Server.
 
-> **Experimental / incubating:** this is a best-effort local convenience, with no live-tenant
-> validation and no compatibility promise. Do not use it as a production identity design or rely on
-> it for an operationally critical dashboard.
+> **Experimental local access** works with or without prerelease features.
+> Live-tenant validation is still pending and compatibility is not guaranteed.
+> Keep this convenience out of production and operationally critical dashboards.
 
 You need Azure CLI installed, an active `az login` session, and read access to the Azure DevOps
 project and pipeline you want to show. The dashboard does not validate that tenant access until it

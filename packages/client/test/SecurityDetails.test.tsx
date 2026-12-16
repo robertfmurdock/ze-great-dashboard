@@ -12,6 +12,34 @@ afterEach(() => {
 
 describe('SecurityDetails', () => {
   test(
+    'identifies disabled widgets without claiming reading or connection permissions',
+    mint({
+      setup: () => {
+        clientTestFixture()
+        const panel = {
+          id: 'build',
+          label: 'Build',
+          type: 'pipeline-status',
+          widget: {
+            url: 'https://widgets.example.org/module.mjs',
+            integrity: `sha256-${'A'.repeat(43)}=`,
+          },
+        }
+        render(<SecurityDetails env={env} auth={{}} board={{ panels: [panel] }} />)
+        return { panel, user: userEvent.setup() }
+      },
+      exercise: ({ user }) => user.click(screen.getByRole('button', { name: 'Security' })),
+      verify: (_, { panel }) => {
+        const entry = screen.getByRole('region', { name: `${panel.label} · Whole panel` })
+        expect(entry.textContent).not.toContain('can read')
+        expect(entry.textContent).toContain('Widget disabled')
+        expect(
+          screen.queryByRole('list', { name: `Allowed connections for ${panel.label}` }),
+        ).toBeNull()
+      },
+    }),
+  )
+  test(
     'requests and renders policy metadata only after Security is opened',
     mint({
       setup: () => {
@@ -84,7 +112,7 @@ describe('SecurityDetails', () => {
         }
         render(
           <SecurityDetails
-            env={env}
+            env={{ ...env, prerelease: true }}
             auth={{}}
             board={{ panels: [{ id: 'build', label: 'Build', type: 'pipeline-status', widget }] }}
           />,

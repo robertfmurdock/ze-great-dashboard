@@ -1,11 +1,11 @@
 import {
   authorizationForAuth,
   type BoardConfig,
+  boardContractFor,
   boardSchemaModeline,
   type ClientEnv,
   type ClientIdentityResponse,
   normalizeBoardLayout,
-  schemaUrlForAssetPath,
   securityDetailsResponseSchema,
   testHistoryHeader,
 } from '@ze-great-dashboard/shared'
@@ -75,6 +75,7 @@ type ObservationContext = {
 
 export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   const { config } = deps
+  const contract = boardContractFor(config.prerelease)
   const app = new Hono<AppEnvironment>()
 
   const templates = new TemplateCache(deps.fetcher ?? globalThis.fetch)
@@ -159,7 +160,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
 
   app.get('/', (c) => renderEntrypoint(c.req.raw, selectedBoard))
-  if (config.prerelease === true) app.get('/widget/v1', widgetFrame)
+  if (contract.mode.widgets === 'enabled') app.get('/widget/v1', widgetFrame)
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]
@@ -219,7 +220,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
 
     const filenameBoard = safeDownloadFilename(boardName)
     return new Response(
-      `${boardSchemaModeline(schemaUrlForAssetPath(config.assetPath, config.prerelease))}\n${stringifyYaml(outputConfig, { sortMapEntries: true })}`,
+      `${boardSchemaModeline(contract.schemaUrl(config.assetPath))}\n${stringifyYaml(outputConfig, { sortMapEntries: true })}`,
       {
         headers: {
           'content-type': 'text/yaml; charset=utf-8',
@@ -482,7 +483,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       assetPath: config.assetPath,
       assetPathId: diagnosticContext.configuredAssetPathId,
       proxyPath: config.proxyPath,
-      ...(config.prerelease ? { prerelease: true } : {}),
+      ...contract.mode.clientEnv,
       board,
       ...(deps.boardConfig?.auth
         ? {

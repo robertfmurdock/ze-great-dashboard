@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { prereleaseFlag } from '@ze-great-dashboard/shared'
+import { boardContractFor, prereleaseFlag } from '@ze-great-dashboard/shared'
 import { assembleRelease, validateBoardConfig } from './index.ts'
 
 const args = process.argv.slice(2)
@@ -14,7 +14,7 @@ try {
   const boardConfig = option('--board-config')
   if (!boardConfig) throw new Error('--board-config is required')
   if (command === 'validate') {
-    const board = await validateBoardConfig(boardConfig, undefined, prerelease)
+    const board = await validateBoardConfig(boardConfig, boardContractFor(prerelease))
     console.log(JSON.stringify({ valid: true, boardSha256: board.sha256 }))
   } else if (command === 'package') {
     const version = option('--version', process.env.DASHBOARD_VERSION ?? '0.0.0-dev') ?? '0.0.0-dev'

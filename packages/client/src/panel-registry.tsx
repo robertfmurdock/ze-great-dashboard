@@ -5,9 +5,9 @@ import { PipelinePanel, projectPipelineDiagnostic } from './PipelinePanel.tsx'
 import { PullRequestHealthPanel, projectPullRequestDiagnostic } from './PullRequestHealthPanel.tsx'
 import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
-import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
+import { widgetPresentation } from './widget-presentation.tsx'
 
 type PanelRendererProps = PanelProps & { prerelease?: boolean | undefined }
 
@@ -26,7 +26,7 @@ export const panelFeatures = {
     testHistory: true,
     symbol: { glyph: '▣', label: 'Pipeline status' },
     Renderer: PipelinePanel,
-    WidgetRenderer: RemotePanel,
+    widgetPresentation,
     polling: singlePolling,
     projectDiagnostic: projectPipelineDiagnostic,
   },
@@ -47,7 +47,7 @@ export const panelFeatures = {
   'http-value': {
     symbol: { glyph: '◌', label: 'HTTP value' },
     Renderer: HttpValuePanel,
-    WidgetRenderer: RemotePanel,
+    widgetPresentation,
     polling: {
       kind: 'facts',
       initialPaths: (panel, root) =>
@@ -82,8 +82,9 @@ export function panelFeature(type: string) {
 export function PanelRenderer(props: PanelRendererProps) {
   const { panel } = props
   const feature = panelFeature(panel.type)
-  if (panel.widget && props.prerelease !== true) return <DisabledWidget {...props} />
-  const Renderer = panel.widget ? feature?.WidgetRenderer : feature?.Renderer
+  const Renderer = panel.widget
+    ? feature?.widgetPresentation?.(props.prerelease).Renderer
+    : feature?.Renderer
   return Renderer ? (
     <Renderer {...props} />
   ) : (

@@ -22,6 +22,16 @@ same artifacts. Keep board permissions separate. Extend the shared schema and gu
 execution independently. Test both modes through packaging and runtime, including
 security and failure evidence. Document opt-in and rollback before release.
 
+[Dashboard modes](../packages/shared/src/dashboard-mode.ts) define availability.
+Select the [board contract](../packages/shared/src/board-config.ts) once with
+`boardContractFor(prerelease)`. Use `.at(assetPath)` for release validation so the editor
+URL and runtime schema travel together. Vite publishes both contracts. For widgets,
+[one presentation](../packages/client/src/widget-presentation.tsx) pairs the renderer
+with its security disclosure. Enforce access independently at the server boundary.
+
+Reserve incubation for work behind this switch. Describe incomplete provider evidence
+directly, including which observations would support a stronger claim.
+
 An incubating contract can change or disappear. For example, requiring a new widget
 policy pin can be `[minor]` and correcting a preview validation bug can be `[patch]`.
 A change breaking supported boards still requires `[major]`. Never move a regression

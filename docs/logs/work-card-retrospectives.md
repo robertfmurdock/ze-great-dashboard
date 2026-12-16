@@ -27,3 +27,11 @@ A second hostname in the existing browser process let an open tab cross a
 deployment change without another server build. Keep the response check when
 reusing this pattern. A second frame load alone triggers a navigation warning
 even when the server still serves executable HTML.
+
+## 2026-12-16 — [DASH-12 follow-up](../work/archived/DASH-12-feature-incubation.md)
+
+The original mismatch test proved zero requests and visible host evidence while
+an adjacent notice still suggested widget data was present. Review disabled and
+failed states through the viewer’s other entry points, especially Security.
+Move input permutations down to the shared schema when a single real CLI failure
+already proves the diagnostic survives packaging.

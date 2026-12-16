@@ -21,6 +21,7 @@ import { projectUpdateActivity } from './update-activity.ts'
 import { useBoardConfig } from './useBoardConfig.ts'
 import { useClientUpdate } from './useClientUpdate.ts'
 import { usePanelSignals } from './usePanelSignals.ts'
+import { useWidgetFailures } from './useWidgetFailures.ts'
 
 /**
  * The board shell.
@@ -59,6 +60,7 @@ function Dashboard({
   onDenied?: () => void
   diagnosticLog?: BrowserDiagnosticStore
 }) {
+  const { failures, reportFailure } = useWidgetFailures()
   const [motionPaused, setMotionPaused] = useState(false)
   const diagnosticsRef = useRef<BrowserDiagnosticStore | null>(null)
   if (!diagnosticsRef.current)
@@ -137,6 +139,7 @@ function Dashboard({
             .map((panel) => (
               <PanelRenderer
                 prerelease={env.prerelease}
+                reportWidgetFailure={reportFailure}
                 key={panel.id}
                 diagnostics={diagnostics}
                 panel={panel}
@@ -154,7 +157,9 @@ function Dashboard({
       <footer className={styles.footer} data-board-footer>
         <span>Signals are read live from their configured authorities.</span>
         <div className={styles.footerTools}>
-          {auth && <SecurityDetails env={env} auth={auth} board={currentBoard} />}
+          {auth && (
+            <SecurityDetails env={env} auth={auth} board={currentBoard} widgetFailures={failures} />
+          )}
           {layout && layout.issues.length > 0 && (
             <LayoutWarning board={env.board} layout={layout} env={env} auth={auth} />
           )}

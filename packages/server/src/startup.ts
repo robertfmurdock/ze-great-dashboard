@@ -1,7 +1,7 @@
 import {
   type BoardConfig,
+  boardContractFor,
   credentialEnvironmentNames,
-  schemaUrlForAssetPath,
 } from '@ze-great-dashboard/shared'
 import type { Hono } from 'hono'
 import { deriveValidatedAllowlist } from './allowlist.ts'
@@ -52,13 +52,11 @@ export async function startup(
           (error: unknown) => new StartupFailure('template', error),
         )
       : undefined
+    const contract = boardContractFor(config.prerelease)
     const boardConfig = await loadBoardConfig(
       config.boardConfigUrl,
       fetcher,
-      config.assetPath.includes('__ASSET_PATH__')
-        ? undefined
-        : schemaUrlForAssetPath(config.assetPath, config.prerelease),
-      config.prerelease,
+      config.assetPath.includes('__ASSET_PATH__') ? contract : contract.at(config.assetPath),
     ).catch((error: unknown) => {
       throw new StartupFailure('board-config', error)
     })

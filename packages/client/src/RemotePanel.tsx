@@ -26,25 +26,27 @@ export function DisabledWidget(props: PanelProps) {
 }
 
 export function RemotePanel(props: PanelProps) {
-  const { panel, envelope, diagnostics } = props
+  const { panel, envelope, diagnostics, reportWidgetFailure } = props
 
   const [state, setState] = useState<WidgetState>('loading')
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget> | null>(null)
   useEffect(() => {
     if (!frame.current || !panel.widget) return
-    const current = startWidget(frame.current, panel.widget, (next) => {
-      setState(next)
-      if (next !== 'ready' && next !== 'loading')
-        diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason: next })
-    })
+    const current = startWidget(frame.current, panel.widget, setState)
     session.current = current
     return current.close
-  }, [panel, diagnostics])
+  }, [panel])
   useEffect(() => session.current?.push(envelope ?? null), [envelope])
-  const failure = state === 'loading' || state === 'ready' ? undefined : failures[state]
+  const reason = state === 'loading' || state === 'ready' ? undefined : state
+  useEffect(() => {
+    if (!reason) return
+    diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason })
+    return reportWidgetFailure?.(panel, reason)
+  }, [panel, reason, diagnostics, reportWidgetFailure])
+  const failure = reason && failures[reason]
   return (
-    <WidgetEvidence {...props} failure={failure}>
+    <WidgetEvidence {...props} failure={failure} notice={<WidgetNotice />}>
       {state === 'loading' && <span>… Loading widget</span>}
       <iframe
         ref={frame}
@@ -59,11 +61,14 @@ export function RemotePanel(props: PanelProps) {
 }
 
 function WidgetEvidence(
-  props: PanelProps & { failure?: string | undefined; children?: React.ReactNode },
+  props: PanelProps & {
+    failure?: string | undefined
+    notice?: React.ReactNode
+    children?: React.ReactNode
+  },
 ) {
   const { panel, envelope, updateHealth, rejectedPipeline, attentionActive, failure, children } =
     props
-  const notice = useId()
   return (
     <PanelFrame
       panel={panel}
@@ -76,15 +81,24 @@ function WidgetEvidence(
         {envelope && <ObservedAt value={envelope.observedAt} />}
         {envelope && updateHealth && <UpdateHealth health={updateHealth} />}
         {rejectedPipeline && <span>⚠ Older pipeline update rejected</span>}
-        <button type="button" className={styles.notice} popoverTarget={notice}>
-          Unverified widget data
-        </button>
-        <div id={notice} className={styles.details} popover="auto">
-          The dashboard checks the source signal. The widget controls its display and can read other
-          data.
-        </div>
+        {props.notice}
       </div>
       {failure ? <strong role="alert">⚠ {failure}</strong> : children}
     </PanelFrame>
+  )
+}
+
+function WidgetNotice() {
+  const notice = useId()
+  return (
+    <>
+      <button type="button" className={styles.notice} popoverTarget={notice}>
+        Unverified widget data
+      </button>
+      <div id={notice} className={styles.details} popover="auto">
+        The dashboard checks the source signal. The widget controls its display and can read other
+        data.
+      </div>
+    </>
   )
 }

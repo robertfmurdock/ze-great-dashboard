@@ -25,6 +25,7 @@ export {
   clientSecurityStates,
   readClientEnv,
 } from './client-env.ts'
+export { dashboardMode } from './dashboard-mode.ts'
 export { type Duration, durationSchema, parseDuration } from './duration.ts'
 export {
   type Envelope,
@@ -62,7 +63,6 @@ export {
   type SecurityDetailsResponse,
   securityDetailsResponseSchema,
 } from './security-details.ts'
-
 export {
   retryAfterTime,
   type TestHistory,

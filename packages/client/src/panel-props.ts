@@ -27,6 +27,10 @@ export type HttpValueFactObservation = {
 }
 
 export type PanelProps = {
+  reportWidgetFailure?: (
+    panel: Panel,
+    reason: import('./widget-session.ts').WidgetFailure,
+  ) => () => void
   diagnostics?: import('./diagnostics.ts').DiagnosticSink
   testDirection?: import('./test-direction.ts').TestDirection
   panel: Panel
