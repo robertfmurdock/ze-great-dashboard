@@ -406,7 +406,7 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
   execFileSync(
     process.execPath,
     [cli, 'package', '--board-config', boardPath, '--parameters', parameters, '--output', output],
-    { stdio: 'pipe' },
+    { stdio: 'pipe', env: {} },
   )
   await testPackagedRuntime(output, artifactRoot, boardPath)
 }

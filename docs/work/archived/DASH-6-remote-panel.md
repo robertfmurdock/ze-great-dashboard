@@ -187,7 +187,7 @@ A viewer can distinguish the current release from a change and tell whose eviden
   weakened isolation, skipped integrity and lost updates.
 - [testWidgetValidation](../../../scripts/test-packaged-configuration.mjs#L10)
   accepts the example before changing one URL, pin or connection field at a time.
-  The [tarball assertions](../../../scripts/test-published-packages.mjs#L259) compare
+  The [tarball assertions](../../../scripts/published/client.test.mjs#L56) compare
   bytes, digest and versioned board. Only the live check above exercised public delivery.
 
 ### Whole-change review

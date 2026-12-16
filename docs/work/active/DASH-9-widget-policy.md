@@ -113,9 +113,9 @@ The host keeps policy evidence separate from diagnostic reasons and connection p
 
 - **Review and pin.** [requires a policy for a module-only board](../../../packages/shared/test/config/widget.test.ts#L40)
   removes the policy from an accepted example. The [built validator](../../../scripts/test-packaged-configuration.mjs#L32)
-  must explain the repair. [Tarball checks](../../../scripts/test-published-packages.mjs#L261)
+  must explain the repair. [Tarball checks](../../../scripts/published/client.test.mjs#L56)
   compare generated URLs and digests with the reviewed pair.
-- **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L476)
+- **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L540)
   serves the extracted board, module and statement through controlled routes in an
   authenticated browser. Substituting a different ready statement broke exact text comparison.
   This verifies the local tarball. Public CDN readback remains open.

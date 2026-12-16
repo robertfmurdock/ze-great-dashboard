@@ -104,8 +104,8 @@ belong to mounted panels. Proxy authority is unchanged.
   [Packaged startup](../../../scripts/test-packaged-configuration.mjs#L149)
   requires a safe field location and remedy. [Frame replay](../../../scripts/test-packaged-configuration.mjs#L307)
   distinguishes a disabled 404 from the executable response previously returned.
-- [Extracted client](../../../scripts/test-published-packages.mjs#L263) checks bytes,
-  digest and modeline. [testPublishedSchemas](../../../scripts/test-published-packages.mjs#L376)
+- [Extracted client](../../../scripts/published/client.test.mjs#L56) checks bytes,
+  digest and modeline. [Packaged editor schemas](../../../scripts/published/client.test.mjs#L108)
   exercises the extracted schemas against ordinary and widget boards.
   [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L154)
   also covers wall and compact sizes. A separate local run used the extracted

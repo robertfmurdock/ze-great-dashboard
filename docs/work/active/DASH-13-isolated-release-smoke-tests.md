@@ -16,16 +16,16 @@ machine with the same command, and a pass on a laptop means the same thing as a 
 ## Trust boundary
 
 The check stands in for consumers running the published CLIs and Lambda runtime from a clean
-shell. Two kinds of shared state currently weaken that evidence:
+shell. Two kinds of shared state have weakened that evidence:
 
 - **Process environment.** `scripts/test-packaged-configuration.mjs` imports the packaged Lambda
   runtime into the test process, so it mutates `process.env` (`ASSET_PATH`, `BOARD`,
   `BOARD_CONFIG_URL`, `ENABLE_PRERELEASE_FEATURES`) and restores it afterward. Child CLI calls
-  that omit `env` inherit whatever the test process environment holds at that moment. The `0ab3625` build
+  previously inherited whatever the test process environment held at that moment. The `0ab3625` build
   failed in CI (Node 26.13.1, Linux) but passed locally (Node 26.15, macOS). In CI the release
   `package` call reported `EnablePrereleaseFeatures: 'true'` after `testWidgetFrame` had set the
   switch, and the test had restored it with `process.env = previous`. The patch restores keys in
-  place, but any future mutation that is skipped or reordered could leak again.
+  place. Runtime scenarios still share one process.
 - **Files rewritten across scenarios.** `facts.yaml` and `validation-parameters.json` in one
   artifact root are overwritten by successive scenarios and deployments, so a scenario can read
   its predecessor's input. Re-importing the runtime with a `?preview` query works around the
@@ -36,18 +36,25 @@ misleads the maintainer deciding whether a release is safe.
 
 ## Feature flow
 
-Test script → arranges one scenario's inputs → runs a packaged CLI or the unpacked Lambda runtime
-as a **child process with an explicit, complete `env`** → observes stdout, files or HTTP-shaped
-handler responses → asserts. The test process's own environment and module cache never take part
-in the scenario. Today, CLI calls partly follow this, but the Lambda runtime scenarios run
-in-process and several CLI calls inherit the environment of the test process.
+The [runner](../../../scripts/test-published-packages.mjs) stages one release →
+packs it once → shares read-only inputs with the [named package scenarios](../../../scripts/published/).
+Staged contents, consumer CLI behavior, the extracted client and registry decisions
+have separate suites. Each CLI receives an explicit environment. Configuration
+smoke tests still load the unpacked Lambda in-process outside the checkout.
 
 ## Evidence
 
-- Negative control: run `npm run test:published` with `ENABLE_PRERELEASE_FEATURES=true` and other
-  runtime variables (`BOARD`, `BOARD_CONFIG_URL`, `ASSET_PATH`) exported in the shell. The result
-  must match a clean shell. On the current code, removing the in-place restore must make the release
-  `package` assertion fail locally, not just in CI.
+- Running with `ENABLE_PRERELEASE_FEATURES=true`, `BOARD`, `BOARD_CONFIG_URL`,
+  `ASSET_PATH` and a disposable `PUBLISH_STAGING_DIR` originally passed but wrote
+  both packages into the caller's directory. The new run left it empty. Restoring
+  inherited environment in [the AWS CLI fixture](../../../scripts/published/aws-cli.test.mjs)
+  made “assembles a versioned Lambda release” observe true instead of false.
+- Changing only the extracted contributors label failed that example's
+  [template comparison](../../../scripts/published/client.test.mjs#L56). Both examples
+  now check the same URL, digest, board, schema and opt-in contracts.
+
+Remaining evidence:
+
 - Reorder scenarios (for example, run the widget-frame scenario last and first). The verdict must
   not change.
 - Each scenario's inputs live in their own temporary directory, written once during setup.
@@ -64,13 +71,10 @@ dependency unless `node:child_process` and the existing fixtures fall short.
 
 ## Plan
 
-1. Pass an explicit `env` (a minimal base plus the scenario's variables) to every packaged CLI
-   invocation in `test-published-packages.mjs` and `test-packaged-configuration.mjs`. Prove the
-   shell-variable negative control fails before and passes after.
-2. Run the unpacked Lambda runtime scenarios (`testPackagedRuntime`, `testStartupRefusals`,
+1. Run the unpacked Lambda runtime scenarios (`testPackagedRuntime`, `testStartupRefusals`,
    `testWidgetFrame`) in a child process per environment instead of importing it into the test
    process. Remove the `?preview` re-import and the `process.env` mutation and restore.
-3. Give each scenario and deployment its own input directory, and stop rewriting shared
+2. Give each scenario and deployment its own input directory, and stop rewriting shared
    `facts.yaml` / `validation-parameters.json`. Confirm reordering scenarios doesn't change the verdict.
 
 ## Execution log
@@ -78,3 +82,7 @@ dependency unless `node:child_process` and the existing fixtures fall short.
 - 2026-12-16 — Opened after the `0ab3625` CI failure. Rob accepted the CI failure as the red run
   for the in-place env restore patch, which is the green check for that patch. This card removes
   the shared state that made the miss possible.
+
+- 2026-12-16 — Split the release checks by consumer task. Approval to publish
+  remains outside the suite. Registry scenarios use separate fake npm executables,
+  including a fresh snapshot dry run. The release commands and CI gate are unchanged.
