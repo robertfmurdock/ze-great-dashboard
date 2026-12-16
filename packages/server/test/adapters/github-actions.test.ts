@@ -643,7 +643,7 @@ describe('the panel route', () => {
   }
 
   test(
-    'reads selected checks for the displayed workflow commit and keeps workflow status',
+    'keeps conflicting same-name checks on the displayed commit separate from workflow status',
     mint({
       setup: () => {
         const checks = JSON.parse(
@@ -658,6 +658,9 @@ describe('the panel route', () => {
         const otherProvider = {
           ...selected,
           id: 9999,
+          details_url: 'https://example.com/checks/9999',
+          conclusion: 'failure',
+          output: { title: 'Policy failed', summary: null },
           app: { id: 99, slug: 'another-provider', name: 'Another provider' },
         }
         checks.check_runs.push(otherProvider)
@@ -708,11 +711,22 @@ describe('the panel route', () => {
               ambiguousWorkflowRuns: true,
               missingNames: [missingName],
               checks: [
-                { id: String(selected.id), name: selected.name, title: selected.output.title },
+                {
+                  id: String(selected.id),
+                  name: selected.name,
+                  title: selected.output.title,
+                  conclusion: selected.conclusion,
+                  provider: { id: String(selected.app.id), name: selected.app.name },
+                },
                 {
                   id: String(otherProvider.id),
                   name: otherProvider.name,
-                  provider: { slug: otherProvider.app.slug },
+                  conclusion: otherProvider.conclusion,
+                  provider: {
+                    id: String(otherProvider.app.id),
+                    name: otherProvider.app.name,
+                    slug: otherProvider.app.slug,
+                  },
                 },
               ],
             },

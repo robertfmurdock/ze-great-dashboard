@@ -92,3 +92,10 @@ may use its configured repository credential to read the latest checks for the c
 reports for the selected workflow run. GitHub returns a page to the server, which filters the
 configured names before returning evidence to dashboard viewers. This records approval of that
 change; later changes to the allowlist still require their own human review.
+
+### 2026-12-16 — Provider identity
+
+[The DASH-3 comparison](../work/archived/DASH-3-check-provider-identity.md#live-evidence)
+found two successful build runs from one app in different suites even under `latest`.
+Collapsing by app and name would discard evidence. Keep run IDs distinct and treat any future
+app constraint as a selection rule. The cross-app conflict remains a controlled replay.

@@ -128,7 +128,8 @@ shared path. Other prerelease conventions are not part of the release contract.
 ## Current gaps and next evidence
 
 GitHub checks are available within GitHub Actions pipeline panels; independent selection and
-cross-panel request sharing remain open. The scope, remaining design boundaries, and
+cross-panel request sharing remain open. [Provider evidence](work/archived/DASH-3-check-provider-identity.md#result)
+shows why a matching name proves neither provider coverage nor a unique run. The scope, remaining design boundaries, and
 incremental evidence plan are tracked in the [GitHub Checks initiative](github-checks-initiative.md).
 
 All three CI adapters are available in both modes. The next integration milestone is

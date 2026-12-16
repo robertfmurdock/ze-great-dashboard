@@ -48,7 +48,7 @@ Complete. This retrospective example has no remaining implementation steps.
 ## Result
 
 The viewer gets a warning alongside the returned checks. Pagination and
-[provider identity](../active/DASH-3-check-provider-identity.md) remain separate questions.
+[provider identity](DASH-3-check-provider-identity.md) remain separate questions.
 
 ## Closeout review
 

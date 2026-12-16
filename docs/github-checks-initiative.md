@@ -8,7 +8,12 @@ direction in `docs/logs/` as slices are completed, and update this plan and
 [implementation status](implementation-status.md) to reflect current reality.
 
 [DASH-1](work/archived/DASH-1-missing-checks.md) records the missing-name fix.
-[DASH-3](work/active/DASH-3-check-provider-identity.md) investigates provider identity.
+[DASH-3](work/archived/DASH-3-check-provider-identity.md#result) found that even one app can
+return two runs with the same name under `latest`. Keep every matching run by run ID. A name
+selects all matches on the observed page. It cannot attest that a particular app reported.
+If provider selection is added, match the app ID and exact name together and disclose missing
+pairs independently. A missing app ID cannot satisfy a provider-specific request. How GitHub
+filters same-name checks across apps remains unverified.
 
 ## Outcome
 
