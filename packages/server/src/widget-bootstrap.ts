@@ -1,9 +1,17 @@
-import type { Envelope, Panel } from '@ze-great-dashboard/shared'
+import type { ContributorNames, Envelope, Panel } from '@ze-great-dashboard/shared'
 
 type Widget = NonNullable<Panel['widget']>
-type Subscription = (reading: Envelope) => void | Promise<void>
-type Mount = { url: string; config: NonNullable<Widget['config']>; data: Envelope | null }
-type Context = Omit<Mount, 'url'> & { container: HTMLElement; onData(callback: Subscription): void }
+type Reading = Envelope | ContributorNames
+type Subscription = (reading: Reading) => void | Promise<void>
+type Mount = {
+  url: string
+  config: NonNullable<Widget['config']>
+  data: Reading | null
+}
+type Context = Omit<Mount, 'url'> & {
+  container: HTMLElement
+  onData(callback: Subscription): void
+}
 type Cleanup = () => void
 type Module = { render(context: Context): undefined | Cleanup | Promise<undefined | Cleanup> }
 
@@ -55,15 +63,32 @@ function connect(start: typeof mount) {
   addEventListener('error', fail)
   addEventListener('unhandledrejection', fail)
 
+  function checkSize() {
+    const root = document.documentElement
+    if (root.scrollHeight > innerHeight || root.scrollWidth > innerWidth)
+      port.postMessage('overflow')
+  }
   let mounted = false
-  port.onmessage = async ({ data }: MessageEvent<Mount | Envelope>) => {
+  port.onmessage = async ({ data }: MessageEvent<Mount | Reading>) => {
     try {
       if ('url' in data) {
         if (mounted) return fail()
         mounted = true
         const failure = await start(container, listeners, data)
         if (failure) return port.postMessage(failure)
+        if (data.data && 'author' in data.data) {
+          new ResizeObserver(checkSize).observe(container)
+          addEventListener('resize', checkSize)
+          new MutationObserver(checkSize).observe(container, {
+            subtree: true,
+            childList: true,
+            characterData: true,
+            attributes: true,
+          })
+          checkSize()
+        }
       } else {
+        if ('author' in data && !listeners.size) return port.postMessage('unsubscribed')
         for (const callback of listeners) await callback(data)
       }
       port.postMessage(

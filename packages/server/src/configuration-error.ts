@@ -1,4 +1,4 @@
-import { widgetDisabled } from '@ze-great-dashboard/shared'
+import { slotDisabled, widgetDisabled } from '@ze-great-dashboard/shared'
 import type { ZodError } from 'zod'
 
 export type ConfigurationDiagnostic = {
@@ -58,6 +58,8 @@ function correctiveConstraint(issue: ZodError['issues'][number]): string {
   switch (issue.code) {
     case 'invalid_type':
       if (issue.expected === 'never' && issue.path.at(-1) === 'widget') return widgetDisabled
+      if (issue.expected === 'never' && issue.path.at(-1) === 'contributors_widget')
+        return slotDisabled
       return `Provide a value of type ${issue.expected}.`
     case 'too_big':
       return `Use ${issue.inclusive ? 'at most' : 'fewer than'} ${issue.maximum} ${issue.origin === 'array' ? 'entries' : issue.origin === 'string' ? 'characters' : 'as the value'}.`

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://public-assets.zegreatrob.com/dashboard/0.18.0/board-config.prerelease.schema.json
+# Requires ENABLE_PRERELEASE_FEATURES=true. Review both artifacts before sharing names.
+sources:
+  github:
+    branch: main
+    repo: actions/checkout
+    token_env: GITHUB_TOKEN
+    type: github-actions
+boards:
+  builds:
+    panels:
+      - id: build
+        label: Checkout
+        pipeline: "88506573"
+        source: github
+        type: pipeline-status
+        position: { x: 0, y: 0, w: 6, h: 6 }
+        contributors: true
+        contributors_widget:
+          url: https://widgets.example.org/v1/contributors.mjs
+          integrity: sha256-vqzHmqrY9+0E3a0TrDmOce5P9RTB7ASvQhAXYFkq24M=
+          security_policy:
+            url: https://widgets.example.org/v1/contributors.txt
+            integrity: sha256-qYsTyqn6bs4LEWWA69rLicVjU54BHZhrQM1APAV9j14=

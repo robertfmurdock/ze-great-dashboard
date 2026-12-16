@@ -1,4 +1,4 @@
-import type { Envelope, Panel } from '@ze-great-dashboard/shared/browser'
+import type { ContributorNames, Envelope, Panel } from '@ze-great-dashboard/shared/browser'
 
 import { readPolicy } from './widget-policy.ts'
 
@@ -12,6 +12,8 @@ export const failures = {
   download: 'Widget download failed (network or CORS)',
   integrity: 'Widget integrity check failed',
   render: 'Widget crashed',
+  unsubscribed: 'Widget cannot update',
+  overflow: 'Widget exceeds its space',
   empty: 'Widget rendered nothing',
   timeout: 'Widget timed out',
   navigation: 'Widget navigated away',
@@ -26,14 +28,14 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
   return [...new Set([new URL(widget.url).origin, ...(widget.connect ?? [])])]
 }
 
-export function startWidget(
+export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
   change: (evidence: WidgetEvidence) => void,
 ) {
   let port: MessagePort | undefined
-  let latest: Envelope | null = null
-  let sent: Envelope | null = null
+  let latest: T | null = null
+  let sent: T | null = null
   let busy = true
   let closed = false
   let loaded = false
@@ -58,10 +60,11 @@ export function startWidget(
     if (loaded) fail('navigation')
     loaded = true
   }
-  function push(data: Envelope | null) {
+  function push(data: T | null) {
     latest = data
     if (closed || busy || latest === sent) return
     busy = true
+    if (verified && latest && 'author' in latest) change({ state: 'loading', policy: verified })
     sent = latest
     port?.postMessage(sent)
     timer = window.setTimeout(() => fail('timeout'), 8000)
@@ -87,11 +90,15 @@ export function startWidget(
       }
       window.clearTimeout(timer)
       busy = false
-      change(ready)
-      push(latest)
+      if (latest === sent) change(ready)
+      else push(latest)
     }
     sent = latest
-    port.postMessage({ url: widget.url, config: widget.config ?? {}, data: sent })
+    port.postMessage({
+      url: widget.url,
+      config: widget.config ?? {},
+      data: sent,
+    })
   }
   void readPolicy(widget.security_policy, controller.signal).then(
     (result) => {

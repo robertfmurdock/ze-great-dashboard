@@ -217,6 +217,8 @@ export const prereleaseFlag = z
   .transform((value) => value === 'true')
 export const widgetDisabled =
   'Remove widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
+export const slotDisabled =
+  'Remove contributors_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 // Loose panels would otherwise accept an unrecognized widget as an extra field.
 const widgetFields = {
   disabled: z.never({ error: widgetDisabled }),
@@ -227,6 +229,10 @@ const createPanelSchema = (mode: DashboardMode) =>
     .looseObject({
       contributors: z.boolean().optional(),
       widget: widgetFields[mode.widgets].optional(),
+      contributors_widget: (mode.widgets === 'enabled'
+        ? widgetSchema.omit({ config: true, connect: true })
+        : z.never({ error: slotDisabled })
+      ).optional(),
       /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
       label: z.string().min(1).optional(),
       id: z.string().min(1),
@@ -648,6 +654,13 @@ const createBoardConfigSchema = (boards: ReturnType<typeof createBoardSchema>) =
       for (const [boardName, board] of Object.entries(config.boards)) {
         board.panels.forEach((panel, panelIndex) => {
           const source = panel.source ? config.sources[panel.source] : undefined
+          if (panel.contributors_widget && !panel.contributors) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'contributors_widget'],
+              message: 'Remove contributors_widget or enable contributors for board viewers',
+            })
+          }
           if (
             panel.contributors &&
             (panel.widget || panel.type !== 'pipeline-status' || source?.type !== 'github-actions')

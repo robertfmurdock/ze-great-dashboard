@@ -55,6 +55,28 @@ download failure, pin mismatch, uncaught exception, empty container or navigatio
 and each update have eight seconds to finish. Check the host notice and download Diagnostics
 for the failure category. Reload the board after correcting the cause.
 
+## Display head commit contributors
+
+For the [contributors slot](board-configuration.md#share-head-commit-names-with-a-widget),
+start with [the crew example](../examples/widgets/contributors.mjs). Use the same
+`render` and `onData` functions. Here `config` is always empty. Both initial data
+and each callback receive exactly this shape.
+
+```json
+{ "author": "Alex", "coAuthors": ["Sam", "Jo"] }
+```
+
+An author alone has an empty array. Preserve order and repeated names. Render
+each role and name as untrusted text with an accessible label. The host supplies
+no identifier, email, run details or extra network origins. Pin the module and
+statement under `contributors_widget` using the procedure below.
+
+Fit the frame viewport in a two-em row. Handle long lists within your container,
+honor live reduced motion and avoid status colors. Document overflow can trigger
+a host warning. Register an update callback during mount or the first update will close the frame. Finish drawing before resolving each callback. The frame stays
+hidden until the latest update completes and can disappear on resize, source
+failure or delayed updates. The pipeline and plain detail belong to the host.
+
 ## Choose a host
 
 Prefer a dedicated HTTPS origin you control, especially for private readings or

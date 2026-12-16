@@ -76,9 +76,10 @@ The sketch does not cover slots. Define:
 
 ### Contributor data
 
-The pipeline envelope does not carry contributors today, so the slot example needs adapter
-enrichment, using the commit author and co-author trailers. Decide which of that data is public
-evidence and which is personal data. Avatars bring in external image origins under CSP.
+GitHub Actions now supplies opt-in head commit names. The separately authorized
+[slot](board-configuration.md#share-head-commit-names-with-a-widget) receives only
+complete attribution. The client includes a pinned second example. Verification
+on the public CDN awaits release.
 
 ### Host-owned honesty
 
@@ -137,7 +138,7 @@ Decide what the widget may draw, and how remote failure is projected through `Di
    - [DASH-6](work/archived/DASH-6-remote-panel.md): the whole remote panel API, including the host
      frame, data access, pinning and failure disclosure, proven with fixture modules.
    - [DASH-9](work/active/DASH-9-widget-policy.md): disclose widget permissions and require
-     both code and author policy pins before execution, including for the upcoming slot.
+     both code and author policy pins before execution, including for the contributors slot.
    - [DASH-7](work/active/DASH-7-pipeline-contributors.md): contributor evidence on the pipeline
      panel, and an independently hosted contributors slot.
 

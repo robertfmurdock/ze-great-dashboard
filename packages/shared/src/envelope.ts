@@ -172,6 +172,7 @@ export const pipelineStatusSchema = z.object({
   sourceUpdatedAt: z.iso.datetime().optional(),
 })
 
+export type ContributorNames = { author: string; coAuthors: string[] }
 export type PipelineStatus = z.infer<typeof pipelineStatusSchema>
 
 /** Higher values need more immediate attention in a compact aggregate. */

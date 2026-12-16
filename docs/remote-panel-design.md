@@ -5,7 +5,7 @@
 until owner review after DASH-9 and DASH-7. Built-in attribution stays available.
 
 [Whole-panel widgets](work/archived/DASH-6-remote-panel.md) receive every pushed
-reading, including links and errors. The planned [contributors slot](#pipeline-contributors-slot)
+reading, including links and errors. The [contributors slot](#pipeline-contributors-slot)
 receives only commit attribution. Both narrow the original Widget Extensibility sketch
 by requiring integrity and forbidding trusted mode.
 
@@ -114,7 +114,7 @@ Neither controls how a module uses data deliberately given to it.
 ## Pipeline contributors slot
 
 This is the [DASH-7 delivery contract](work/active/DASH-7-pipeline-contributors.md#plan).
-Only whole-panel widgets ship today. A board owner should make two separate decisions.
+Whole panels and the names-only slot are incubating. A board owner should make two separate decisions.
 
 1. **May everyone with board access and everyone near the display see commit author and co-author names?**
    Leave contributors off unless the team permits that audience. Enabling built-in
@@ -160,9 +160,7 @@ status throughout. Use plain host detail alone for partial or unavailable eviden
 The only slot is named `contributors`. Construct a fresh value for both initial data
 and every update, for example `{"author":"Alex","coAuthors":["Sam","Jo"]}`.
 Use an empty array for an author-only commit. Keep raw messages and trailers out of
-the panel API. Start with names only. Before publishing the slot contract, settle how
-to represent an optional opaque identifier per author and co-author without requiring
-widgets to parse email. Candidate operator choices are omission, a deterministic email
+the panel API. Start with names only. The current contract omits identifiers. Adding them requires a separately reviewed grant. Candidate operator choices are omission, a deterministic email
 hash or the original address. A hash can still be guessed or correlated. Neither
 identifier mode is approved by enabling names. If introduced, enforce the choice on
 the server before data reaches the board, explain that board viewers can inspect it,

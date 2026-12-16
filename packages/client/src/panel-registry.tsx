@@ -9,8 +9,6 @@ import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx
 import { readUpdateWorkflows } from './update-workflows.ts'
 import { widgetPresentation } from './widget-presentation.tsx'
 
-type PanelRendererProps = PanelProps & { prerelease?: boolean | undefined }
-
 const singlePolling = {
   kind: 'single',
   initialPaths: (_panel, root) => [root],
@@ -79,7 +77,7 @@ export function panelFeature(type: string) {
   return featuresByType.get(type)
 }
 
-export function PanelRenderer(props: PanelRendererProps) {
+export function PanelRenderer(props: PanelProps) {
   const { panel } = props
   const feature = panelFeature(panel.type)
   const Renderer = panel.widget

@@ -32,7 +32,9 @@ on the server. This enables all incubating features, which may change or disappe
 [Remove widgets before disabling the switch](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#enable-or-roll-back-widgets).
 
 The sibling `widgets/` directory contains `release.mjs`, its author policy `release.txt` and an example board,
-`release.yaml`. The board pins both files to this package version on jsDelivr.
+`release.yaml`. For GitHub Actions, `contributors.yaml` pins `contributors.mjs` and
+`contributors.txt`. This shares head commit names with external code. Both boards
+pin their files to this package version on jsDelivr.
 Review both files before using it. The widget can make requests across the entire
 hosting origin, including unrelated packages on a shared CDN.
 

@@ -113,7 +113,20 @@ async function stagePackage(packageSpec, destinationDirectory) {
     delete manifest.devDependencies
     delete manifest.exports
     manifest.files = ['client', 'widgets', 'README.md', 'LICENSE']
-    await stageReleaseBoard(destinationDirectory, manifest)
+    await stageReleaseBoard(
+      destinationDirectory,
+      manifest,
+      'remote',
+      'release',
+      (config) => config.boards.releases.panels[0].widget,
+    )
+    await stageReleaseBoard(
+      destinationDirectory,
+      manifest,
+      'contributors',
+      'contributors',
+      (config) => config.boards.builds.panels[0].contributors_widget,
+    )
   }
   await writeFile(
     join(destinationDirectory, 'package.json'),
@@ -121,25 +134,25 @@ async function stagePackage(packageSpec, destinationDirectory) {
   )
 }
 
-async function stageReleaseBoard(directory, { name, version }) {
+async function stageReleaseBoard(directory, { name, version }, source, example, select) {
   // The later publish-only job restores tarballs without installing build dependencies.
   const { clientAssetUrl, validateBoardConfig } = await import('../packages/core/dist/index.js')
   const { boardSchemaModeline, prereleaseBoards } = await import('../packages/shared/dist/index.js')
   const { stringify } = await import('yaml')
   const validation = prereleaseBoards.at(clientAssetUrl(version))
-  const { config } = await validateBoardConfig(join(root, 'boards/remote.yaml'), validation)
-  const widget = config.boards.releases.panels[0].widget
+  const { config } = await validateBoardConfig(join(root, `boards/${source}.yaml`), validation)
+  const widget = select(config)
   for (const [artifact, file] of [
-    [widget, 'release.mjs'],
-    [widget.security_policy, 'release.txt'],
+    [widget, `${example}.mjs`],
+    [widget.security_policy, `${example}.txt`],
   ]) {
     const bytes = await readFile(join(directory, 'widgets', file))
     if (artifact.integrity !== `sha256-${createHash('sha256').update(bytes).digest('base64')}`)
-      throw new Error(`${file} differs from the reviewed pin in boards/remote.yaml`)
+      throw new Error(`${file} differs from the reviewed pin in boards/${source}.yaml`)
     artifact.url = `https://cdn.jsdelivr.net/npm/${name}@${version}/widgets/${file}`
   }
   await writeFile(
-    join(directory, 'widgets/release.yaml'),
+    join(directory, `widgets/${example}.yaml`),
     `${boardSchemaModeline(validation.expectedSchemaUrl)}\n# Incubating widget. Requires ENABLE_PRERELEASE_FEATURES=true.\n${stringify(config)}`,
   )
 }

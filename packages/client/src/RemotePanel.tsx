@@ -1,5 +1,9 @@
-import { httpValueSchema, pipelineStatusSchema } from '@ze-great-dashboard/shared/browser'
-import { useEffect, useId, useRef, useState } from 'react'
+import {
+  type ContributorNames,
+  httpValueSchema,
+  pipelineStatusSchema,
+} from '@ze-great-dashboard/shared/browser'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { errorPresentation } from './error-presentation.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
@@ -24,36 +28,69 @@ export function DisabledWidget(props: PanelProps) {
 }
 
 export function RemotePanel(props: PanelProps) {
-  const { panel, envelope, diagnostics, reportWidgetEvidence } = props
+  const { panel, envelope } = props
+  if (!panel.widget) return null
+  return (
+    <WidgetFrame
+      {...props}
+      widget={panel.widget}
+      data={envelope ?? null}
+      title={`Widget for ${panel.label ?? panel.id}`}
+    >
+      {(frame, failure) => (
+        <WidgetShell {...props} failure={failure} notice={<WidgetNotice />}>
+          {frame}
+        </WidgetShell>
+      )}
+    </WidgetFrame>
+  )
+}
 
+export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | ContributorNames>({
+  panel,
+  diagnostics,
+  reportWidgetEvidence,
+  widget,
+  data,
+  title,
+  children,
+}: Pick<PanelProps, 'panel' | 'diagnostics' | 'reportWidgetEvidence'> & {
+  widget: NonNullable<PanelProps['panel']['widget']>
+  data: T | null
+  title: string
+  children: (frame: React.ReactNode, failure: string | undefined) => React.ReactNode
+}) {
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
   const frame = useRef<HTMLIFrameElement>(null)
-  const session = useRef<ReturnType<typeof startWidget> | null>(null)
-  useEffect(() => {
-    if (!frame.current || !panel.widget) return
-    const current = startWidget(frame.current, panel.widget, setEvidence)
+  const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
+  useLayoutEffect(() => {
+    if (!frame.current) return
+    const current = startWidget<T>(frame.current, widget, setEvidence)
     session.current = current
     return current.close
-  }, [panel])
-  useEffect(() => session.current?.push(envelope ?? null), [envelope])
+  }, [widget])
+  useLayoutEffect(() => session.current?.push(data))
   const { state, failure: reason } = evidence
   useEffect(() => {
     if (reason) diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason })
   }, [panel.id, reason, diagnostics])
   useEffect(() => reportWidgetEvidence?.(panel, evidence), [panel, evidence, reportWidgetEvidence])
   const failure = reason && failures[reason]
-  return (
-    <WidgetShell {...props} failure={failure} notice={<WidgetNotice />}>
-      {state === 'loading' && <span>… Loading widget</span>}
-      <iframe
-        ref={frame}
-        title={`Widget for ${panel.label ?? panel.id}`}
-        sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
-        className={styles.frame}
-        style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}
-      />
-    </WidgetShell>
+  return children(
+    failure ? null : (
+      <>
+        {state === 'loading' && <span>… Loading widget</span>}
+        <iframe
+          ref={frame}
+          title={title}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          className={styles.frame}
+          style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}
+        />
+      </>
+    ),
+    failure,
   )
 }
 

@@ -441,7 +441,7 @@ async function serveWidgetDashboard(page: Page, request: APIRequestContext) {
   })
 }
 
-async function packagedRelease(directory: string) {
+async function packagedRelease(directory: string, example = 'release') {
   const client = join(directory, 'client.tgz')
   execFileSync(
     process.execPath,
@@ -464,15 +464,79 @@ async function packagedRelease(directory: string) {
   )
   execFileSync('tar', ['-xzf', client, '-C', directory, 'package/widgets'])
   const file = (name: string) => join(directory, 'package/widgets', name)
-  const config = parse(await readFile(file('release.yaml'), 'utf8'))
+  const config = parse(await readFile(file(`${example}.yaml`), 'utf8'))
   return {
-    board: config.boards.releases,
-    modulePath: file('release.mjs'),
-    policyPath: file('release.txt'),
+    board: config.boards.releases ?? config.boards.builds,
+    modulePath: file(`${example}.mjs`),
+    policyPath: file(`${example}.txt`),
   }
 }
 
 test.describe('Security details for external widgets', () => {
+  test('the packaged head commit slot discloses its names-only grant without identities', ({
+    page,
+    request,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const directory = await scope.using(
+          'packaged contributors',
+          () => mkdtemp(join(tmpdir(), 'widget-crew-')),
+          (path) => rm(path, { recursive: true, force: true }),
+        )
+        const release = await packagedRelease(directory, 'contributors')
+        const panel = release.board.panels[0]
+        const grant = panel.contributors_widget
+        await serveWidgetDashboard(page, request)
+        const headers = { 'access-control-allow-origin': '*' }
+        await page.route(grant.url, (r) => r.fulfill({ headers, path: release.modulePath }))
+        await page.route(grant.security_policy.url, (r) =>
+          r.fulfill({ headers, path: release.policyPath }),
+        )
+        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: release.board }))
+        await page.route(`**/api/boards/${board}/security`, (r) =>
+          r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+        )
+        const author = 'Alex Doe'
+        await page.route(`**/api/panel/${board}/${panel.id}?contributors=names`, (r) =>
+          r.fulfill({
+            json: {
+              panelId: panel.id,
+              state: 'ok',
+              observedAt: new Date().toISOString(),
+              link: null,
+              signal: {
+                type: 'pipeline-status',
+                status: 'failed',
+                rawStatus: 'failure',
+                name: 'Build',
+                contributors: { state: 'complete', author, coAuthors: [] },
+              },
+            },
+          }),
+        )
+        await page.goto(boardUrl)
+        await page
+          .frameLocator('iframe[title^="Head commit"]')
+          .getByRole('img', { name: `Author ${author}` })
+          .waitFor()
+        return { grant, author, statement: await readFile(release.policyPath, 'utf8') }
+      },
+      exercise: () => page.getByRole('button', { name: 'Security', exact: true }).click(),
+      verify: async (_, { grant, author, statement }) => {
+        const dialog = page.getByRole('dialog', { name: 'Security details' })
+        const entry = dialog.getByRole('region', { name: /Head commit contributors/ })
+        await expect(entry).toContainText('only the head commit author and co-author names')
+        await expect(entry.getByRole('list')).toHaveText(new URL(grant.url).origin)
+        await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
+          'href',
+          grant.security_policy.url,
+        )
+        await expect(entry.locator('pre')).toHaveJSProperty('textContent', statement)
+        await expect(dialog).not.toContainText(author)
+      },
+    }))
+
   test('the packaged release board renders its reading and discloses the pinned author statement', ({
     page,
     request,

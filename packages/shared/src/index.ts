@@ -52,6 +52,7 @@ export {
   type Source,
   securityPolicies,
   securityPolicySchema,
+  slotDisabled,
   sourceSchema,
   supportedBoards,
   type TestCountPanel,
@@ -80,6 +81,7 @@ export {
 } from './client-env.ts'
 export { type Duration, durationSchema, parseDuration } from './duration.ts'
 export {
+  type ContributorNames,
   type Envelope,
   type ErrorEnvelope,
   type ErrorKind,

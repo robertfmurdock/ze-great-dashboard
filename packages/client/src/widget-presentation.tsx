@@ -22,13 +22,19 @@ export function WidgetPermissions({
 }) {
   const { Permissions, notice } = widgetPresentation(prerelease)
   const entries = board.panels.flatMap((panel) => {
-    if (!panel.widget) return []
+    const widget = panel.widget ?? panel.contributors_widget
+    if (!widget) return []
     const name = panel.label ?? panel.id
-    const title = `${name} · Whole panel`
+    const title = `${name} · ${panel.widget ? 'Whole panel' : 'Head commit contributors'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
-        <Permissions name={name} widget={panel.widget} evidence={widgetEvidence?.get(panel)} />
+        <Permissions
+          name={name}
+          widget={widget}
+          slot={!panel.widget}
+          evidence={widgetEvidence?.get(panel)}
+        />
       </section>,
     ]
   })
@@ -43,6 +49,7 @@ export function WidgetPermissions({
 }
 
 type WidgetEntry = {
+  slot: boolean
   name: string
   widget: NonNullable<Panel['widget']>
   evidence: WidgetEvidence | undefined
@@ -52,14 +59,16 @@ function DisabledPermissions() {
   return <p>Widget disabled. This page does not run the module or send it readings.</p>
 }
 
-function EnabledPermissions({ name, widget, evidence }: WidgetEntry) {
+function EnabledPermissions({ name, widget, evidence, slot }: WidgetEntry) {
   const failure = evidence?.failure
   return (
     <>
       {failure && <strong>⚠ {failures[failure]}</strong>}
       <p>
-        Code from <code>{new URL(widget.url).origin}</code> can read the public configuration and
-        the full reading, including source links and error details.
+        Code from <code>{new URL(widget.url).origin}</code> can read{' '}
+        {slot
+          ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
+          : 'the public configuration and the full reading, including source links and error details.'}
       </p>
       <strong>Allowed connections</strong>
       <ul aria-label={`Allowed connections for ${name}`}>

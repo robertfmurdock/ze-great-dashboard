@@ -254,3 +254,17 @@ The 64 KiB limit bounds retained text per mounted panel. The eight-second deadli
 is separate from the frame timeout so slow publication cannot consume render time.
 The dialog uses the mounted panel object as its key and keeps the verified text
 through module failure. A live author page can change independently.
+
+## 2026-12-16 — Fitting the head commit crew
+
+A 405px laptop tile initially left only 120px to the probe. The automatic grid
+column followed intrinsic metadata width before a frame existed. Giving that
+column the remaining width during measurement allows a fixed two-em row without
+using an iframe as a sizing input. The same failed run now fits at 4×4 on laptop
+and wall. A clipped or too narrow row falls back before the policy request.
+
+Names remain the entire grant. An email hash would permit correlation and guessing
+without improving this example. The shared session waits for the newest acknowledgement
+so an older render cannot reappear while the next callback stalls. The opaque frame
+checks its own document overflow. A dishonest module can hide content or draw a
+false success, so plain attribution and pipeline evidence stay outside the frame.

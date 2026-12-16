@@ -260,6 +260,9 @@ try {
     ])
     const widgets = join(contents, 'widgets')
     assert.deepEqual((await readdir(widgets)).sort(), [
+      'contributors.mjs',
+      'contributors.txt',
+      'contributors.yaml',
       'release.mjs',
       'release.txt',
       'release.yaml',
@@ -267,6 +270,25 @@ try {
     const moduleBytes = await readFile(join(widgets, 'release.mjs'))
     assert.deepEqual(moduleBytes, await readFile(join(root, 'examples/widgets/release.mjs')))
     const { validateBoardConfig } = await import('../packages/core/dist/index.js')
+    const slotPath = join(widgets, 'contributors.yaml')
+    await assert.rejects(validateBoardConfig(slotPath), /ENABLE_PRERELEASE_FEATURES=true/)
+    const slot = await validateBoardConfig(slotPath, prereleaseBoards)
+    const grant = slot.config.boards.builds.panels[0].contributors_widget
+    for (const [artifact, file] of [
+      [grant, 'contributors.mjs'],
+      [grant.security_policy, 'contributors.txt'],
+    ]) {
+      const bytes = await readFile(join(widgets, file))
+      assert.deepEqual(bytes, await readFile(join(root, 'examples/widgets', file)))
+      assert.equal(
+        artifact.url,
+        `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/${file}`,
+      )
+      assert.equal(
+        artifact.integrity,
+        `sha256-${createHash('sha256').update(bytes).digest('base64')}`,
+      )
+    }
     const boardPath = join(widgets, 'release.yaml')
     await assert.rejects(validateBoardConfig(boardPath), /ENABLE_PRERELEASE_FEATURES=true/)
     const example = await validateBoardConfig(boardPath, prereleaseBoards)

@@ -27,6 +27,7 @@ export type HttpValueFactObservation = {
 }
 
 export type PanelProps = {
+  prerelease?: boolean | undefined
   reportWidgetEvidence?: (
     panel: Panel,
     observation: import('./widget-session.ts').WidgetEvidence,

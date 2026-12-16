@@ -6,7 +6,8 @@ import {
   type RunningAnimation,
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
-import { useId, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
+import { ContributorSlot } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
 import { GithubChecks, projectGithubChecks } from './GithubChecks.tsx'
@@ -23,14 +24,12 @@ import { projectTestEvidence, RunTestResults } from './TestEvidence.tsx'
 import { LastConfirmedAge, PipelineAge, UpdateHealth } from './TimeAge.tsx'
 import { visualSeed } from './visual-seed.ts'
 
-export function PipelinePanel({
-  panel,
-  envelope,
-  attentionActive,
-  updateHealth,
-  rejectedPipeline,
-  testDirection,
-}: PanelProps) {
+export function PipelinePanel(props: PanelProps) {
+  const { panel, envelope, attentionActive, updateHealth, rejectedPipeline, testDirection } = props
+  const signal = useMemo(
+    () => pipelineStatusSchema.safeParse(envelope?.state === 'ok' ? envelope.signal : undefined),
+    [envelope],
+  )
   if (!envelope && rejectedPipeline)
     return <RejectedPipelinePanel panel={panel} rejected={rejectedPipeline} />
   if (!envelope)
@@ -61,7 +60,6 @@ export function PipelinePanel({
     )
   }
 
-  const signal = pipelineStatusSchema.safeParse(envelope.signal)
   if (!signal.success)
     return (
       <PanelFrame
@@ -81,6 +79,7 @@ export function PipelinePanel({
     )
   return (
     <PipelineSignalPanel
+      slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
       panel={panel}
       envelope={envelope}
       signal={signal.data}
@@ -131,6 +130,7 @@ function RejectedPipelinePanel({
 }
 
 function PipelineSignalPanel({
+  slot,
   panel,
   envelope,
   signal,
@@ -141,6 +141,7 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
+  slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
   attentionActive?: boolean
@@ -253,6 +254,7 @@ function PipelineSignalPanel({
           motionId="age"
         />
         {updateHealth && <UpdateHealth health={updateHealth} />}
+        {slot}
       </PanelEvidence>
     </PanelFrame>
   )

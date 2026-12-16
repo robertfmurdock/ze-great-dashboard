@@ -273,6 +273,30 @@ future reads. Reload open displays after changing the board. Use this option onl
 with built-in GitHub Actions pipelines. A whole-panel widget receives the entire
 reading, so validation rejects enabling both.
 
+### Share head commit names with a widget
+
+The optional [contributors board](../boards/contributors.yaml) adds a small external
+display to a GitHub Actions pipeline. First decide who may see names on the board.
+Then decide whether to trust this code and everyone who can receive data at its
+hosting origin. The module can forward names even if it fails to display them.
+
+[Enable incubation](#enable-or-roll-back-widgets) and use the prerelease schema
+for your client version. Review [the module](../examples/widgets/contributors.mjs)
+and [its statement](../examples/widgets/contributors.txt). Replace both placeholder
+URLs in the example with [your hosted copies](widget-author.md#publish-and-pin).
+The client package also includes `widgets/contributors.yaml` pinned to that
+version on jsDelivr. Review the shared CDN risk before using it. Keep
+`contributors: true` and copy the complete `contributors_widget` block together.
+No additional origins or configuration are accepted.
+
+Only complete author and co-author names are shared. Use a tile at least 4×4.
+When space runs out, attribution is incomplete or updates are delayed, use the
+Head commit button instead. A widget warning concerns only the external display.
+Check Security details on authenticated boards for permissions and the verified
+statement. Remove `contributors_widget` and reload to stop future widget deliveries.
+Remove `contributors` as well to stop sharing names with viewers. Neither change
+can recall previous deliveries.
+
 ### GitHub check runs
 
 To show external check activity alongside a GitHub Actions pipeline, select exact check names.

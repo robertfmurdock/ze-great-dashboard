@@ -155,4 +155,4 @@ After an authorized release, fetch the published release.yaml and both pinned fi
 from the exact package version. Compare digests and exercise the public pair in a
 browser. Refresh this review with the public result before archiving. Keep incubation until explicit
 owner review of the contract, off/on evidence and disclosure. [DASH-7](DASH-7-pipeline-contributors.md#plan)
-can reuse the gate for the first slot.
+reuses the gate for the first slot.

@@ -89,3 +89,40 @@ describe('widget configuration', () => {
     )
   }
 })
+
+describe('head commit slot', () => {
+  function example() {
+    return parse(
+      readFileSync(new URL('../../../../boards/contributors.yaml', import.meta.url), 'utf8'),
+    )
+  }
+  test(
+    'accepts both grants in preview',
+    mint({
+      setup: example,
+      exercise: (board) => prereleaseBoards.boardConfigSchema.parse(board),
+      verify: (result, board) => expect(result.boards).toEqual(board.boards),
+    }),
+  )
+  for (const [name, contract, change, slotChange] of [
+    ['default mode', supportedBoards, {}, {}],
+    ['missing name consent', prereleaseBoards, { contributors: false }, {}],
+    ['extra origins', prereleaseBoards, {}, { connect: ['https://example.org'] }],
+    ['extra configuration', prereleaseBoards, {}, { config: {} }],
+  ] as const) {
+    test(
+      `refuses ${name}`,
+      mint({
+        setup: () => {
+          const board = example()
+          const panel = board.boards.builds.panels[0]
+          Object.assign(panel, change)
+          Object.assign(panel.contributors_widget, slotChange)
+          return board
+        },
+        exercise: (board) => contract.boardConfigSchema.safeParse(board),
+        verify: (result) => expect(result.error?.issues[0]?.path).toContain('contributors_widget'),
+      }),
+    )
+  }
+})
