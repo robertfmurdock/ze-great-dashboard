@@ -954,3 +954,64 @@ test('wide boards increase readable text when root text size increases', ({ page
       expect(after).toBeGreaterThan(before)
     },
   }))
+
+test.describe('Compact 3×2 pipeline attribution', () => {
+  for (const width of [1280, 3840]) {
+    test(`keeps failed run timing in view alongside head commit access at ${width}px`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.setViewportSize({ width, height: (width * 9) / 16 })
+          const panel = {
+            id: 'build',
+            type: 'pipeline-status',
+            contributors: true,
+            density: 'compact',
+            position: { x: 0, y: 0, w: 3, h: 2 },
+          }
+          await stubDashboard(page, { panels: [panel] })
+          await page.route('**/api/panel/**', (route) => {
+            const run = pipelineEnvelope(panel.id)
+            const now = new Date().toISOString()
+            return route.fulfill({
+              json: {
+                ...run,
+                observedAt: now,
+                signal: {
+                  ...run.signal,
+                  status: 'failed',
+                  rawStatus: 'failure',
+                  durationMs: 30000,
+                  sourceUpdatedAt: now,
+                  contributors: { state: 'complete', author: 'Alex', coAuthors: ['Sam'] },
+                },
+              },
+            })
+          })
+        },
+        exercise: async () => {
+          await page.goto('/')
+        },
+        verify: async () => {
+          const detail = page.getByRole('button', {
+            name: /Head commit.*Author Alex.*Co-authors Sam/,
+          })
+          await expect(detail).toBeVisible()
+          const timing = page
+            .locator('[data-panel-meta]')
+            .filter({ hasText: /Took 30s|Last update just now/ })
+          await expect(timing).toHaveCount(2)
+          for (const item of [detail, timing.first(), timing.last()]) {
+            const bounds = await item.evaluate((element) => {
+              const host = element.closest('[data-panel-content], [data-panel]')
+              if (!host) throw new Error('Expected pipeline evidence inside a panel')
+              const frame = host.getBoundingClientRect()
+              const rect = element.getBoundingClientRect()
+              return { top: rect.top - frame.top, bottom: frame.bottom - rect.bottom }
+            })
+            expect(bounds.top).toBeGreaterThanOrEqual(0)
+            expect.soft(bounds.bottom, item.toString()).toBeGreaterThanOrEqual(0)
+          }
+        },
+      }))
+  }
+})

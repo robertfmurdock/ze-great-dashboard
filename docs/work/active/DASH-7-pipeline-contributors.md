@@ -57,7 +57,13 @@ Keep built-in attribution available in both modes.
   at 1280×720 and 3840×2160 opened complete, partial and unavailable details by
   keyboard on running and failed panels. On the laptop a compact 3×2 failed panel
   already clipped lower timing text (87px content in 67px with or without names).
-  Recheck that baseline before adding any slot height.
+- “Compact 3×2 pipeline attribution” now checks the button, duration and last
+  update against their clipping boundaries at both sizes. Restoring the old CSS
+  put the button 8px below the laptop panel and the timing rows 5px and 19px
+  below the content area. The wall case already fit. Shallow compact panels
+  now wrap completed run evidence across the available width and place the two
+  actions side by side when stacking them would clip. Keep this built-in fallback
+  when adding the slot. The check covers a short branch without extra checks.
 
 ## Plan
 
