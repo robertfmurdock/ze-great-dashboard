@@ -321,7 +321,7 @@ export function usePanelSignals({
         diagnostics.record({ kind: 'panel-fetch-start', panelId: panel.id, path })
         const response = await dashboardFetch(
           env,
-          path,
+          panel.contributors && !panel.widget ? `${path}?contributors=names` : path,
           { signal: cycle.signal },
           globalThis.fetch,
           auth,
@@ -359,7 +359,7 @@ export function usePanelSignals({
           envelope = parsed
           diagnostics.record({
             ...transport,
-            envelope,
+            envelope: diagnosticEnvelope(envelope),
             ...(envelope.state === 'error'
               ? { failure: failedObservation(envelope, response) }
               : {}),
@@ -493,4 +493,12 @@ class DiagnosticParseFailure extends Error {
 function parseEnvelope(value: unknown): Envelope | undefined {
   const result = envelopeSchema.safeParse(value)
   return result.success ? result.data : undefined
+}
+
+function diagnosticEnvelope(envelope: Envelope): Envelope {
+  if (envelope.state !== 'ok') return envelope
+  const signal = envelope.signal
+  if (!signal || typeof signal !== 'object' || !('contributors' in signal)) return envelope
+  const { contributors: _names, ...publicSignal } = signal
+  return { ...envelope, signal: publicSignal }
 }

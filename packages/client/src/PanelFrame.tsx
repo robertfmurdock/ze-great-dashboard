@@ -142,6 +142,7 @@ export function PanelFrame({
   busy,
   attentionActive = false,
   error = false,
+  detailAction,
   field,
   layout,
   layoutMotionKey,
@@ -156,6 +157,7 @@ export function PanelFrame({
   attentionActive?: boolean
   error?: boolean
   /** Decorative active-run layer. It is intentionally a sibling of readable panel content. */
+  detailAction?: ReactNode
   field?: ReactNode
   /** Opt-in slots for health panels with a shared identity, state, and evidence band. */
   layout?: 'status-band'
@@ -191,6 +193,7 @@ export function PanelFrame({
           data-attention-active={attentionActive || undefined}
         >
           {field}
+          {detailAction}
           <PanelSourceLink
             panelId={panel.id}
             link={envelope?.link ?? sourceLink}

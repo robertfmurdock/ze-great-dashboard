@@ -26,6 +26,7 @@ import {
   observedAt as upstreamObservedAt,
 } from '../upstream.ts'
 import { readGithubChecks } from './github-checks.ts'
+import { headContributors } from './github-contributors.ts'
 import {
   currentTestEvidence,
   inspectGithubTestArtifact,
@@ -36,6 +37,7 @@ import { disclosedRunStart, displayedRun } from './run-precedence.ts'
 import type { PermittedCall } from './types.ts'
 
 const pipelinePanelSchema = z.object({
+  contributors: z.boolean().optional(),
   test_results: testResultsArtifactSchema.optional(),
   github_checks: z
     .object({ names: z.array(z.string().min(1)).min(1) })
@@ -51,7 +53,8 @@ const pipelinePanelSchema = z.object({
 const runSchema = z.object({
   id: z.number().int().positive().optional(),
   run_attempt: z.number().int().positive().optional(),
-  head_sha: z.string().min(1).optional(),
+  head_commit: z.unknown().optional(),
+  head_sha: z.string().min(1).optional().catch(undefined),
   status: z.string(),
   conclusion: z.string().nullable(),
   name: z.string().min(1),
@@ -432,7 +435,9 @@ export async function fetchGithubActionsPipeline(args: {
       source: parsedSource,
       workflow: parsedPanel.pipeline,
       requestHeaders:
-        parsedPanel.test_results || parsedPanel.github_checks ? new Headers() : args.requestHeaders,
+        parsedPanel.contributors || parsedPanel.test_results || parsedPanel.github_checks
+          ? new Headers()
+          : args.requestHeaders,
       githubClient,
     })
   } catch (error) {
@@ -497,6 +502,8 @@ export async function fetchGithubActionsPipeline(args: {
         : {}),
       ...(run.status === 'completed' ? completedRunDuration(run) : {}),
     }
+    if (parsedPanel.contributors)
+      signal.contributors = headContributors(signal.sourceCommit, run.head_commit)
     if (signal.status === 'running' && run.id !== undefined) {
       const activity = await activeGithubActivity({
         source: parsedSource,
@@ -565,8 +572,11 @@ export async function fetchGithubActionsPipeline(args: {
     }
     return {
       envelope,
-      response:
-        parsedPanel.test_results || parsedPanel.github_checks ? new Response(null) : upstream,
+      response: parsedPanel.contributors
+        ? new Response(null, { headers: { 'cache-control': 'no-store' } })
+        : parsedPanel.test_results || parsedPanel.github_checks
+          ? new Response(null)
+          : upstream,
     }
   } catch (error) {
     return {

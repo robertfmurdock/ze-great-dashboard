@@ -205,6 +205,7 @@ const widgetSchema = z.strictObject({
 
 export const panelSchema = z
   .looseObject({
+    contributors: z.boolean().optional(),
     widget: widgetSchema.optional(),
     /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
     label: z.string().min(1).optional(),
@@ -621,6 +622,16 @@ export const boardConfigSchema = z
     for (const [boardName, board] of Object.entries(config.boards)) {
       board.panels.forEach((panel, panelIndex) => {
         const source = panel.source ? config.sources[panel.source] : undefined
+        if (
+          panel.contributors &&
+          (panel.widget || panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
+        )
+          ctx.addIssue({
+            code: 'custom',
+            path: ['boards', boardName, 'panels', panelIndex, 'contributors'],
+            message:
+              'Enable contributors only on a github-actions pipeline-status panel without a widget',
+          })
         if (
           panel.github_checks &&
           (panel.type !== 'pipeline-status' || source?.type !== 'github-actions')

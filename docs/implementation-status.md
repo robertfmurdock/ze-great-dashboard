@@ -205,8 +205,9 @@ a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/D
 was verified against the public CDN in Chromium. Only the module is pinned today.
 [Policy verification and widget disclosure](work/active/DASH-9-widget-policy.md) are planned.
 The [slot design](remote-panel-design.md#pipeline-contributors-slot) leaves optional
-identifier modes open. [DASH-7](work/active/DASH-7-pipeline-contributors.md) still owns both the
-opt-in GitHub head commit attribution and the second hosted example. Neither is available today.
+identifier modes open. Built-in GitHub pipelines support [opt-in head commit names](board-configuration.md#head-commit-names-on-github-actions).
+[DASH-7](work/active/DASH-7-pipeline-contributors.md) still owns the remote slot and second hosted
+example, pending verification of the widget author's policy.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here

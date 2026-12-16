@@ -14,3 +14,45 @@
     margin: 0;
   }
 }
+
+.contributors {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  top: 2.55em;
+  right: 0.35em;
+  font-size: 0.85em;
+  width: 2em;
+  height: 2em;
+  border: 1px solid var(--edge);
+  border-radius: 0.3em;
+  color: var(--ink-primary);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+.commit {
+  max-width: min(32rem, 85vw);
+  max-height: 80vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1em;
+  color: var(--ink-primary);
+  background: var(--surface-raised);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+.commit p {
+  margin: 0 0 0.5em;
+}
+.commit p:first-child {
+  font-weight: bold;
+}
+
+@container panel (max-height: 4rem) {
+  .contributors {
+    top: 0.35em;
+    right: 2.6em;
+  }
+}

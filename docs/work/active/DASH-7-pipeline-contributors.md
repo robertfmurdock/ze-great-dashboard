@@ -13,12 +13,12 @@ that plain display with its own independently hosted component inside the ordina
 pipeline panel, without losing the panel's status or timing. A playful contributors
 component shows this off. It is the slot's working-case module and one of the two
 independently hosted examples the [1.0 commitment](../../1.0-commitment.md) requires.
-The pipeline envelope carries no contributor data today.
+Built-in GitHub detail is available. The remote slot remains planned.
 
 ## Feature flow
 
-Board owner opts in → selected run → SHA-matched head commit → panel route → built-in
-detail → optional pinned contributors frame. The host keeps pipeline evidence and
+Board owner opts in → client requests names → selected run → SHA-matched head commit →
+uncached panel response → built-in detail. A future pinned frame needs separate consent. The host keeps pipeline evidence and
 plain detail available throughout. [DASH-2](../archived/DASH-2-remote-panel-design.md#result)
 settled the [privacy, layout and failure rules](../../remote-panel-design.md#pipeline-contributors-slot).
 
@@ -33,25 +33,32 @@ support this first slice. GitLab and Azure need separate evidence beyond their S
 Any future allowlist change requires human review and measured cost, with accepted and
 near-miss route cases proving zero upstream calls on refusal.
 
+## Execution log
+
+Built-in GitHub evidence `[minor]` uses the existing workflow list. See the
+[board guide](../../board-configuration.md#head-commit-names-on-github-actions) and
+[diagnostics finding](../../logs/remote-panels.md#2026-12-15--head-commit-disclosure).
+The remote step waits for DASH-9's policy gate and release decision.
+
+## Evidence
+
+- “Only the opted-in panel exposes ordered names” replays a redacted list with
+  controlled commit fields through the route. Dropping the second credit, scanning
+  body lines, using the actor, selecting the queued row, removing SHA matching,
+  bypassing consent and returning raw trailers each failed the intended assertion.
+  Merge, unsafe name, limit and missing field cases preserve the selected result.
+- “Requests names for display” catches full fetch diagnostics retaining names and
+  checks saved history. The built validator accepted disabled examples and rejected
+  enabling them on Azure, a scalar panel and a whole-panel widget.
+- “Head commit detail” checks accessible roles alongside failed status. Chromium
+  at 1280×720 and 3840×2160 opened complete, partial and unavailable details by
+  keyboard on running and failed panels. On the laptop a compact 3×2 failed panel
+  already clipped lower timing text (87px content in 67px with or without names).
+  Recheck that baseline before adding any slot height.
+
 ## Plan
 
-1. **Built-in GitHub evidence** `[minor]`. Start with a redacted workflow **list**
-   replay through the route. Ship shared validation, optional selected-run evidence,
-   PipelinePanel detail and board guidance together. Verify an author alone and
-   multiple co-authors in a final trailer block alongside unrelated trailers. Include
-   mixed case, equal names, a misleading body line and different actor and committer.
-   Check a merge commit, a newer queued run, missing or mismatched commit ID, absent
-   message, malformed trailers and unsafe names. Distinguish unavailable, partial and
-   complete attribution without changing status. Compare enabled and disabled panels
-   sharing a run, including a whole-panel widget. Check API, diagnostics and history
-   for leaks. Reject incompatible configurations through the built validator. Review
-   ordinary, compact and wall layouts with running, failed and unavailable evidence.
-   - Drop the second trailer and expect its name to disappear. Parse the whole body
-     and catch a spurious name. Substitute the actor or select the first row and
-     expect the wrong author. Remove the SHA check and catch an unrelated commit.
-     Bypass opt-in or send a raw trailer and catch the marker name or private address
-     in the wrong response.
-2. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
+1. **Remote contributors slot** `[minor]`. Ship the separate schema opt-in, registry
    integration, typed projection, bounded slot and author and board guides together.
    Reuse [DASH-9](DASH-9-widget-policy.md#plan) once the host refuses execution
    without both verified artifacts. Built-in attribution can ship independently.

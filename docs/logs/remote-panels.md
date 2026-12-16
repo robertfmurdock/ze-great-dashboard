@@ -184,3 +184,18 @@ the promise without adding polling to every running widget. Caches and open fram
 limit withdrawal. This is a design decision, with browser and migration proof pending.
 The current strict widget schema has no policy field. Requiring it affects both
 existing boards and older validators, so the migration needs explicit release planning.
+
+## 2026-12-15 — Head commit disclosure
+
+The rendered diagnostic projection omitted names, but a Chromium probe found them
+in persisted fetch events. Those events also keep the received envelope. A hook
+test now follows one reading through display, diagnostics and history. Strip names
+before the diagnostic sink and send enriched responses with `no-store`.
+
+Older clients also keep raw responses. An already open widget can keep polling a
+panel ID after its board definition changes. The panel route therefore requires
+both board consent and an explicit `?contributors=names` request. The query selects
+a representation and adds no upstream capability. Any authorized board viewer can
+request it. This keeps ordinary polls safe across client rollbacks and leaves
+[DASH-7](../work/active/DASH-7-pipeline-contributors.md) free to add separate frame
+consent after policy verification.

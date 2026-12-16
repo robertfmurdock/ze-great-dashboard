@@ -6,7 +6,7 @@ import {
   type RunningAnimation,
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
 import { GithubChecks, projectGithubChecks } from './GithubChecks.tsx'
@@ -167,6 +167,11 @@ function PipelineSignalPanel({
       panel={panel}
       envelope={envelope}
       attentionActive={attentionActive}
+      detailAction={
+        panel.contributors && (
+          <HeadCommit evidence={signal.contributors ?? { state: 'unavailable' }} />
+        )
+      }
       layoutMotionKey={signal.status}
       layout={usesField || usesLegacyProgress || signal.githubChecks ? undefined : 'status-band'}
       field={
@@ -283,4 +288,50 @@ export function projectPipelineDiagnostic(envelope: Envelope): RenderedPanelDiag
       ? { checks: projectGithubChecks(signal.data.githubChecks) }
       : {}),
   }
+}
+
+function HeadCommit({ evidence }: { evidence: NonNullable<PipelineStatus['contributors']> }) {
+  const id = useId()
+  const detail = ['Head commit']
+  if (evidence.state === 'unavailable') detail.push('⚠ Contributors unavailable')
+  else {
+    if (evidence.state === 'partial') detail.push('⚠ Contributors incomplete')
+    if (evidence.author) detail.push(`Author ${evidence.author}`)
+    if (evidence.coAuthors.length) detail.push(`Co-authors ${evidence.coAuthors.join(', ')}`)
+  }
+  const label = detail.join(' · ')
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.contributors}
+        popoverTarget={id}
+        aria-label={label}
+        title={label}
+      >
+        {evidence.state === 'complete' ? (
+          <svg
+            aria-hidden="true"
+            width="1.2em"
+            height="1.2em"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="7" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+        ) : (
+          '⚠'
+        )}
+      </button>
+      <div id={id} popover="auto" className={styles.commit}>
+        {detail.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <small>Names are self-reported for this commit only.</small>
+      </div>
+    </>
+  )
 }

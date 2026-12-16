@@ -517,3 +517,43 @@ describe('source evidence presentation', () => {
     }),
   )
 })
+
+describe('Head commit detail', () => {
+  for (const [contributors, label] of [
+    [
+      { state: 'complete', author: 'Alex', coAuthors: ['Sam', 'Jo'] },
+      'Head commit · Author Alex · Co-authors Sam, Jo',
+    ],
+    [
+      { state: 'partial', coAuthors: ['Sam'] },
+      'Head commit · ⚠ Contributors incomplete · Co-authors Sam',
+    ],
+    [{ state: 'unavailable' }, 'Head commit · ⚠ Contributors unavailable'],
+  ] as const) {
+    test(
+      label,
+      mint({
+        setup: () =>
+          ({
+            state: 'ok',
+            panelId: panel.id,
+            observedAt: '2026-12-01T00:00:00Z',
+            link: null,
+            signal: {
+              type: 'pipeline-status',
+              name: 'Build',
+              status: 'failed',
+              rawStatus: 'failure',
+              contributors,
+            },
+          }) as const,
+        exercise: (envelope) =>
+          render(<PipelinePanel panel={{ ...panel, contributors: true }} envelope={envelope} />),
+        verify: () => {
+          expect(screen.getByText('Failed')).toBeTruthy()
+          expect(screen.getByRole('button', { name: label })).toBeTruthy()
+        },
+      }),
+    )
+  }
+})

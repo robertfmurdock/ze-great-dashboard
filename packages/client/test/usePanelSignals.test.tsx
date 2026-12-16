@@ -243,6 +243,46 @@ describe('panel observations and public diagnostics', () => {
     }),
   )
   it(
+    'requests names for display but keeps them out of diagnostics and history',
+    mint({
+      setup: () => {
+        const reported = JSON.parse(
+          envelope('passed', { sourceUpdatedAt: new Date().toISOString(), durationMs: 3000 }),
+        )
+        reported.signal.contributors = { state: 'complete', author: 'Alex', coAuthors: ['Sam'] }
+        const fetcher = vi.fn(async () => Response.json(reported))
+        vi.stubGlobal('fetch', fetcher)
+        const storage = new Map<string, string>()
+        return {
+          reported,
+          fetcher,
+          storage,
+          options: {
+            board: { panels: [{ id: 'build', type: 'pipeline-status', contributors: true }] },
+            env,
+            diagnostics: recordingSink(),
+            memory: new BrowserPanelMemory({
+              getItem: (key) => storage.get(key) ?? null,
+              setItem: (key, value) => storage.set(key, value),
+            }),
+          },
+        }
+      },
+      exercise: ({ options }) => renderHook(() => usePanelSignals(options)),
+      verify: async (hook, { reported, options, storage, fetcher }) => {
+        await waitFor(() => expect(hook.result.current.signals.build).toEqual(reported))
+        expect(JSON.stringify(options.diagnostics.events)).not.toMatch(/Alex|Sam/)
+        const history = [...storage.values()].join(' ')
+        expect(history).toContain(`"durationMs":${reported.signal.durationMs}`)
+        expect(history).not.toMatch(/Alex|Sam/)
+        expect(fetcher).toHaveBeenCalledWith(
+          '/api/panel/ze-great-team/build?contributors=names',
+          expect.anything(),
+        )
+      },
+    }),
+  )
+  it(
     'emits fetch and rendered evidence through its sink',
     mint({
       setup: () => {

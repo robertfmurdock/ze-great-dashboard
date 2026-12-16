@@ -295,8 +295,12 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       return rejected(c, { boardId: boardName, panelId, operation: 'read' })
     const adapter = readPanelAdapter(panel, source)
     if (adapter?.fetch) {
+      // Older clients persist full responses in diagnostics. Only send names to clients requesting them.
       const result = adapter.fetch({
-        panel,
+        panel:
+          panel.contributors && c.req.query('contributors') !== 'names'
+            ? { ...panel, contributors: false }
+            : panel,
         source,
         requestHeaders: c.req.raw.headers,
         fetcher: deps.fetcher ?? globalThis.fetch,

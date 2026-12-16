@@ -232,6 +232,47 @@ readings. Facts share the panel's refresh setting. Fact IDs are stable addresses
 label rather than the ID when only the wall text changes. Do not combine `facts` with the
 single-value `url` or `json_path` fields.
 
+### Head commit names on GitHub Actions
+
+Enable `contributors: true` only if everyone with board access and everyone near the
+display may see self-reported author and co-author names. Anyone with board access
+can request the names through the panel API, even if nobody opens the detail.
+Use the schema URL published with your client.
+
+```yaml
+# yaml-language-server: $schema=https://your-asset-host/dashboard/your-release-version/board-config.schema.json
+sources:
+  github:
+    type: github-actions
+    repo: your-org/your-repo
+    branch: main
+boards:
+  operations:
+    panels:
+      - id: build
+        type: pipeline-status
+        source: github
+        pipeline: main.yml
+        contributors: true
+```
+
+Open **Head commit** below the source link by clicking, tapping or pressing Enter.
+The person symbol changes to ⚠ when names are incomplete or unavailable. The pipeline
+result stands on its own. Credit describes only the selected run’s head commit,
+including a merge commit. It cannot tell you who caused a failure or who worked on
+earlier commits.
+
+The server matches the commit ID to the run SHA in the existing workflow list.
+It reads the author and up to 16 `Co-authored-by: Name <email>` entries in the
+last trailer paragraph. Names longer than 100 UTF-16 units or containing address
+markers or control characters are omitted. Commit messages and email fields stay
+on the server. No additional GitHub request or permission is needed.
+
+Leave the option out (the default) or set it to `false` to stop sharing names on
+future reads. Reload open displays after changing the board. Use this option only
+with built-in GitHub Actions pipelines. A whole-panel widget receives the entire
+reading, so validation rejects enabling both.
+
 ### GitHub check runs
 
 To show external check activity alongside a GitHub Actions pipeline, select exact check names.

@@ -134,6 +134,21 @@ export const pipelineStatusSchema = z.object({
   rawStatus: z.string(),
   /** Test evidence bound to this exact run; failures do not erase build status. */
   testResults: testEvidenceSchema.optional(),
+  contributors: z
+    .discriminatedUnion('state', [
+      z.object({ state: z.literal('unavailable') }),
+      z.object({
+        state: z.literal('partial'),
+        author: z.string().optional(),
+        coAuthors: z.array(z.string()),
+      }),
+      z.object({
+        state: z.literal('complete'),
+        author: z.string(),
+        coAuthors: z.array(z.string()),
+      }),
+    ])
+    .optional(),
   githubChecks: githubChecksEvidenceSchema.optional(),
   name: z.string().min(1),
   /** The branch represented by this status, when the upstream supplies or filters by one. */
