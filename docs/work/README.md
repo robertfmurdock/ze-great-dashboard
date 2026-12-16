@@ -12,11 +12,23 @@ uncertainty. A routine fix can go straight to code. An initiative owns the large
 Link to it and write down just enough for someone else to take the next step. Active means
 open. It implies neither priority nor permission to deploy.
 
+## Keep cards independently deliverable
+
 Give each card one independently deliverable outcome. Keep tightly dependent slices
-together on that card rather than splitting them into a chain of cards. Don't open an
-umbrella card that only tracks others. When two cards need the same change, whichever
-lands first delivers it and the other reuses it. Use a cross-card prerequisite only as a
-last resort, and name the missing capability and the observable condition that unblocks it.
+together. A separate integration card needs its own acceptance outcome beyond tracking
+other cards. One contributor carries the current slice through implementation, tests
+and review across the layers it touches.
+
+When two cards need the same change, either contributor can deliver it first. Coordinate
+concurrent edits. The other contributor reuses the committed change and applicable
+evidence. Avoid plans where each contributor waits for the other to deliver a piece.
+
+Before making one card wait for another, look for a smaller useful outcome or an
+existing contract. Avoid speculative abstractions and duplicate implementations just
+to let cards proceed independently. A preferred order alone doesn't justify a blocker.
+For an unavoidable prerequisite, name the missing capability, why shipping without it
+would be unsafe and the observable condition that unblocks the work. On resume, check
+what has landed and remove satisfied prerequisites from the plan.
 
 ## Read and find
 
@@ -42,6 +54,11 @@ The suggestion reserves nothing. Copy the example's frontmatter. Use a short ini
 name for `area` and the strongest review needed for `review` (`standard`, `design` or
 `allowlist`). A field helps find work. It cannot grant approval.
 
+Record decisions and their reasons. Keep each requirement in one place, link shared
+procedures and put lasting conventions in the guidance that owns them. Skip the history
+of editing the card. Offer a rough estimate only when it would help decide whether to
+start, including the main uncertainty that could expand the work.
+
 Use the following headings so readers can ask for a single section. Choose the
 [product principle](../implementation-status.md#product-principles) most at risk and show
 how it changes the decision.
@@ -61,15 +78,21 @@ how it changes the decision.
   result. Which broken implementation would fail here? Demonstrate that failure and the
   corrected result. For a defect, explain how it escaped and which existing or improved
   check will catch a recurrence. State what each check cannot establish. For discovery,
-  separate observations from assumptions and name the closest evidence for conditions you cannot reproduce.
+  separate observations from assumptions and name the closest evidence for conditions
+  you cannot reproduce.
+
+  Separate required proof from optional verification. Flag any need for maintainer
+  action, provider cooperation, extra infrastructure or observation time during planning
+  or as soon as it emerges. Explain which decision depends on it, why existing evidence
+  falls short and who can obtain it. Consumer adoption never gates an extension API.
 - **Delivery** — Bound the change and state the expected release marker. Keep every
   commit independently push-ready and mark its actual impact. Call out allowlist changes
   for human review in the summary and commit message. Apply the
   [repository rules](../../AGENTS.md) even when a card omits a risk.
 - **Plan** — List remaining independently releasable slices in order, next action first.
-  Name the observable outcome, owner and evidence in the same terms as the flow. Keep
-  all changes needed for a safe stopping point together. Name decisions and blockers
-  where they affect the work. For visible changes, plan the baseline and rendered
+  Name the observable outcome, owner and evidence in the same terms as the flow.
+  Group changes so each slice remains useful and safe if work stops there. Name
+  decisions and blockers where they affect the work. For visible changes, plan the baseline and rendered
   review at the sizes and states that matter.
 - **Execution log** — As work lands, note the slice, what changed the next step and why.
   Link significant reasoning to [the logs](../logging-guidance.md). Skip check transcripts.

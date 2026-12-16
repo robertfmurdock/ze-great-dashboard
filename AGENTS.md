@@ -8,7 +8,9 @@
 - Keep routine work light. For substantial plans and handoffs, check existing
   [work cards](docs/work/README.md) first. Query with the work-cards skill and `npm run cards --`
   from root. State the outcome, risks of misleading viewers or exceeding operator authority,
-  and evidence that would expose each mistake.
+  and evidence that would expose each mistake. [Keep cards independently deliverable](docs/work/README.md#keep-cards-independently-deliverable)
+  and surface external acceptance needs during planning. Estimate only when it helps
+  decide whether to start.
 - On substantial cards keep the feature flow and remaining plan current. Reconcile
   affected cards as shared capabilities land. Once the feature works across slices, use the
   [whole-change review](docs/work/closeout.md) to assess alignment with repository

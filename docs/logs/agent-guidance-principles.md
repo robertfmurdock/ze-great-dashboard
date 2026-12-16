@@ -665,3 +665,13 @@ He then requested:
 Promoted to [AGENTS.md](../../AGENTS.md) and the existing
 [whole-change review](../work/closeout.md#whole-change-review).
 Use the evidence to decide whether a further pass would improve this change.
+
+## Independent cards and when to estimate — 2026-12-16
+
+After comparing Coupling's card guidance with the dashboard's, Rob said:
+
+> ok yeah, lets incorporate the strenths you're seeing. unsurpringly i agree with most of it. and estimation seems less relevant for this repo as things are generally consistently small, whereas with the UIs in Coupling it can become more notable - i'm using that to decide whether to start a card or not, having had some 'small' things blow up in my face recently, heh
+
+Promoted to [AGENTS.md](../../AGENTS.md) and the [work-card guide](../work/README.md).
+Keep ownership clear across layers, justify unavoidable blockers and separate required
+evidence from optional checks. Reserve estimates for decisions about starting work.
