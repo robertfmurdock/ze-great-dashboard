@@ -49,3 +49,11 @@ The public widget check found a development loader failure despite a working
 production bundle. Only the frame response needs to come from tsx to reproduce
 it. Reusing the packaged browser fixture keeps this to one scenario and avoids
 a second full dashboard startup.
+
+## 2026-12-16 — [Contributor showcase](../work/archived/DASH-14-contributors-showcase.md)
+
+While rechecking a pin, I ran the release script with only `--no-build`.
+That skips compilation and still attempts public npm publication. It failed
+on the first package and the registry showed no new version. Use the check
+gate for local verification. Consider requiring an explicit publish option
+so an omitted packing argument cannot initiate publication.

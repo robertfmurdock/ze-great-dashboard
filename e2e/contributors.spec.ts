@@ -399,6 +399,32 @@ test.describe('Contributor layout', () => {
         await expect(frame.getByRole('img')).toHaveCount(1)
       },
     }))
+  test('scrolling reaches the last credit after long and repeated names', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        const { run, frame } = await board(page, { w: 4, h: 4 })
+        run.names = { author: 'Alex', coAuthors: ['Sam'.repeat(30), 'Jo', 'Jo', 'Pat'] }
+        await page.goto('/')
+        const credits = frame.getByRole('img')
+        await credits.first().waitFor()
+        return { credits, names: run.names }
+      },
+      exercise: ({ credits }) => credits.last().scrollIntoViewIfNeeded(),
+      verify: async (_, { credits, names }) => {
+        const expected = [
+          `Author ${names.author}`,
+          ...names.coAuthors.map((name) => `Co-author ${name}`),
+        ]
+        await expect.soft(credits).toHaveText(expected, { useInnerText: true })
+        for (const [index, name] of expected.entries()) {
+          await expect(credits.nth(index)).toHaveAccessibleName(name)
+        }
+        await expect(
+          credits.last().getByText(expected[expected.length - 1], { exact: true }),
+        ).toBeInViewport({ ratio: 1 })
+      },
+    }))
   test('crew decorations stop on live reduced motion', ({ page }) =>
     mint({
       setup: async () => {

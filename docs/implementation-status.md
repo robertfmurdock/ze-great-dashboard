@@ -218,6 +218,7 @@ Built-in GitHub pipelines support [opt-in head commit names](board-configuration
 [names-only slot](board-configuration.md#share-head-commit-names-with-a-widget)
 and packaged example. [Both examples passed public CDN verification](logs/remote-panels.md#2026-12-16--public-widget-delivery)
 with client 0.37.0. The development server needs the subsequent frame fix.
+The [redesigned crew example](work/archived/DASH-14-contributors-showcase.md) has local package verification only.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here
