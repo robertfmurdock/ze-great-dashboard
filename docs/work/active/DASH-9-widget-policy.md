@@ -57,10 +57,9 @@ flowchart LR
 
 ## Delivery
 
-[DASH-12](DASH-12-feature-incubation.md#delivery) owns the initial move of published
-widgets into incubation. Wait until default validation and execution exclude widgets
-and the compatibility guidance is in place. Then change the incubating contract
-under those rules. Preserve all supported boards. No major release is authorized.
+[DASH-12](../archived/DASH-12-feature-incubation.md#delivery) moved widgets into
+incubation. Use the shared switch and prerelease schema for policy verification.
+Follow the [compatibility guidance](../../contributing.md#feature-incubation). Preserve all supported boards. No major release is authorized.
 
 ## Execution log
 

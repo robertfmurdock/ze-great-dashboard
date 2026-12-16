@@ -5,11 +5,11 @@ import { PipelinePanel, projectPipelineDiagnostic } from './PipelinePanel.tsx'
 import { PullRequestHealthPanel, projectPullRequestDiagnostic } from './PullRequestHealthPanel.tsx'
 import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
-import { RemotePanel } from './RemotePanel.tsx'
+import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
 
-type PanelRendererProps = PanelProps
+type PanelRendererProps = PanelProps & { prerelease?: boolean | undefined }
 
 const singlePolling = {
   kind: 'single',
@@ -82,6 +82,7 @@ export function panelFeature(type: string) {
 export function PanelRenderer(props: PanelRendererProps) {
   const { panel } = props
   const feature = panelFeature(panel.type)
+  if (panel.widget && props.prerelease !== true) return <DisabledWidget {...props} />
   const Renderer = panel.widget ? feature?.WidgetRenderer : feature?.Renderer
   return Renderer ? (
     <Renderer {...props} />

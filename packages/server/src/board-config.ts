@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import {
   type BoardConfig,
-  boardConfigSchema,
+  boardConfigSchemaFor,
   readBoardSchemaModeline,
 } from '@ze-great-dashboard/shared'
 import { parse as parseYaml, YAMLParseError } from 'yaml'
@@ -16,6 +16,7 @@ export async function loadBoardConfig(
   location: string,
   fetcher: typeof fetch = globalThis.fetch,
   expectedSchemaUrl?: string,
+  prerelease = false,
 ): Promise<BoardConfig> {
   const text = isUrl(location)
     ? await fetchBoardConfig(location, fetcher)
@@ -29,7 +30,7 @@ export async function loadBoardConfig(
         kind: 'modeline',
         location: 'line 1',
         constraint:
-          'Add a first-line yaml-language-server schema modeline ending in /board-config.schema.json.',
+          'Add a first-line yaml-language-server schema modeline ending in /board-config.schema.json or /board-config.prerelease.schema.json.',
       },
     ])
   }
@@ -50,7 +51,7 @@ export async function loadBoardConfig(
       ],
     )
   }
-  const result = boardConfigSchema.safeParse(parsed)
+  const result = boardConfigSchemaFor(prerelease).safeParse(parsed)
   if (!result.success) {
     const stale =
       expectedSchemaUrl && authoredSchemaUrl !== expectedSchemaUrl

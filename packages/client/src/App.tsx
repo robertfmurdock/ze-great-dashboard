@@ -136,6 +136,7 @@ function Dashboard({
             .filter((panel) => !isZeroPosition(panel.position))
             .map((panel) => (
               <PanelRenderer
+                prerelease={env.prerelease}
                 key={panel.id}
                 diagnostics={diagnostics}
                 panel={panel}

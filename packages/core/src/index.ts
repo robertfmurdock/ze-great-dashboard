@@ -3,10 +3,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import {
   type BoardConfig,
-  boardConfigSchema,
-  boardSchemaFileName,
+  boardConfigSchemaFor,
   boardSchemaModeline,
   readBoardSchemaModeline,
+  schemaUrlForAssetPath,
 } from '@ze-great-dashboard/shared'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
@@ -35,10 +35,11 @@ export function clientAssetUrl(version: string, domain = CANONICAL_ASSET_DOMAIN)
 export async function validateBoardConfig(
   path: string,
   expectedSchemaUrl?: string,
+  prerelease = false,
 ): Promise<ValidatedBoard> {
   const source = await readFile(resolve(path), 'utf8')
   const schemaUrl = readBoardSchemaModeline(source, expectedSchemaUrl)
-  const result = boardConfigSchema.safeParse(parse(source))
+  const result = boardConfigSchemaFor(prerelease).safeParse(parse(source))
   if (!result.success) {
     const stale =
       expectedSchemaUrl && schemaUrl !== expectedSchemaUrl
@@ -52,6 +53,7 @@ export async function validateBoardConfig(
 }
 
 export async function assembleRelease(input: {
+  prerelease?: boolean
   boardConfigPath: string
   outputDir: string
   version: string
@@ -61,7 +63,8 @@ export async function assembleRelease(input: {
   const metadataUrl = clientAssetUrl(input.version, input.assetDomain)
   const board = await validateBoardConfig(
     input.boardConfigPath,
-    `${metadataUrl}/${boardSchemaFileName}`,
+    schemaUrlForAssetPath(metadataUrl, input.prerelease),
+    input.prerelease,
   )
   const outputDir = resolve(input.outputDir)
   await mkdir(outputDir, { recursive: true })

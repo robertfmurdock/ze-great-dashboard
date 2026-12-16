@@ -64,6 +64,17 @@ versions. Remove contributor language on final review. Move useful history, rati
 contracts, roadmaps, implementation status, test, capture and release procedures to appropriate
 contributor or architecture docs. Retain useful depth there.
 
+## Feature incubation
+
+Identify unsettled new contracts on their work card. Start them behind the one operator switch
+`ENABLE_PRERELEASE_FEATURES=true`. Name the off/on evidence and owner review needed to graduate.
+Use one build, extend the shared schema, reject disabled input explicitly and guard execution.
+Keep security, disclosures and release checks in both modes. Never hide regressions behind the flag.
+Only changes confined to incubation can break compatibility as `[minor]` features or `[patch]`
+fixes. Supported breakage remains `[major]`. After explicit owner review, stable docs and tests,
+remove only that feature's gate and admit it to the supported schema. See
+[contributing](docs/contributing.md#feature-incubation).
+
 ## Release evidence
 
 Prefer clear names, grouping, types and data flow. Comment only easily broken facts such as
@@ -179,6 +190,8 @@ roll back via one server environment variable.
   and `validate` CLI miss adapter-only checks. For breaking changes run the built validator
   against a real current consumer board (must fail with fix in printed error message) and
   migrated copy (must pass). Show both in the consumer guide.
+  If no affected consumer board is known or available, document the gap and exercise the
+  extracted published example and migrated copy instead. Label this representative evidence.
 
 ## Signals and panels
 

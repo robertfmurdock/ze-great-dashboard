@@ -57,7 +57,8 @@ export async function startup(
       fetcher,
       config.assetPath.includes('__ASSET_PATH__')
         ? undefined
-        : schemaUrlForAssetPath(config.assetPath),
+        : schemaUrlForAssetPath(config.assetPath, config.prerelease),
+      config.prerelease,
     ).catch((error: unknown) => {
       throw new StartupFailure('board-config', error)
     })

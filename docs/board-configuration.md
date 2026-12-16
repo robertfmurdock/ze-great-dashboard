@@ -426,9 +426,8 @@ short-lived Entra token-file path; the YAML never contains a token.
 Its panel's `pipeline` must be the numeric pipeline definition ID. The optional branch is shown on
 the board and is sent to Azure DevOps as `refs/heads/<branch>` when it is not already a ref:
 
-> **Supported, but incubating:** released server images support Azure DevOps `pipeline-status`.
-> It remains incubating until fixture-backed validation against redacted responses from a legitimate
-> read-scoped project is complete; use it with that limitation in mind.
+> **Limited evidence** — Azure DevOps `pipeline-status` works in both modes.
+> Fixture-backed validation against redacted responses from a read-scoped project is pending.
 
 ```yaml
 sources:
@@ -495,8 +494,8 @@ sources:
 
 `entra_token_file_env` is local Azure DevOps Services access only. It is mutually exclusive with
 `token_env`; see [local Azure DevOps Entra access](local-azure-devops-entra.md) for setup,
-operational boundaries, and the host and Compose commands. This mode is experimental and
-incubating: it has no live-tenant validation or compatibility promise.
+operational boundaries, and the host and Compose commands. This experimental access path works with or without
+prerelease features and has no live-tenant validation or compatibility promise.
 
 ## Active pipeline treatments
 
@@ -511,6 +510,51 @@ left, while tall and square panels move them from top to bottom. This setting ch
 active-running presentation and never replaces the status label or timing text.
 
 ## Remote panels
+
+**Upgrade from 0.35.x** — A board containing `widget` now fails validation and startup
+by default. Remove every `widget` block to keep using built-in panels, or explicitly
+opt into **all** incubating features. Their configuration and author APIs may change
+or disappear without a major release. Built-in HTTP values, pipelines and optional
+GitHub contributor names work in both modes.
+
+### Enable or roll back widgets
+
+Only the operator can opt in. Set `ENABLE_PRERELEASE_FEATURES=true` for validation,
+packaging and the server. Omission or `false` disables incubation. Other spellings
+are invalid. For Compose, put it in `.env`. For a hosts file, a hostname can override
+the process setting with `ENABLE_PRERELEASE_FEATURES: "true"` or `"false"`.
+For [AWS](aws-setup.md), set it when running the package command and deploy the
+generated template and parameters together. Review the widget, pin and permitted
+origins separately before enabling it.
+
+Use `board-config.prerelease.schema.json` next to your matching client's
+`board-config.schema.json` for editor help. A modeline cannot enable the feature.
+For example, after extracting the 0.35.0 release board as shown below, run these
+checks from a source checkout with dependencies installed. Set `ASSET_PATH` to
+your matching new client directory URL. The first validation should fail at
+`boards.releases.panels[0].widget` with “Remove widget or set ENABLE_PRERELEASE_FEATURES=true”.
+The second keeps the reviewed module and pin unchanged and should pass.
+
+```sh
+npm run build:packages
+ENABLE_PRERELEASE_FEATURES=false node packages/core/dist/cli.js validate --board-config package/widgets/release.yaml
+```
+
+```sh
+{
+  printf '# yaml-language-server: $schema=%s/board-config.prerelease.schema.json\n' "${ASSET_PATH%/}"
+  tail -n +2 package/widgets/release.yaml
+} > migrated.yaml
+ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config migrated.yaml
+```
+
+To roll back, remove every widget block, restore the standard modeline and validate
+with the switch off. Deploy the built-in board before disabling the switch and
+restarting or redeploying the server. Reload or close every dashboard tab. Disabling
+blocks new frame loads but cannot stop code already running or retract delivered data.
+An older server may still serve frames. Replace all old instances before relying on
+the switch. A current client missing the mode keeps source evidence and displays
+a disabled warning for a widget board.
 
 Use a widget to replace the presentation of a scalar `http-value` or `pipeline-status`
 panel. Keep the ordinary signal and source settings. The dashboard continues polling
@@ -633,7 +677,7 @@ duration syntax, URLs and JSON paths, and the four-fact limit. Its
 `x-dashboard-runtime-rules` extension lists the checks that require the dashboard runtime.
 
 Packaging and startup validation remain authoritative: they parse YAML, verify that the first-line
-modeline selects the release schema, and enforce relationships that JSON Schema cannot express,
+modeline names a recognized schema file, and enforce relationships that JSON Schema cannot express,
 such as unique IDs, paired or exclusive fields, panel/source compatibility, supported proxy
 operations, environment-selected boards, credential lookup, and external availability. In
 particular, check that:

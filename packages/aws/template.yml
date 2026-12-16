@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: Ze Great Dashboard private Lambda application (integrate through a customer-managed gateway)
 
 Metadata:
-  PackageManagedParameters: [ComputeMode, LambdaArtifactKey, AssetPath]
+  PackageManagedParameters: [ComputeMode, LambdaArtifactKey, AssetPath, EnablePrereleaseFeatures]
 
 Parameters:
   ComputeMode: { Type: String, Default: lambda, AllowedValues: [lambda] }
@@ -10,6 +10,7 @@ Parameters:
   LambdaArtifactBucket: { Type: String }
   LambdaArtifactKey: { Type: String }
   AssetPath: { Type: String }
+  EnablePrereleaseFeatures: { Type: String, AllowedValues: ["true", "false"] }
   BoardConfigPath: { Type: String, Default: ./board.yaml }
   MemorySize: { Type: Number, Default: 256, MinValue: 128 }
   Timeout: { Type: Number, Default: 10, MinValue: 1, MaxValue: 900 }
@@ -87,6 +88,7 @@ Resources:
       Environment:
         Variables:
           ASSET_PATH: !Ref AssetPath
+          ENABLE_PRERELEASE_FEATURES: !Ref EnablePrereleaseFeatures
           BOARD_CONFIG_URL: !Ref BoardConfigPath
           HOST: 0.0.0.0
           SECRET_REFERENCE: !If [HasSecretReference, !Ref SecretReference, !Ref AWS::NoValue]

@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=https://public-assets.zegreatrob.com/dashboard/0.18.0/board-config.schema.json
+# Incubating widget. Requires ENABLE_PRERELEASE_FEATURES=true.
 sources: {}
 boards:
   releases:

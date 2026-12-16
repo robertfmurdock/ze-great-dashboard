@@ -5,17 +5,42 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { unzipSync } from 'fflate'
-import { parse, stringify } from 'yaml'
+import { parse, parseDocument, stringify } from 'yaml'
 
 async function testWidgetValidation(artifactRoot) {
   const cli = 'packages/core/dist/cli.js'
   const example = 'boards/remote.yaml'
-  const validate = (path) =>
-    execFileSync(process.execPath, [cli, 'validate', '--board-config', path], {
-      encoding: 'utf8',
-      stdio: 'pipe',
-    })
+  const validate = (path, mode = 'true', command = 'validate') =>
+    execFileSync(
+      process.execPath,
+      [cli, command, '--board-config', path, '--output', join(artifactRoot, 'core')],
+      {
+        env: mode === null ? {} : { ENABLE_PRERELEASE_FEATURES: mode },
+        encoding: 'utf8',
+        stdio: 'pipe',
+      },
+    )
   assert.equal(JSON.parse(validate(example)).valid, true)
+  for (const command of ['validate', 'package']) {
+    const builtin = 'boards/example.yaml'
+    validate(builtin, 'false', command)
+    validate(builtin, 'true', command)
+    validate(example, 'true', command)
+    assert.throws(
+      () => validate(example, 'TRUE', command),
+      /Set ENABLE_PRERELEASE_FEATURES to true or false/,
+    )
+    for (const mode of [null, 'false']) {
+      assert.throws(
+        () => validate(example, mode, command),
+        (error) => {
+          assert.match(error.stderr, /ENABLE_PRERELEASE_FEATURES=true/)
+          assert.match(error.stderr, /boards.releases.panels\[0\].widget/)
+          return error.status === 1
+        },
+      )
+    }
+  }
   const source = await readFile(example, 'utf8')
   const path = join(artifactRoot, 'invalid-widget.yaml')
   for (const [field, value] of [
@@ -65,6 +90,51 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
               { ParameterKey: 'SecurityGroups', ParameterValue: 'sg-00000000000000000' },
             ]),
       ]),
+    )
+    const previewOutput = join(artifactRoot, `${mode}-preview`)
+    const assemble = (flag) =>
+      execFileSync(
+        process.execPath,
+        [
+          cli,
+          'package',
+          '--board-config',
+          'boards/remote.yaml',
+          '--parameters',
+          parameters,
+          '--mode',
+          mode,
+          '--image',
+          `example.com/server@sha256:${'a'.repeat(64)}`,
+          '--output',
+          previewOutput,
+        ],
+        { stdio: 'pipe', env: { ENABLE_PRERELEASE_FEATURES: flag } },
+      )
+    assert.throws(() => assemble('false'), /ENABLE_PRERELEASE_FEATURES=true/)
+    assemble('true')
+    const values = JSON.parse(await readFile(join(previewOutput, 'parameters.json'), 'utf8'))
+    assert.deepEqual(
+      values.find((p) => p.ParameterKey === 'EnablePrereleaseFeatures'),
+      { ParameterKey: 'EnablePrereleaseFeatures', ParameterValue: 'true' },
+    )
+    const template = parseDocument(await readFile(join(previewOutput, 'template.yml'), 'utf8'))
+    const { Resources, Parameters } = template.toJS()
+    const flag =
+      mode === 'lambda'
+        ? Resources.ServerFunction.Properties.Environment.Variables.ENABLE_PRERELEASE_FEATURES
+        : Resources.TaskDefinition.Properties.ContainerDefinitions[0].Environment.find(
+            (item) => item.Name === 'ENABLE_PRERELEASE_FEATURES',
+          ).Value
+    assert.equal(flag, 'EnablePrereleaseFeatures')
+    assert.equal(Parameters[flag].Default, 'true')
+    assert.match(
+      mode === 'lambda'
+        ? Buffer.from(
+            unzipSync(await readFile(join(previewOutput, 'lambda.zip')))['board.yaml'],
+          ).toString()
+        : await readFile(join(previewOutput, 'board.yaml'), 'utf8'),
+      /board-config\.prerelease\.schema\.json/,
     )
     for (const scenario of [
       { name: 'five', panel: { type: 'http-value', facts }, expected: /facts[\s\S]*4/ },
@@ -132,6 +202,7 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
     process.env.ASSET_PATH = `http://127.0.0.1:${template.address().port}`
     process.env.BOARD_CONFIG_URL = boardPath
     process.env.BOARD = 'team'
+    delete process.env.ENABLE_PRERELEASE_FEATURES
     delete process.env.SECRET_REFERENCE
     console.log = (message) => logs.push(JSON.parse(message))
     const { handler } = await import(pathToFileURL(join(runtime, 'index.mjs')))
@@ -143,6 +214,12 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
       requestContext: { http: { method: 'GET', path: '/api/boards/team', sourceIp: '127.0.0.1' } },
     }
     for (const invalid of [
+      {
+        text: (await readFile('boards/remote.yaml', 'utf8')).replace('releases:', 'team:'),
+        kind: 'schema',
+        location: /^boards\[0\]\.panels\[0\]\.widget$/,
+        constraint: /ENABLE_PRERELEASE_FEATURES=true/,
+      },
       { text: 'secret-yaml: [', kind: 'modeline', location: /^line 1$/, constraint: /first-line/ },
       {
         text: `${modeline}secret-yaml: [`,
@@ -297,6 +374,26 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
     const response = await handler(event, {})
     assert.equal(response.statusCode, 200)
     assert.deepEqual(JSON.parse(response.body).panels[0].facts, facts.slice(0, 4))
+    const frame = {
+      ...event,
+      rawPath: '/widget/v1',
+      rawQueryString: new URLSearchParams({
+        origin: 'https://example.org',
+        pin: `sha256-${'A'.repeat(43)}=`,
+      }).toString(),
+    }
+    const denied = await handler(frame, {})
+    assert.equal(denied.statusCode, 404)
+    assert.doesNotMatch(denied.body, /<script/)
+    process.env.ENABLE_PRERELEASE_FEATURES = 'true'
+    process.env.BOARD = 'releases'
+    process.env.BOARD_CONFIG_URL = 'boards/remote.yaml'
+    const preview = await import(`${pathToFileURL(join(runtime, 'index.mjs'))}?preview`)
+    const accepted = await preview.handler(frame, {})
+    assert.equal(accepted.statusCode, 200)
+    assert.match(accepted.body, /<script/)
+    const index = await preview.handler({ ...event, rawPath: '/' }, {})
+    assert.match(index.body, /"prerelease":true/)
   } finally {
     console.log = log
     process.env = previous

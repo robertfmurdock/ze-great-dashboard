@@ -38,8 +38,9 @@ near-miss route cases proving zero upstream calls on refusal.
 Built-in GitHub evidence `[minor]` uses the existing workflow list. See the
 [board guide](../../board-configuration.md#head-commit-names-on-github-actions) and
 [diagnostics finding](../../logs/remote-panels.md#2026-12-15--head-commit-disclosure).
-DASH-9 now discloses whole-panel permissions. [DASH-12](DASH-12-feature-incubation.md)
-moves widgets into incubation first. DASH-9 then enforces the policy gate there.
+DASH-9 now discloses whole-panel permissions. [DASH-12](../archived/DASH-12-feature-incubation.md)
+moved widgets into incubation. Require DASH-9 policy verification before adding the slot
+and its showcase under the same switch.
 Keep built-in attribution available in both modes.
 
 ## Evidence

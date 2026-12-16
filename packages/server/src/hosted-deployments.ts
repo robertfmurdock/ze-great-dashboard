@@ -6,6 +6,7 @@ import { startup } from './startup.ts'
 const deploymentSchema = z.strictObject({
   ASSET_PATH: z.string().min(1),
   BOARD_CONFIG_URL: z.string().min(1),
+  ENABLE_PRERELEASE_FEATURES: z.string().optional(),
   BOARD: z.string().min(1).optional(),
 })
 

@@ -1,0 +1,122 @@
+---
+
+area: remote-panels
+review: design
+---
+
+# DASH-12 — Introduce feature incubation by moving remote widgets behind one switch
+
+## Outcome
+
+An operator can try work in progress with `ENABLE_PRERELEASE_FEATURES=true` on
+the same release everyone else runs. With it absent or false, the dashboard
+offers only supported behavior. Incubating contracts may change or disappear
+without compatibility guarantees. Security, evidence quality and release checks
+apply in both modes. [Rob's decision](../../logs/agent-guidance-principles.md#feature-incubation--2026-12-16)
+applies beyond widgets. Teach agents how to use it as part of this change.
+
+## Trust boundary
+
+Ownership over extraction. Only the operator enables the shared mode. No flag
+per feature, environment name, separate build or release channel. Enabling it
+makes all incubating features available. Each widget still needs explicit board
+configuration, a reviewed pin and the existing isolation and disclosure controls.
+A board, modeline, query or browser setting cannot enable the mode. Never
+silently ignore a widget or send data to code the operator did not authorize.
+
+Move the whole-panel widget configuration, author API, frame, renderer and
+showcase together. Preserve ordinary scalar HTTP and pipeline panels, including
+[opt-in built-in contributor names](../../board-configuration.md#head-commit-names-on-github-actions),
+in both modes. Leave unrelated adapters and demos alone. No new proxy authority.
+
+## Feature flow
+
+[DASH-6](DASH-6-remote-panel.md#result) originally accepted widgets by
+default. The new flow follows Coupling's shared runtime switch and schema extension
+pattern. Promotion removes one feature's gate while leaving the switch for others.
+
+```mermaid
+flowchart LR
+  Operator --> Mode{Prerelease enabled?}
+  Mode -->|Off| Standard[Supported schema]
+  Mode -->|On| Extended[Supported plus incubating schema]
+  Standard -->|Widget configured| Error[Actionable validation failure]
+  Standard -->|Ordinary board| Builtin[Built-in panels]
+  Extended -->|Ordinary board| Builtin
+  Extended -->|Valid widget| Host[Host evidence and Security details where available]
+  Host -->|Disabled client| Warning[Source evidence and disabled warning]
+  Host -->|Enabled client| Frame[Sandbox checks module pin before execution]
+```
+
+## Delivery
+
+Rob approved a one-time `[minor]` migration for the published 0.35.x contract.
+[CI](../../../.github/workflows/main.yml#L99) uses Tagger. Against 0.35.1, local
+`calculate-version` matching the planning subject as major or minor calculated
+1.0.0 or 0.36.0 respectively, with the ahead-of-remote snapshot suffix.
+The [incubation rules](../../contributing.md#feature-incubation) apply prospectively.
+
+## Plan
+
+Complete in one release. [DASH-9](../active/DASH-9-widget-policy.md#plan) owns the
+policy pin next, then [DASH-7](../active/DASH-7-pipeline-contributors.md#plan)
+owns the separately consented slot and second showcase. Require owner review
+after both before promotion. The [1.0 commitment](../../1.0-commitment.md) remains open.
+
+## Result
+
+Operators can [opt in or roll back](../../board-configuration.md#enable-or-roll-back-widgets)
+without changing builds. New widget requests fail closed. Already running code
+and delivered data cannot be recalled. [Migration evidence](../../logs/remote-panels.md#2026-12-16--widget-incubation)
+uses a published fixture because no affected consumer board was available.
+No deployment or new public readback was performed.
+
+## Closeout review
+
+### Component map
+
+The [core CLI](../../../packages/core/src/cli.ts) and [AWS CLI](../../../packages/aws/src/cli.ts)
+read the same strict switch as [startup](../../../packages/server/src/startup.ts).
+[Shared validation](../../../packages/shared/src/board-config.ts) explicitly forbids
+`widget` on loose panels by default. [Vite](../../../packages/client/vite.config.ts)
+emits both projections. [AWS assembly](../../../packages/aws/src/release.ts) uses
+server admission and the selected modeline. The [packager](../../../packages/aws/src/index.ts)
+carries the setting into Lambda and ECS templates. [Server routes](../../../packages/server/src/app.ts)
+independently gate the bootstrap and expose the public opt-in. The
+[registry](../../../packages/client/src/panel-registry.tsx) keeps host evidence visible
+without creating a widget session on mismatch. Proxy authority is unchanged.
+
+### Test walkthrough
+
+- [testWidgetValidation](../../../scripts/test-packaged-configuration.mjs#L10)
+  admits built-ins in both modes, then varies only the flag for the widget. The
+  prior CLI accepted it by default. [AWS packaging](../../../scripts/test-packaged-configuration.mjs#L94)
+  checks both deployment handoffs and the actual board inside the Lambda ZIP.
+  [Packaged startup](../../../scripts/test-packaged-configuration.mjs#L218)
+  requires a safe field location and remedy. [Frame replay](../../../scripts/test-packaged-configuration.mjs#L385)
+  distinguishes a disabled 404 from the executable response previously returned.
+- [Extracted client](../../../scripts/test-published-packages.mjs#L263) checks bytes,
+  digest, modeline and both schemas against real inputs.
+  [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L153)
+  also covers wall and compact sizes. A separate local run used the extracted
+  candidate board and module in those same scenarios with intercepted origins.
+- [Keeps host evidence without requesting a frame or module](../../../e2e/remote-panel.spec.ts#L67)
+  covers missing and false mode against an enabled server. The previous renderer
+  requested the frame. [An open client cannot reload its frame from a disabled server](../../../e2e/remote-panel.spec.ts#L90)
+  observes the actual refusal after a successful mount.
+- [Host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L288),
+  [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L351),
+  [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L386)
+  and [matches whole-panel deliveries and allowed connections even after a crash](../../../e2e/oidc-session.spec.ts#L410)
+  retain isolation and disclosure evidence with preview enabled.
+
+### Whole-change review
+
+Production review separated the host evidence from session creation and kept
+downloads aligned with the selected schema. Test review kept the normal public
+fixture disabled and added a preview hostname within the same process. The
+Security details fixture now renders waiting text when its frame wins the race
+against the first poll. The hook exposed an empty mount that prevented delivery.
+The rollback test checks the response status because a navigation warning alone
+could also appear on a successful reload. Reviewed layout through browser
+visibility, overflow and source-link assertions. No new published screenshots.

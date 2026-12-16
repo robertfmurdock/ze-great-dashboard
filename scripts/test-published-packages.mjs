@@ -4,9 +4,13 @@ import { createHash } from 'node:crypto'
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import Ajv from 'ajv/dist/2020.js'
+import { parse } from 'yaml'
 import { packageLayout } from './package-layout.mjs'
 import { testPackagedConfiguration } from './test-packaged-configuration.mjs'
 
+// Exercise ordinary release commands with the switch absent even in an opted-in shell.
+delete process.env.ENABLE_PRERELEASE_FEATURES
 const root = resolve(new URL('..', import.meta.url).pathname)
 // This stays beneath the checkout so the unpacked package can resolve the test installation's
 // dependencies. `.gitignore` makes the directory unambiguously disposable to Git and Biome.
@@ -58,11 +62,6 @@ try {
   )
   const { readBoardSchemaModeline, serializeBoardConfigJsonSchema } = await import(
     '../packages/shared/dist/index.js'
-  )
-  assert.equal(
-    await readFile(join(stagingRoot, 'client', 'client', 'board-config.schema.json'), 'utf8'),
-    serializeBoardConfigJsonSchema(),
-    'The published client must contain the exact generated board configuration schema.',
   )
   const publishedClientFiles = []
   async function collectClientFiles(directory) {
@@ -197,7 +196,10 @@ try {
       releaseParameters.find(({ ParameterKey }) => ParameterKey === secretReference.ParameterKey),
       secretReference,
     )
-    assert.equal(releaseParameters.length, 10)
+    assert.deepEqual(
+      releaseParameters.find((p) => p.ParameterKey === 'EnablePrereleaseFeatures'),
+      { ParameterKey: 'EnablePrereleaseFeatures', ParameterValue: 'false' },
+    )
     assert.equal(releaseParameters[2].ParameterValue, metadata.artifactKey)
     assert.equal(releaseParameters[3].ParameterValue, metadata.assetPath)
     const deployment = JSON.parse(await readFile(join(releasePath, 'deployment.json'), 'utf8'))
@@ -262,8 +264,25 @@ try {
     assert.deepEqual(moduleBytes, await readFile(join(root, 'examples/widgets/release.mjs')))
     const { validateBoardConfig } = await import('../packages/core/dist/index.js')
     const boardPath = join(widgets, 'release.yaml')
-    const example = await validateBoardConfig(boardPath)
-    const template = await validateBoardConfig(join(root, 'boards/remote.yaml'))
+    await assert.rejects(validateBoardConfig(boardPath), /ENABLE_PRERELEASE_FEATURES=true/)
+    const example = await validateBoardConfig(boardPath, undefined, true)
+    for (const prerelease of [false, true]) {
+      const file = prerelease ? 'board-config.prerelease.schema.json' : 'board-config.schema.json'
+      const bytes = await readFile(join(contents, 'client', file), 'utf8')
+      assert.equal(bytes, serializeBoardConfigJsonSchema(prerelease))
+      const validate = new Ajv({ strict: false, validateFormats: false }).compile(JSON.parse(bytes))
+      assert.equal(
+        validate(parse(await readFile('boards/example.yaml', 'utf8'))),
+        true,
+        JSON.stringify(validate.errors),
+      )
+      assert.equal(
+        validate(parse(await readFile(boardPath, 'utf8'))),
+        prerelease,
+        JSON.stringify(validate.errors),
+      )
+    }
+    const template = await validateBoardConfig(join(root, 'boards/remote.yaml'), undefined, true)
     template.config.boards.releases.panels[0].widget.url = `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/release.mjs`
     assert.deepEqual(example.config, template.config)
     assert.equal(
@@ -272,7 +291,7 @@ try {
     )
     assert.equal(
       readBoardSchemaModeline(await readFile(boardPath, 'utf8')),
-      `https://public-assets.zegreatrob.com/dashboard/${clientManifest.version}/board-config.schema.json`,
+      `https://public-assets.zegreatrob.com/dashboard/${clientManifest.version}/board-config.prerelease.schema.json`,
     )
     await writeFile(
       fakeNpm,

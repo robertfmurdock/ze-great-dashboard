@@ -622,6 +622,8 @@ After reviewing the shared switch, separate schemas and promotion sequence:
 
 > yeah you've got it. write up a work card for introducing incubation by moving the remote widgets in there, like you suggest in the sequence. write it in such a way a fresh agent can pick it up and know what to do safely. obviously these principles need to be added to the guidance during that card bc otherwise agents won't take advantage of it correctly
 
-Accepted for [DASH-12](../work/active/DASH-12-feature-incubation.md). Promotion to
-agent and contribution guidance is part of implementing that card. The existing
-release rules still govern the initial move of already published widgets.
+Promoted in [DASH-12](../work/archived/DASH-12-feature-incubation.md) to
+[AGENTS.md](../../AGENTS.md#feature-incubation) and [contributing](../contributing.md#feature-incubation).
+For the one-time transition of the published contract, Rob chose:
+
+> Yes, use [minor] for this migration

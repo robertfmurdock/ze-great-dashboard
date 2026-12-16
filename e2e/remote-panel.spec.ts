@@ -6,7 +6,10 @@ import { expect, type Page, test } from '@playwright/test'
 import { parse } from 'yaml'
 import { publicFailureEvidence, stubDashboard } from './client-support'
 
-test.use(publicFailureEvidence)
+test.use({
+  ...publicFailureEvidence,
+  baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
+})
 
 const example = parse(readFileSync('boards/remote.yaml', 'utf8')).boards.releases.panels[0]
 const url = example.widget.url
@@ -20,6 +23,7 @@ async function fixture(
   page: Page,
   body: string,
   options: {
+    prerelease?: boolean | null
     headers?: Record<string, string>
     integrity?: string
     connect?: string[]
@@ -35,7 +39,13 @@ async function fixture(
       connect: options.connect,
     },
   }
-  await stubDashboard(page, { panels: [panel] })
+  await stubDashboard(
+    page,
+    { panels: [panel] },
+    undefined,
+    undefined,
+    options.prerelease === null ? undefined : (options.prerelease ?? true),
+  )
   await page.route(url, (route) =>
     route.fulfill({ contentType: 'text/javascript', headers: options.headers ?? cors, body }),
   )
@@ -51,6 +61,69 @@ async function fixture(
   )
   return page.frameLocator('iframe[title="Widget for Latest npm release"]')
 }
+
+test.describe('disabled widget client', () => {
+  for (const mode of [false, null] as const)
+    test(`keeps host evidence without requesting a frame or module when mode is ${mode === null ? 'missing' : 'false'}`, ({
+      page,
+    }) =>
+      mint({
+        setup: async () => {
+          await fixture(page, working, { prerelease: mode })
+          const requests: string[] = []
+          page.on('request', (request) => {
+            if (request.url().includes('/widget/v1') || request.url() === url)
+              requests.push(request.url())
+          })
+          return { requests }
+        },
+        exercise: () => page.goto('/?ENABLE_PRERELEASE_FEATURES=true'),
+        verify: async (_, { requests }) => {
+          await expect(page.getByText('✓ Value read')).toBeVisible()
+          expect(requests).toEqual([])
+          await expect(page.getByRole('alert')).toContainText('Widget disabled')
+        },
+      }))
+})
+
+test.describe('widget rollback', () => {
+  test('an open client cannot reload its frame from a disabled server', ({ page, request }) =>
+    mint({
+      setup: async () => {
+        const frame = await fixture(page, working)
+        await page.goto('/')
+        await frame.getByText('A', { exact: true }).waitFor()
+        const moduleRequests: string[] = []
+        page.on('request', (r) => {
+          if (r.url() === url) moduleRequests.push(r.url())
+        })
+        await page.route('**/widget/v1?**', async (route) => {
+          const target = new URL(route.request().url())
+          const response = await request.get(
+            new URL(target.pathname + target.search, process.env.PW_TEST_HTTP_ORIGIN).href,
+            { headers: { host: new URL(process.env.PW_TEST_ORIGIN ?? '').host } },
+          )
+          await route.fulfill({ response })
+        })
+        return { moduleRequests }
+      },
+      exercise: async () => {
+        const response = page.waitForResponse('**/widget/v1?**')
+        await page
+          .locator('iframe[title="Widget for Latest npm release"]')
+          .evaluate((frame: HTMLIFrameElement) => {
+            frame.src = frame.getAttribute('src') ?? ''
+          })
+        return response
+      },
+      verify: async (response, { moduleRequests }) => {
+        expect(response.status()).toBe(404)
+        await expect(page.getByRole('alert')).toContainText('Widget navigated away')
+        await expect(page.getByText('✓ Value read')).toBeVisible()
+        expect(moduleRequests).toEqual([])
+      },
+    }))
+})
 
 const showcase = readFileSync('examples/widgets/release.mjs', 'utf8')
 const viewName = 'Unverified widget data'

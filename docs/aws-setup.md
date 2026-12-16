@@ -129,6 +129,13 @@ directly over HTTPS. For an internal CDN or S3 prefix, configure CORS for browse
 secrets or environment values. Never place configuration or credentials on this public asset host,
 and never modify a deployed version directory.
 
+Boards with widgets now require `ENABLE_PRERELEASE_FEATURES=true` in the environment
+of the `package` command. This enables all incubating features, which may change
+without compatibility guarantees. Include `board-config.prerelease.schema.json` on
+your asset host. Review `EnablePrereleaseFeatures` in the generated parameters and
+deploy them with the matching template. Remove widgets and deploy a built-in board
+before packaging again without the switch. Reload open tabs.
+
 ## 5. Upload and deploy
 
 Set the reviewed values for this shell. The Region and application stack name come from the manifest.

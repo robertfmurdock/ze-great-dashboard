@@ -1,6 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { serializeBoardConfigJsonSchema } from '../shared/src/board-config.ts'
+import {
+  boardSchemaFileName,
+  prereleaseSchemaFileName,
+} from '../shared/src/board-config-modeline.ts'
 import { cdnExternalization } from './vite-cdn.ts'
 
 /**
@@ -27,11 +31,12 @@ export default defineConfig({
     {
       name: 'emit-board-config-schema',
       generateBundle() {
-        this.emitFile({
-          type: 'asset',
-          fileName: 'board-config.schema.json',
-          source: serializeBoardConfigJsonSchema(),
-        })
+        for (const prerelease of [false, true])
+          this.emitFile({
+            type: 'asset',
+            fileName: prerelease ? prereleaseSchemaFileName : boardSchemaFileName,
+            source: serializeBoardConfigJsonSchema(prerelease),
+          })
       },
     },
   ],

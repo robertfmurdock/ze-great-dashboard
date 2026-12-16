@@ -13,6 +13,23 @@ manages Playwright browsers natively, opt out explicitly with `PLAYWRIGHT_DOCKER
 Use [work cards](work/README.md) to find an open question, plan a reviewable slice or hand
 off the evidence behind a decision. Routine fixes can go straight to the change.
 
+## Feature incubation
+
+For a new unsettled contract, write down the supported behavior to preserve, what must
+fail closed by default, what works with `ENABLE_PRERELEASE_FEATURES=true` and whose
+review will settle it. One operator decision enables all incubating features on the
+same artifacts. Keep board permissions separate. Extend the shared schema and guard
+execution independently. Test both modes through packaging and runtime, including
+security and failure evidence. Document opt-in and rollback before release.
+
+An incubating contract can change or disappear. For example, requiring a new widget
+policy pin can be `[minor]` and correcting a preview validation bug can be `[patch]`.
+A change breaking supported boards still requires `[major]`. Never move a regression
+behind the switch to avoid that rule. The [DASH-12 migration](work/archived/DASH-12-feature-incubation.md#delivery)
+had separate one-time approval. To graduate a feature, obtain explicit owner review,
+stabilize its guide and tests, remove its gate and admit it to the supported schema.
+Keep the shared switch for other work.
+
 ## Contribution checks
 
 Install [jq](https://jqlang.org/download/) and run `npm ci` from the root. This installs

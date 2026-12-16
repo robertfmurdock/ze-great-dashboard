@@ -24,7 +24,12 @@ The normal AWS deployment uses its versioned S3/CloudFront asset path. This pack
 portable alternative for jsDelivr, other npm CDNs, internal CDNs, and other static hosts. Select a
 reviewed exact version, never a moving tag.
 
-## Optional remote widget
+## Incubating remote widget
+
+Serve `board-config.prerelease.schema.json` alongside the standard schema.
+Boards with widgets require `ENABLE_PRERELEASE_FEATURES=true` during packaging and
+on the server. This enables all incubating features, which may change or disappear.
+[Remove widgets before disabling the switch](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#enable-or-roll-back-widgets).
 
 The sibling `widgets/` directory contains `release.mjs` and an example board,
 `release.yaml`. The board pins the module to this package version on jsDelivr.

@@ -67,6 +67,13 @@ npm exec -- ze-great-dashboard-aws package \
   --output aws-dashboard-release
 ```
 
+Boards with widgets now require `ENABLE_PRERELEASE_FEATURES=true` in the environment
+of the `package` command. This enables all incubating features, which may change
+without compatibility guarantees. Include `board-config.prerelease.schema.json` on
+your asset host. Review `EnablePrereleaseFeatures` in the generated parameters and
+deploy them with the matching template. Remove widgets and deploy a built-in board
+before packaging again without the switch. Reload open tabs.
+
 For ECS, the persisted parameters select the ECS template and `package` also requires an immutable,
 digest-pinned image through `--image`. The generated `deployment.json` contains structured upload
 and CloudFormation command arguments for the approved deployment process to invoke.

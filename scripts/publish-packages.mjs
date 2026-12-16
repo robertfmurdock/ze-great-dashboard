@@ -128,8 +128,8 @@ async function stageReleaseBoard(directory, { name, version }) {
     '../packages/shared/dist/index.js'
   )
   const { stringify } = await import('yaml')
-  const schema = schemaUrlForAssetPath(clientAssetUrl(version))
-  const { config } = await validateBoardConfig(join(root, 'boards/remote.yaml'), schema)
+  const schema = schemaUrlForAssetPath(clientAssetUrl(version), true)
+  const { config } = await validateBoardConfig(join(root, 'boards/remote.yaml'), schema, true)
   const widget = config.boards.releases.panels[0].widget
   const bytes = await readFile(join(directory, 'widgets/release.mjs'))
   if (widget.integrity !== `sha256-${createHash('sha256').update(bytes).digest('base64')}`)
@@ -137,7 +137,7 @@ async function stageReleaseBoard(directory, { name, version }) {
   widget.url = `https://cdn.jsdelivr.net/npm/${name}@${version}/widgets/release.mjs`
   await writeFile(
     join(directory, 'widgets/release.yaml'),
-    `${boardSchemaModeline(schema)}\n${stringify(config)}`,
+    `${boardSchemaModeline(schema)}\n# Incubating widget. Requires ENABLE_PRERELEASE_FEATURES=true.\n${stringify(config)}`,
   )
 }
 

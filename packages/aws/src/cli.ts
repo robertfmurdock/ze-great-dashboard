@@ -2,6 +2,7 @@
 import { execFile } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
+import { prereleaseFlag } from '@ze-great-dashboard/shared'
 import { runDoctor } from './doctor.ts'
 import {
   type BootstrapConfig,
@@ -722,6 +723,7 @@ try {
   } else if (args[0] !== 'package')
     throw new Error('Usage: ze-great-dashboard-aws package|parameters|bootstrap|doctor [options]')
   else {
+    const prerelease = prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES)
     const boardConfig = option('--board-config')
     // Consumers should omit --version so the package and client release stay paired. The explicit
     // override exists for the provider's release workflow, which packages before publishing.
@@ -747,6 +749,7 @@ try {
     const metadata =
       mode === 'lambda'
         ? await packageLambda({
+            prerelease,
             boardConfigPath: boardConfig,
             outputDir,
             version,
@@ -755,6 +758,7 @@ try {
             secretReference,
           })
         : await packageEcs({
+            prerelease,
             boardConfigPath: boardConfig,
             outputDir,
             version,
@@ -767,10 +771,11 @@ try {
       ComputeMode: mode,
       LambdaArtifactKey: metadata.artifactKey,
       Image: metadata.image ?? '',
+      EnablePrereleaseFeatures: String(prerelease),
       AssetPath: metadata.assetPath,
     })
-    // Parameter files created before mode persistence remain valid and stay byte-compatible;
-    // newly generated files include ComputeMode and make the choice reviewable.
+    // Parameter files created before mode persistence still omit ComputeMode in the output.
+    // Newly generated files include ComputeMode and make the choice reviewable.
     if (
       mode === 'lambda' &&
       !rawParameters.some(({ ParameterKey }) => ParameterKey === 'ComputeMode')

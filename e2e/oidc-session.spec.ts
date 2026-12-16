@@ -24,7 +24,7 @@ const providerSession = {
   secure: true,
 } as const
 
-async function serveDashboard(page: Page, request: APIRequestContext) {
+async function serveDashboard(page: Page, request: APIRequestContext, prerelease = false) {
   await page.addInitScript(
     (env) => {
       window.env = {
@@ -35,6 +35,7 @@ async function serveDashboard(page: Page, request: APIRequestContext) {
     },
     {
       assetPath,
+      prerelease,
       assetPathId: 'sha256:644e4b913dada33b64ab521018c8541df48c4b93e2b0c14de80112c4e58a9f21',
       proxyPath: '/api',
       board,
@@ -369,7 +370,7 @@ async function reportingWidget(
   const body = `
     export async function render({ container, config, data, onData }) {
       async function show(reading) {
-        if (!reading) return
+        if (!reading) { container.textContent = "Waiting for a reading"; return }
         await fetch("${destination}/receipt", {
           method: "POST", body: JSON.stringify({config, reading})
         })
@@ -413,14 +414,14 @@ test.describe('Security details for external widgets', () => {
   }) =>
     mint({
       setup: async () => {
-        await serveDashboard(page, request)
+        await serveDashboard(page, request, true)
         await serveProvider(page)
         await context.addCookies([providerSession])
         await page.route(`${dashboard}/widget/v1?**`, async (route) => {
           const url = new URL(route.request().url())
           const response = await request.get(
             new URL(url.pathname + url.search, dashboardOrigin).href,
-            { headers: { host: publicHost } },
+            { headers: { host: publicHost.replace('public.', 'preview.') } },
           )
           await route.fulfill({ response })
         })

@@ -15,6 +15,7 @@ export type ClientSecurityState = z.infer<typeof clientSecurityStateSchema>
 export const clientEnvSchema = z.object({
   /** Where the immutable client assets live. The one variable that repoints the whole client. */
   assetPath: z.string().min(1),
+  prerelease: z.boolean().optional(),
   /** Opaque SHA-256 fingerprint of the canonical asset path, for diagnostic correlation only. */
   assetPathId: z.string().regex(/^sha256:[a-f0-9]{64}$/),
   /** Same-origin path the proxy is mounted at, so there is no CORS and no cookie problem. */

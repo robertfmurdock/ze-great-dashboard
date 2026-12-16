@@ -1,5 +1,10 @@
 # Write a remote panel
 
+**Incubating API** — The module contract, frame and example can change or disappear
+without a major release. Dashboard operators must [enable all prerelease features](board-configuration.md#enable-or-roll-back-widgets)
+and review your exact module before deploying it. The standalone preview below runs
+outside the dashboard and cannot demonstrate its isolation guarantees.
+
 Start from the [release display](../examples/widgets/release.mjs) and its
 [source board](../boards/remote.yaml), which uses a placeholder host. To use a published
 copy, follow [Use the release widget](board-configuration.md#use-the-release-widget).

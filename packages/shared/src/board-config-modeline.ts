@@ -1,8 +1,9 @@
 const MODEL_LINE = /^# yaml-language-server:\s*\$schema=(\S+)\s*$/
 const SCHEMA_FILE = 'board-config.schema.json'
 
-export function schemaUrlForAssetPath(assetPath: string): string {
-  return `${assetPath.replace(/\/+$/, '')}/${SCHEMA_FILE}`
+export const prereleaseSchemaFileName = 'board-config.prerelease.schema.json'
+export function schemaUrlForAssetPath(assetPath: string, prerelease = false): string {
+  return `${assetPath.replace(/\/+$/, '')}/${prerelease ? prereleaseSchemaFileName : SCHEMA_FILE}`
 }
 
 export function readBoardSchemaModeline(source: string, expectedSchemaUrl?: string): string {
@@ -23,8 +24,16 @@ export function readBoardSchemaModeline(source: string, expectedSchemaUrl?: stri
   } catch {
     throw new Error(`Malformed board schema modeline; schema URL is not a valid URL: ${match[1]}`)
   }
-  if (!['http:', 'https:'].includes(url.protocol) || !url.pathname.endsWith(`/${SCHEMA_FILE}`)) {
-    throw new Error(`Malformed board schema modeline; URL must end in /${SCHEMA_FILE}: ${match[1]}`)
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    !(
+      url.pathname.endsWith(`/${SCHEMA_FILE}`) ||
+      url.pathname.endsWith(`/${prereleaseSchemaFileName}`)
+    )
+  ) {
+    throw new Error(
+      `Malformed board schema modeline; URL must end in /${SCHEMA_FILE} or /${prereleaseSchemaFileName}: ${match[1]}`,
+    )
   }
   return match[1]
 }

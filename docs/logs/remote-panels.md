@@ -209,3 +209,20 @@ frame's connection origin calculation. Access metadata loads separately, so a
 failed access explanation cannot erase configured permissions. The dialog makes
 no claim about actual forwarding or retention. DASH-7 still needs its own data
 description when the slot projection exists.
+
+## 2026-12-16 — Widget incubation
+
+[DASH-12](../work/archived/DASH-12-feature-incubation.md) moves a previously
+published contract. Rob reported no widget users and approved a one-time minor
+migration to avoid declaring 1.0. No consumer widget board was available locally.
+The extracted npm client 0.35.0 `widgets/release.yaml` passed the old validator
+and packaged runtime. The new validator refused it at `boards.releases.panels[0].widget`
+with the removal and opt-in choices. Changing only the modeline to the candidate
+prerelease schema and enabling the switch admitted the same module and digest.
+A one-byte addition to the module stopped packaging at the reviewed pin check.
+
+A loose panel admits undeclared keys, so the default branch explicitly rejects
+widgets. The editor projection must enforce that refusal too. Ajv adds five
+development-only packages to exercise draft 2020-12 against actual boards from
+the packed client. Runtime validation retains URL formats and relational checks.
+Neither shipping package depends on Ajv.

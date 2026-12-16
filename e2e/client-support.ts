@@ -77,9 +77,10 @@ export function stubDashboard(
   board: unknown,
   boardName = 'ze-great-team',
   security?: ClientEnv['security'],
+  prerelease?: boolean,
 ) {
   return Promise.all([
-    stubClientEnv(page, { ...browserEnv(boardName), security }),
+    stubClientEnv(page, { ...browserEnv(boardName), security, prerelease }),
     page.route(`**/api/boards/${boardName}`, (route) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(board) }),
     ),

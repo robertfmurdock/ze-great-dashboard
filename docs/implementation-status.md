@@ -198,6 +198,11 @@ from the exact configured URL, and it has no named source or stored credential i
 
 ### Remote renderer support
 
+[DASH-12](work/archived/DASH-12-feature-incubation.md) gates widget validation,
+execution and the author contract behind `ENABLE_PRERELEASE_FEATURES=true`.
+The immutable client publishes both editor schemas. Widget promotion awaits owner
+review after DASH-9 and DASH-7. Incubation does not meet the 1.0 extension commitment.
+
 [Remote panels](board-configuration.md#remote-panels) can replace a scalar HTTP value or
 pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
 origin in the packaged browser suite. The client npm tarball includes the same bytes and

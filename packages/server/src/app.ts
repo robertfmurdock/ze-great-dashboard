@@ -159,7 +159,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
 
   app.get('/', (c) => renderEntrypoint(c.req.raw, selectedBoard))
-  app.get('/widget/v1', widgetFrame)
+  if (config.prerelease === true) app.get('/widget/v1', widgetFrame)
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]
@@ -219,7 +219,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
 
     const filenameBoard = safeDownloadFilename(boardName)
     return new Response(
-      `${boardSchemaModeline(schemaUrlForAssetPath(config.assetPath))}\n${stringifyYaml(outputConfig, { sortMapEntries: true })}`,
+      `${boardSchemaModeline(schemaUrlForAssetPath(config.assetPath, config.prerelease))}\n${stringifyYaml(outputConfig, { sortMapEntries: true })}`,
       {
         headers: {
           'content-type': 'text/yaml; charset=utf-8',
@@ -482,6 +482,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       assetPath: config.assetPath,
       assetPathId: diagnosticContext.configuredAssetPathId,
       proxyPath: config.proxyPath,
+      ...(config.prerelease ? { prerelease: true } : {}),
       board,
       ...(deps.boardConfig?.auth
         ? {

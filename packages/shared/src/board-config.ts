@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { boardSchemaFileName, prereleaseSchemaFileName } from './board-config-modeline.ts'
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 
@@ -203,155 +204,167 @@ const widgetSchema = z.strictObject({
   config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
 })
 
-export const panelSchema = z
-  .looseObject({
-    contributors: z.boolean().optional(),
-    widget: widgetSchema.optional(),
-    /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
-    label: z.string().min(1).optional(),
-    id: z.string().min(1),
-    type: z.string().min(1),
-    source: z.string().min(1).optional(),
-    pipeline: z.union([z.string(), z.number()]).optional(),
-    /** Resolved public source branch, supplied by the board endpoint for client memory scoping. */
-    branch: z.string().min(1).optional(),
-    /** Content-density bias; position still controls the panel's explicit grid placement. */
-    density: panelDensitySchema.optional(),
-    /** Opt in to the board's presentation-only attention cue when this reading is unhealthy. */
-    attention: z.literal(true).optional(),
-    /** Advisory in v1 — a panel without a position renders in config order rather than not at all. */
-    position: positionSchema.optional(),
-    refresh: durationSchema.optional(),
-    /** Active pipeline runs are checked more often than normal panels. */
-    running_refresh: durationSchema.optional(),
-    /** Polling cadence around the estimated completion boundary. */
-    running_completion_refresh: durationSchema.optional(),
-    /** Maximum length of the tighter completion polling burst. */
-    running_completion_window: durationSchema.optional(),
-    /** Optional active-run treatment. Omitted selects a visible treatment at random. */
-    running_animation: runningAnimationSchema.optional(),
-    /** Local animation-demo cycle duration; ignored by other panel types. */
-    demo_run_duration: durationSchema.optional(),
-    /** Local animation-demo focused-review duration; ignored by other panel types. */
-    demo_review_duration: durationSchema.optional(),
-    /** A deliberate override only. Adapters derive links; hand-written ones drift. */
-    link: z.url().optional(),
-    /** Source-agnostic endpoint used by the http-value signal. */
-    url: z.url().optional(),
-    /** Small, deliberate JSON path subset: $.version, $.deployment.version, or $.response.docs[0].latestVersion. */
-    json_path: httpValueJsonPathSchema.optional(),
-    /** Up to four independently fetched source-agnostic readings in one visual panel. */
-    facts: httpValueGroupedPanelSchema.shape.facts.optional(),
-    /** Optional GitHub Actions-only restriction on which workflow triggers count as build evidence. */
-    build_events: githubActionsBuildEventsSchema.optional(),
-    /** Pull-request-health: the branch the update pull requests target. */
-    base_branch: z.string().min(1).optional(),
-    /** Pull-request-health: the workflow whose runs are an open pull request's build evidence. */
-    build_workflow: z.string().min(1).optional(),
-    /** Pull-request-health: the jobs that produce automated changes. */
-    update_workflows: z.array(updateWorkflowSchema).min(1).optional(),
-    /** Pull-request-health: which open pull requests are changes, by head-branch prefix. */
-    pull_requests: pullRequestCandidatesSchema.optional(),
-    /** Workflow-run artifact carrying a test-count panel's summary. */
-    test_results: testResultsArtifactSchema.optional(),
-    /** Observe selected check names on the selected GitHub workflow commit. */
-    github_checks: z
-      .object({ names: z.array(z.string().min(1)).min(1) })
-      .strict()
-      .optional(),
-  })
-  .superRefine((panel, ctx) => {
-    if (
-      panel.widget &&
-      !(
-        panel.type === 'pipeline-status' ||
-        (panel.type === 'http-value' && panel.url && !panel.facts)
-      )
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['widget'],
-        message: 'Use a widget on pipeline-status or a scalar http-value with a URL',
-      })
-    }
-    if ('display' in panel) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['display'],
-        message: 'display was removed; use density',
-        params: { constraint: 'display was removed; use density' },
-      })
-    }
-    if (panel.type === 'test-count') {
-      if (!panel.source)
-        ctx.addIssue({ code: 'custom', path: ['source'], message: 'test-count requires a source' })
-      if (typeof panel.pipeline !== 'string' || !panel.pipeline)
+export const prereleaseFlag = z
+  .enum(['true', 'false'], { error: 'Set ENABLE_PRERELEASE_FEATURES to true or false' })
+  .optional()
+  .transform((value) => value === 'true')
+export const widgetDisabled =
+  'Remove widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
+const createPanelSchema = (prerelease: boolean) =>
+  z
+    .looseObject({
+      contributors: z.boolean().optional(),
+      widget: (prerelease ? widgetSchema : z.never({ error: widgetDisabled })).optional(),
+      /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
+      label: z.string().min(1).optional(),
+      id: z.string().min(1),
+      type: z.string().min(1),
+      source: z.string().min(1).optional(),
+      pipeline: z.union([z.string(), z.number()]).optional(),
+      /** Resolved public source branch, supplied by the board endpoint for client memory scoping. */
+      branch: z.string().min(1).optional(),
+      /** Content-density bias; position still controls the panel's explicit grid placement. */
+      density: panelDensitySchema.optional(),
+      /** Opt in to the board's presentation-only attention cue when this reading is unhealthy. */
+      attention: z.literal(true).optional(),
+      /** Advisory in v1 — a panel without a position renders in config order rather than not at all. */
+      position: positionSchema.optional(),
+      refresh: durationSchema.optional(),
+      /** Active pipeline runs are checked more often than normal panels. */
+      running_refresh: durationSchema.optional(),
+      /** Polling cadence around the estimated completion boundary. */
+      running_completion_refresh: durationSchema.optional(),
+      /** Maximum length of the tighter completion polling burst. */
+      running_completion_window: durationSchema.optional(),
+      /** Optional active-run treatment. Omitted selects a visible treatment at random. */
+      running_animation: runningAnimationSchema.optional(),
+      /** Local animation-demo cycle duration; ignored by other panel types. */
+      demo_run_duration: durationSchema.optional(),
+      /** Local animation-demo focused-review duration; ignored by other panel types. */
+      demo_review_duration: durationSchema.optional(),
+      /** A deliberate override only. Adapters derive links; hand-written ones drift. */
+      link: z.url().optional(),
+      /** Source-agnostic endpoint used by the http-value signal. */
+      url: z.url().optional(),
+      /** Small, deliberate JSON path subset: $.version, $.deployment.version, or $.response.docs[0].latestVersion. */
+      json_path: httpValueJsonPathSchema.optional(),
+      /** Up to four independently fetched source-agnostic readings in one visual panel. */
+      facts: httpValueGroupedPanelSchema.shape.facts.optional(),
+      /** Optional GitHub Actions-only restriction on which workflow triggers count as build evidence. */
+      build_events: githubActionsBuildEventsSchema.optional(),
+      /** Pull-request-health: the branch the update pull requests target. */
+      base_branch: z.string().min(1).optional(),
+      /** Pull-request-health: the workflow whose runs are an open pull request's build evidence. */
+      build_workflow: z.string().min(1).optional(),
+      /** Pull-request-health: the jobs that produce automated changes. */
+      update_workflows: z.array(updateWorkflowSchema).min(1).optional(),
+      /** Pull-request-health: which open pull requests are changes, by head-branch prefix. */
+      pull_requests: pullRequestCandidatesSchema.optional(),
+      /** Workflow-run artifact carrying a test-count panel's summary. */
+      test_results: testResultsArtifactSchema.optional(),
+      /** Observe selected check names on the selected GitHub workflow commit. */
+      github_checks: z
+        .object({ names: z.array(z.string().min(1)).min(1) })
+        .strict()
+        .optional(),
+    })
+    .superRefine((panel, ctx) => {
+      if (
+        panel.widget &&
+        !(
+          panel.type === 'pipeline-status' ||
+          (panel.type === 'http-value' && panel.url && !panel.facts)
+        )
+      ) {
         ctx.addIssue({
           code: 'custom',
-          path: ['pipeline'],
-          message: 'test-count requires a workflow filename',
+          path: ['widget'],
+          message: 'Use a widget on pipeline-status or a scalar http-value with a URL',
         })
-      if (!panel.test_results)
+      }
+      if ('display' in panel) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['display'],
+          message: 'display was removed; use density',
+          params: { constraint: 'display was removed; use density' },
+        })
+      }
+      if (panel.type === 'test-count') {
+        if (!panel.source)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['source'],
+            message: 'test-count requires a source',
+          })
+        if (typeof panel.pipeline !== 'string' || !panel.pipeline)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['pipeline'],
+            message: 'test-count requires a workflow filename',
+          })
+        if (!panel.test_results)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['test_results'],
+            message: 'test-count requires test_results artifact configuration',
+          })
+      } else if (panel.test_results && panel.type !== 'pipeline-status') {
         ctx.addIssue({
           code: 'custom',
           path: ['test_results'],
-          message: 'test-count requires test_results artifact configuration',
+          message: 'test_results is only supported by test-count and pipeline-status panels',
         })
-    } else if (panel.test_results && panel.type !== 'pipeline-status') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['test_results'],
-        message: 'test_results is only supported by test-count and pipeline-status panels',
-      })
-    }
-    if (panel.type === 'pull-request-health') {
-      if (!panel.pull_requests)
-        // Boards written before candidate discovery was separated need a migration, not a type hint.
-        ctx.addIssue({
-          code: 'custom',
-          path: ['pull_requests'],
-          message:
-            'pull-request-health requires pull_requests.branch_prefixes; move pull-request head-branch prefixes there from update_workflows',
-          params: {
-            constraint:
-              'Name the update pull-request head branches in pull_requests.branch_prefixes; update_workflows prefixes select only update-job runs.',
-          },
-        })
-      else
-        for (const issue of pullRequestHealthPanelSchema.safeParse(panel).error?.issues ?? [])
-          ctx.addIssue({ ...issue })
-    }
-    if (panel.type !== 'http-value') return
-    if (panel.facts) {
-      if (panel.url !== undefined)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['url'],
-          message: 'use facts URLs for grouped panels',
-          params: { constraint: 'use facts URLs for grouped panels' },
-        })
-      if (panel.json_path !== undefined)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['json_path'],
-          message: 'use facts json_path values for grouped panels',
-          params: { constraint: 'use facts json_path values for grouped panels' },
-        })
-      const seen = new Map<string, number>()
-      panel.facts.forEach((fact, index) => {
-        const first = seen.get(fact.id)
-        if (first === undefined) seen.set(fact.id, index)
-        else
+      }
+      if (panel.type === 'pull-request-health') {
+        if (!panel.pull_requests)
+          // Boards written before candidate discovery was separated need a migration, not a type hint.
           ctx.addIssue({
             code: 'custom',
-            path: ['facts', index, 'id'],
-            message: `duplicate fact id "${fact.id}" (already used by fact at index ${first})`,
-            params: { constraint: 'Use a unique fact id within this panel.' },
+            path: ['pull_requests'],
+            message:
+              'pull-request-health requires pull_requests.branch_prefixes; move pull-request head-branch prefixes there from update_workflows',
+            params: {
+              constraint:
+                'Name the update pull-request head branches in pull_requests.branch_prefixes; update_workflows prefixes select only update-job runs.',
+            },
           })
-      })
-    }
-  })
+        else
+          for (const issue of pullRequestHealthPanelSchema.safeParse(panel).error?.issues ?? [])
+            ctx.addIssue({ ...issue })
+      }
+      if (panel.type !== 'http-value') return
+      if (panel.facts) {
+        if (panel.url !== undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['url'],
+            message: 'use facts URLs for grouped panels',
+            params: { constraint: 'use facts URLs for grouped panels' },
+          })
+        if (panel.json_path !== undefined)
+          ctx.addIssue({
+            code: 'custom',
+            path: ['json_path'],
+            message: 'use facts json_path values for grouped panels',
+            params: { constraint: 'use facts json_path values for grouped panels' },
+          })
+        const seen = new Map<string, number>()
+        panel.facts.forEach((fact, index) => {
+          const first = seen.get(fact.id)
+          if (first === undefined) seen.set(fact.id, index)
+          else
+            ctx.addIssue({
+              code: 'custom',
+              path: ['facts', index, 'id'],
+              message: `duplicate fact id "${fact.id}" (already used by fact at index ${first})`,
+              params: { constraint: 'Use a unique fact id within this panel.' },
+            })
+        })
+      }
+    })
 
+export const panelSchema = createPanelSchema(false)
 export type Panel = z.infer<typeof panelSchema>
 
 export const githubAppSchema = z.object({
@@ -485,46 +498,48 @@ export function credentialEnvironmentNames(source: Source): string[] {
   ]
 }
 
-export const boardSchema = z
-  .object({
-    refresh: durationSchema.optional(),
-    running_refresh: durationSchema.optional(),
-    running_completion_refresh: durationSchema.optional(),
-    running_completion_window: durationSchema.optional(),
-    /** One board-wide treatment keeps simultaneous important failures unambiguous. */
-    attention: z.object({ treatment: attentionTreatmentSchema }).optional(),
-    panels: z
-      .array(panelSchema)
-      .min(1)
-      .superRefine((panels, ctx) => {
-        // Panel ids address a panel in the proxy URL and key the allowlist. Duplicates resolving
-        // to "whichever came first" would silently repoint a URL, so they fail loudly instead.
-        const seen = new Map<string, number>()
-        panels.forEach((panel, index) => {
-          const firstIndex = seen.get(panel.id)
-          if (firstIndex === undefined) {
-            seen.set(panel.id, index)
-            return
-          }
-          ctx.addIssue({
-            code: 'custom',
-            path: [index, 'id'],
-            message: `duplicate panel id "${panel.id}" (already used by panel at index ${firstIndex})`,
-            params: { constraint: 'Use a unique panel id within this board.' },
+const createBoardSchema = (panels: typeof panelSchema) =>
+  z
+    .object({
+      refresh: durationSchema.optional(),
+      running_refresh: durationSchema.optional(),
+      running_completion_refresh: durationSchema.optional(),
+      running_completion_window: durationSchema.optional(),
+      /** One board-wide treatment keeps simultaneous important failures unambiguous. */
+      attention: z.object({ treatment: attentionTreatmentSchema }).optional(),
+      panels: z
+        .array(panels)
+        .min(1)
+        .superRefine((panels, ctx) => {
+          // Panel ids address a panel in the proxy URL and key the allowlist. Duplicates resolving
+          // to "whichever came first" would silently repoint a URL, so they fail loudly instead.
+          const seen = new Map<string, number>()
+          panels.forEach((panel, index) => {
+            const firstIndex = seen.get(panel.id)
+            if (firstIndex === undefined) {
+              seen.set(panel.id, index)
+              return
+            }
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'id'],
+              message: `duplicate panel id "${panel.id}" (already used by panel at index ${firstIndex})`,
+              params: { constraint: 'Use a unique panel id within this board.' },
+            })
           })
+        }),
+    })
+    .superRefine((board, ctx) => {
+      if (board.panels.some((panel) => panel.attention) && !board.attention)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['attention'],
+          message: 'configure attention.treatment when one or more panels opt into attention',
+          params: { constraint: 'Important panels require one board attention treatment.' },
         })
-      }),
-  })
-  .superRefine((board, ctx) => {
-    if (board.panels.some((panel) => panel.attention) && !board.attention)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['attention'],
-        message: 'configure attention.treatment when one or more panels opt into attention',
-        params: { constraint: 'Important panels require one board attention treatment.' },
-      })
-  })
+    })
 
+export const boardSchema = createBoardSchema(panelSchema)
 export type Board = z.infer<typeof boardSchema>
 
 export const authorizationSchema = z.discriminatedUnion('mode', [
@@ -585,107 +600,116 @@ export const securityPolicies = ['warn', 'required', 'unsecured'] as const
 export const securityPolicySchema = z.enum(securityPolicies)
 export type SecurityPolicy = z.infer<typeof securityPolicySchema>
 
-export const boardConfigSchema = z
-  .object({
-    sources: z.record(z.string().min(1), sourceSchema).default({}),
-    boards: z.record(z.string().min(1), boardSchema),
-    auth: authSchema.optional(),
-    security: securityPolicySchema.optional(),
-  })
-  .superRefine((config, ctx) => {
-    if (config.security === 'unsecured' && config.auth) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['security'],
-        message: 'security: unsecured cannot be combined with auth',
-        params: { constraint: 'Remove auth or select warn or required.' },
-      })
-    }
-    for (const [sourceName, source] of Object.entries(config.sources)) {
-      const sourceSchema =
-        source.type === 'azure-devops'
-          ? azureDevOpsSourceSchema
-          : source.type === 'gitlab-ci'
-            ? gitlabCiSourceSchema
-            : undefined
-      if (!sourceSchema) continue
-      const parsedSource = sourceSchema.safeParse(source)
-      if (!parsedSource.success) {
-        for (const issue of parsedSource.error.issues) {
-          ctx.addIssue({
-            ...issue,
-            path: ['sources', sourceName, ...issue.path],
-          })
+const createBoardConfigSchema = (boards: typeof boardSchema) =>
+  z
+    .object({
+      sources: z.record(z.string().min(1), sourceSchema).default({}),
+      boards: z.record(z.string().min(1), boards),
+      auth: authSchema.optional(),
+      security: securityPolicySchema.optional(),
+    })
+    .superRefine((config, ctx) => {
+      if (config.security === 'unsecured' && config.auth) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['security'],
+          message: 'security: unsecured cannot be combined with auth',
+          params: { constraint: 'Remove auth or select warn or required.' },
+        })
+      }
+      for (const [sourceName, source] of Object.entries(config.sources)) {
+        const sourceSchema =
+          source.type === 'azure-devops'
+            ? azureDevOpsSourceSchema
+            : source.type === 'gitlab-ci'
+              ? gitlabCiSourceSchema
+              : undefined
+        if (!sourceSchema) continue
+        const parsedSource = sourceSchema.safeParse(source)
+        if (!parsedSource.success) {
+          for (const issue of parsedSource.error.issues) {
+            ctx.addIssue({
+              ...issue,
+              path: ['sources', sourceName, ...issue.path],
+            })
+          }
         }
       }
-    }
-    for (const [boardName, board] of Object.entries(config.boards)) {
-      board.panels.forEach((panel, panelIndex) => {
-        const source = panel.source ? config.sources[panel.source] : undefined
-        if (
-          panel.contributors &&
-          (panel.widget || panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
-        )
-          ctx.addIssue({
-            code: 'custom',
-            path: ['boards', boardName, 'panels', panelIndex, 'contributors'],
-            message:
-              'Enable contributors only on a github-actions pipeline-status panel without a widget',
-          })
-        if (
-          panel.github_checks &&
-          (panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
-        )
-          ctx.addIssue({
-            code: 'custom',
-            path: ['boards', boardName, 'panels', panelIndex, 'github_checks'],
-            message: 'github_checks requires a pipeline-status panel with a github-actions source',
-          })
-        if (
-          panel.build_events !== undefined &&
-          (panel.type !== 'pull-request-health' || source?.type !== 'github-actions')
-        ) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['boards', boardName, 'panels', panelIndex, 'build_events'],
-            message:
-              'build_events is available only on pull-request-health panels using a github-actions source',
-            params: {
-              constraint:
-                'Configure build_events only for GitHub Actions pull-request health panels.',
-            },
-          })
-        }
-        if (
-          panel.type === 'pipeline-status' &&
-          panel.test_results &&
-          source?.type !== 'github-actions'
-        )
-          ctx.addIssue({
-            code: 'custom',
-            path: ['boards', boardName, 'panels', panelIndex, 'test_results'],
-            message: 'test_results requires a github-actions source',
-          })
-        if (panel.type !== 'pipeline-status' || source?.type !== 'azure-devops') return
-        if (
-          typeof panel.pipeline !== 'number' ||
-          !Number.isInteger(panel.pipeline) ||
-          panel.pipeline <= 0
-        ) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['boards', boardName, 'panels', panelIndex, 'pipeline'],
-            message:
-              'Azure DevOps pipeline-status panels require a positive numeric pipeline definition id',
-            params: {
-              constraint: 'Provide a positive numeric Azure DevOps pipeline definition id.',
-            },
-          })
-        }
-      })
-    }
-  })
+      for (const [boardName, board] of Object.entries(config.boards)) {
+        board.panels.forEach((panel, panelIndex) => {
+          const source = panel.source ? config.sources[panel.source] : undefined
+          if (
+            panel.contributors &&
+            (panel.widget || panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
+          )
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'contributors'],
+              message:
+                'Enable contributors only on a github-actions pipeline-status panel without a widget',
+            })
+          if (
+            panel.github_checks &&
+            (panel.type !== 'pipeline-status' || source?.type !== 'github-actions')
+          )
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'github_checks'],
+              message:
+                'github_checks requires a pipeline-status panel with a github-actions source',
+            })
+          if (
+            panel.build_events !== undefined &&
+            (panel.type !== 'pull-request-health' || source?.type !== 'github-actions')
+          ) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'build_events'],
+              message:
+                'build_events is available only on pull-request-health panels using a github-actions source',
+              params: {
+                constraint:
+                  'Configure build_events only for GitHub Actions pull-request health panels.',
+              },
+            })
+          }
+          if (
+            panel.type === 'pipeline-status' &&
+            panel.test_results &&
+            source?.type !== 'github-actions'
+          )
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'test_results'],
+              message: 'test_results requires a github-actions source',
+            })
+          if (panel.type !== 'pipeline-status' || source?.type !== 'azure-devops') return
+          if (
+            typeof panel.pipeline !== 'number' ||
+            !Number.isInteger(panel.pipeline) ||
+            panel.pipeline <= 0
+          ) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'pipeline'],
+              message:
+                'Azure DevOps pipeline-status panels require a positive numeric pipeline definition id',
+              params: {
+                constraint: 'Provide a positive numeric Azure DevOps pipeline definition id.',
+              },
+            })
+          }
+        })
+      }
+    })
 
+export const boardConfigSchema = createBoardConfigSchema(boardSchema)
+const prereleaseBoardConfigSchema = createBoardConfigSchema(
+  createBoardSchema(createPanelSchema(true)),
+)
+export function boardConfigSchemaFor(prerelease = false) {
+  return prerelease === true ? prereleaseBoardConfigSchema : boardConfigSchema
+}
 export type BoardConfig = z.infer<typeof boardConfigSchema>
 
 /**
@@ -724,11 +748,13 @@ export const boardConfigRuntimeRules = [
 ] as const
 
 /** The immutable release schema consumed by YAML-aware editors. */
-export function boardConfigJsonSchema() {
+export function boardConfigJsonSchema(prerelease = false) {
   return withoutDefaults({
-    ...z.toJSONSchema(boardConfigSchema, { target: 'draft-2020-12' }),
-    $id: 'board-config.schema.json',
-    title: 'Ze Great Dashboard board configuration',
+    ...z.toJSONSchema(boardConfigSchemaFor(prerelease), { target: 'draft-2020-12' }),
+    $id: prerelease ? prereleaseSchemaFileName : boardSchemaFileName,
+    title: prerelease
+      ? 'Ze Great Dashboard prerelease board configuration'
+      : 'Ze Great Dashboard board configuration',
     'x-dashboard-runtime-rules': boardConfigRuntimeRules.map((rule) => ({ ...rule })),
   })
 }
@@ -745,8 +771,8 @@ function withoutDefaults(value: unknown): unknown {
 }
 
 /** Keep the generated release artifact stable and readable across builds. */
-export function serializeBoardConfigJsonSchema(): string {
-  return `${JSON.stringify(boardConfigJsonSchema(), null, 2)}\n`
+export function serializeBoardConfigJsonSchema(prerelease = false): string {
+  return `${JSON.stringify(boardConfigJsonSchema(prerelease), null, 2)}\n`
 }
 
 /**

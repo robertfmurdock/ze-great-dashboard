@@ -6,9 +6,9 @@ import {
   loadBoardConfig,
 } from '@ze-great-dashboard/server/internal/configuration'
 import {
-  boardSchemaFileName,
   boardSchemaModeline,
   credentialEnvironmentNames,
+  schemaUrlForAssetPath,
 } from '@ze-great-dashboard/shared'
 import { stringify } from 'yaml'
 
@@ -55,18 +55,22 @@ function normalizeAssetPath(value: string): string {
 async function validateBoardConfig(
   path: string,
   expectedSchemaUrl: string,
+  prerelease = false,
 ): Promise<{
   yaml: string
   sha256: string
   usesCredentials: boolean
 }> {
-  const config = await loadBoardConfig(resolve(path), undefined, expectedSchemaUrl).catch(
-    (error: unknown) => {
-      throw new Error(
-        `${path}: ${error instanceof Error ? error.message : 'Invalid board configuration'}`,
-      )
-    },
-  )
+  const config = await loadBoardConfig(
+    resolve(path),
+    undefined,
+    expectedSchemaUrl,
+    prerelease,
+  ).catch((error: unknown) => {
+    throw new Error(
+      `${path}: ${error instanceof Error ? error.message : 'Invalid board configuration'}`,
+    )
+  })
   try {
     deriveValidatedAllowlist(config)
   } catch (error) {
@@ -85,6 +89,7 @@ async function validateBoardConfig(
 }
 
 export async function assembleRelease(input: {
+  prerelease?: boolean
   boardConfigPath: string
   outputDir: string
   version: string
@@ -101,7 +106,8 @@ export async function assembleRelease(input: {
   )
   const board = await validateBoardConfig(
     input.boardConfigPath,
-    `${assetPath}/${boardSchemaFileName}`,
+    schemaUrlForAssetPath(assetPath, input.prerelease),
+    input.prerelease,
   )
   if (board.usesCredentials && !input.secretReference)
     throw new Error(

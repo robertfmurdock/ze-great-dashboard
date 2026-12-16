@@ -89,6 +89,7 @@ export type ReleaseMetadata = {
 export type PackagedRelease = ReleaseMetadata & { artifactKey: string; image?: string }
 
 export type LambdaPackageOptions = {
+  prerelease?: boolean
   boardConfigPath: string
   outputDir: string
   version: string
@@ -152,6 +153,7 @@ export async function packageLambda(options: LambdaPackageOptions): Promise<Pack
   const runtimeDir = join(outputDir, 'lambda')
   const lambdaSource = fileURLToPath(new URL('../dist/lambda.mjs', import.meta.url))
   const release = await assembleRelease({
+    prerelease: options.prerelease,
     boardConfigPath: options.boardConfigPath,
     outputDir: runtimeDir,
     version: options.version,
@@ -202,6 +204,7 @@ export async function packageLambda(options: LambdaPackageOptions): Promise<Pack
     deploymentTemplate(await cloudFormationTemplate('lambda'), {
       ComputeMode: 'lambda',
       LambdaArtifactKey: packagedRelease.artifactKey,
+      EnablePrereleaseFeatures: String(options.prerelease === true),
       AssetPath: packagedRelease.assetPath,
     }),
   )
@@ -213,6 +216,7 @@ export async function packageEcs(options: EcsPackageOptions): Promise<PackagedRe
   const outputDir = resolve(options.outputDir)
   const imageReference = requireImageDigest(options.imageReference ?? '')
   const release = await assembleRelease({
+    prerelease: options.prerelease,
     boardConfigPath: options.boardConfigPath,
     outputDir,
     version: options.version,
@@ -233,6 +237,7 @@ export async function packageEcs(options: EcsPackageOptions): Promise<PackagedRe
     deploymentTemplate(await cloudFormationTemplate('ecs'), {
       ComputeMode: 'ecs',
       Image: imageReference,
+      EnablePrereleaseFeatures: String(options.prerelease === true),
       AssetPath: packagedRelease.assetPath,
     }),
   )

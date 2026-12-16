@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { prereleaseFlag } from '@ze-great-dashboard/shared'
 import { z } from 'zod'
 
 const DEFAULT_BOARD_CONFIG_URL = fileURLToPath(
@@ -24,6 +25,7 @@ const configSchema = z.object({
     })
     .min(1, 'ASSET_PATH is required — the server has no client to serve without it.')
     .transform((value) => value.replace(/\/+$/, '')),
+  prerelease: prereleaseFlag,
   proxyPath: z.string().min(1).default('/api'),
   /** A URL or a local file path. Local development uses a path and needs no credential. */
   boardConfigUrl: z.string().min(1).default(DEFAULT_BOARD_CONFIG_URL),
@@ -56,6 +58,7 @@ export type ServerConfig = z.infer<typeof configSchema>
 export function loadConfig(env: Record<string, string | undefined> = process.env): ServerConfig {
   const result = configSchema.safeParse({
     assetPath: env.ASSET_PATH,
+    prerelease: env.ENABLE_PRERELEASE_FEATURES,
     proxyPath: env.PROXY_PATH,
     boardConfigUrl: env.BOARD_CONFIG_URL,
     board: env.BOARD,

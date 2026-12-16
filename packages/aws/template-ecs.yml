@@ -2,12 +2,13 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: Ze Great Dashboard ECS/Fargate application (consumer-owned network and ingress)
 
 Metadata:
-  PackageManagedParameters: [ComputeMode, Image, AssetPath]
+  PackageManagedParameters: [ComputeMode, Image, AssetPath, EnablePrereleaseFeatures]
 
 Parameters:
   ComputeMode: { Type: String, Default: ecs, AllowedValues: [ecs] }
   Image: { Type: String }
   AssetPath: { Type: String }
+  EnablePrereleaseFeatures: { Type: String, AllowedValues: ["true", "false"] }
   Name: { Type: String, Default: dashboard }
   BoardConfigPath: { Type: String, Default: /app/boards/example.yaml }
   Subnets: { Type: List<AWS::EC2::Subnet::Id> }
@@ -107,6 +108,7 @@ Resources:
           PortMappings: [{ ContainerPort: !Ref ContainerPort, Protocol: tcp }]
           Environment:
             - { Name: ASSET_PATH, Value: !Ref AssetPath }
+            - { Name: ENABLE_PRERELEASE_FEATURES, Value: !Ref EnablePrereleaseFeatures }
             - { Name: BOARD_CONFIG_URL, Value: !Ref BoardConfigPath }
             - { Name: HOST, Value: 0.0.0.0 }
             - { Name: PORT, Value: "3000" }

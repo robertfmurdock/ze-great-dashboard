@@ -19,9 +19,15 @@ function sourceStatus({ panel, envelope, updateHealth }: PanelProps) {
   return `${glyph} ${label}`
 }
 
+export function DisabledWidget(props: PanelProps) {
+  return (
+    <WidgetEvidence {...props} failure="Widget disabled. Check prerelease settings and reload." />
+  )
+}
+
 export function RemotePanel(props: PanelProps) {
-  const { panel, envelope, updateHealth, rejectedPipeline, attentionActive, diagnostics } = props
-  const notice = useId()
+  const { panel, envelope, diagnostics } = props
+
   const [state, setState] = useState<WidgetState>('loading')
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget> | null>(null)
@@ -37,6 +43,27 @@ export function RemotePanel(props: PanelProps) {
   }, [panel, diagnostics])
   useEffect(() => session.current?.push(envelope ?? null), [envelope])
   const failure = state === 'loading' || state === 'ready' ? undefined : failures[state]
+  return (
+    <WidgetEvidence {...props} failure={failure}>
+      {state === 'loading' && <span>… Loading widget</span>}
+      <iframe
+        ref={frame}
+        title={`Widget for ${panel.label ?? panel.id}`}
+        sandbox="allow-scripts"
+        referrerPolicy="no-referrer"
+        className={styles.frame}
+        style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}
+      />
+    </WidgetEvidence>
+  )
+}
+
+function WidgetEvidence(
+  props: PanelProps & { failure?: string | undefined; children?: React.ReactNode },
+) {
+  const { panel, envelope, updateHealth, rejectedPipeline, attentionActive, failure, children } =
+    props
+  const notice = useId()
   return (
     <PanelFrame
       panel={panel}
@@ -57,21 +84,7 @@ export function RemotePanel(props: PanelProps) {
           data.
         </div>
       </div>
-      {failure ? (
-        <strong role="alert">⚠ {failure}</strong>
-      ) : (
-        <>
-          {state === 'loading' && <span>… Loading widget</span>}
-          <iframe
-            ref={frame}
-            title={`Widget for ${panel.label ?? panel.id}`}
-            sandbox="allow-scripts"
-            referrerPolicy="no-referrer"
-            className={styles.frame}
-            style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}
-          />
-        </>
-      )}
+      {failure ? <strong role="alert">⚠ {failure}</strong> : children}
     </PanelFrame>
   )
 }

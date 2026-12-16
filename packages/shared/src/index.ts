@@ -14,6 +14,7 @@ export {
   boardConfigJsonSchema,
   boardConfigRuntimeRules,
   boardConfigSchema,
+  boardConfigSchemaFor,
   boardSchema,
   credentialEnvironmentNames,
   type GithubActionsBuildEvent,
@@ -39,6 +40,7 @@ export {
   panelDensitySchema,
   panelSchema,
   positionSchema,
+  prereleaseFlag,
   pullRequestHealthPanelSchema,
   type RunningAnimation,
   resolveRefreshMillis,
@@ -53,12 +55,14 @@ export {
   type TestResultsArtifact,
   testCountPanelSchema,
   testResultsArtifactSchema,
+  widgetDisabled,
   widgetIntegritySchema,
   widgetOriginSchema,
 } from './board-config.ts'
 export {
   boardSchemaFileName,
   boardSchemaModeline,
+  prereleaseSchemaFileName,
   readBoardSchemaModeline,
   schemaUrlForAssetPath,
 } from './board-config-modeline.ts'

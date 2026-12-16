@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { boardConfigSchema } from '@ze-great-dashboard/shared'
+import { boardConfigSchemaFor } from '@ze-great-dashboard/shared'
 import { describe, expect, test, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
@@ -34,7 +34,7 @@ async function replay(commit: unknown) {
   const app = createApp({
     config: loadConfig({ ASSET_PATH: 'https://example.org/assets' }),
     fetcher: fetcher as unknown as typeof fetch,
-    boardConfig: boardConfigSchema.parse({
+    boardConfig: boardConfigSchemaFor(true).parse({
       sources: { ci: github },
       boards: {
         team: {
@@ -169,7 +169,7 @@ describe('board consent for contributor names', () => {
           sources: { ci: source },
           boards: { team: { panels: [{ ...panel, id: 'build', contributors: true }] } },
         }),
-        exercise: (config) => boardConfigSchema.safeParse(config),
+        exercise: (config) => boardConfigSchemaFor(true).safeParse(config),
         verify: (result) =>
           expect(result.error?.issues.map((issue) => issue.path)).toEqual([
             ['boards', 'team', 'panels', 0, 'contributors'],

@@ -1,5 +1,9 @@
 # Remote panels initiative
 
+[DASH-12](work/archived/DASH-12-feature-incubation.md) places widget contracts in
+[incubation](contributing.md#feature-incubation). Keep the policy and slot there
+until owner review after DASH-9 and DASH-7. Built-in attribution stays available.
+
 The [whole-panel design](remote-panel-design.md) is implemented for scalar HTTP values and
 pipeline status. [DASH-6](work/archived/DASH-6-remote-panel.md) records the client 0.35.0
 publication and live CDN verification. [DASH-2](work/archived/DASH-2-remote-panel-design.md#result)

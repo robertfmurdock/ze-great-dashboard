@@ -92,6 +92,7 @@ and connect a protected gateway.
 
 - [Feature tour](docs/feature-tour.md) — see the dashboard in use.
 - [Board configuration](docs/board-configuration.md) — define boards, panels, sources, and security.
+- [Widget migration](docs/board-configuration.md#enable-or-roll-back-widgets) — opt in or return to built-in panels.
 - [AWS deployment](docs/aws-setup.md) — deploy and operate a private dashboard.
 - [OIDC authentication](docs/oidc-authentication.md) — protect a dashboard before exposing it.
 - [Server troubleshooting](docs/server-troubleshooting.md) — diagnose startup and panel failures.

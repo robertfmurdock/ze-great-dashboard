@@ -16,6 +16,7 @@ services:
     ports:
       - "3000:3000"
     environment:
+      - ENABLE_PRERELEASE_FEATURES=${ENABLE_PRERELEASE_FEATURES:-false}
       - PROXY_PATH=${PROXY_PATH:-/api}
       - BOARD_CONFIG_URL=${BOARD_CONFIG_URL:-./boards/example.yaml}
       - HOST=0.0.0.0

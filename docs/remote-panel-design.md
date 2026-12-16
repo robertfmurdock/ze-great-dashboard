@@ -1,5 +1,9 @@
 # Remote renderer design
 
+[DASH-12](work/archived/DASH-12-feature-incubation.md) places widget contracts in
+[incubation](contributing.md#feature-incubation). Keep the policy and slot there
+until owner review after DASH-9 and DASH-7. Built-in attribution stays available.
+
 [Whole-panel widgets](work/archived/DASH-6-remote-panel.md) receive every pushed
 reading, including links and errors. The planned [contributors slot](#pipeline-contributors-slot)
 receives only commit attribution. Both narrow the original Widget Extensibility sketch

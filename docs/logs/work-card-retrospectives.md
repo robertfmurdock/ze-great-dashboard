@@ -20,3 +20,10 @@ The synthetic slot rectangle missed a shallow panel whose frame could acknowledg
 a render entirely below the tile. Reusing the shipped session in the real panel
 made that visible without building a second bootstrap. Start similar sizing probes
 with the smallest supported host and record its baseline before adding content.
+
+## 2026-12-16 — [DASH-12](../work/archived/DASH-12-feature-incubation.md)
+
+A second hostname in the existing browser process let an open tab cross a
+deployment change without another server build. Keep the response check when
+reusing this pattern. A second frame load alone triggers a navigation warning
+even when the server still serves executable HTML.
