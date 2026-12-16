@@ -31,12 +31,12 @@ Boards with widgets require `ENABLE_PRERELEASE_FEATURES=true` during packaging a
 on the server. This enables all incubating features, which may change or disappear.
 [Remove widgets before disabling the switch](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#enable-or-roll-back-widgets).
 
-The sibling `widgets/` directory contains `release.mjs` and an example board,
-`release.yaml`. The board pins the module to this package version on jsDelivr.
-Review the code before using it. The widget can make requests across the entire
+The sibling `widgets/` directory contains `release.mjs`, its author policy `release.txt` and an example board,
+`release.yaml`. The board pins both files to this package version on jsDelivr.
+Review both files before using it. The widget can make requests across the entire
 hosting origin, including unrelated packages on a shared CDN.
 
 For private readings, prefer a dedicated HTTPS origin you control. Serve the same
-file with public CORS and change only the widget URL. Keep the SHA-256 pin. If the
+files with public CORS and change both URLs. Keep both SHA-256 pins. If the
 client uses jsDelivr, UNPKG is another shared origin for the widget.
 See the [widget guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/widget-author.md#choose-a-host).

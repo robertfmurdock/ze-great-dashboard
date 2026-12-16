@@ -71,19 +71,35 @@ package name, exact version and `/widgets/release.mjs` path. Both are shared ori
 You can also serve the reviewed file yourself. Keep its pin across hosts and verify
 the new URL delivers the same bytes. Avoid CDN transforms and moving version tags.
 
+## Write a security and privacy statement
+
+Publish nonempty UTF-8 text up to 64 KiB. The dashboard displays markup literally.
+Use this template or the [release statement](../examples/widgets/release.txt).
+Keep a version history and review the statement whenever code or data handling changes.
+
+```text
+Widget and version
+Inputs and purpose
+Data sent, recipients and reasons (including hosting requests)
+Storage locations, retention and deletion
+Private security reporting contact
+```
+
 ## Publish and pin
 
 Serve the exact reviewed bytes at a stable HTTPS path without redirects. Set
-`Access-Control-Allow-Origin: *` on the public module. The download uses no credentials.
+`Access-Control-Allow-Origin: *` on both public files. The download uses no credentials.
 Compute the pin from the file you publish.
 
 ```sh
-printf 'sha256-'
-openssl dgst -sha256 -binary release.mjs | openssl base64 -A
-printf '\n'
+for file in release.mjs release.txt; do
+  printf '%s sha256-' "$file"
+  openssl dgst -sha256 -binary "$file" | openssl base64 -A
+  printf '\n'
+done
 ```
 
-Use the resulting line for `widget.integrity`. Change the board URL and pin together on
+Use the two `sha256-` values for `widget.integrity` and `widget.security_policy.integrity`, respectively. Set `widget.security_policy.url` to the statement URL. Change the board URL and pin together on
 upgrade. The browser imports verified bytes from a temporary blob URL. Bundle dependencies,
 use absolute HTTPS URLs for reads and avoid relying on `import.meta.url` for the hosting origin.
 Use inline styles and local DOM or SVG. External scripts, images, workers and nested frames

@@ -240,3 +240,17 @@ the reporting module can send its receipt before throwing.
 
 A provider with limited replay evidence can still be available in both modes.
 The integration milestone measures evidence quality independently of incubation.
+
+## 2026-12-16 — DASH-9 paired widget approval
+
+A new server serving the earlier bootstrap would let a cached older client skip
+policy verification. Retiring v1 and changing the handshake makes that mismatch
+fail closed. Replace old servers too. Running frames cannot be recalled.
+
+The public HTTP browser fixture exposed a limitation of SubtleCrypto that the
+authenticated HTTPS scenario missed. The host now checks a bounded in-memory blob
+with browser SRI, preserving the HTTP path without giving the frame policy access.
+The 64 KiB limit bounds retained text per mounted panel. The eight-second deadline
+is separate from the frame timeout so slow publication cannot consume render time.
+The dialog uses the mounted panel object as its key and keeps the verified text
+through module failure. A live author page can change independently.

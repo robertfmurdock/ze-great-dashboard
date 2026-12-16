@@ -529,22 +529,44 @@ origins separately before enabling it.
 
 Use `board-config.prerelease.schema.json` next to your matching client's
 `board-config.schema.json` for editor help. A modeline cannot enable the feature.
-For example, after extracting the 0.35.0 release board as shown below, run these
-checks from a source checkout with dependencies installed. Set `ASSET_PATH` to
-your matching new client directory URL. The first validation should fail at
-`boards.releases.panels[0].widget` with “Remove widget or set ENABLE_PRERELEASE_FEATURES=true”.
-The second keeps the reviewed module and pin unchanged and should pass.
+For a representative migration, extract the old example in a source checkout with
+dependencies installed. No current consumer widget board was available. With incubation
+off, validation asks you to remove the widget or enable incubation. With it on,
+the same board fails at `boards.releases.panels[0].widget.security_policy` with
+“Add security_policy with the reviewed HTTPS url and SHA-256 integrity or remove widget”.
 
 ```sh
 npm run build:packages
+archive=$(npm pack --silent --ignore-scripts @continuous-excellence/ze-great-dashboard-client@0.35.0)
+tar -xzf "$archive" package/widgets/release.yaml package/widgets/release.mjs
 ENABLE_PRERELEASE_FEATURES=false node packages/core/dist/cli.js validate --board-config package/widgets/release.yaml
+ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config package/widgets/release.yaml
 ```
 
+Compare the module with the current showcase and review [its statement](../examples/widgets/release.txt).
+For this example the module is unchanged. Add the following field alongside its
+`integrity` inside `widget` and use the matching prerelease modeline. Replace the
+example policy URL with the public location of those exact bytes before deployment.
+
+```yaml
+security_policy:
+  url: https://policies.example.org/v1/release.txt
+  integrity: sha256-9RzDtRO0RYoVVqH9aDRhyxOCHCAVQcDaqHTt87Q3suY=
+```
+
+This produces a migrated copy that passes structural validation. Set `ASSET_PATH`
+to your matching client directory URL. The browser verifies both files at runtime.
+
 ```sh
+cmp package/widgets/release.mjs examples/widgets/release.mjs &&
 {
   printf '# yaml-language-server: $schema=%s/board-config.prerelease.schema.json\n' "${ASSET_PATH%/}"
-  tail -n +2 package/widgets/release.yaml
-} > migrated.yaml
+  tail -n +2 package/widgets/release.yaml | awk '/^          config:/ {
+    print "          security_policy:"
+    print "            url: https://policies.example.org/v1/release.txt"
+    print "            integrity: sha256-9RzDtRO0RYoVVqH9aDRhyxOCHCAVQcDaqHTt87Q3suY="
+  } {print}'
+} > migrated.yaml &&
 ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config migrated.yaml
 ```
 
@@ -567,18 +589,18 @@ host status describes the polled signal. The example below uses simulated releas
 ### Use the release widget
 
 Choose a reviewed version of `@continuous-excellence/ze-great-dashboard-client` that
-includes `widgets/release.yaml`. Set `VERSION` to that exact version, then run these
+includes `widgets/release.txt`. Set `VERSION` to that exact version, then run these
 commands in an empty directory to extract the example without installing dependencies.
 
 ```sh
 archive=$(npm pack --silent --ignore-scripts "@continuous-excellence/ze-great-dashboard-client@${VERSION:?Set VERSION to the exact release}")
-tar -xzf "$archive" package/widgets/release.yaml package/widgets/release.mjs
+tar -xzf "$archive" package/widgets/release.yaml package/widgets/release.mjs package/widgets/release.txt
 ```
 
-Review both files. Use `package/widgets/release.yaml` as a board or copy its `widget`
+Review all three files. Use `package/widgets/release.yaml` as a board or copy its `widget`
 block onto a compatible HTTP value panel. The example reads the latest TypeScript
-version from npm. The widget URL names the exact package version on jsDelivr. Its
-SHA-256 pin covers the module file. You can keep that widget version when you upgrade
+version from npm. Both URLs name the exact package version on jsDelivr.
+Each file has its own SHA-256 pin. You can keep that widget version when you upgrade
 the dashboard client. Keep the [schema modeline](#validation) on the first line
 matched to the deployed client asset path, even if the widget uses an older version.
 
@@ -588,16 +610,16 @@ See the [hosting options](widget-author.md#choose-a-host) for UNPKG and self-hos
 
 ### Host your own module
 
-The [source board](../boards/remote.yaml) uses a placeholder host. Replace `widget.url`
-with a canonical HTTPS file URL without credentials, query, fragment or redirects. Keep
+The [source board](../boards/remote.yaml) uses placeholder hosts. Replace `widget.url` and
+`widget.security_policy.url` each with a canonical HTTPS file URL without credentials, query, fragment or redirects. Keep
 the supplied `integrity` for an unchanged copy of the [example module](../examples/widgets/release.mjs).
 Follow the [author guide](widget-author.md#publish-and-pin) to compute a new pin after
-reviewing changes. Serve the module separately from the dashboard client with public CORS.
+reviewing changes. Serve both files with public CORS, keeping code separate from the dashboard client.
 
 ### Operate a remote panel
 
 Deploy a matching dashboard server and client before enabling widgets. Forward
-`/widget/v1` with its query and response headers intact. Allow room for the frame and
+`/widget/v2` with its query and response headers intact. Allow room for the frame and
 host evidence, starting with a 6 × 6 tile.
 
 Review who can receive the **entire signal**, including links and errors, before enabling
@@ -615,7 +637,15 @@ includes the code origin even with an empty `connect` list. If the widget fails,
 its error appears beside its permissions. A crash can happen after delivery.
 Loading the module alone does not send the reading to its host. Once running,
 the code can forward or store it.
-The dashboard checks the module bytes and does not verify an author policy.
+Security also shows the exact verified statement as plain text. The live link can
+change. Matching bytes cannot establish that the author follows the policy.
+
+Every mount adds one fresh policy request before the module download, even without
+Security. The host sends no credentials or referrer. The policy host sees the browser’s
+network address and dashboard origin and gains no widget connection permission.
+A failed check, timeout (eight seconds for the policy) or withdrawn file blocks startup
+and leaves a warning beside the source. Intermediaries may still serve cached bytes.
+Withdrawal cannot stop a running widget. Review, upgrade and roll back both pins together.
 
 On boards without that dialog, review the same permissions in the board file.
 Only enable a widget if you trust its author with the full reading and public

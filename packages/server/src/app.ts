@@ -160,7 +160,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
 
   app.get('/', (c) => renderEntrypoint(c.req.raw, selectedBoard))
-  if (contract.mode.widgets === 'enabled') app.get('/widget/v1', widgetFrame)
+  if (contract.mode.widgets === 'enabled') app.get('/widget/v2', widgetFrame)
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]

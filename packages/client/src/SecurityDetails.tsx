@@ -10,19 +10,19 @@ import type { DashboardAuth } from './dashboard-fetch.ts'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import styles from './SecurityDetails.module.css'
 import { WidgetPermissions } from './widget-presentation.tsx'
-import type { WidgetFailure } from './widget-session.ts'
+import type { WidgetEvidence } from './widget-session.ts'
 
 /** Safe policy metadata for an already admitted viewer; values and identity claims stay server-side. */
 export function SecurityDetails({
   env,
   auth,
   board,
-  widgetFailures,
+  widgetEvidence,
 }: {
   env: ClientEnv
   auth: DashboardAuth
   board?: Board | undefined
-  widgetFailures?: ReadonlyMap<Panel, WidgetFailure>
+  widgetEvidence?: ReadonlyMap<Panel, WidgetEvidence>
 }) {
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
@@ -98,7 +98,7 @@ export function SecurityDetails({
             <WidgetPermissions
               board={board}
               prerelease={env.prerelease}
-              widgetFailures={widgetFailures}
+              widgetEvidence={widgetEvidence}
             />
           )}
         </dialog>

@@ -31,6 +31,10 @@ async function testCoreCommands(artifactRoot) {
     )
   const invalidPath = join(artifactRoot, 'invalid-widget.yaml')
   const source = await readFile(example, 'utf8')
+  const legacy = parseDocument(source)
+  legacy.deleteIn(['boards', 'releases', 'panels', 0, 'widget', 'security_policy'])
+  await writeFile(invalidPath, legacy.toString())
+  assert.throws(() => runCore(invalidPath, 'true', 'validate'), /Add security_policy/)
   await writeFile(invalidPath, source.replace(/integrity: .+/, 'integrity: sha256-invalid'))
   assert.throws(
     () => runCore(invalidPath, 'true', 'validate'),
@@ -307,7 +311,7 @@ async function testStartupRefusals({ handler, event, boardPath, logs }) {
 async function testWidgetFrame({ handler, event, runtime }) {
   const frame = {
     ...event,
-    rawPath: '/widget/v1',
+    rawPath: '/widget/v2',
     rawQueryString: new URLSearchParams({
       origin: 'https://example.org',
       pin: `sha256-${'A'.repeat(43)}=`,
@@ -323,6 +327,8 @@ async function testWidgetFrame({ handler, event, runtime }) {
   process.env.BOARD = 'releases'
   process.env.BOARD_CONFIG_URL = 'boards/remote.yaml'
   const preview = await import(`${pathToFileURL(join(runtime, 'index.mjs'))}?preview`)
+  const legacy = await preview.handler({ ...frame, rawPath: '/widget/v1' }, {})
+  assert.equal(legacy.statusCode, 404)
   const accepted = await preview.handler(frame, {})
   assert.equal(accepted.statusCode, 200)
   assert.match(accepted.body, /<script/)

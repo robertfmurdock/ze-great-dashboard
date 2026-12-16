@@ -7,6 +7,7 @@ import {
 } from './dashboard-mode.ts'
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
+import { widgetIntegritySchema } from './widget-integrity.ts'
 
 /**
  * The board config schema.
@@ -183,14 +184,9 @@ export const widgetOriginSchema = z
     'Use a canonical HTTPS origin without a path',
   )
 
-export const widgetIntegritySchema = z
-  .string()
-  .regex(
-    /^sha256-[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$/,
-    'Pin the module with a base64 SHA-256 digest',
-  )
+export { widgetIntegritySchema }
 
-const widgetSchema = z.strictObject({
+const artifactFields = {
   url: z
     .string()
     .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+$/)
@@ -203,8 +199,14 @@ const widgetSchema = z.strictObject({
         !url.password &&
         widgetOriginSchema.safeParse(url.origin).success
       )
-    }, 'Use a canonical HTTPS module URL without credentials, query or fragment'),
+    }, 'Use a canonical HTTPS artifact URL without credentials, query or fragment'),
   integrity: widgetIntegritySchema,
+}
+const widgetSchema = z.strictObject({
+  ...artifactFields,
+  security_policy: z.strictObject(artifactFields, {
+    error: 'Add security_policy with the reviewed HTTPS url and SHA-256 integrity or remove widget',
+  }),
   connect: z.array(widgetOriginSchema).max(16).optional(),
   config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
 })

@@ -1,0 +1,5 @@
+Release widget security and privacy
+
+This widget uses the public product name and the current and previous version readings to show a release change. It keeps the comparison in memory while mounted. It sends no data and writes nothing to persistent storage. The file host receives the browser's requests for the policy and module and may keep access logs under its own terms.
+
+Report security concerns privately to the dashboard repository maintainers.

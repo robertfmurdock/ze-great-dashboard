@@ -208,14 +208,14 @@ review after DASH-9 and DASH-7. Incubation does not meet the 1.0 extension commi
 pipeline view. The [showcase](../examples/widgets/release.mjs) runs on a separate fixture
 origin in the packaged browser suite. The client npm tarball includes the same bytes and
 a board pinned to its exact version on jsDelivr. [Client 0.35.0](work/archived/DASH-6-remote-panel.md#result)
-was verified against the public CDN in Chromium. Only the module is pinned today.
+was verified against the public CDN in Chromium. That release pinned only the module.
 On authenticated boards, Security details identifies disabled widgets and shows
 enabled widgets’ permissions alongside any reported failure.
-[Author policy verification](work/active/DASH-9-widget-policy.md) remains planned.
+[Author policy verification](work/active/DASH-9-widget-policy.md) now gates frame startup and displays the verified statement in Security details.
 The [slot design](remote-panel-design.md#pipeline-contributors-slot) leaves optional
 identifier modes open. Built-in GitHub pipelines support [opt-in head commit names](board-configuration.md#head-commit-names-on-github-actions).
 [DASH-7](work/active/DASH-7-pipeline-contributors.md) still owns the remote slot and second hosted
-example, pending verification of the widget author's policy.
+example, which can reuse the whole-panel policy reader.
 See the [trust decisions](remote-panel-design.md).
 
 ### The roadmap is execution-oriented here

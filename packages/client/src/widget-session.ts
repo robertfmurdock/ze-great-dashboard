@@ -1,6 +1,14 @@
 import type { Envelope, Panel } from '@ze-great-dashboard/shared/browser'
 
+import { readPolicy } from './widget-policy.ts'
+
 export const failures = {
+  missingPolicy: 'Widget policy missing. Update the board and server.',
+  policyDownload: 'Widget policy download failed (network, redirect or CORS)',
+  policySize: 'Widget policy exceeds 64 KiB',
+  policyText: 'Widget policy must be nonempty UTF-8 text',
+  policyIntegrity: 'Widget policy integrity check failed',
+  policyTimeout: 'Widget policy timed out',
   download: 'Widget download failed (network or CORS)',
   integrity: 'Widget integrity check failed',
   render: 'Widget crashed',
@@ -9,6 +17,7 @@ export const failures = {
   navigation: 'Widget navigated away',
 }
 export type WidgetFailure = keyof typeof failures
+export type WidgetEvidence = { failure: WidgetFailure | undefined; policy: string | undefined }
 export type WidgetState = WidgetFailure | 'loading' | 'ready'
 
 export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
@@ -18,7 +27,7 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
 export function startWidget(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
-  change: (state: WidgetState) => void,
+  change: (state: WidgetState, policy?: string) => void,
 ) {
   let port: MessagePort | undefined
   let latest: Envelope | null = null
@@ -26,10 +35,13 @@ export function startWidget(
   let busy = true
   let closed = false
   let loaded = false
-  let timer = window.setTimeout(() => fail('timeout'), 8000)
+  const controller = new AbortController()
+  let verified: string | undefined
+  let timer = window.setTimeout(() => fail('policyTimeout'), 8000)
 
   function close() {
     closed = true
+    controller.abort()
     window.clearTimeout(timer)
     window.removeEventListener('message', connect)
     frame.removeEventListener('load', loadedDocument)
@@ -38,7 +50,7 @@ export function startWidget(
   function fail(reason: WidgetFailure) {
     if (closed) return
     close()
-    change(reason)
+    change(reason, verified)
   }
   function loadedDocument() {
     if (loaded) fail('navigation')
@@ -56,7 +68,7 @@ export function startWidget(
     if (
       event.source !== frame.contentWindow ||
       event.origin !== 'null' ||
-      event.data !== 'widget-v1' ||
+      event.data !== 'widget-v2' ||
       !event.ports[0]
     )
       return
@@ -70,16 +82,27 @@ export function startWidget(
       }
       window.clearTimeout(timer)
       busy = false
-      change('ready')
+      change('ready', verified)
       push(latest)
     }
     sent = latest
     port.postMessage({ url: widget.url, config: widget.config ?? {}, data: sent })
   }
-  const policy = new URLSearchParams({ pin: widget.integrity })
-  for (const origin of widgetOrigins(widget)) policy.append('origin', origin)
-  window.addEventListener('message', connect)
-  frame.addEventListener('load', loadedDocument)
-  frame.src = `/widget/v1?${policy}`
+  void readPolicy(widget.security_policy, controller.signal).then(
+    (result) => {
+      if (closed) return
+      if (typeof result === 'string') return fail(result)
+      verified = result.text
+      change('loading', verified)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => fail('timeout'), 8000)
+      const frameParams = new URLSearchParams({ pin: widget.integrity })
+      for (const origin of widgetOrigins(widget)) frameParams.append('origin', origin)
+      window.addEventListener('message', connect)
+      frame.addEventListener('load', loadedDocument)
+      frame.src = `/widget/v2?${frameParams}`
+    },
+    () => fail('policyDownload'),
+  )
   return { close, push }
 }

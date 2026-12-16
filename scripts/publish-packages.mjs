@@ -129,10 +129,15 @@ async function stageReleaseBoard(directory, { name, version }) {
   const validation = prereleaseBoards.at(clientAssetUrl(version))
   const { config } = await validateBoardConfig(join(root, 'boards/remote.yaml'), validation)
   const widget = config.boards.releases.panels[0].widget
-  const bytes = await readFile(join(directory, 'widgets/release.mjs'))
-  if (widget.integrity !== `sha256-${createHash('sha256').update(bytes).digest('base64')}`)
-    throw new Error('The release module differs from the reviewed pin in boards/remote.yaml')
-  widget.url = `https://cdn.jsdelivr.net/npm/${name}@${version}/widgets/release.mjs`
+  for (const [artifact, file] of [
+    [widget, 'release.mjs'],
+    [widget.security_policy, 'release.txt'],
+  ]) {
+    const bytes = await readFile(join(directory, 'widgets', file))
+    if (artifact.integrity !== `sha256-${createHash('sha256').update(bytes).digest('base64')}`)
+      throw new Error(`${file} differs from the reviewed pin in boards/remote.yaml`)
+    artifact.url = `https://cdn.jsdelivr.net/npm/${name}@${version}/widgets/${file}`
+  }
   await writeFile(
     join(directory, 'widgets/release.yaml'),
     `${boardSchemaModeline(validation.expectedSchemaUrl)}\n# Incubating widget. Requires ENABLE_PRERELEASE_FEATURES=true.\n${stringify(config)}`,

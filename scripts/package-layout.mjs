@@ -4,6 +4,7 @@ export const packageLayout = [
     directory: 'packages/client',
     publishFiles: [
       { source: 'dist', destination: 'client' },
+      { source: '../../examples/widgets/release.txt', destination: 'widgets/release.txt' },
       { source: '../../examples/widgets/release.mjs', destination: 'widgets/release.mjs' },
     ],
   },

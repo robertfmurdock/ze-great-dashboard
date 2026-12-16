@@ -14,5 +14,8 @@ boards:
         widget:
           url: https://widgets.example.org/v1/release.mjs
           integrity: sha256-eveG7avTpOx8uuFmERFi3x9NN097YqhBwvjJHk0/Npg=
+          security_policy:
+            url: https://policies.example.org/v1/release.txt
+            integrity: sha256-9RzDtRO0RYoVVqH9aDRhyxOCHCAVQcDaqHTt87Q3suY=
           config:
             product: TypeScript

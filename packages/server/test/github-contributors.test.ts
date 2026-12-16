@@ -5,7 +5,14 @@ import { describe, expect, test, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 
-const widget = { url: 'https://example.org/widget.js', integrity: `sha256-${'A'.repeat(43)}=` }
+const widget = {
+  url: 'https://example.org/widget.js',
+  security_policy: {
+    url: 'https://policy.example.org/widget.txt',
+    integrity: `sha256-${'A'.repeat(43)}=`,
+  },
+  integrity: `sha256-${'A'.repeat(43)}=`,
+}
 const github = { type: 'github-actions', repo: 'example-org/example-repo' }
 const build = { type: 'pipeline-status', source: 'ci', pipeline: 'main.yml' }
 const sha = '0'.repeat(40)

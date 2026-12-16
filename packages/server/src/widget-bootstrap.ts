@@ -14,7 +14,7 @@ async function mount(
 ) {
   let blob: Blob
   try {
-    const response = await fetch(url, { credentials: 'omit', redirect: 'error' })
+    const response = await fetch(url, { credentials: 'omit', cache: 'no-store', redirect: 'error' })
     if (!response.ok) return 'download'
     blob = new Blob([await response.arrayBuffer()], { type: 'text/javascript' })
   } catch {
@@ -73,7 +73,7 @@ function connect(start: typeof mount) {
       fail()
     }
   }
-  parent.postMessage('widget-v1', location.origin, [port2])
+  parent.postMessage('widget-v2', location.origin, [port2])
 }
 
 // Both functions run in an opaque document. Keep dependencies explicit so bundlers may rename them.

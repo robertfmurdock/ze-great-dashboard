@@ -71,3 +71,4 @@ export {
   testHistorySampleSchema,
   testHistorySchema,
 } from './test-history.ts'
+export { widgetIntegritySchema } from './widget-integrity.ts'

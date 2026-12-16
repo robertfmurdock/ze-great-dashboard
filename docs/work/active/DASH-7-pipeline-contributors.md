@@ -70,8 +70,8 @@ Keep built-in attribution available in both modes.
 1. **Remote contributors slot inside incubation** `[minor]`. Prove default mode rejects
    the slot and makes no frame request. Ship the separate schema opt-in, registry
    integration, typed projection, bounded slot and author and board guides together.
-   Reuse [DASH-9](DASH-9-widget-policy.md#plan) once the host refuses execution
-   without both verified artifacts. Built-in attribution can ship independently.
+   Reuse the [DASH-9](DASH-9-widget-policy.md#paired-verification-in-incubation)
+   policy reader and v2 frame gate. Built-in attribution can ship independently.
    Publish the showcase policy alongside its code. Verify both pins and the policy
    link. Withdraw the policy and check that only the slot fails, with plain detail
    and pipeline evidence intact. Bypass the gate to expose unintended execution.

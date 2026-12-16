@@ -13,6 +13,8 @@ test.use({
 
 const example = parse(readFileSync('boards/remote.yaml', 'utf8')).boards.releases.panels[0]
 const url = example.widget.url
+const policyUrl = example.widget.security_policy.url
+const statement = readFileSync('examples/widgets/release.txt', 'utf8')
 const origin = new URL(url).origin
 const cors = { 'access-control-allow-origin': '*' }
 const digest = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
@@ -25,6 +27,8 @@ async function fixture(
   options: {
     prerelease?: boolean | null
     headers?: Record<string, string>
+    legacy?: boolean
+    policyIntegrity?: string
     integrity?: string
     connect?: string[]
     signal?: () => Record<string, unknown>
@@ -35,6 +39,12 @@ async function fixture(
     ...(options.panel ?? example),
     widget: {
       ...example.widget,
+      security_policy: options.legacy
+        ? undefined
+        : {
+            url: policyUrl,
+            integrity: options.policyIntegrity ?? example.widget.security_policy.integrity,
+          },
       integrity: options.integrity ?? digest(body),
       connect: options.connect,
     },
@@ -46,6 +56,7 @@ async function fixture(
     undefined,
     options.prerelease === null ? undefined : (options.prerelease ?? true),
   )
+  await page.route(policyUrl, (r) => r.fulfill({ headers: cors, body: statement }))
   await page.route(url, (route) =>
     route.fulfill({ contentType: 'text/javascript', headers: options.headers ?? cors, body }),
   )
@@ -62,6 +73,135 @@ async function fixture(
   return page.frameLocator('iframe[title="Widget for Latest npm release"]')
 }
 
+test.describe('widget policy before module evaluation', () => {
+  for (const scenario of [
+    {
+      name: 'changed byte',
+      response: { headers: cors, body: `X${statement.slice(1)}` },
+      failure: 'integrity check failed',
+    },
+    {
+      name: 'denied CORS',
+      response: {
+        headers: { 'access-control-allow-origin': 'https://elsewhere.example.org' },
+        body: statement,
+      },
+      failure: 'download failed',
+    },
+    {
+      name: 'redirect',
+      response: { status: 302, headers: { ...cors, location: url } },
+      failure: 'download failed',
+    },
+    {
+      name: 'oversize',
+      response: { headers: cors, body: 'x'.repeat(65537) },
+      failure: 'exceeds 64 KiB',
+    },
+  ] as const) {
+    test(scenario.name, ({ page }) =>
+      mint({
+        setup: async () => {
+          await fixture(page, working)
+          await page.route(policyUrl, (r) => r.fulfill(scenario.response))
+          const modules: string[] = []
+          page.on('console', (m) => {
+            if (m.text() === 'evaluated probe') modules.push(m.text())
+          })
+          page.on('request', (r) => {
+            if (r.url() === url) modules.push(r.url())
+          })
+          return { modules }
+        },
+        exercise: () => page.goto('/'),
+        verify: async (_, { modules }) => {
+          await page.getByRole('alert').or(page.locator('iframe:visible')).waitFor()
+          expect(modules).toEqual([])
+          await expect(page.getByRole('alert')).toContainText(`Widget policy ${scenario.failure}`)
+          await expect(page.getByText('✓ Value read')).toBeVisible()
+          await expect(page.getByRole('link', { name: /View source for latest/ })).toHaveAttribute(
+            'href',
+            example.link,
+          )
+        },
+      }),
+    )
+  }
+  for (const [name, body] of [
+    ['blank', Buffer.from('   ')],
+    ['invalid UTF-8', Buffer.from([255])],
+  ] as const) {
+    test(`rejects pinned ${name} policy`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await fixture(page, working, {
+            policyIntegrity: `sha256-${createHash('sha256').update(body).digest('base64')}`,
+          })
+          await page.route(policyUrl, (r) => r.fulfill({ headers: cors, body }))
+        },
+        exercise: () => page.goto('/'),
+        verify: async () => {
+          await expect(page.getByRole('alert')).toContainText(
+            'Widget policy must be nonempty UTF-8 text',
+          )
+        },
+      }))
+  }
+  for (const [artifact, target, failure] of [
+    ['policy', policyUrl, 'Widget policy download failed'],
+    ['module', url, 'Widget download failed'],
+  ] as const) {
+    test(`withdrawn ${artifact} stops the next mount`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const frame = await fixture(page, working)
+          await page.goto('/')
+          await frame.getByText('A', { exact: true }).waitFor()
+          await page.route(target, (r) => r.fulfill({ status: 404, headers: cors }))
+        },
+        exercise: () => page.reload(),
+        verify: async () => {
+          await expect(page.getByRole('alert')).toContainText(failure)
+          await expect(page.getByText('✓ Value read')).toBeVisible()
+          await expect(page.locator('iframe')).toHaveCount(0)
+        },
+      }))
+  }
+  test('refuses a module-only board from an older server', ({ page }) =>
+    mint({
+      setup: async () => {
+        await fixture(page, working, { legacy: true })
+        const requests: string[] = []
+        page.on('request', (r) => {
+          if (r.url() === url || r.url().includes('/widget/')) requests.push(r.url())
+        })
+        return { requests }
+      },
+      exercise: () => page.goto('/'),
+      verify: async (_, { requests }) => {
+        await expect(page.getByRole('alert')).toContainText('Widget policy missing')
+        await expect(page.getByText('✓ Value read')).toBeVisible()
+        expect(requests).toEqual([])
+      },
+    }))
+  test('stalled policy leaves the source visible with a timeout warning', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.clock.install()
+        await fixture(page, working)
+        await page.route(policyUrl, () => {})
+        const started = page.waitForRequest(policyUrl)
+        await page.goto('/', { waitUntil: 'domcontentloaded' })
+        await started
+      },
+      exercise: () => page.clock.fastForward(8000),
+      verify: async () => {
+        await expect(page.getByRole('alert')).toContainText('Widget policy timed out')
+        await expect(page.getByText('✓ Value read')).toBeVisible()
+      },
+    }))
+})
+
 test.describe('disabled widget client', () => {
   for (const mode of [false, null] as const)
     test(`keeps host evidence without requesting a frame or module when mode is ${mode === null ? 'missing' : 'false'}`, ({
@@ -72,7 +212,11 @@ test.describe('disabled widget client', () => {
           await fixture(page, working, { prerelease: mode })
           const requests: string[] = []
           page.on('request', (request) => {
-            if (request.url().includes('/widget/v1') || request.url() === url)
+            if (
+              request.url().includes('/widget/v2') ||
+              request.url() === url ||
+              request.url() === policyUrl
+            )
               requests.push(request.url())
           })
           return { requests }
@@ -98,7 +242,7 @@ test.describe('widget rollback', () => {
         page.on('request', (r) => {
           if (r.url() === url) moduleRequests.push(r.url())
         })
-        await page.route('**/widget/v1?**', async (route) => {
+        await page.route('**/widget/v2?**', async (route) => {
           const target = new URL(route.request().url())
           const response = await request.get(
             new URL(target.pathname + target.search, process.env.PW_TEST_HTTP_ORIGIN).href,
@@ -109,7 +253,7 @@ test.describe('widget rollback', () => {
         return { moduleRequests }
       },
       exercise: async () => {
-        const response = page.waitForResponse('**/widget/v1?**')
+        const response = page.waitForResponse('**/widget/v2?**')
         await page
           .locator('iframe[title="Widget for Latest npm release"]')
           .evaluate((frame: HTMLIFrameElement) => {
@@ -128,7 +272,8 @@ test.describe('widget rollback', () => {
 
 const showcase = readFileSync('examples/widgets/release.mjs', 'utf8')
 const viewName = 'Unverified widget data'
-const working = 'export function render({container}) { container.textContent = "A" }'
+const working =
+  'console.log("evaluated probe"); export function render({container}) { container.textContent = "A" }'
 
 async function releaseBoard(page: Page, position = example.position) {
   const first = '5.8.1'
@@ -288,9 +433,22 @@ for (const scenario of [
 ]) {
   test(`host discloses ${scenario.name}`, ({ page }) =>
     mint({
-      setup: () => fixture(page, scenario.body, scenario),
+      setup: async () => {
+        await fixture(page, scenario.body, scenario)
+        const evaluations: string[] = []
+        page.on('console', (m) => {
+          if (m.text() === 'evaluated probe') evaluations.push(m.text())
+        })
+        return { evaluations }
+      },
       exercise: () => page.goto('/'),
-      verify: async () => {
+      verify: async (_, { evaluations }) => {
+        await page.getByRole('alert').or(page.locator('iframe:visible')).waitFor()
+        expect(evaluations).toEqual([])
+        await expect(page.getByRole('link', { name: /View source for latest/ })).toHaveAttribute(
+          'href',
+          example.link,
+        )
         await expect(page.getByRole('alert')).toHaveText(`⚠ ${scenario.failure}`, {
           timeout: 5000,
         })

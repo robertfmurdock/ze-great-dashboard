@@ -259,7 +259,11 @@ try {
       'widgets',
     ])
     const widgets = join(contents, 'widgets')
-    assert.deepEqual((await readdir(widgets)).sort(), ['release.mjs', 'release.yaml'])
+    assert.deepEqual((await readdir(widgets)).sort(), [
+      'release.mjs',
+      'release.txt',
+      'release.yaml',
+    ])
     const moduleBytes = await readFile(join(widgets, 'release.mjs'))
     assert.deepEqual(moduleBytes, await readFile(join(root, 'examples/widgets/release.mjs')))
     const { validateBoardConfig } = await import('../packages/core/dist/index.js')
@@ -269,6 +273,13 @@ try {
     await testPublishedSchemas(contents, boardPath, boardContractFor)
     const template = await validateBoardConfig(join(root, 'boards/remote.yaml'), prereleaseBoards)
     template.config.boards.releases.panels[0].widget.url = `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/release.mjs`
+    template.config.boards.releases.panels[0].widget.security_policy.url = `https://cdn.jsdelivr.net/npm/${clientManifest.name}@${clientManifest.version}/widgets/release.txt`
+    assert.equal(
+      example.config.boards.releases.panels[0].widget.security_policy.integrity,
+      `sha256-${createHash('sha256')
+        .update(await readFile(join(widgets, 'release.txt')))
+        .digest('base64')}`,
+    )
     assert.deepEqual(example.config, template.config)
     assert.equal(
       example.config.boards.releases.panels[0].widget.integrity,

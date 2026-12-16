@@ -22,6 +22,10 @@ describe('SecurityDetails', () => {
           type: 'pipeline-status',
           widget: {
             url: 'https://widgets.example.org/module.mjs',
+            security_policy: {
+              url: 'https://policy.example.org/widget.txt',
+              integrity: `sha256-${'A'.repeat(43)}=`,
+            },
             integrity: `sha256-${'A'.repeat(43)}=`,
           },
         }
@@ -107,6 +111,10 @@ describe('SecurityDetails', () => {
         const origin = 'https://widgets.example.org'
         const widget = {
           url: `${origin}/module.mjs`,
+          security_policy: {
+            url: 'https://policy.example.org/widget.txt',
+            integrity: `sha256-${'A'.repeat(43)}=`,
+          },
           integrity: `sha256-${'A'.repeat(43)}=`,
           config: { secret: 'private-marker' },
         }
@@ -125,6 +133,9 @@ describe('SecurityDetails', () => {
         expect(
           screen.getByRole('list', { name: 'Allowed connections for Build' }).textContent,
         ).toBe(origin)
+        expect(screen.getByRole('dialog').textContent).toContain(
+          'No author policy has been verified',
+        )
         expect(screen.getByRole('dialog').textContent).not.toContain('private-marker')
       },
     }),

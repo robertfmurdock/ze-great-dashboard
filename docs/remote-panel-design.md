@@ -45,10 +45,10 @@ the module service own sign-in. No guaranteed cookies, popup flow or host login 
 
 **The author controls publication. The operator controls approval. The dashboard
 enforces integrity and discloses trust.** This is the [DASH-9 plan](work/active/DASH-9-widget-policy.md).
-Current releases verify module bytes only.
+Whole panels use the paired check in incubation.
 
 For every whole view and slot, require an independently pinned public security and
-privacy statement alongside the module. The proposed `security_policy` block carries
+privacy statement alongside the module. The `security_policy` block carries
 its own canonical HTTPS `url` and SHA-256 `integrity`. Review both files and record
 both pins in board configuration. Review the pair again on changes and roll back as
 a pair. Authors choose their hosting and versioning. Encourage immutable URLs and a

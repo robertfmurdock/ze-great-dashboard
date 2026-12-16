@@ -26,24 +26,27 @@ export function DisabledWidget(props: PanelProps) {
 }
 
 export function RemotePanel(props: PanelProps) {
-  const { panel, envelope, diagnostics, reportWidgetFailure } = props
+  const { panel, envelope, diagnostics, reportWidgetEvidence } = props
 
   const [state, setState] = useState<WidgetState>('loading')
+  const [policy, setPolicy] = useState<string>()
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget> | null>(null)
   useEffect(() => {
     if (!frame.current || !panel.widget) return
-    const current = startWidget(frame.current, panel.widget, setState)
+    const current = startWidget(frame.current, panel.widget, (next, text) => {
+      setState(next)
+      setPolicy(text)
+    })
     session.current = current
     return current.close
   }, [panel])
   useEffect(() => session.current?.push(envelope ?? null), [envelope])
   const reason = state === 'loading' || state === 'ready' ? undefined : state
   useEffect(() => {
-    if (!reason) return
-    diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason })
-    return reportWidgetFailure?.(panel, reason)
-  }, [panel, reason, diagnostics, reportWidgetFailure])
+    if (reason) diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason })
+    return reportWidgetEvidence?.(panel, { failure: reason, policy })
+  }, [panel, policy, reason, diagnostics, reportWidgetEvidence])
   const failure = reason && failures[reason]
   return (
     <WidgetEvidence {...props} failure={failure} notice={<WidgetNotice />}>
