@@ -12,7 +12,7 @@ At a glance, a teammate can answer three questions with the check rows closed.
 Which Gradle task was last reported? How many tasks finished? Which browser shard
 was running? They can still spot a failed workflow or a missing Security scan.
 
-[DASH-16](DASH-16-github-check-progress.md#result) made the reports visible. In the
+[DASH-16](../active/DASH-16-github-check-progress.md#result) made the reports visible. In the
 full-width example, the check name repeats as the title, Markdown punctuation competes
 with the task name, and the disclosure is larger than the report. The next test is
 whether the useful words stand out when other panels compete for space.
@@ -46,7 +46,7 @@ Put the build beside test totals and a failing neighboring panel. Include a half
 build and retain the [full-width replay](../../../e2e/github-checks.spec.ts) as a control.
 
 - Replay a sanitized Gradle report from the plugin alongside Browser tests and
-  Security scan. If no capture is available, label the [representative example](DASH-16-github-check-progress.md#evidence)
+  Security scan. If no capture is available, label the [representative example](../active/DASH-16-github-check-progress.md#evidence)
   and record the gap. With details closed, ask a reviewer to identify `:app:test`,
   12 finished tasks and Firefox shard 3 of 8 without scrolling the example panel.
   Check that all three native statuses remain visible. A viewport assertion alone
@@ -71,7 +71,7 @@ The first `[patch]` kept separate disclosures. Following RoB's review, a second
 previews. Keep supported boards unchanged. No new settings, dependencies, permissions
 or upstream reads.
 Update the board guide if preview limits change. Share the comparisons with RoB
-for [DASH-16 owner review](DASH-16-github-check-progress.md#plan). Graduation remains
+for [DASH-16 owner review](../active/DASH-16-github-check-progress.md#plan). Graduation remains
 a separate decision and requires no consumer adoption.
 
 ## Owner review
@@ -87,11 +87,19 @@ duration and start age. Compare at native size with the rows closed.
 | Laptop | [1366×768](../../assets/dash-17/compact-before-1366.png)  | [1366×768](../../assets/dash-17/compact-after-1366.png)  |
 | Wall   | [2560×1440](../../assets/dash-17/compact-before-2560.png) | [2560×1440](../../assets/dash-17/compact-after-2560.png) |
 
-Next, record RoB's reading of the task, count, shard and workflow status
-in this layout. Review graduation separately on DASH-16. The first comparison used a
+RoB accepted the compact layout for now on 2026-12-17. No separate reading of
+the task, count, shard and workflow status was recorded. The first comparison used a
 tall panel with animation off ([laptop before](../../assets/dash-17/d17-before-1366.png)
 and [after](../../assets/dash-17/d17-after-1366.png), [wall before](../../assets/dash-17/d17-before-2560.png)
 and [after](../../assets/dash-17/d17-after-2560.png)).
+
+## Result
+
+The [animated comparisons](#owner-review) show the change from separate controls
+(`a980648`) to tappable check rows (`3615a8e`). All three checks fit alongside
+workflow evidence at both tested sizes. Revisit the layout if shorter panels
+hide essential evidence. [DASH-16](../active/DASH-16-github-check-progress.md#plan)
+retains the separate prerelease graduation decision.
 
 ## Closeout review
 
