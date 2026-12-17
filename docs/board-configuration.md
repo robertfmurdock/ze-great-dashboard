@@ -337,6 +337,29 @@ the workflow result remains visible. GitHub Apps and fine-grained tokens need re
 **Checks: read**, in addition to the permissions required for workflow reads. Public repositories
 may be readable without a token.
 
+#### Preview selected check summaries (prerelease)
+
+Before putting summaries on a wall, review what each producer writes. Task names, paths and
+other project details normally behind **Check summary** will be visible to passersby.
+The operator must [enable all prerelease features](#enable-or-roll-back-widgets) with
+`ENABLE_PRERELEASE_FEATURES=true` and use the matching `board-config.prerelease.schema.json`
+modeline. Replace the build panel's `github_checks` block above with this one.
+
+```yaml
+github_checks:
+  names: [Gradle, Browser tests, Security scan]
+  progress: [Gradle, Browser tests]
+```
+
+List one or more exact names from `names` in `progress`. Every matching `in_progress` run with
+a summary shows **Last reported** and the first three nonblank lines as plain text, trimmed to
+80 characters each. An ellipsis marks omitted text. Open **Check summary** for the full report.
+Security scan keeps its usual collapsed summary. A recent refresh can still show an abandoned
+task. Times and counts come from the producer and say nothing about the workflow result.
+
+Completion removes the preview. Omit `progress` to keep all summaries collapsed or before
+switching back to the supported schema. The preview uses the existing check reads and permissions.
+
 ### GitHub Actions test totals
 
 Add `test_results` to a GitHub Actions `pipeline-status` panel to show test totals inside the

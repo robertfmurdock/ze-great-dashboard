@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, expect, test } from 'vitest'
 import { parse as parseYaml } from 'yaml'
-import { boardConfigSchema, credentialEnvironmentNames } from '../../src/board-config.ts'
+import {
+  boardConfigSchema,
+  credentialEnvironmentNames,
+  prereleaseBoards,
+} from '../../src/board-config.ts'
 
 function panelConfig<PanelInput extends object>(panel: PanelInput) {
   return { boards: { a: { panels: [panel] } } }
@@ -49,6 +53,43 @@ describe('the example board configs', () => {
 
 describe('the board config schema', () => {
   describe('GitHub check selection', () => {
+    function progressBoard(name = 'Gradle') {
+      return {
+        sources: { github },
+        ...panelConfig({
+          id: 'build',
+          type: 'pipeline-status',
+          source: 'github',
+          pipeline: 'main.yml',
+          github_checks: { names: ['Gradle', 'Scan'], progress: [name] },
+        }),
+      }
+    }
+    test(
+      'retains selected progress in prerelease boards',
+      mint({
+        setup: () => progressBoard(),
+        exercise: (config) => prereleaseBoards.boardConfigSchema.parse(config),
+        verify: (board, config) => expect(board).toMatchObject(config),
+      }),
+    )
+    test(
+      'explains how to enable progress on supported boards',
+      mint({
+        setup: () => progressBoard(),
+        exercise: (config) => boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.message).toContain('ENABLE_PRERELEASE_FEATURES=true'),
+      }),
+    )
+    test(
+      'requires exact selection for progress',
+      mint({
+        setup: () => progressBoard('gradle'),
+        exercise: (config) => prereleaseBoards.boardConfigSchema.safeParse(config),
+        verify: (result) => expect(result.error?.message).toContain('github_checks.names'),
+      }),
+    )
     test(
       'accepts named checks on a GitHub workflow',
       mint({

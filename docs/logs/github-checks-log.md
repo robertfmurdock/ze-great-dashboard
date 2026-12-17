@@ -99,3 +99,12 @@ change; later changes to the allowlist still require their own human review.
 found two successful build runs from one app in different suites even under `latest`.
 Collapsing by app and name would discard evidence. Keep run IDs distinct and treat any future
 app constraint as a selection rule. The cross-app conflict remains a controlled replay.
+
+### 2026-12-17 — Selected check progress
+
+[DASH-16](../work/active/DASH-16-github-check-progress.md) keeps selection in the board.
+The adapter's second strict list of keys would reject the new presentation field, so the
+adapter now reads the shared shape while continuing to select by names alone. Three nonblank
+lines include the finished count after Gradle's blank separator. A stacked preview hid the
+third check at laptop size even when both reports fit. Use columns where space permits and
+check the unfeatured status in the viewport too. Narrow panels can still require scrolling.

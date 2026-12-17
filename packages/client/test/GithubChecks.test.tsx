@@ -1,7 +1,7 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { GithubChecks } from '../src/GithubChecks.tsx'
 
 test(
@@ -90,3 +90,131 @@ test(
     },
   }),
 )
+
+describe('last reported check progress', () => {
+  function run(id: string, summary: string | null, conclusion: string | null = null) {
+    return {
+      id,
+      name: 'Browser tests',
+      commit: 'a'.repeat(40),
+      status: 'in_progress',
+      conclusion,
+      provider: null,
+      title: null,
+      summary,
+      startedAt: null,
+      completedAt: null,
+      detailsLink: null,
+    }
+  }
+  function reports(...checks: ReturnType<typeof run>[]) {
+    return {
+      state: 'ok' as const,
+      observedAt: '2026-12-11T12:00:00.000Z',
+      commit: 'a'.repeat(40),
+      moreRunsReported: false,
+      ambiguousWorkflowRuns: true,
+      missingNames: ['Scan'],
+      checks,
+    }
+  }
+  test(
+    'keeps simultaneous reports separate and discloses shared commit and missing checks',
+    mint({
+      setup: () => reports(run('1', 'Shard one'), run('2', 'Shard two')),
+      exercise: (evidence) =>
+        render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
+      verify: () => {
+        expect(screen.getAllByText(/Last reported/).map((node) => node.textContent)).toEqual([
+          'Last reported: Shard one',
+          'Last reported: Shard two',
+        ])
+        expect(screen.getByText(/association is unclear/)).toBeTruthy()
+        expect(screen.getByText(/Check not found: Scan/)).toBeTruthy()
+      },
+    }),
+  )
+  test(
+    'replaces activity and retires completed previews on refresh',
+    mint({
+      setup: () => {
+        const first = run('1', 'Running shard 3 of 8 · Firefox')
+        const second = run('2', 'Collecting')
+        const progress = [first.name]
+        const view = render(<GithubChecks evidence={reports(first, second)} progress={progress} />)
+        return { view, progress, first, second }
+      },
+      exercise: ({ view, first, second, progress }) =>
+        view.rerender(
+          <GithubChecks
+            progress={progress}
+            evidence={reports(
+              { ...first, summary: 'Uploading traces' },
+              { ...second, status: 'completed', conclusion: 'success' },
+            )}
+          />,
+        ),
+      verify: (_, { first }) => {
+        expect(screen.getByText(/Last reported/).textContent).toBe(
+          'Last reported: Uploading traces',
+        )
+        expect(screen.queryByText(first.summary ?? '')).toBeNull()
+        expect(screen.getByText(/completed · success/)).toBeTruthy()
+        expect(screen.getByText('Collecting').closest('details')?.open).toBe(false)
+      },
+    }),
+  )
+  test(
+    'bounds long lines as literal text and retains full details',
+    mint({
+      setup: () => run('1', `<img src="/leak">${'x'.repeat(1000)}`),
+      exercise: (check) =>
+        render(<GithubChecks evidence={reports(check)} progress={[check.name]} />),
+      verify: (_, { summary }) => {
+        expect(screen.getByText(/Last reported/).textContent).toBe(
+          `Last reported: ${summary?.slice(0, 80)}…`,
+        )
+        expect(screen.queryByRole('img', { hidden: true })).toBeNull()
+        expect(screen.getByText(summary ?? '').closest('details')?.open).toBe(false)
+      },
+    }),
+  )
+  test(
+    'replaces the last report with the refresh failure',
+    mint({
+      setup: () => {
+        const evidence = reports(run('1', 'Running'))
+        const progress = ['Browser tests']
+        const view = render(<GithubChecks evidence={evidence} progress={progress} />)
+        return { view, progress, observedAt: evidence.observedAt }
+      },
+      exercise: ({ view, progress, observedAt }) =>
+        view.rerender(
+          <GithubChecks
+            progress={progress}
+            evidence={{
+              state: 'error',
+              observedAt,
+              error: { kind: 'unreachable', message: 'Timeout' },
+            }}
+          />,
+        ),
+      verify: () => {
+        expect(screen.getByText(/Checks unavailable: Timeout/)).toBeTruthy()
+        expect(screen.queryByText(/Last reported/)).toBeNull()
+      },
+    }),
+  )
+  test(
+    'keeps native status alone for empty reports',
+    mint({
+      setup: () => reports(run('1', null), run('2', '  \n ')),
+      exercise: (evidence) =>
+        render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
+      verify: () => {
+        expect(screen.getAllByText(/Browser tests · in_progress/)).toHaveLength(2)
+        expect(screen.queryByText(/Last reported/)).toBeNull()
+      },
+    }),
+  )
+})

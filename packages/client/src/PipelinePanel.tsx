@@ -79,6 +79,7 @@ export function PipelinePanel(props: PanelProps) {
     )
   return (
     <PipelineSignalPanel
+      progress={props.prerelease === true ? panel.github_checks?.progress : undefined}
       slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
       panel={panel}
       envelope={envelope}
@@ -130,6 +131,7 @@ function RejectedPipelinePanel({
 }
 
 function PipelineSignalPanel({
+  progress,
   slot,
   panel,
   envelope,
@@ -141,6 +143,7 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
+  progress: string[] | undefined
   slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
@@ -214,7 +217,7 @@ function PipelineSignalPanel({
             motionId="tests"
           />
         )}
-        {signal.githubChecks && <GithubChecks evidence={signal.githubChecks} />}
+        {signal.githubChecks && <GithubChecks evidence={signal.githubChecks} progress={progress} />}
         {signal.branch && (
           <PanelMetadata
             glyph="⎇"

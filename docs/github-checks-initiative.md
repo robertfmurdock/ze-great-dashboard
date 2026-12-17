@@ -15,6 +15,10 @@ If provider selection is added, match the app ID and exact name together and dis
 pairs independently. A missing app ID cannot satisfy a provider-specific request. How GitHub
 filters same-name checks across apps remains unverified.
 
+[DASH-16](work/active/DASH-16-github-check-progress.md) adds prerelease previews of selected
+running summaries within that same page and permission budget. Owner review of visibility,
+truncation and attribution remains open.
+
 ## Outcome
 
 Let a board incorporate GitHub check runs as build and activity evidence. A check can be produced by

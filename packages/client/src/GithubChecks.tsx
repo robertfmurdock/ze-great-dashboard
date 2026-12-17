@@ -5,7 +5,9 @@ import { ObservedAt } from './TimeAge.tsx'
 
 export function GithubChecks({
   evidence,
+  progress,
 }: {
+  progress?: string[] | undefined
   evidence: NonNullable<PipelineStatus['githubChecks']>
 }) {
   if (evidence.state === 'error')
@@ -37,7 +39,7 @@ export function GithubChecks({
               ? '✕'
               : '⚠'
         return (
-          <div key={check.id}>
+          <div key={check.id} className={styles.run}>
             <PanelHint>
               {glyph} {check.name} · {check.status}
               {check.conclusion
@@ -48,6 +50,9 @@ export function GithubChecks({
               {check.provider ? ` · ${check.provider.name}` : ''}
             </PanelHint>
             {check.title && <PanelHint>{check.title}</PanelHint>}
+            {check.status === 'in_progress' && progress?.includes(check.name) && check.summary && (
+              <CheckProgress summary={check.summary} />
+            )}
             {check.summary && (
               <details>
                 <summary>Check summary</summary>
@@ -78,6 +83,20 @@ export function GithubChecks({
       <ObservedAt value={evidence.observedAt} label="Checks observed" />
     </section>
   )
+}
+
+function CheckProgress({ summary }: { summary: string }) {
+  const lines = summary
+    .split(/\r\n?|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+  if (!lines.length) return null
+  const preview = lines.slice(0, 3).map((line, index) => {
+    const characters = Array.from(line)
+    const omitted = characters.length > 80 || (index === 2 && lines.length > 3)
+    return characters.slice(0, 80).join('') + (omitted ? '…' : '')
+  })
+  return <PanelHint className={styles.progress}>Last reported: {preview.join('\n')}</PanelHint>
 }
 
 export function projectGithubChecks(evidence: NonNullable<PipelineStatus['githubChecks']>) {

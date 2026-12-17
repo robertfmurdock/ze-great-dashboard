@@ -9,8 +9,8 @@ import type {
 } from '@ze-great-dashboard/shared'
 import {
   githubActionsBuildEventSchema,
-  githubActionsBuildEventsSchema,
   githubActionsSourceSchema,
+  prereleaseBoards,
   pullRequestHealthPanelSchema,
   testCountPanelSchema,
   testResultsArtifactSchema,
@@ -40,10 +40,7 @@ import type { PermittedCall } from './types.ts'
 const pipelinePanelSchema = z.object({
   contributors: z.boolean().optional(),
   test_results: testResultsArtifactSchema.optional(),
-  github_checks: z
-    .object({ names: z.array(z.string().min(1)).min(1) })
-    .strict()
-    .optional(),
+  github_checks: prereleaseBoards.panelSchema.shape.github_checks,
   id: z.string().min(1),
   type: z.literal('pipeline-status'),
   source: z.string().min(1),
