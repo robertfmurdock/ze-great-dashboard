@@ -79,7 +79,6 @@ export function PipelinePanel(props: PanelProps) {
     )
   return (
     <PipelineSignalPanel
-      progress={props.prerelease === true ? panel.github_checks?.progress : undefined}
       slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
       panel={panel}
       envelope={envelope}
@@ -131,7 +130,6 @@ function RejectedPipelinePanel({
 }
 
 function PipelineSignalPanel({
-  progress,
   slot,
   panel,
   envelope,
@@ -143,7 +141,6 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
-  progress: string[] | undefined
   slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
@@ -162,6 +159,7 @@ function PipelineSignalPanel({
     }
   }
   const animation = panel.running_animation ?? defaultAnimation ?? 'off'
+  const progress = panel.github_checks?.progress
   const compact = Boolean(progress?.length && signal.githubChecks)
   const activeRun = signal.status === 'running' && animation !== 'off'
   const timing = useRunningTiming(signal.runStartedAt, signal.estimatedDurationMs)

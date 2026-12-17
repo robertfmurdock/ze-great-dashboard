@@ -65,31 +65,27 @@ describe('the board config schema', () => {
         }),
       }
     }
-    test(
-      'retains selected progress in prerelease boards',
-      mint({
-        setup: () => progressBoard(),
-        exercise: (config) => prereleaseBoards.boardConfigSchema.parse(config),
-        verify: (board, config) => expect(board).toMatchObject(config),
-      }),
-    )
-    test(
-      'explains how to enable progress on supported boards',
-      mint({
-        setup: () => progressBoard(),
-        exercise: (config) => boardConfigSchema.safeParse(config),
-        verify: (result) =>
-          expect(result.error?.message).toContain('ENABLE_PRERELEASE_FEATURES=true'),
-      }),
-    )
-    test(
-      'requires exact selection for progress',
-      mint({
-        setup: () => progressBoard('gradle'),
-        exercise: (config) => prereleaseBoards.boardConfigSchema.safeParse(config),
-        verify: (result) => expect(result.error?.message).toContain('github_checks.names'),
-      }),
-    )
+    for (const [mode, schema] of [
+      ['supported', boardConfigSchema],
+      ['prerelease', prereleaseBoards.boardConfigSchema],
+    ] as const) {
+      test(
+        `retains selected progress on ${mode} boards`,
+        mint({
+          setup: () => progressBoard(),
+          exercise: (config) => schema.safeParse(config),
+          verify: (result, config) => expect(result.data).toMatchObject(config),
+        }),
+      )
+      test(
+        `requires exact selection for progress on ${mode} boards`,
+        mint({
+          setup: () => progressBoard('gradle'),
+          exercise: (config) => schema.safeParse(config),
+          verify: (result) => expect(result.error?.message).toContain('github_checks.names'),
+        }),
+      )
+    }
     test(
       'accepts named checks on a GitHub workflow',
       mint({

@@ -36,7 +36,7 @@ the shared-commit warning and the independent workflow result.
 
 ## Feature flow
 
-Prerelease panel configuration for that example. Only `progress` is new.
+Supported panel configuration for that example. Only `progress` is new.
 
 ```yaml
 github_checks:
@@ -54,9 +54,8 @@ On each poll,
 the selected workflow commit's check runs. The existing `PipelineStatus.githubChecks`
 carries `output.title` and `output.summary` to the pipeline card.
 
-[GithubChecks](../../../packages/client/src/GithubChecks.tsx) already shows the title.
-For each opted-in in-progress run, surface a bounded, line-preserving preview of the summary
-beside it. Use the same presentation for every producer. No name matching beyond
+[GithubChecks](../../../packages/client/src/GithubChecks.tsx) shows one line of summary
+text per selected in-progress run. The whole row opens the original report and metadata. Use the same presentation for every producer. No name matching beyond
 selection, producer-specific parser or required Markdown layout. When output is
 absent, keep the native status. On completion, retire the active preview and keep
 the conclusion and details available.
@@ -103,8 +102,9 @@ may expose project details on a wall display.
 
 ## Plan
 
-Review visibility, truncation and attribution with the owner before graduation.
-Keep the switch and prerelease schema until then. Check compact boards for scrolling.
+RoB approved graduation on 2026-12-17 after reviewing visibility, truncation
+and attribution and accepting the [compact layout](DASH-17-check-progress-legibility.md#owner-review).
+The feature is supported. No consumer rollout is required.
 
 ## Execution log
 
@@ -117,40 +117,45 @@ Keep the switch and prerelease schema until then. Check compact boards for scrol
 
 ## Result
 
-[Board authors](../../board-configuration.md#preview-selected-check-summaries-prerelease)
-can feature exact names in prerelease mode. Each preview shows up to three trimmed
-nonblank lines of 80 Unicode code points each, with ellipses for omissions. Narrow
-cards and longer lists can still scroll. Evidence uses controlled responses.
+[Board authors](../../board-configuration.md#preview-selected-check-summaries)
+can opt in with `github_checks.progress` in both modes. Existing settings work unchanged.
+The preview joins up to three trimmed nonblank lines of 80 Unicode code points each
+and marks omissions with ellipses. Narrow cards and longer lists can still scroll.
+Evidence uses controlled responses, including representative Gradle output.
 
 ## Closeout review
 
 ### Component map
 
 [Board validation](../../../packages/shared/src/board-config.ts) owns admission and
-subset checks. The [Actions adapter](../../../packages/server/src/adapters/github-actions.ts)
-uses the shared selection shape and still reads by names alone. PipelinePanel passes
-progress only in prerelease mode. GithubChecks renders text from the current evidence
+subset checks in both modes. The [Actions adapter](../../../packages/server/src/adapters/github-actions.ts)
+uses the supported panel schema and still reads by names alone. PipelinePanel takes
+progress directly from the panel. GithubChecks renders text from the current evidence
 by run ID. Errors replace reports and the existing update warnings remain independent.
 No change to allowlist, diagnostics, request budget or workflow result.
 
 ### Test walkthrough
 
 - [GitHub check selection](../../../packages/shared/test/config/board-config.test.ts)
-  covers admission, disabled guidance and case mismatch. Prior code rejected the valid
-  board and gave generic unknown-key errors for refusals.
+  covers retention and case mismatch in both modes. The old supported validator rejected
+  the guide example even with an exact selection.
 - [Commit check progress](../../../e2e/github-checks.spec.ts) replays the panel route
-  in Chromium. Laptop, wall and disabled-client scenarios check the visible selection,
-  omissions, unselected run and literal image markup.
+  in Chromium. The supported laptop board showed zero previews before graduation.
+  It now shows both selected reports. The wall replay retains prerelease compatibility.
+  Omitting progress keeps summaries collapsed.
 - [Last reported check progress](../../../packages/client/test/GithubChecks.test.tsx)
   covers simultaneous IDs, replacement, completion, empty and long reports and refresh
   failure. Prior rendering lacked the reports. Existing Actions tests cover unavailable
   checks alongside the workflow result.
 
-### Review
+### Whole-change review
 
-The design review removed duplicate adapter validation. Reviewing the browser evidence
-added the third status to the viewport check. Checking just the two previews had missed
-the layout problem. Refresh transitions stay in component tests to avoid timing a poll.
+A single selection schema serves both modes and the adapter. The client needs no
+mode decision for check progress. Widget admission and execution remain gated.
+The [compact check rows](DASH-17-check-progress-legibility.md#owner-review) keep
+provider names visible for duplicate names and preserve full reports on demand.
 
-RoB accepted the [compact check rows](../archived/DASH-17-check-progress-legibility.md#owner-review)
-for now. Graduation remains a separate decision.
+## Process retrospective
+
+Checking just the two previews missed the hidden third status. Replaying the same
+busy panel with the switch omitted caught the independent client gate at graduation.

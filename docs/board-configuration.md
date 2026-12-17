@@ -337,13 +337,12 @@ the workflow result remains visible. GitHub Apps and fine-grained tokens need re
 **Checks: read**, in addition to the permissions required for workflow reads. Public repositories
 may be readable without a token.
 
-#### Preview selected check summaries (prerelease)
+#### Preview selected check summaries
 
 Before putting summaries on a wall, review what each producer writes. Task names, paths and
 other project details normally behind **Check summary** will be visible to passersby.
-The operator must [enable all prerelease features](#enable-or-roll-back-widgets) with
-`ENABLE_PRERELEASE_FEATURES=true` and use the matching `board-config.prerelease.schema.json`
-modeline. Replace the build panel's `github_checks` block above with this one.
+Use the standard board schema. Replace the build panel's `github_checks` block above
+with this one.
 
 ```yaml
 github_checks:
@@ -362,8 +361,11 @@ timestamps and source link when available. Check observation time tells you when
 read GitHub. A recent read can still show an abandoned task. Counts and times come from the
 producer and say nothing about the workflow result.
 
-Completion removes the preview. Omit `progress` to keep all summaries collapsed or before
-switching back to the supported schema. The preview uses the existing check reads and permissions.
+Completion removes the preview. Omit `progress` to keep all summaries collapsed.
+The preview uses the existing check reads and permissions. If you enabled prerelease
+features solely for these previews, you can keep `progress`, switch to the standard
+schema URL shown above and turn off `ENABLE_PRERELEASE_FEATURES` after upgrading.
+Check for other prerelease features before disabling them.
 
 ### GitHub Actions test totals
 

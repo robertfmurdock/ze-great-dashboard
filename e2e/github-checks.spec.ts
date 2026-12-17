@@ -102,25 +102,19 @@ test.describe('commit check progress', () => {
             completedAt: null,
             detailsLink: null,
           }))
-          await stubDashboard(
-            page,
-            {
-              panels: [
-                {
-                  id: 'build',
-                  type: 'pipeline-status',
-                  running_animation: 'telemetry-bloom',
-                  github_checks: { names, progress: names.slice(0, 2) },
-                  position: { x: 0, y: 0, w: 6, h: 6 },
-                },
-                { id: 'tests', type: 'test-count', position: { x: 6, y: 0, w: 6, h: 6 } },
-                { id: 'deploy', type: 'pipeline-status', position: { x: 6, y: 6, w: 6, h: 6 } },
-              ],
-            },
-            'ze-great-team',
-            undefined,
-            true,
-          )
+          await stubDashboard(page, {
+            panels: [
+              {
+                id: 'build',
+                type: 'pipeline-status',
+                running_animation: 'telemetry-bloom',
+                github_checks: { names, progress: names.slice(0, 2) },
+                position: { x: 0, y: 0, w: 6, h: 6 },
+              },
+              { id: 'tests', type: 'test-count', position: { x: 6, y: 0, w: 6, h: 6 } },
+              { id: 'deploy', type: 'pipeline-status', position: { x: 6, y: 6, w: 6, h: 6 } },
+            ],
+          })
           const signals = {
             build: {
               type: 'pipeline-status',
@@ -216,7 +210,7 @@ test.describe('commit check progress', () => {
   }
   for (const scenario of [
     {
-      name: 'shows two selected reports on a laptop',
+      name: 'shows two selected reports on a supported laptop board',
       width: 1366,
       height: 768,
       progress: ['Gradle', 'Browser tests'],
@@ -224,7 +218,7 @@ test.describe('commit check progress', () => {
         'Running now · :app:test — 8s · 12 tasks finished · 30s since reporting started…',
         browser,
       ],
-      enabled: true,
+      prerelease: false,
     },
     {
       name: 'moves progress to the scan on a wall',
@@ -232,15 +226,15 @@ test.describe('commit check progress', () => {
       height: 1440,
       progress: ['Security scan'],
       expected: [scan],
-      enabled: true,
+      prerelease: true,
     },
     {
-      name: 'ignores progress with the client switch off',
+      name: 'keeps summaries collapsed when progress is omitted',
       width: 1366,
       height: 768,
-      progress: ['Gradle', 'Browser tests'],
+      progress: undefined,
       expected: [],
-      enabled: false,
+      prerelease: false,
     },
   ]) {
     test(scenario.name, ({ page }) =>
@@ -278,7 +272,7 @@ test.describe('commit check progress', () => {
           const app = createApp({
             config: loadConfig({
               ASSET_PATH: 'https://assets.example.com/1.0.0',
-              ENABLE_PRERELEASE_FEATURES: 'true',
+              ENABLE_PRERELEASE_FEATURES: String(scenario.prerelease),
             }),
             boardConfig: {
               sources: { github: { type: 'github-actions', repo: 'example-org/example-repo' } },
@@ -300,7 +294,7 @@ test.describe('commit check progress', () => {
                     ],
                   }),
           })
-          await stubDashboard(page, board, 'ze-great-team', undefined, scenario.enabled)
+          await stubDashboard(page, board, 'ze-great-team', undefined, scenario.prerelease)
           const path = '/api/panel/ze-great-team/build'
           await page.route(`**${path}`, async (route) =>
             route.fulfill({ json: await (await app.request(path)).json() }),
@@ -353,22 +347,16 @@ test.describe('same-name reports on a failed workflow', () => {
   }
   async function arrange(page: Page) {
     await page.clock.install()
-    await stubDashboard(
-      page,
-      {
-        panels: [
-          {
-            id: 'build',
-            type: 'pipeline-status',
-            github_checks: { names: [name], progress: [name] },
-            position: { x: 0, y: 0, w: 6, h: 12 },
-          },
-        ],
-      },
-      'ze-great-team',
-      undefined,
-      true,
-    )
+    await stubDashboard(page, {
+      panels: [
+        {
+          id: 'build',
+          type: 'pipeline-status',
+          github_checks: { names: [name], progress: [name] },
+          position: { x: 0, y: 0, w: 6, h: 12 },
+        },
+      ],
+    })
     const first = run('1', 'Starting')
     const sibling = run('2', 'Collecting')
     const observedAt = new Date().toISOString()

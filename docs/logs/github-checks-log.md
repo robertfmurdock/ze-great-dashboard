@@ -102,7 +102,7 @@ app constraint as a selection rule. The cross-app conflict remains a controlled 
 
 ### 2026-12-17 — Selected check progress
 
-[DASH-16](../work/active/DASH-16-github-check-progress.md) keeps selection in the board.
+[DASH-16](../work/archived/DASH-16-github-check-progress.md) keeps selection in the board.
 The adapter's second strict list of keys would reject the new presentation field, so the
 adapter now reads the shared shape while continuing to select by names alone. Three nonblank
 lines include the finished count after Gradle's blank separator. A stacked preview hid the
@@ -124,3 +124,11 @@ test results and timing, Security scan disappeared again. RoB suggested using th
 as the disclosure. The [revised comparison](../work/archived/DASH-17-check-progress-legibility.md#owner-review)
 keeps a single preview line and shares the running label only when all listed checks
 agree. Other configured checks in that panel use the same disclosure for consistency.
+
+### 2026-12-17 — Supported check previews
+
+RoB approved [graduation](../work/archived/DASH-16-github-check-progress.md#result)
+after reviewing the compact rows and disclosure tradeoffs. The supported validator
+rejected the board example and a direct browser replay with the switch omitted hid
+both selected reports. Removed both restrictions. The adapter uses the supported
+selection schema and still reads by name alone. Widget controls remain independent.
