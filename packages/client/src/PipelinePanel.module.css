@@ -92,3 +92,13 @@
 :global([data-panel-layout="status-band"]):has(.slot:not([hidden])) {
   grid-template-columns: minmax(0, 1fr);
 }
+
+.facts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 0.65em;
+}
+.facts > * {
+  min-width: 0;
+}

@@ -80,7 +80,7 @@ test.describe('commit check progress', () => {
     { width: 1366, height: 768 },
     { width: 2560, height: 1440 },
   ]) {
-    test(`keeps parallel reports and statuses in view beside other panels at ${viewport.width}px`, ({
+    test(`fits three check rows beside animation, tests and timing at ${viewport.width}px`, ({
       page,
     }) =>
       mint({
@@ -109,9 +109,9 @@ test.describe('commit check progress', () => {
                 {
                   id: 'build',
                   type: 'pipeline-status',
-                  running_animation: 'off',
+                  running_animation: 'telemetry-bloom',
                   github_checks: { names, progress: names.slice(0, 2) },
-                  position: { x: 0, y: 0, w: 6, h: 12 },
+                  position: { x: 0, y: 0, w: 6, h: 6 },
                 },
                 { id: 'tests', type: 'test-count', position: { x: 6, y: 0, w: 6, h: 6 } },
                 { id: 'deploy', type: 'pipeline-status', position: { x: 6, y: 6, w: 6, h: 6 } },
@@ -127,6 +127,14 @@ test.describe('commit check progress', () => {
               status: 'running',
               rawStatus: 'in_progress',
               name: 'Build',
+              branch: 'main',
+              runStartedAt: new Date(Date.now() - 92000).toISOString(),
+              estimatedDurationMs: 300000,
+              testResults: {
+                state: 'ok',
+                observedAt,
+                signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
+              },
               githubChecks: {
                 state: 'ok',
                 observedAt,
@@ -140,7 +148,7 @@ test.describe('commit check progress', () => {
             tests: {
               type: 'test-count',
               status: 'reported',
-              total: 1248,
+              total: 3421,
               successful: true,
               run: { id: '1', attempt: 1, updatedAt: observedAt },
             },
@@ -160,24 +168,47 @@ test.describe('commit check progress', () => {
         exercise: () => page.goto('/'),
         verify: async (_, { names }) => {
           const checks = page.getByRole('region', { name: 'GitHub checks' })
-          await expect(checks.getByText(/Last reported/)).toHaveCount(2)
+          await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveCount(2)
           await expect(page.getByText('1,248 tests')).toBeInViewport()
           await expect(
             page.locator('[data-panel-status]').filter({ hasText: 'Failed' }),
           ).toBeInViewport({ ratio: 1 })
-          const shard = checks.getByText(browser, { exact: true }).filter({ visible: true })
-          const disclosure = checks.getByText('Check summary').nth(1)
-          const height = (node: Element) => {
-            const range = document.createRange()
-            range.selectNodeContents(node)
-            return range.getBoundingClientRect().height
-          }
-          expect(await shard.evaluate(height)).toBeGreaterThan(await disclosure.evaluate(height))
+          const build = page.locator('[data-panel-id="build"]')
+          await expect(build.locator('[data-running-field]')).toBeInViewport()
+          await expect(build.getByText(/~5:00/)).toBeInViewport()
+          await expect(build.getByText(/Started 1m ago/)).toBeInViewport()
+          await expect(checks.getByText(/Last reported · aaaaaaa/)).toBeInViewport()
+          await expect(checks.getByText(/Checks observed just now/)).toBeInViewport()
+          expect(await checks.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+          await expect(checks.getByText('◌ in_progress')).toBeInViewport()
+          const reports = checks.getByRole('note', { name: 'Last reported' })
+          await expect(reports.getByText(':app:test', { exact: true })).toBeInViewport({ ratio: 1 })
+          const count = reports.getByText(/12 tasks finished/)
+          expect(
+            await count.evaluate((element) => {
+              const text = [...element.childNodes].find((node) =>
+                node.textContent?.includes('12 tasks finished'),
+              )
+              if (!text || !element.parentElement) throw new Error('Missing report line')
+              const range = document.createRange()
+              range.setStart(text, 0)
+              range.setEnd(text, (text.textContent ?? '').indexOf('finished') + 'finished'.length)
+              return (
+                range.getBoundingClientRect().right <=
+                element.parentElement.getBoundingClientRect().right
+              )
+            }),
+          ).toBe(true)
+          expect(
+            await reports
+              .filter({ hasText: browser })
+              .evaluate((el) => el.scrollWidth - el.clientWidth),
+          ).toBe(0)
           for (const name of names)
-            await expect(checks.getByText(`${name} · in_progress · Provider`)).toBeInViewport({
+            await expect(checks.getByText(`◌ ${name}`, { exact: true })).toBeInViewport({
               ratio: 1,
             })
-          for (const report of await checks.getByText(/Last reported/).all())
+          for (const report of await reports.all())
             await expect(report).toBeInViewport({ ratio: 1 })
           expect(await checks.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
         },
@@ -190,7 +221,7 @@ test.describe('commit check progress', () => {
       height: 768,
       progress: ['Gradle', 'Browser tests'],
       expected: [
-        '### Running now - `:app:test` — 8s 12 tasks finished · 30s since reporting started…',
+        'Running now · :app:test — 8s · 12 tasks finished · 30s since reporting started…',
         browser,
       ],
       enabled: true,
@@ -283,17 +314,17 @@ test.describe('commit check progress', () => {
         exercise: () => page.goto('/'),
         verify: async (_, { leaks }) => {
           const checks = page.getByRole('region', { name: 'GitHub checks' })
-          await expect(checks.getByText('Check summary')).toHaveCount(3)
-          await expect(checks.getByText(/Last reported/)).toHaveText(
-            scenario.expected.map((text) => `Last reported: ${text}`),
+          await expect(checks.getByRole('group')).toHaveCount(3)
+          await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveText(
+            scenario.expected,
           )
-          for (const report of await checks.getByText(/Last reported/).all())
+          for (const report of await checks.getByRole('note', { name: 'Last reported' }).all())
             await expect(report).toBeInViewport({ ratio: 1 })
-          await expect(checks.getByText(/Security scan · in_progress · Provider/)).toBeInViewport({
+          await expect(checks.getByText(/◌ Security scan/)).toBeInViewport({
             ratio: 1,
           })
           await expect(checks.getByText(/Unselected/)).toHaveCount(0)
-          await expect(checks.getByRole('group').getByText(scan, { exact: true })).toBeHidden()
+          await expect(checks.locator('details > p').filter({ hasText: scan })).toBeHidden()
           expect(leaks).toEqual([])
         },
       }),
@@ -370,7 +401,7 @@ test.describe('same-name reports on a failed workflow', () => {
       )
     await respond(reports)
     await page.goto('/')
-    const disclosure = page.getByText('Check summary').first()
+    const disclosure = page.locator('summary').filter({ hasText: name }).first()
     await disclosure.focus()
     return { respond, reports, first, sibling, disclosure }
   }
@@ -381,7 +412,16 @@ test.describe('same-name reports on a failed workflow', () => {
       ratio: 1,
     })
   }
-  test('wraps a refreshed task path without moving focus or replacing its sibling', ({ page }) =>
+  test('opens the focused report with Enter', ({ page }) =>
+    mint({
+      setup: () => arrange(page),
+      exercise: () => page.keyboard.press('Enter'),
+      verify: async (_, { first, disclosure }) => {
+        await expect(disclosure).toBeFocused()
+        await expect(page.locator('details > p').filter({ hasText: first.summary })).toBeVisible()
+      },
+    }))
+  test('bounds a refreshed task path without moving focus or replacing its sibling', ({ page }) =>
     mint({
       setup: async () => {
         const { respond, reports, first, sibling, disclosure } = await arrange(page)
@@ -392,9 +432,9 @@ test.describe('same-name reports on a failed workflow', () => {
       exercise: () => page.clock.fastForward(60000),
       verify: async (_, { disclosure, summary, sibling }) => {
         const checks = page.getByRole('region', { name: 'GitHub checks' })
-        await expect(checks.getByText(/Last reported/)).toHaveText([
-          `Last reported: ${summary.slice(0, 80)}…`,
-          `Last reported: ${sibling.summary}`,
+        await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveText([
+          `${summary.slice(0, 80)}…`,
+          sibling.summary,
         ])
         expect(await checks.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
         await expect(disclosure).toBeFocused()
@@ -419,8 +459,8 @@ test.describe('same-name reports on a failed workflow', () => {
       verify: async (_, { disclosure, sibling }) => {
         await expect(page.getByText(/completed · success/)).toBeInViewport()
         await expect(disclosure).toBeFocused()
-        await expect(page.getByText(/Last reported/)).toHaveText([
-          `Last reported: ${sibling.summary}`,
+        await expect(page.getByRole('note', { name: 'Last reported' })).toHaveText([
+          sibling.summary,
         ])
         await retainedEvidence(page)
       },
@@ -436,7 +476,7 @@ test.describe('same-name reports on a failed workflow', () => {
       verify: async (_, { disclosure }) => {
         await expect(page.getByText(/Updates delayed/).last()).toBeInViewport()
         await expect(disclosure).toBeFocused()
-        await expect(page.getByText(/Last reported/)).toHaveCount(2)
+        await expect(page.getByRole('note', { name: 'Last reported' })).toHaveCount(2)
         await retainedEvidence(page)
       },
     }))
@@ -453,7 +493,7 @@ test.describe('same-name reports on a failed workflow', () => {
       exercise: () => page.clock.fastForward(60000),
       verify: async () => {
         await expect(page.getByText(/Checks unavailable: Timeout/)).toBeInViewport()
-        await expect(page.getByText(/Last reported/)).toHaveCount(0)
+        await expect(page.getByRole('note', { name: 'Last reported' })).toHaveCount(0)
         await expect(
           page.locator('[data-panel-status]').filter({ hasText: 'Failed' }),
         ).toBeInViewport({ ratio: 1 })

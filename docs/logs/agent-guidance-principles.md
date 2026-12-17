@@ -675,3 +675,14 @@ After comparing Coupling's card guidance with the dashboard's, Rob said:
 Promoted to [AGENTS.md](../../AGENTS.md) and the [work-card guide](../work/README.md).
 Keep ownership clear across layers, justify unavoidable blockers and separate required
 evidence from optional checks. Reserve estimates for decisions about starting work.
+
+## Space in pipeline panels — 2026-12-17
+
+During DASH-17 review, RoB said:
+
+> maybe a tap for details instead of reserving all that space for a button too
+
+> i know these panels are pretty competitive for space so we gotta be hella efficient. i mean we've got test results, update time, duration, animation, etc
+
+Promoted the crowded-panel review principle to AGENTS.md. The row interaction remains
+specific to prerelease check progress pending owner review.

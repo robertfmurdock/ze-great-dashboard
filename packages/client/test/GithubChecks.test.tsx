@@ -1,6 +1,7 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import { describe, expect, test } from 'vitest'
 import { GithubChecks } from '../src/GithubChecks.tsx'
 
@@ -112,7 +113,7 @@ describe('last reported check progress', () => {
       detailsLink: null,
     }
   }
-  function reports(...checks: ReturnType<typeof run>[]) {
+  function reports(...checks: Extract<PipelineStatus['githubChecks'], { state: 'ok' }>['checks']) {
     return {
       state: 'ok' as const,
       observedAt: '2026-12-11T12:00:00.000Z',
@@ -124,17 +125,50 @@ describe('last reported check progress', () => {
     }
   }
   test(
+    'opens the full report and attribution by tapping the activity itself',
+    mint({
+      setup: () => {
+        const check = {
+          ...run('1', '### Running now\n- `:app:test` — 8s\n12 finished\nMore'),
+          provider: { id: '2', slug: 'ci', name: 'CI' },
+          startedAt: '2026-12-11T11:59:00.000Z',
+          detailsLink: 'https://example.com/check',
+        }
+        render(<GithubChecks evidence={reports(check)} progress={[check.name]} />)
+        return { user: userEvent.setup(), check }
+      },
+      exercise: ({ user }) => user.click(screen.getByText(':app:test')),
+      verify: (_, { check }) => {
+        expect(screen.getByText(/More/).closest('details')?.open).toBe(true)
+        expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
+          'Running now · :app:test — 8s · 12 finished…',
+        )
+        expect(screen.getByText(/More/).textContent).toBe(check.summary)
+        expect(screen.getByText(check.provider.name)).toBeTruthy()
+        expect(screen.getByText(check.startedAt)).toBeTruthy()
+        expect(screen.getByRole('link').getAttribute('href')).toBe(check.detailsLink)
+      },
+    }),
+  )
+  test(
     'keeps simultaneous reports separate and discloses shared commit and missing checks',
     mint({
-      setup: () => reports(run('1', 'Shard one', null, 'Firefox'), run('2', 'Shard two')),
+      setup: () =>
+        reports(
+          {
+            ...run('1', 'Shard one', null, 'Firefox'),
+            provider: { id: '3', name: 'Team CI', slug: 'team-ci' },
+          },
+          run('2', 'Shard two'),
+        ),
       exercise: (evidence) =>
         render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
       verify: () => {
-        expect(screen.getByText('Firefox')).toBeTruthy()
-        expect(screen.getAllByText(/Last reported/).map((node) => node.textContent)).toEqual([
-          'Last reported: Shard one',
-          'Last reported: Shard two',
-        ])
+        expect(screen.getByText(/Browser tests · Team CI/).closest('summary')).toBeTruthy()
+        expect(screen.getByText('Firefox').closest('details')?.open).toBe(false)
+        expect(
+          screen.getAllByRole('note', { name: 'Last reported' }).map((node) => node.textContent),
+        ).toEqual(['Shard one', 'Shard two'])
         expect(screen.getByText(/association is unclear/)).toBeTruthy()
         expect(screen.getByText(/Check not found: Scan/)).toBeTruthy()
       },
@@ -161,8 +195,8 @@ describe('last reported check progress', () => {
           />,
         ),
       verify: (_, { first }) => {
-        expect(screen.getByText(/Last reported/).textContent).toBe(
-          'Last reported: Uploading traces',
+        expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
+          'Uploading traces',
         )
         expect(screen.queryByText(first.summary ?? '')).toBeNull()
         expect(screen.getByText(/completed · success/)).toBeTruthy()
@@ -182,8 +216,8 @@ describe('last reported check progress', () => {
         render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
       verify: (_, evidence) => {
         expect(screen.getAllByText(/Browser tests/)).toHaveLength(1)
-        expect(screen.getByText(/Last reported/).textContent).toBe(
-          `Last reported: ${evidence.checks[0]?.summary?.trim()}`,
+        expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
+          'Build · :app:test --scan · `unmatched ![image](/leak)',
         )
         expect(screen.getByText(/unmatched/, { selector: 'details p' }).textContent).toBe(
           evidence.checks[0]?.summary,
@@ -198,8 +232,8 @@ describe('last reported check progress', () => {
       exercise: (check) =>
         render(<GithubChecks evidence={reports(check)} progress={[check.name]} />),
       verify: (_, { summary }) => {
-        expect(screen.getByText(/Last reported/).textContent).toBe(
-          `Last reported: ${summary?.slice(0, 80)}…`,
+        expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
+          `${summary?.slice(0, 80)}…`,
         )
         expect(screen.queryByRole('img', { hidden: true })).toBeNull()
         expect(screen.getByText(summary ?? '').closest('details')?.open).toBe(false)
@@ -228,7 +262,7 @@ describe('last reported check progress', () => {
         ),
       verify: () => {
         expect(screen.getByText(/Checks unavailable: Timeout/)).toBeTruthy()
-        expect(screen.queryByText(/Last reported/)).toBeNull()
+        expect(screen.queryByRole('note', { name: 'Last reported' })).toBeNull()
       },
     }),
   )
@@ -239,8 +273,9 @@ describe('last reported check progress', () => {
       exercise: (evidence) =>
         render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
       verify: () => {
-        expect(screen.getAllByText(/Browser tests · in_progress/)).toHaveLength(2)
-        expect(screen.queryByText(/Last reported/)).toBeNull()
+        expect(screen.getByText('◌ in_progress')).toBeTruthy()
+        expect(screen.getAllByText('◌ Browser tests')).toHaveLength(2)
+        expect(screen.queryByRole('note', { name: 'Last reported' })).toBeNull()
       },
     }),
   )

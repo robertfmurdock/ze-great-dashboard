@@ -6,7 +6,7 @@ import {
   type RunningAnimation,
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
-import { useId, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useId, useMemo, useRef, useState } from 'react'
 import { ContributorSlot } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
@@ -162,6 +162,7 @@ function PipelineSignalPanel({
     }
   }
   const animation = panel.running_animation ?? defaultAnimation ?? 'off'
+  const compact = Boolean(progress?.length && signal.githubChecks)
   const activeRun = signal.status === 'running' && animation !== 'off'
   const timing = useRunningTiming(signal.runStartedAt, signal.estimatedDurationMs)
   const usesField = activeRun && isRunningFieldAnimation(animation)
@@ -200,67 +201,75 @@ function PipelineSignalPanel({
         />
       </div>
       <PanelEvidence className={styles.details} anchor="evidence">
-        {signal.status === 'running' && (
-          <PanelMetadata
-            glyph="⚙"
-            label="Activity"
-            value={formatPipelineActivity(signal.activity)}
-            compact={{ kind: 'glyph-only' }}
-            title={`Activity: ${formatPipelineActivity(signal.activity)}`}
-            className={styles.activity}
-          />
-        )}
-        {signal.testResults && (
-          <RunTestResults
-            envelope={signal.testResults}
-            direction={testDirection}
-            motionId="tests"
-          />
-        )}
+        <PipelineFacts compact={compact}>
+          {signal.status === 'running' && (
+            <PanelMetadata
+              glyph="⚙"
+              label="Activity"
+              value={formatPipelineActivity(signal.activity)}
+              compact={{ kind: 'glyph-only' }}
+              title={`Activity: ${formatPipelineActivity(signal.activity)}`}
+              className={styles.activity}
+            />
+          )}
+          {signal.testResults && (
+            <RunTestResults
+              envelope={signal.testResults}
+              direction={testDirection}
+              motionId="tests"
+            />
+          )}
+        </PipelineFacts>
         {signal.githubChecks && <GithubChecks evidence={signal.githubChecks} progress={progress} />}
-        {signal.branch && (
-          <PanelMetadata
-            glyph="⎇"
-            label="Branch"
-            motionId="branch"
-            value={<span className={styles.branch}>{signal.branch}</span>}
-            compact={{
-              kind: 'short-value',
-              value: <span className={styles.branch}>{signal.branch}</span>,
-            }}
-            title={`Branch: ${signal.branch}`}
+        <PipelineFacts compact={compact}>
+          {signal.branch && (
+            <PanelMetadata
+              glyph="⎇"
+              label="Branch"
+              motionId="branch"
+              value={<span className={styles.branch}>{signal.branch}</span>}
+              compact={{
+                kind: 'short-value',
+                value: <span className={styles.branch}>{signal.branch}</span>,
+              }}
+              title={`Branch: ${signal.branch}`}
+            />
+          )}
+          {usesField && (
+            <RunningFieldTiming
+              elapsedMs={timing.elapsedMs}
+              estimatedDurationMs={signal.estimatedDurationMs}
+              overdue={timing.overdue}
+            />
+          )}
+          {usesLegacyProgress && <RunningProgress animation={animation} timing={timing} />}
+          {signal.status !== 'running' && signal.durationMs !== undefined && (
+            <PanelMetadata
+              glyph="◷"
+              label="Duration"
+              value={`Took ${formatDuration(signal.durationMs)}`}
+              compact={{ kind: 'short-value', value: formatDuration(signal.durationMs) }}
+              title={`Duration: Took ${formatDuration(signal.durationMs)}`}
+              className={styles.duration}
+            />
+          )}
+          <PipelineAge
+            sourceUpdatedAt={signal.sourceUpdatedAt}
+            observedAt={envelope.observedAt}
+            running={signal.status === 'running'}
+            runStartedAt={signal.runStartedAt}
+            motionId="age"
           />
-        )}
-        {usesField && (
-          <RunningFieldTiming
-            elapsedMs={timing.elapsedMs}
-            estimatedDurationMs={signal.estimatedDurationMs}
-            overdue={timing.overdue}
-          />
-        )}
-        {usesLegacyProgress && <RunningProgress animation={animation} timing={timing} />}
-        {signal.status !== 'running' && signal.durationMs !== undefined && (
-          <PanelMetadata
-            glyph="◷"
-            label="Duration"
-            value={`Took ${formatDuration(signal.durationMs)}`}
-            compact={{ kind: 'short-value', value: formatDuration(signal.durationMs) }}
-            title={`Duration: Took ${formatDuration(signal.durationMs)}`}
-            className={styles.duration}
-          />
-        )}
-        <PipelineAge
-          sourceUpdatedAt={signal.sourceUpdatedAt}
-          observedAt={envelope.observedAt}
-          running={signal.status === 'running'}
-          runStartedAt={signal.runStartedAt}
-          motionId="age"
-        />
+        </PipelineFacts>
         {updateHealth && <UpdateHealth health={updateHealth} />}
         {slot}
       </PanelEvidence>
     </PanelFrame>
   )
+}
+
+function PipelineFacts({ compact, children }: { compact: boolean; children: ReactNode }) {
+  return compact ? <div className={styles.facts}>{children}</div> : children
 }
 
 function selectDefaultRunningAnimation(previousAnimation?: RunningAnimation) {

@@ -351,11 +351,16 @@ github_checks:
   progress: [Gradle, Browser tests]
 ```
 
-List one or more exact names from `names` in `progress`. Every matching `in_progress` run with
-a summary shows **Last reported** and the first three nonblank lines as plain text, trimmed to
-80 characters each. An ellipsis marks omitted text. Open **Check summary** for the full report.
-Security scan keeps its usual collapsed summary. A recent refresh can still show an abandoned
-task. Times and counts come from the producer and say nothing about the workflow result.
+List one or more exact names from `names` in `progress`. In this example Gradle and Browser
+tests show a single line of **Last reported** activity while `in_progress`. Security scan
+shows its status only. When all checks are running, they share one `◌ in_progress` label.
+
+The preview joins up to three nonblank lines of 80 characters each, leaving out simple
+heading, bullet and code markers. An ellipsis marks text beyond those limits or the space
+available. Tap any check row or focus it and press Enter for the original report, provider,
+timestamps and source link when available. Check observation time tells you when the dashboard
+read GitHub. A recent read can still show an abandoned task. Counts and times come from the
+producer and say nothing about the workflow result.
 
 Completion removes the preview. Omit `progress` to keep all summaries collapsed or before
 switching back to the supported schema. The preview uses the existing check reads and permissions.

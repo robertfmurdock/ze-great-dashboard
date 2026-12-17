@@ -222,6 +222,8 @@ roll back via one server environment variable.
 - Use each showcase as the contract's working-case release test module, written solely against
   the published API. Dependency breakage must fail before merge. Keep hostile and failure
   controls in tiny separate modules.
+- Review new panel evidence alongside competing content at realistic panel sizes. For pipelines,
+  include test results, age, duration and animation. Prefer tapping existing content for details.
 - Iterate visually with `npm run dev`. Scale font size with viewport for laptops and wall TVs.
   Every status needs a glyph and label. Reserve good/warning/serious/critical colors for status,
   never categorical series. Computationally recheck CVD separation and dark-surface contrast

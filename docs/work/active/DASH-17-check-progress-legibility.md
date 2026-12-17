@@ -8,7 +8,7 @@ review: owner
 
 ## Outcome
 
-At a glance, a teammate can answer three questions with **Check summary** closed.
+At a glance, a teammate can answer three questions with the check rows closed.
 Which Gradle task was last reported? How many tasks finished? Which browser shard
 was running? They can still spot a failed workflow or a missing Security scan.
 
@@ -21,7 +21,7 @@ whether the useful words stand out when other panels compete for space.
 
 Follow [legibility over decoration](../../implementation-status.md#product-principles).
 The workflow owns its result. Each producer owns its words, counts and elapsed times.
-Keep **Last reported**, native status, provider when available, commit attribution
+Keep **Last reported**, native status, commit attribution
 and any ambiguity, stale or unavailable warning legible without color or motion.
 A fresh poll must never make an abandoned task look live.
 
@@ -32,16 +32,12 @@ remote resources, producer-specific parsing, inferred progress or ticking counte
 
 ## Feature flow
 
-[PipelinePanel](../../../packages/client/src/PipelinePanel.tsx) supplies the existing
-opt-in names and current evidence to [GithubChecks](../../../packages/client/src/GithubChecks.tsx).
-Within each featured run, group identity and status together, show a distinct title
-once, and give the report stronger type and contrast than timestamps and disclosure
-controls. Keep **Check summary** easy to find and operate by keyboard or touch.
-
-Use available width for parallel checks. When columns get too narrow, stack them
-before words become hard to follow. Keep omissions obvious. Start with the existing
-three nonblank lines of 80 characters and use the comparisons below to decide
-whether wrapping or truncation needs to change.
+[PipelinePanel](../../../packages/client/src/PipelinePanel.tsx) groups activity and test
+totals above the checks, then branch, timing and age below. Only panels with prerelease
+progress configured use this layout. [GithubChecks](../../../packages/client/src/GithubChecks.tsx)
+uses a native disclosure per run. Tap the row or press Enter to read the full text and
+metadata. Keep warnings outside the disclosures. Same-name runs show their providers when
+available. A shared running label applies only when every listed check is in progress.
 
 ## Evidence
 
@@ -70,70 +66,63 @@ the new evidence distinguishes. Record the reviewer's reading of both captures.
 
 ## Delivery
 
-One `[patch]` to the prerelease presentation. Keep supported boards and unfeatured
-checks unchanged. No new settings, dependencies, permissions or upstream reads.
+The first `[patch]` kept separate disclosures. Following RoB's review, a second
+`[patch]` makes every check in a progress panel tappable. Only selected checks get
+previews. Keep supported boards unchanged. No new settings, dependencies, permissions
+or upstream reads.
 Update the board guide if preview limits change. Share the comparisons with RoB
 for [DASH-16 owner review](DASH-16-github-check-progress.md#plan). Graduation remains
 a separate decision and requires no consumer adoption.
 
-## Plan
-
-1. Capture the baseline and identify which words lose prominence or disappear.
-2. Iterate on hierarchy, punctuation and wrapping with the same inputs. Check
-   [motion and focus](../../motion-design.md) during refresh.
-3. Review the side-by-side evidence with RoB and record the chosen limits and
-   remaining compact-layout tradeoffs.
-
 ## Owner review
 
-Compare the representative Gradle example from DASH-16 with synthetic browser
-and scan reports. No sanitized live Gradle capture was available. The half-width
-build occupies all 12 rows, with animation off, alongside 1,248 tests and a
-failed deploy. Read each at native size with details closed.
+RoB found the first pass too busy and suggested tapping for details. These comparisons
+use the same representative Gradle output and synthetic browser and scan reports with
+the panel reduced to six rows. No sanitized live Gradle capture was available.
+The build now includes telemetry bloom, test results, branch, estimated and elapsed
+duration and start age. Compare at native size with the rows closed.
 
-| Board  | Original                                              | Revised                                              |
-| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
-| Laptop | [1366×768](../../assets/dash-17/d17-before-1366.png)  | [1366×768](../../assets/dash-17/d17-after-1366.png)  |
-| Wall   | [2560×1440](../../assets/dash-17/d17-before-2560.png) | [2560×1440](../../assets/dash-17/d17-after-2560.png) |
+| Board  | Previous layout                                           | Tap for details                                          |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| Laptop | [1366×768](../../assets/dash-17/compact-before-1366.png)  | [1366×768](../../assets/dash-17/compact-after-1366.png)  |
+| Wall   | [2560×1440](../../assets/dash-17/compact-before-2560.png) | [2560×1440](../../assets/dash-17/compact-after-2560.png) |
 
-RoB's reading of each pair is pending. Which task, count and shard stand out
-first? Can you find the three statuses and failed deploy without scrolling?
-Record that feedback here before deciding on any further changes. Review
-graduation separately on DASH-16.
+Next, record RoB's reading of the task, count, shard and workflow status
+in this layout. Review graduation separately on DASH-16. The first comparison used a
+tall panel with animation off ([laptop before](../../assets/dash-17/d17-before-1366.png)
+and [after](../../assets/dash-17/d17-after-1366.png), [wall before](../../assets/dash-17/d17-before-2560.png)
+and [after](../../assets/dash-17/d17-after-2560.png)).
 
 ## Closeout review
 
 ### Component map
 
-PipelinePanel still passes selected names only in prerelease mode. GithubChecks
-features nonblank running reports, suppresses only an identical featured title
-and keeps each disclosure keyed with its run. Report lines remain text. Simple
-markers are quieter and a single backtick pair emphasizes its contents.
-[Panel styles](../../../packages/client/src/GithubChecks.module.css) use the
-available height and fit columns of at least 13em before stacking. Shorter
-panels and larger groups may still scroll. Keep the three-line, 80-code-point
-limits since they retain the count and bound long paths. No new reads or
-changes to workflow authority.
+The feature flow above replaces the column layout. [Row styles](../../../packages/client/src/GithubChecks.module.css)
+limit each preview to one visual line. The three-line, 80-code-point input budget remains.
+Narrow panels can stack name and activity. Mixed statuses, warnings, long names and open
+reports can still require scrolling. All checks in an opted-in panel use rows, including
+those without previews. Supported panels retain the separate Check summary control.
 
 ### Test walkthrough
 
-- “keeps parallel reports and statuses in view” exposed the hidden laptop scan.
-  Restoring the old type sizes separately made the shard smaller than its
-  disclosure on both screens. The full-width replays still check selection,
-  disabled mode and no image request.
-- “shows the featured name once” caught the duplicate and checks exact text.
-  “bounds long lines” checks omitted text is recoverable.
-- “same-name reports on a failed workflow” covers a long path, completion,
-  focus, delayed polling and a failed read with the workflow result visible.
+- “fits three check rows beside animation, tests and timing” exposed the hidden Security
+  scan on the laptop. It checks the task, space for the count and shard, all three names,
+  shared status and competing evidence. Full-width replays cover selection, the disabled
+  switch and image requests.
+- “opens the full report and attribution” failed when tapping the task left the old
+  disclosure closed. “opens the focused report with Enter” exercises keyboard operation.
+  Component scenarios cover exact recovery and ambiguous punctuation.
+- “same-name reports on a failed workflow” covers a long path, completion, focus, delayed
+  polling and failed reads with the workflow result visible.
 
 ### Whole-change review
 
-The preview can use the existing evidence and disclosure without a Markdown
-renderer or new model. No further split looks useful. The observation time
-remains separate from the producer's report. A poll cannot establish that
-the reported task is still running.
+Keep the row keyed by run ID through completion. The shared header separates the producer's
+last report from the time GitHub was read. The existing disclosure and text rendering
+support this interaction without new state, upstream permissions or Markdown rendering.
 
 ## Process retrospective
 
-The full-width example missed the laptop cutoff. Comparing the text itself
-also caught weak emphasis on the wall where all three statuses already fit.
+The tall panel let us optimize prominence while missing competition for space. The animated
+example caught the cutoff. Check actual words inside an ellipsized line because the whole
+line box can be visible while the count is clipped.

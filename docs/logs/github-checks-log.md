@@ -116,3 +116,11 @@ showed unused space beneath a clipped Security scan. The fixed scroll limit and
 17em tracks forced one column on the laptop. Let featured checks fill the
 available height and wrap in 13em tracks. Quiet literal punctuation preserves
 ambiguous text and keeps the omission boundary independent of presentation.
+
+### 2026-12-17 — Check rows alongside workflow evidence
+
+The tall DASH-17 panel overstated the space available. At six rows with animation,
+test results and timing, Security scan disappeared again. RoB suggested using the row
+as the disclosure. The [revised comparison](../work/active/DASH-17-check-progress-legibility.md#owner-review)
+keeps a single preview line and shares the running label only when all listed checks
+agree. Other configured checks in that panel use the same disclosure for consistency.

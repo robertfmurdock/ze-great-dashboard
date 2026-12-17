@@ -4,46 +4,69 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
-
-.checks:has(.featured) {
+.checks:has(.context) {
   max-height: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
-  gap: 0.4em 0.7em;
 }
-
-.checks:has(.featured) > :not(.run) {
-  grid-column: 1 / -1;
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.65em;
 }
-
-.featured > p:first-child {
-  font-weight: 600;
-  color: var(--ink-secondary);
+.row {
+  font-size: 0.8em;
 }
-
-.featured .progress {
-  margin-block: 0.2em;
-  color: var(--ink-secondary);
-  white-space: pre-wrap;
-}
-
-.progress > span {
-  display: block;
-  color: var(--ink-primary);
-  font-size: 1.25em;
-}
-
-.marker {
-  color: var(--ink-muted);
-}
-
-.featured summary {
-  font-size: 0.75em;
-  color: var(--ink-secondary);
+.row > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
   cursor: pointer;
-  padding-block: 0.18em;
+  padding-block: 0.15em;
+  min-height: 24px;
 }
-
-.checks .featured details p {
+.row > summary::-webkit-details-marker {
+  display: none;
+}
+.row > summary::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--ink-secondary);
+}
+.row[open] > summary::after {
+  transform: rotate(90deg);
+}
+.row > summary:hover,
+.row > summary:focus-visible {
+  background: var(--edge);
+  outline-offset: -2px;
+}
+.identity {
+  color: var(--ink-secondary);
+  font-size: 0.9em;
+  flex: 0 0 8em;
+  max-width: 45%;
+}
+.progress {
+  line-height: 1.35;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row > p {
   white-space: pre-wrap;
+  margin: 0.25em 0;
+}
+@container panel (width < 25em) {
+  .row > summary {
+    flex-wrap: wrap;
+    gap: 0.1em;
+  }
+  .identity {
+    flex-basis: auto;
+    max-width: 90%;
+  }
+  .progress {
+    order: 1;
+    flex-basis: 100%;
+  }
 }

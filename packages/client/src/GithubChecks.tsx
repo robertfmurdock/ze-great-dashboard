@@ -12,10 +12,25 @@ export function GithubChecks({
 }) {
   if (evidence.state === 'error')
     return <PanelHint>⚠ Checks unavailable: {evidence.error.message}</PanelHint>
+  const compact = Boolean(progress?.length)
+  const sharedStatus =
+    compact &&
+    evidence.checks.length > 1 &&
+    evidence.checks.every((check) => check.status === 'in_progress' && !check.conclusion)
+  const commit = evidence.commit.slice(0, 7)
+  const observed = <ObservedAt value={evidence.observedAt} label="Checks observed" />
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: The named scroll region must be keyboard scrollable.
     <section aria-label="GitHub checks" className={styles.checks} tabIndex={0}>
-      <PanelHint>Checks for commit {evidence.commit.slice(0, 7)}</PanelHint>
+      {compact ? (
+        <div className={styles.context}>
+          <PanelHint>Last reported · {commit}</PanelHint>
+          {sharedStatus && <PanelHint>◌ in_progress</PanelHint>}
+          {observed}
+        </div>
+      ) : (
+        <PanelHint>Checks for commit {commit}</PanelHint>
+      )}
       {evidence.ambiguousWorkflowRuns && (
         <details>
           <summary>⚠ Check-to-run association is unclear</summary>
@@ -42,30 +57,19 @@ export function GithubChecks({
           check.status === 'in_progress' && progress?.includes(check.name)
             ? check.summary?.trim()
             : undefined
-        return (
-          <div
-            key={check.id}
-            className={featured ? `${styles.run} ${styles.featured}` : styles.run}
-          >
-            <PanelHint>
-              {glyph} {check.name} · {check.status}
-              {check.conclusion
-                ? ` · ${check.conclusion}`
-                : check.status === 'completed'
-                  ? ' · unknown'
-                  : ''}
-              {check.provider ? ` · ${check.provider.name}` : ''}
-            </PanelHint>
-            {check.title && (!featured || check.title !== check.name) && (
-              <PanelHint>{check.title}</PanelHint>
-            )}
-            {featured && <CheckProgress summary={featured} />}
-            {check.summary && (
-              <details>
-                <summary>Check summary</summary>
-                <p>{check.summary}</p>
-              </details>
-            )}
+        const identity = (
+          <>
+            {glyph} {check.name}
+            {!sharedStatus && ` · ${check.status}`}
+            {check.conclusion
+              ? ` · ${check.conclusion}`
+              : check.status === 'completed'
+                ? ' · unknown'
+                : ''}
+          </>
+        )
+        const metadata = (
+          <>
             {check.startedAt && (
               <PanelHint>
                 Started: <time dateTime={check.startedAt}>{check.startedAt}</time>
@@ -81,13 +85,51 @@ export function GithubChecks({
                 View {check.name} details
               </a>
             )}
+          </>
+        )
+        if (compact) {
+          const duplicate = evidence.checks.some(
+            (other) => other.id !== check.id && other.name === check.name,
+          )
+
+          return (
+            <details key={check.id} className={styles.row}>
+              <summary>
+                <span className={styles.identity}>
+                  {identity}
+                  {duplicate && check.provider && ` · ${check.provider.name}`}
+                </span>
+                {featured && <CheckProgress summary={featured} />}
+              </summary>
+              {sharedStatus && <PanelHint>{check.status}</PanelHint>}
+              {!duplicate && check.provider && <PanelHint>{check.provider.name}</PanelHint>}
+              {check.title && check.title !== check.name && <PanelHint>{check.title}</PanelHint>}
+              {check.summary && <p>{check.summary}</p>}
+              {metadata}
+            </details>
+          )
+        }
+        return (
+          <div key={check.id}>
+            <PanelHint>
+              {identity}
+              {check.provider ? ` · ${check.provider.name}` : ''}
+            </PanelHint>
+            {check.title && <PanelHint>{check.title}</PanelHint>}
+            {check.summary && (
+              <details>
+                <summary>Check summary</summary>
+                <p>{check.summary}</p>
+              </details>
+            )}
+            {metadata}
           </div>
         )
       })}
       {evidence.moreRunsReported && (
         <PanelHint>⚠ More checks were reported; this list is incomplete.</PanelHint>
       )}
-      <ObservedAt value={evidence.observedAt} label="Checks observed" />
+      {!compact && observed}
     </section>
   )
 }
@@ -97,44 +139,34 @@ function CheckProgress({ summary }: { summary: string }) {
     .split(/\r\n?|\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-  const preview = lines.slice(0, 3).map((line, index) => {
-    const characters = Array.from(line)
-    const omitted = characters.length > 80 || (index === 2 && lines.length > 3)
-    return (
-      // biome-ignore lint/suspicious/noArrayIndexKey: Fixed preview slots can contain identical text.
-      <span key={index}>
-        {index > 0 && '\n'}
-        {reportLine(characters.slice(0, 80).join(''))}
-        {omitted && '…'}
-      </span>
-    )
-  })
   return (
-    <PanelHint className={styles.progress}>
-      Last reported: <span>{preview}</span>
-    </PanelHint>
-  )
-}
-
-function reportLine(line: string) {
-  const marker = line.match(/^(?:#{1,6}|[-*+]) (?=\S)/)?.[0]
-  const body = line.slice(marker?.length)
-  const code = body.match(/^([^`]*)`([^`]+)`([^`]*)$/)
-  return (
-    <>
-      {marker && <span className={styles.marker}>{marker}</span>}
-      {code ? (
-        <>
-          {code[1]}
-          <span className={styles.marker}>`</span>
-          <strong>{code[2]}</strong>
-          <span className={styles.marker}>`</span>
-          {code[3]}
-        </>
-      ) : (
-        body
-      )}
-    </>
+    <span role="note" aria-label="Last reported" className={styles.progress}>
+      {lines.slice(0, 3).map((line, index) => {
+        const characters = Array.from(line)
+        const omitted = characters.length > 80 || (index === 2 && lines.length > 3)
+        const text = characters
+          .slice(0, 80)
+          .join('')
+          .replace(/^(?:#{1,6}|[-*+]) (?=\S)/, '')
+        const code = text.match(/^([^`]*)`([^`\s](?:[^`]*[^`\s])?)`([^`]*)$/)
+        return (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Fixed preview slots can contain identical text.
+          <span key={index}>
+            {index > 0 && ' · '}
+            {code ? (
+              <>
+                {code[1]}
+                <strong>{code[2]}</strong>
+                {code[3]}
+              </>
+            ) : (
+              text
+            )}
+            {omitted && '…'}
+          </span>
+        )
+      })}
+    </span>
   )
 }
 
