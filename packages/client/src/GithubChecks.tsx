@@ -38,8 +38,15 @@ export function GithubChecks({
                 (state === 'failure' || state === 'timed_out' || state === 'action_required')
               ? '✕'
               : '⚠'
+        const featured =
+          check.status === 'in_progress' && progress?.includes(check.name)
+            ? check.summary?.trim()
+            : undefined
         return (
-          <div key={check.id} className={styles.run}>
+          <div
+            key={check.id}
+            className={featured ? `${styles.run} ${styles.featured}` : styles.run}
+          >
             <PanelHint>
               {glyph} {check.name} · {check.status}
               {check.conclusion
@@ -49,10 +56,10 @@ export function GithubChecks({
                   : ''}
               {check.provider ? ` · ${check.provider.name}` : ''}
             </PanelHint>
-            {check.title && <PanelHint>{check.title}</PanelHint>}
-            {check.status === 'in_progress' && progress?.includes(check.name) && check.summary && (
-              <CheckProgress summary={check.summary} />
+            {check.title && (!featured || check.title !== check.name) && (
+              <PanelHint>{check.title}</PanelHint>
             )}
+            {featured && <CheckProgress summary={featured} />}
             {check.summary && (
               <details>
                 <summary>Check summary</summary>
@@ -90,13 +97,45 @@ function CheckProgress({ summary }: { summary: string }) {
     .split(/\r\n?|\n/)
     .map((line) => line.trim())
     .filter(Boolean)
-  if (!lines.length) return null
   const preview = lines.slice(0, 3).map((line, index) => {
     const characters = Array.from(line)
     const omitted = characters.length > 80 || (index === 2 && lines.length > 3)
-    return characters.slice(0, 80).join('') + (omitted ? '…' : '')
+    return (
+      // biome-ignore lint/suspicious/noArrayIndexKey: Fixed preview slots can contain identical text.
+      <span key={index}>
+        {index > 0 && '\n'}
+        {reportLine(characters.slice(0, 80).join(''))}
+        {omitted && '…'}
+      </span>
+    )
   })
-  return <PanelHint className={styles.progress}>Last reported: {preview.join('\n')}</PanelHint>
+  return (
+    <PanelHint className={styles.progress}>
+      Last reported: <span>{preview}</span>
+    </PanelHint>
+  )
+}
+
+function reportLine(line: string) {
+  const marker = line.match(/^(?:#{1,6}|[-*+]) (?=\S)/)?.[0]
+  const body = line.slice(marker?.length)
+  const code = body.match(/^([^`]*)`([^`]+)`([^`]*)$/)
+  return (
+    <>
+      {marker && <span className={styles.marker}>{marker}</span>}
+      {code ? (
+        <>
+          {code[1]}
+          <span className={styles.marker}>`</span>
+          <strong>{code[2]}</strong>
+          <span className={styles.marker}>`</span>
+          {code[3]}
+        </>
+      ) : (
+        body
+      )}
+    </>
+  )
 }
 
 export function projectGithubChecks(evidence: NonNullable<PipelineStatus['githubChecks']>) {

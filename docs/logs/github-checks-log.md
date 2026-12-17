@@ -108,3 +108,11 @@ adapter now reads the shared shape while continuing to select by names alone. Th
 lines include the finished count after Gradle's blank separator. A stacked preview hid the
 third check at laptop size even when both reports fit. Use columns where space permits and
 check the unfeatured status in the viewport too. Narrow panels can still require scrolling.
+
+### 2026-12-17 — Half-width check reports
+
+The [DASH-17 comparison](../work/active/DASH-17-check-progress-legibility.md#owner-review)
+showed unused space beneath a clipped Security scan. The fixed scroll limit and
+17em tracks forced one column on the laptop. Let featured checks fill the
+available height and wrap in 13em tracks. Quiet literal punctuation preserves
+ambiguous text and keeps the omission boundary independent of presentation.

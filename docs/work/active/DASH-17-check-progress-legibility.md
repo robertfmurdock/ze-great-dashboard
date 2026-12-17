@@ -1,7 +1,7 @@
 ---
 
 area: github-checks
-review: design
+review: owner
 ---
 
 # DASH-17 — Make running check reports easy to read across a busy board
@@ -83,3 +83,57 @@ a separate decision and requires no consumer adoption.
    [motion and focus](../../motion-design.md) during refresh.
 3. Review the side-by-side evidence with RoB and record the chosen limits and
    remaining compact-layout tradeoffs.
+
+## Owner review
+
+Compare the representative Gradle example from DASH-16 with synthetic browser
+and scan reports. No sanitized live Gradle capture was available. The half-width
+build occupies all 12 rows, with animation off, alongside 1,248 tests and a
+failed deploy. Read each at native size with details closed.
+
+| Board  | Original                                              | Revised                                              |
+| ------ | ----------------------------------------------------- | ---------------------------------------------------- |
+| Laptop | [1366×768](../../assets/dash-17/d17-before-1366.png)  | [1366×768](../../assets/dash-17/d17-after-1366.png)  |
+| Wall   | [2560×1440](../../assets/dash-17/d17-before-2560.png) | [2560×1440](../../assets/dash-17/d17-after-2560.png) |
+
+RoB's reading of each pair is pending. Which task, count and shard stand out
+first? Can you find the three statuses and failed deploy without scrolling?
+Record that feedback here before deciding on any further changes. Review
+graduation separately on DASH-16.
+
+## Closeout review
+
+### Component map
+
+PipelinePanel still passes selected names only in prerelease mode. GithubChecks
+features nonblank running reports, suppresses only an identical featured title
+and keeps each disclosure keyed with its run. Report lines remain text. Simple
+markers are quieter and a single backtick pair emphasizes its contents.
+[Panel styles](../../../packages/client/src/GithubChecks.module.css) use the
+available height and fit columns of at least 13em before stacking. Shorter
+panels and larger groups may still scroll. Keep the three-line, 80-code-point
+limits since they retain the count and bound long paths. No new reads or
+changes to workflow authority.
+
+### Test walkthrough
+
+- “keeps parallel reports and statuses in view” exposed the hidden laptop scan.
+  Restoring the old type sizes separately made the shard smaller than its
+  disclosure on both screens. The full-width replays still check selection,
+  disabled mode and no image request.
+- “shows the featured name once” caught the duplicate and checks exact text.
+  “bounds long lines” checks omitted text is recoverable.
+- “same-name reports on a failed workflow” covers a long path, completion,
+  focus, delayed polling and a failed read with the workflow result visible.
+
+### Whole-change review
+
+The preview can use the existing evidence and disclosure without a Markdown
+renderer or new model. No further split looks useful. The observation time
+remains separate from the producer's report. A poll cannot establish that
+the reported task is still running.
+
+## Process retrospective
+
+The full-width example missed the laptop cutoff. Comparing the text itself
+also caught weak emphasis on the wall where all three statuses already fit.

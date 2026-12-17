@@ -5,17 +5,45 @@
   overflow-wrap: anywhere;
 }
 
-.checks .progress {
+.checks:has(.featured) {
+  max-height: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: 0.4em 0.7em;
+}
+
+.checks:has(.featured) > :not(.run) {
+  grid-column: 1 / -1;
+}
+
+.featured > p:first-child {
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.featured .progress {
+  margin-block: 0.2em;
   color: var(--ink-secondary);
   white-space: pre-wrap;
 }
 
-.checks:has(.progress) {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr));
-  column-gap: 1em;
+.progress > span {
+  display: block;
+  color: var(--ink-primary);
+  font-size: 1.25em;
 }
 
-.checks:has(.progress) > :not(.run) {
-  grid-column: 1 / -1;
+.marker {
+  color: var(--ink-muted);
+}
+
+.featured summary {
+  font-size: 0.75em;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  padding-block: 0.18em;
+}
+
+.checks .featured details p {
+  white-space: pre-wrap;
 }

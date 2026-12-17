@@ -92,7 +92,12 @@ test(
 )
 
 describe('last reported check progress', () => {
-  function run(id: string, summary: string | null, conclusion: string | null = null) {
+  function run(
+    id: string,
+    summary: string | null,
+    conclusion: string | null = null,
+    title: string | null = null,
+  ) {
     return {
       id,
       name: 'Browser tests',
@@ -100,7 +105,7 @@ describe('last reported check progress', () => {
       status: 'in_progress',
       conclusion,
       provider: null,
-      title: null,
+      title,
       summary,
       startedAt: null,
       completedAt: null,
@@ -121,10 +126,11 @@ describe('last reported check progress', () => {
   test(
     'keeps simultaneous reports separate and discloses shared commit and missing checks',
     mint({
-      setup: () => reports(run('1', 'Shard one'), run('2', 'Shard two')),
+      setup: () => reports(run('1', 'Shard one', null, 'Firefox'), run('2', 'Shard two')),
       exercise: (evidence) =>
         render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
       verify: () => {
+        expect(screen.getByText('Firefox')).toBeTruthy()
         expect(screen.getAllByText(/Last reported/).map((node) => node.textContent)).toEqual([
           'Last reported: Shard one',
           'Last reported: Shard two',
@@ -161,6 +167,27 @@ describe('last reported check progress', () => {
         expect(screen.queryByText(first.summary ?? '')).toBeNull()
         expect(screen.getByText(/completed · success/)).toBeTruthy()
         expect(screen.getByText('Collecting').closest('details')?.open).toBe(false)
+      },
+    }),
+  )
+  test(
+    'shows the featured name once and preserves ambiguous punctuation and original details',
+    mint({
+      setup: () => {
+        const summary = '  ### Build\n- `:app:test` --scan\n`unmatched ![image](/leak)  '
+        const check = run('1', summary)
+        return reports({ ...check, title: check.name })
+      },
+      exercise: (evidence) =>
+        render(<GithubChecks evidence={evidence} progress={['Browser tests']} />),
+      verify: (_, evidence) => {
+        expect(screen.getAllByText(/Browser tests/)).toHaveLength(1)
+        expect(screen.getByText(/Last reported/).textContent).toBe(
+          `Last reported: ${evidence.checks[0]?.summary?.trim()}`,
+        )
+        expect(screen.getByText(/unmatched/, { selector: 'details p' }).textContent).toBe(
+          evidence.checks[0]?.summary,
+        )
       },
     }),
   )

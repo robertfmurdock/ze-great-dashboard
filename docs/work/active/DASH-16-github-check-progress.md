@@ -151,3 +151,7 @@ No change to allowlist, diagnostics, request budget or workflow result.
 The design review removed duplicate adapter validation. Reviewing the browser evidence
 added the third status to the viewport check. Checking just the two previews had missed
 the layout problem. Refresh transitions stay in component tests to avoid timing a poll.
+
+See the [DASH-17 comparisons](DASH-17-check-progress-legibility.md#owner-review)
+for the revised half-width presentation. Preview limits and graduation criteria
+are unchanged.
