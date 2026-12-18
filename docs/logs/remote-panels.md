@@ -313,7 +313,7 @@ tracks the two outcomes and defers comparison tooling until real grants exist.
 ## 2026-12-18 — Private widget request channel
 
 An empty connect list still let a push widget fetch from its module origin.
-The browser experiment for [DASH-18](../work/active/DASH-18-widget-requests.md)
+The browser experiment for [DASH-18](../work/archived/DASH-18-widget-requests.md)
 reached that origin before the change. For request sessions the host fetches
 the module after policy verification and sends bytes through the port. The
 sandbox verifies the pin on the blob it imports. Its connect-src allows only
@@ -329,7 +329,7 @@ server authorization or incident health.
 
 ## 2026-12-18 — Request grants and disclosure
 
-For [DASH-18](../work/active/DASH-18-widget-requests.md) the operator copies
+For [DASH-18](../work/archived/DASH-18-widget-requests.md) the operator copies
 one reviewed JSON manifest into a literal board field. Pinning the UTF-8 text
 preserves exactly the reviewed document and avoids a server fetch to a
 board-selected manifest URL. The final newline counts. The board asserts its

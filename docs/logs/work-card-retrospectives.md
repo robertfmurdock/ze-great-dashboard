@@ -64,3 +64,11 @@ Replaying the four provider observations alone missed the reported arrow. Droppi
 retry from the browser sequence reproduced it. For polling defects, separating what the
 provider recorded from what a browser could have seen proved more useful than speculating
 about the classifier.
+
+## 2026-12-18 — [DASH-18](../work/archived/DASH-18-widget-requests.md)
+
+Reviewing a direct viewer POST exposed the gap between a verified frame and
+what the server could establish about the caller. Walking that request through
+the grant before designing manifest fields would have saved the operation
+templates and their tests. Keep the two-host check and upstream denial case.
+They show which system actually refuses each request.

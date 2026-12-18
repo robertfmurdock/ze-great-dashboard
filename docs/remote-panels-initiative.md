@@ -18,13 +18,15 @@ implementation. It binds a manifest and a dedicated bearer to an exact
 endpoint and resource label. Its authority covers only request panels.
 The independent push-reading work still needs source-specific bindings.
 
-- [DASH-18](work/active/DASH-18-widget-requests.md) proves interactive GraphQL
+- [DASH-18](work/archived/DASH-18-widget-requests.md) proves interactive GraphQL
   with a widget-authored POST body. This deliberately
   extends the original push-only design. Unlike the initial
   [#107 brief](https://github.com/robertfmurdock/ze-great-dashboard/issues/107),
   the widget initiates requests and interprets full bounded responses, including
   application errors. The dashboard enforces the approved exchange without
-  classifying GraphQL operations or certifying the data.
+  classifying GraphQL operations or certifying the data. The incubating
+  allowlist review is complete. Before graduation, [DASH-20](work/active/DASH-20-credential-access-policy.md)
+  must protect credentials when the viewer access policy changes.
 - [DASH-19](work/active/DASH-19-widget-reading-grants.md) will protect existing
   credentialed readings delivered to whole panels and contributor slots using
   their current pins. A board update alone cannot transfer access to new code.

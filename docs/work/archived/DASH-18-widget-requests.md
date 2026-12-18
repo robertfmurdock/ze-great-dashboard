@@ -51,8 +51,9 @@ approves the manifest and its public binding on the server.
 flowchart TD
     A[Operator grant] --> S[Server allowlist]
     B[Board and verified manifest] --> S
-    B --> H[Host verifies policy and module]
-    W[Sandboxed instance] -->|body text on its port| H
+    B --> H[Host verifies policy and loads module]
+    H -->|module bytes| W[Frame verifies module before import]
+    W -->|body text on its port| H
     H -->|authorized board and panel route| S
     S -->|unchanged body with server credential| U[Controlled GraphQL service]
     U -->|bounded response via server| H
@@ -90,23 +91,19 @@ updates and renderer failure outside the frame.
 
 ## Delivery
 
-Expected [minor] under [incubation](../../contributing.md#feature-incubation).
+Implemented as `[minor]` under [incubation](../../contributing.md#feature-incubation).
 Apply the [shared release checks](../../remote-panels-initiative.md#privileged-widget-access).
-No dependency on DASH-19, consumer adoption or public deployment. Human allowlist
-review required. No GraphQL parser, mutation classifier, response projection or
-subscription protocol.
+RoB completed the human allowlist review on 2026-12-18 for the incubating
+contract through `6882a03`. The server leaves API permissions to the upstream
+service. No public deployment or consumer adoption was required.
 
 ## Plan
 
-The gated path and showcase are implemented. **Human allowlist review remains
-required.** Review the grant and disclosure model, preset limits, failure behavior
-and packaged evidence before graduation. Keep the API incubating until
-[DASH-20](DASH-20-credential-access-policy.md) proves that changing or removing
-the viewer policy blocks credential use without fresh administrator approval.
-Otherwise a board edit could expose an existing grant to a wider audience.
-This gates graduation only. Separate
-[1.0 evidence](../../implementation-status.md#remote-renderer-support) still
-needs an independent installation and a supported contract.
+Complete for incubation. Graduation requires
+[DASH-20](../active/DASH-20-credential-access-policy.md) to prevent a board edit
+from widening credential access without renewed administrator approval.
+Separate [1.0 evidence](../../implementation-status.md#remote-renderer-support)
+still needs an independent installation and owner review for stable support.
 
 ## Execution log
 
@@ -141,6 +138,17 @@ No affected consumer board was available. The [representative migration](../../b
 uses the published example with a conflicting reference and its corrected copy.
 The server independently checks names at lookup, including after grant revocation.
 
+## Result
+
+The [incident example](../../../boards/incidents.yaml) filters checkout in place.
+The private channel (`4dec5ca`) and gated proxy (`fb48a9d`) were revised in
+`336fe0f` after [review](../../logs/remote-panels.md#2026-12-18--widget-request-ownership).
+The widget supplies the complete body. Configured placements share an approved
+binding within a deployment. Any authorized viewer can use that binding directly.
+The server rejects obsolete grants and protects the two reserved settings
+(`6882a03`). The [packaged scenarios](#test-walkthrough) establish local behavior.
+No release or public installation was performed as part of this closeout.
+
 ## Closeout review
 
 ### Component map
@@ -151,7 +159,9 @@ The server independently checks names at lookup, including after grant revocatio
   finds unique grants and produces both authorization and public disclosure.
 - [WidgetRequestPanel](../../../packages/client/src/WidgetRequestPanel.tsx)
   binds the port to the loaded board, panel and package. The [showcase](../../../examples/widgets/incidents.mjs)
-  builds the query and variables. The frame correlates replies and closes on replacement.
+  builds the query and variables. The [frame](../../../packages/server/src/widget-bootstrap.ts)
+  correlates replies. The [host](../../../packages/client/src/widget-session.ts)
+  closes the session on replacement.
 - [API](../../../packages/server/src/app.ts) checks board access before the
   exchange. [Transport](../../../packages/server/src/widget-exchange.ts)
   bounds the approved POST. The host owns exchange age and renderer failures.
@@ -165,34 +175,42 @@ The server independently checks names at lookup, including after grant revocatio
   and policy URLs with the example files. The packaged server uses a real
   [HTTPS fixture](../../../scripts/incident-fixture.mjs) checking document,
   variables and bearer. No public deployment is implied.
+- [only prerelease boards accept the binding](../../../packages/server/test/widget-request.test.ts#L323)
+  and [disabled route](../../../packages/server/test/widget-request.test.ts#L277)
+  check admission and execution separately. [changed module bytes cannot start a request](../../../e2e/widget-requests.spec.ts#L161)
+  catches skipped pin verification. [module cannot fetch from its own origin](../../../e2e/widget-requests.spec.ts#L231)
+  catches a frame that retains network access after download.
 - [sends the supplied document and server bearer to the exact endpoint](../../../packages/server/test/widget-request.test.ts#L171)
   establishes the baseline for the denial tables. Removing individual matches
-  admitted stale package, endpoint or resource requests. Bypassing the
-  [credential guard](../../../packages/server/test/widget-request.test.ts#L288)
-  made the adapter contact upstream. [Direct viewer text](../../../packages/server/test/widget-request.test.ts#L336)
-  caught whitespace trimming. [Hostname scenarios](../../../e2e/hosted-deployments.spec.ts#L108)
-  separate missing dashboard permission from upstream refusal of the checkout
-  credential for orders. Sharing the preview grant made the ungranted host succeed.
+  admitted stale package, endpoint or resource requests. Bypassing the credential guard caused
+  [source cannot borrow the widget credential map](../../../packages/server/test/widget-request.test.ts#L288)
+  to observe an upstream call. [direct viewer can send unrelated text verbatim with the approved credential](../../../packages/server/test/widget-request.test.ts#L336)
+  caught whitespace trimming. The suite [widget grants by hostname](../../../e2e/hosted-deployments.spec.ts#L108)
+  distinguishes the ungranted host’s 403 for checkout from the preview host’s
+  HTTP 200 error when requesting orders with the checkout credential.
+  Sharing the preview grant made the ungranted host succeed.
 - [grant cannot bypass board authentication](../../../packages/server/test/widget-request.test.ts#L149)
   and [Security reports the approved bindings without the credential](../../../packages/server/test/widget-request.test.ts#L119)
   cover direct callers and metadata. [an attempted panel override stays on the initiating route](../../../e2e/widget-requests.spec.ts#L283)
   tests path ownership. [closing a session aborts its pending request while the replacement mounts](../../../e2e/widget-requests.spec.ts#L122)
   uses the isolated session harness.
-- The [redirect scenario](../../../e2e/widget-requests.spec.ts#L273) displayed
-  “Redirect followed” with redirect following enabled. Raising the response cap,
-  [timeout](../../../packages/server/test/widget-request.test.ts#L378),
-  [concurrency](../../../packages/server/test/widget-request.test.ts#L406)
-  or [minute budget](../../../packages/server/test/widget-request.test.ts#L436)
-  independently broke the corresponding failure or recovery assertion.
+- [a service redirect cannot supply a result from its target](../../../e2e/widget-requests.spec.ts#L273) displayed
+  “Redirect followed” when redirects were allowed. Raising the time, concurrency
+  and rate limits separately broke the corresponding scenarios in
+  [timeout aborts the pending request](../../../packages/server/test/widget-request.test.ts#L378),
+  [rejects the fifth concurrent call and admits a retry after completion](../../../packages/server/test/widget-request.test.ts#L406)
+  and [rolling minute budget recovers](../../../packages/server/test/widget-request.test.ts#L436).
 
 ### Whole-change review
 
 The original push display reports a signal verdict. The request panel keeps
-source, [failed exchange](../../../e2e/widget-requests.spec.ts#L316),
-[stale age](../../../e2e/widget-requests.spec.ts#L331) and interpretation separate.
-[Keyboard layouts](../../../e2e/widget-requests.spec.ts#L345) at 390 and 1920 pixels
-now keep the control, result and disclosure visible. This checks accessible
-labels and keyboard use, without a live screen-reader session. Sharing the
+source, failures and interpretation separate. The scenarios
+[a lost exchange discloses the failure alongside the previous response age](../../../e2e/widget-requests.spec.ts#L316)
+and [silent widget exchanges become stale after two minutes](../../../e2e/widget-requests.spec.ts#L331) cover failure and age.
+The [keyboard severity filter](../../../e2e/widget-requests.spec.ts#L345) at 390 and 1920 pixels
+kept the control, result and disclosure visible during the earlier layout
+review. We checked accessible labels and keyboard use without a live
+screen-reader session. Sharing the
 permission decision keeps Security aligned with route authorization.
 Keep the separate transport and frame responsibilities. Revisit shared grant
 types when DASH-19 has concrete source scope.

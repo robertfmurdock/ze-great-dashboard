@@ -72,4 +72,4 @@ independently of widgets.
 Agree on the approval format, operator workflow and migration with the owner.
 Prove the policy comparison and startup behavior in both modes, then review
 all credential paths. Require this protection before graduating
-[DASH-18](DASH-18-widget-requests.md) to supported use.
+[DASH-18](../archived/DASH-18-widget-requests.md) to supported use.

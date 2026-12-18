@@ -710,7 +710,7 @@ The grant format and runtime enforcement remain open work.
 
 ## Widget grants and placement — 2026-12-18
 
-Reviewing the [DASH-18](../work/active/DASH-18-widget-requests.md) grant, RoB said:
+Reviewing the [DASH-18](../work/archived/DASH-18-widget-requests.md) grant, RoB said:
 
 > i'd strike board and panel for now and add these things as considerations when we support multiple independent boards on the same server deployment - i feel like there's somethign written about that somewhere already
 

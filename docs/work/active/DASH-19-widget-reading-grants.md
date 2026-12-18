@@ -13,7 +13,7 @@ or a contributor slot to receive names. A board editor who upgrades that rendere
 cannot transfer the permission, even when the new package passes every integrity
 and author policy check. Built-in panels remain useful without a widget grant.
 
-[DASH-18](DASH-18-widget-requests.md) now separates the request credential map
+[DASH-18](../archived/DASH-18-widget-requests.md) now separates the request credential map
 from adapter credentials. Reuse its server-owned approval and disclosure pattern
 in [allowlist.ts](../../../packages/server/src/allowlist.ts). Never interpret an
 HTTP request grant as permission to push a built-in reading. The push contract
