@@ -309,3 +309,20 @@ cannot establish the effects of an arbitrary HTTP exchange. Operators review
 repeated execution and disclosure, authors interpret responses, and the host can
 attest to transport and time. The [initiative](../remote-panels-initiative.md#privileged-widget-access)
 tracks the two outcomes and defers comparison tooling until real grants exist.
+
+## 2026-12-18 — Private widget request channel
+
+An empty connect list still let a push widget fetch from its module origin.
+The browser experiment for [DASH-18](../work/active/DASH-18-widget-requests.md)
+reached that origin before the change. For request sessions the host fetches
+the module after policy verification and sends bytes through the port. The
+sandbox verifies the pin on the blob it imports. Its connect-src allows only
+blobs. This closes the tested fetch path. Navigation and approved code sharing
+data remain separate risks.
+
+The session receives an exchange callback owned by the host. No board can
+supply one yet. A reply must be handled while render is still pending because
+render can await its first request. Keep readiness separate from replies and
+from any future transport disclosure. The browser fixture uses a bundled session
+and the packaged preview frame with intercepted exchanges. It establishes no
+server authorization or incident health.

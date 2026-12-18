@@ -5,10 +5,11 @@ import { bootstrap } from './widget-bootstrap.ts'
 
 export function widgetFrame(c: Context) {
   const origins = c.req.queries('origin') ?? []
+  const isolated = c.req.query('isolated') === '1'
   const pin = widgetIntegritySchema.safeParse(c.req.query('pin'))
   if (
     !pin.success ||
-    !origins.length ||
+    (isolated ? origins.length !== 0 : !origins.length) ||
     origins.length > 17 ||
     origins.some((origin) => !widgetOriginSchema.safeParse(origin).success)
   )
@@ -27,7 +28,7 @@ export function widgetFrame(c: Context) {
       "worker-src 'none'",
       "style-src 'unsafe-inline'",
       `script-src 'sha256-${scriptHash}' blob:`,
-      `connect-src blob: ${origins.join(' ')}`,
+      ['connect-src blob:', ...origins].join(' '),
     ].join('; '),
   )
   return c.html(

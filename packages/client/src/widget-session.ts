@@ -32,7 +32,9 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
   change: (evidence: WidgetEvidence) => void,
+  exchange?: (name: string, inputs: unknown, signal: AbortSignal) => Promise<unknown>,
 ) {
+  let moduleBytes: ArrayBuffer | undefined
   let port: MessagePort | undefined
   let latest: T | null = null
   let sent: T | null = null
@@ -84,6 +86,23 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     port = event.ports[0]
     port.onmessage = ({ data }) => {
       if (closed) return
+      if (
+        exchange &&
+        data?.type === 'request' &&
+        Number.isSafeInteger(data.id) &&
+        typeof data.name === 'string'
+      ) {
+        const { id, name, inputs } = data
+        void exchange(name, inputs, controller.signal).then(
+          (result) => {
+            if (!closed) port?.postMessage({ reply: id, result })
+          },
+          () => {
+            if (!closed) port?.postMessage({ reply: id, failed: true })
+          },
+        )
+        return
+      }
       if (data !== 'ready') {
         if (typeof data === 'string' && Object.hasOwn(failures, data)) fail(data as WidgetFailure)
         return
@@ -96,12 +115,13 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     sent = latest
     port.postMessage({
       url: widget.url,
+      moduleBytes,
       config: widget.config ?? {},
       data: sent,
     })
   }
   void readPolicy(widget.security_policy, controller.signal).then(
-    (result) => {
+    async (result) => {
       if (closed) return
       if (typeof result === 'string') return fail(result)
       verified = result.text
@@ -109,7 +129,26 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       window.clearTimeout(timer)
       timer = window.setTimeout(() => fail('timeout'), 8000)
       const frameParams = new URLSearchParams({ pin: widget.integrity })
-      for (const origin of widgetOrigins(widget)) frameParams.append('origin', origin)
+      if (exchange) {
+        // A frame allowed to download its own module could also send data to that origin.
+        try {
+          const response = await fetch(widget.url, {
+            credentials: 'omit',
+            cache: 'no-store',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            signal: controller.signal,
+          })
+          if (!response.ok) return fail('download')
+          moduleBytes = await response.arrayBuffer()
+          if (closed) return
+          frameParams.set('isolated', '1')
+        } catch {
+          return fail('download')
+        }
+      } else {
+        for (const origin of widgetOrigins(widget)) frameParams.append('origin', origin)
+      }
       window.addEventListener('message', connect)
       frame.addEventListener('load', loadedDocument)
       frame.src = `/widget/v2?${frameParams}`

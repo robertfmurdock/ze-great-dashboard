@@ -38,8 +38,10 @@ Document limits, upstream call costs and how to revoke access.
 
 ## Feature flow
 
-Today the host pushes built-in readings through a private port. Add an optional
-request capability without requiring a dummy health reading or changing data/onData.
+The host pushes built-in readings through a private port. In the private request
+prototype the host downloads the module and the frame checks its pin before
+import. Only the browser fixture supplies the exchange callback. The following
+flow includes the remaining grant and route work.
 
 ```mermaid
 flowchart TD
@@ -92,7 +94,7 @@ subscription protocol.
 
 ## Plan
 
-1. Trace a packaged request from the existing widget session to a controlled origin.
+1. Replace the intercepted exchange with a packaged route to a controlled origin.
    Settle the manifest format, safe manifest acquisition, public request/result API,
    server grant configuration, limits and age policy against the refusal cases.
    Keep the prototype private until the complete path works.
@@ -103,4 +105,17 @@ subscription protocol.
 
 ## Execution log
 
-Planned. [Design decisions](../../logs/remote-panels.md#2026-12-18--privileged-widget-access).
+[Design decisions](../../logs/remote-panels.md#2026-12-18--privileged-widget-access).
+
+### 2026-12-18 — Private session prototype
+
+[Browser scenarios](../../../e2e/widget-requests.spec.ts) exercise mount without a
+reading, selection with complete GraphQL error JSON, reverse completion order,
+changed module bytes, transport failure and a direct fetch to the module origin.
+The prior frame allowed that fetch and lacked request on mount. Skipping import
+integrity let changed bytes render. Routing every reply to the first promise
+prevented the second result appearing.
+
+[Channel design](../../logs/remote-panels.md#2026-12-18--private-widget-request-channel).
+No grant or application route yet. Still prove independent instances, replacement,
+direct route refusals, limits and host disclosures before exposing the feature.
