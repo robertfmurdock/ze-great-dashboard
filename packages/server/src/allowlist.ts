@@ -7,6 +7,7 @@ import {
   readWidgetManifest,
   requestWidgetSchema,
   type Source,
+  sourceCredentialNameSchema,
 } from '@ze-great-dashboard/shared'
 import { ZodError, z } from 'zod'
 import {
@@ -182,7 +183,7 @@ const callSchema = bindingSchema.extend({
 export function sourceCredentials(credentials: CredentialResolver): CredentialResolver {
   return {
     get: (name) =>
-      name.includes('\0') || /^WIDGET_(BEARERS|GRANTS)$/i.test(name)
+      name.includes('\0') || !sourceCredentialNameSchema.safeParse(name).success
         ? undefined
         : credentials.get(name),
   }

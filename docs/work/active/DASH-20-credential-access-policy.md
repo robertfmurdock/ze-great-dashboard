@@ -63,8 +63,9 @@ membership and claims.
 
 Expected `[minor]` for an incubating contract. Require human allowlist review.
 Preserve supported deployments with incubation off. Document migration and
-assess major release impact before requiring approval on existing supported
-installations. This work can ship independently of widgets.
+apply the [breaking change rules](../../contributing.md#contribution-checks) before
+requiring approval on existing supported installations. This work can ship
+independently of widgets.
 
 ## Plan
 

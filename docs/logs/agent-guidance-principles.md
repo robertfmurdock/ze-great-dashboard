@@ -732,3 +732,15 @@ Promoted request ownership and upstream enforcement to [AGENTS.md](../../AGENTS.
 The browser checks the running widget. The server checks authorization of the
 configured widget binding. Direct viewer calls preclude proving code provenance
 for an individual HTTP request.
+
+## Pre-1.0 release markers — 2026-12-18
+
+During DASH-18 review, reserving two credential names raised the question of
+triggering a 1.0 release before the product meets its commitments. RoB decided:
+
+> Use [minor] for pre-1.0 breaking changes going forward and update the rule
+
+> yeah the rule is same as normal semver where <1.0 is treated slightly differently when it comes to major
+
+Promoted to [AGENTS.md](../../AGENTS.md#checks-and-commits) and
+[contributing](../contributing.md#contribution-checks). Migration evidence still applies.

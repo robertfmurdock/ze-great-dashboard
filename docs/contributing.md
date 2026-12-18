@@ -38,9 +38,8 @@ directly, including which observations would support a stronger claim.
 
 An incubating contract can change or disappear. For example, requiring a new widget
 policy pin can be `[minor]` and correcting a preview validation bug can be `[patch]`.
-A change breaking supported boards still requires `[major]`. Never move a regression
-behind the switch to avoid that rule. The [DASH-12 migration](work/archived/DASH-12-feature-incubation.md#delivery)
-had separate one-time approval. To graduate a feature, obtain explicit owner review,
+Follow the [release markers](#contribution-checks) for changes to supported boards.
+Never move a regression behind the switch. To graduate a feature, obtain explicit owner review,
 stabilize its guide and tests, remove its gate and admit it to the supported schema.
 Keep the shared switch for other work.
 
@@ -50,10 +49,12 @@ Install [jq](https://jqlang.org/download/) and run `npm ci` from the root. This 
 Digger and work-cards from the lockfile and activates the tracked Git hooks. The pre-push
 hook runs the local Digger binary without downloading anything.
 
-Start each commit subject with the change's release impact. Use `[major]` for a breaking
-change, `[minor]` for a compatible feature, `[patch]` for a fix and `[none]` for work with
-no release impact. Keep each commit safe to push. Stage intended paths, review the staged
-diff and keep the working tree consistent with it while the pre-commit hook runs.
+Start each commit subject with the change's release impact. A breaking change to
+supported behavior uses `[minor]` before 1.0 and `[major]` from 1.0 onward. Document the
+migration in either case. Use `[minor]` for a compatible feature, `[patch]` for a fix
+and `[none]` for work with no release impact. Keep each commit safe to push.
+Stage intended paths, review the staged diff and keep the working tree consistent
+with it while the pre-commit hook runs.
 
 Attribute work by ending the subject with the card IDs it advances, primary first.
 Use `[no-story]` for work without a card. Two examples follow.

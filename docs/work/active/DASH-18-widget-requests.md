@@ -132,6 +132,15 @@ refresh, revocation and [the chosen limits](../../logs/remote-panels.md#2026-12-
 The [example board](../../../boards/incidents.yaml) is rejected by the built
 validator when disabled and admitted with incubation enabled.
 
+### 2026-12-18 — Reserved source credential names
+
+The [configuration checks](../../../packages/shared/test/config/board-config.test.ts#L54)
+catch both reserved names before an adapter can report a missing credential.
+The former validator admitted all six reserved cases across both modes.
+No affected consumer board was available. The [representative migration](../../board-configuration.md#credentials)
+uses the published example with a conflicting reference and its corrected copy.
+The server independently checks names at lookup, including after grant revocation.
+
 ## Closeout review
 
 ### Component map

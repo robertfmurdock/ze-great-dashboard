@@ -51,6 +51,67 @@ describe('the example board configs', () => {
   )
 })
 
+describe('source credential names', () => {
+  for (const [mode, schema] of [
+    ['supported', boardConfigSchema],
+    ['prerelease', prereleaseBoards.boardConfigSchema],
+  ] as const) {
+    for (const [field, source] of [
+      ['token_env', { ...github, token_env: 'WIDGET_BEARERS' }],
+      [
+        'github_app.private_key_env',
+        {
+          ...github,
+          github_app: {
+            app_id_env: 'APP_ID',
+            private_key_env: 'widget_grants',
+            installation_id_env: 'INSTALL_ID',
+          },
+        },
+      ],
+      [
+        'entra_token_file_env',
+        {
+          type: 'azure-devops',
+          organization: 'org',
+          project: 'project',
+          entra_token_file_env: 'Widget_Bearers',
+        },
+      ],
+    ] as const)
+      test(
+        `${mode} rejects a reserved ${field} and explains the migration`,
+        mint({
+          setup: () => ({ config: { ...validConfig, sources: { ci: source } } }),
+          exercise: ({ config }) => schema.safeParse(config),
+          verify: (result) => {
+            expect(result.error?.issues ?? []).toContainEqual(
+              expect.objectContaining({
+                path: ['sources', 'ci', ...field.split('.')],
+                message: expect.stringContaining('Rename the source credential'),
+              }),
+            )
+          },
+        }),
+      )
+    test(
+      `${mode} accepts a distinct source name with the same prefix`,
+      mint({
+        setup: () => ({
+          config: {
+            ...validConfig,
+            sources: { ci: { ...github, token_env: 'WIDGET_BEARERS_CI' } },
+          },
+        }),
+        exercise: ({ config }) => schema.safeParse(config),
+        verify: (result) => {
+          expect(result.success).toBe(true)
+        },
+      }),
+    )
+  }
+})
+
 describe('the board config schema', () => {
   describe('GitHub check selection', () => {
     function progressBoard(name = 'Gradle') {

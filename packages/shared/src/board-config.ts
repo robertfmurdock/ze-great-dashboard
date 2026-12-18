@@ -397,10 +397,22 @@ const createPanelSchema = (mode: DashboardMode) =>
 
 export type Panel = z.infer<ReturnType<typeof createPanelSchema>>
 
+// JSON Schema patterns have no case-insensitive flag.
+const reservedNames = ['WIDGET_BEARERS', 'WIDGET_GRANTS']
+  .join('|')
+  .replace(/[A-Z]/g, (letter) => `[${letter}${letter.toLowerCase()}]`)
+export const sourceCredentialNameSchema = z
+  .string()
+  .min(1)
+  .regex(
+    new RegExp(`^(?!(?:${reservedNames})$)`),
+    'WIDGET_BEARERS and WIDGET_GRANTS are reserved. Rename the source credential and update this reference.',
+  )
+
 export const githubAppSchema = z.object({
-  app_id_env: z.string().min(1),
-  private_key_env: z.string().min(1),
-  installation_id_env: z.string().min(1),
+  app_id_env: sourceCredentialNameSchema,
+  private_key_env: sourceCredentialNameSchema,
+  installation_id_env: sourceCredentialNameSchema,
 })
 
 const sourceAuthenticationSchema = {
@@ -508,7 +520,12 @@ export const gitlabCiSourceSchema = z.looseObject({
 export type GitlabCiSource = z.infer<typeof gitlabCiSourceSchema>
 
 export const sourceSchema = z
-  .looseObject({ type: z.string().min(1), ...sourceAuthenticationSchema })
+  .looseObject({
+    type: z.string().min(1),
+    token_env: sourceCredentialNameSchema.optional(),
+    github_app: githubAppSchema.optional(),
+    entra_token_file_env: sourceCredentialNameSchema.optional(),
+  })
   .superRefine(exactlyOneGithubAuthenticationMode)
 
 export type Source = z.infer<typeof sourceSchema>

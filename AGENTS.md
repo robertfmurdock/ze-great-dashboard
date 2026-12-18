@@ -45,6 +45,7 @@
 - Every commit must be immediately releasable regardless of branch, push or card status.
   When consumers must remain unaffected, enforce that in code. Start subjects with release impact
   (`[minor]` feature, `[patch]` user-facing fix, `[none]` no impact). Never defer markers.
+  For breaking changes to supported behavior use `[minor]` before 1.0 and `[major]` from 1.0 onward.
   End with meaningfully advanced card IDs, primary first, e.g.
   `[patch] Disclose missing selected checks [DASH-1]`. Opening or linking alone doesn't count.
   [Digger and jq](docs/contributing.md#contribution-checks) require a card ID or explicit
@@ -73,8 +74,8 @@ Identify unsettled new contracts on their work card. Start them behind the one o
 `ENABLE_PRERELEASE_FEATURES=true`. Name the off/on evidence and owner review needed to graduate.
 Use one build, extend the shared schema, reject disabled input explicitly and guard execution.
 Keep security, disclosures and release checks in both modes. Never hide regressions behind the flag.
-Only changes confined to incubation can break compatibility as `[minor]` features or `[patch]`
-fixes. Supported breakage remains `[major]`. After explicit owner review, stable docs and tests,
+Compatibility changes confined to incubation use `[minor]` for features or `[patch]` for fixes.
+For supported behavior follow the release rules above. After explicit owner review, stable docs and tests,
 remove only that feature's gate and admit it to the supported schema. See
 [contributing](docs/contributing.md#feature-incubation).
 

@@ -826,6 +826,16 @@ sources:
 The deployment must provide `GITHUB_TOKEN` through a separate runtime secret/environment strategy.
 Anyone who can read the board file can see its contents.
 
+The server reserves `WIDGET_BEARERS` and `WIDGET_GRANTS` for widget settings, ignoring
+case, even with prerelease features off. If a source uses either name, rename its
+environment variable or secret key and update the board reference before upgrading.
+This applies to tokens, GitHub App credentials and Entra token file references.
+
+In a representative copy of the [example board](../boards/example.yaml), the built
+validator rejected `token_env: WIDGET_BEARERS` at `sources["example-github"].token_env`
+with “Rename the source credential and update this reference.” The same board passed
+with `token_env: GITHUB_TOKEN`.
+
 The published AWS template does not populate arbitrary `token_env` variables. Its default deployment
 therefore supports public sources; private sources need the consumer-owned integration described in
 [Private sources](aws-setup.md#private-sources).

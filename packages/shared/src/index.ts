@@ -55,6 +55,7 @@ export {
   securityPolicies,
   securityPolicySchema,
   slotDisabled,
+  sourceCredentialNameSchema,
   sourceSchema,
   supportedBoards,
   type TestCountPanel,
