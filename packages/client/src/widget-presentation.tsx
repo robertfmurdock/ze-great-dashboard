@@ -1,4 +1,10 @@
-import { type Board, dashboardMode, type Panel } from '@ze-great-dashboard/shared/browser'
+import {
+  type Board,
+  dashboardMode,
+  type Panel,
+  readWidgetManifest,
+  type SecurityDetailsResponse,
+} from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
 
@@ -15,24 +21,38 @@ export function WidgetPermissions({
   board,
   prerelease,
   widgetEvidence,
+  widgetRequests,
 }: {
   board: Board
   prerelease: boolean | undefined
+  widgetRequests?: SecurityDetailsResponse['widgetRequests']
   widgetEvidence: ReadonlyMap<Panel, WidgetEvidence> | undefined
 }) {
   const { Permissions, notice } = widgetPresentation(prerelease)
   const entries = board.panels.flatMap((panel) => {
-    const widget = panel.widget ?? panel.contributors_widget
+    const request = panel.request_widget
+    const manifest = request && readWidgetManifest(request.manifest)
+    const widget = panel.widget ?? panel.contributors_widget ?? manifest?.widget
     if (!widget) return []
     const name = panel.label ?? panel.id
-    const title = `${name} · ${panel.widget ? 'Whole panel' : 'Head commit contributors'}`
+    const title = `${name} · ${panel.widget || request ? 'Whole panel' : 'Head commit contributors'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
         <Permissions
           name={name}
           widget={widget}
-          slot={!panel.widget}
+          request={request}
+          operations={widgetRequests
+            ?.filter(
+              (grant) =>
+                grant.panel === panel.id &&
+                grant.integrity === request?.integrity &&
+                grant.resource === request.resource &&
+                grant.endpoint === request.endpoint,
+            )
+            .map((grant) => grant.operation)}
+          slot={Boolean(panel.contributors_widget)}
           evidence={widgetEvidence?.get(panel)}
         />
       </section>,
@@ -49,6 +69,8 @@ export function WidgetPermissions({
 }
 
 type WidgetEntry = {
+  request?: Panel['request_widget']
+  operations?: string[]
   slot: boolean
   name: string
   widget: NonNullable<Panel['widget']>
@@ -59,25 +81,40 @@ function DisabledPermissions() {
   return <p>Widget disabled. This page does not run the module or send it readings.</p>
 }
 
-function EnabledPermissions({ name, widget, evidence, slot }: WidgetEntry) {
+function EnabledPermissions({ name, widget, evidence, slot, request, operations }: WidgetEntry) {
   const failure = evidence?.failure
   return (
     <>
       {failure && <strong>⚠ {failures[failure]}</strong>}
-      <p>
-        Code from <code>{new URL(widget.url).origin}</code> can read{' '}
-        {slot
-          ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
-          : 'the public configuration and the full reading, including source links and error details.'}
-      </p>
-      <strong>Allowed connections</strong>
-      <ul aria-label={`Allowed connections for ${name}`}>
-        {widgetOrigins(widget).map((origin) => (
-          <li key={origin}>
-            <code>{origin}</code>
-          </li>
-        ))}
-      </ul>
+      {request ? (
+        <p>
+          Code from <code>{new URL(widget.url).origin}</code> can request the complete JSON
+          response, including errors and extra fields, for server-approved operations at{' '}
+          <code>{request.endpoint}</code> for <strong>{request.resource}</strong>.{' '}
+          {operations
+            ? `Approved operations for this version: ${operations.join(', ') || 'none'}.`
+            : 'Current grants unavailable.'}{' '}
+          Every board viewer can inspect responses. The frame cannot fetch external URLs directly.
+          Trust the author to handle and share data appropriately.
+        </p>
+      ) : (
+        <>
+          <p>
+            Code from <code>{new URL(widget.url).origin}</code> can read{' '}
+            {slot
+              ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
+              : 'the public configuration and the full reading, including source links and error details.'}
+          </p>
+          <strong>Allowed connections</strong>
+          <ul aria-label={`Allowed connections for ${name}`}>
+            {widgetOrigins(widget).map((origin) => (
+              <li key={origin}>
+                <code>{origin}</code>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {evidence?.policy ? (
         <>
           <p>

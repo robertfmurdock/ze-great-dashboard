@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://assets.example.org/dashboard/preview/board-config.prerelease.schema.json
+boards:
+  requests:
+    panels:
+      - id: checkout
+        type: widget-request
+        request_widget:
+          endpoint: https://incidents.example.org/graphql
+          resource: checkout
+          integrity: sha256-J+t3JT2EK0avz/Epp7Z+AuRuqu8DUTqIw3zSfpbxBFg=
+          manifest: |
+            {
+              "widget": {
+                "url": "https://widgets.example.org/incidents.mjs",
+                "integrity": "sha256-OxjhBGnADfHikNkGPMr/Ppeiy+p+s99fcTLw94mpKPk=",
+                "security_policy": {
+                  "url": "https://widgets.example.org/incidents.txt",
+                  "integrity": "sha256-JgLy1vz3yi9JPamuTHRIo2qBSpl6pCj6L27nEaf6+fg="
+                }
+              },
+              "operations": [
+                {
+                  "name": "incidents",
+                  "method": "POST",
+                  "body": {
+                    "query": "query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }"
+                  },
+                  "parameters": "variables",
+                  "resource": "service",
+                  "inputs": {
+                    "severity": ["all", "critical", "warning"]
+                  },
+                  "disclosure": "full-json"
+                }
+              ]
+            }

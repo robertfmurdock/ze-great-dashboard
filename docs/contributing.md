@@ -4,6 +4,10 @@
 
 Use Node.js 26+ and npm 11+.
 
+Browser checks require the OpenSSL command-line tool to generate a temporary TLS certificate
+for the incident fixture. Only the test container trusts it. This keeps real HTTPS verification
+in the packaged exchange without committing a key or installing another npm dependency.
+
 Browser checks use Docker by default, so install Docker Desktop or use a Linux Docker engine. The
 containerized Playwright server keeps local browsers aligned with CI. If your environment deliberately
 manages Playwright browsers natively, opt out explicitly with `PLAYWRIGHT_DOCKER=0 npm run test:browser`.

@@ -7,6 +7,7 @@ import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
+import { WidgetRequestPanel } from './WidgetRequestPanel.tsx'
 import { widgetPresentation } from './widget-presentation.tsx'
 
 const singlePolling = {
@@ -61,6 +62,12 @@ export const panelFeatures = {
     Renderer: TestCountPanel,
     polling: singlePolling,
     projectDiagnostic: projectTestCountDiagnostic,
+  },
+  'widget-request': {
+    symbol: { glyph: '⇄', label: 'Widget request' },
+    Renderer: WidgetRequestPanel,
+    polling: { kind: 'local' },
+    projectDiagnostic: basicDiagnostic,
   },
   'pipeline-animation-demo': {
     symbol: { glyph: '✦', label: 'Pipeline animation demo' },

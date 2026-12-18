@@ -24,6 +24,9 @@ import {
   type PanelOperation,
   permitsPanelOperation,
   permitsPullRequestBuildBranch,
+  sourceCredentials,
+  type WidgetSettings,
+  widgetAuthorizer,
 } from './allowlist.ts'
 import { assetPathId, type ServerConfig } from './config.ts'
 import { type CredentialResolver, environmentCredentials } from './credentials.ts'
@@ -42,9 +45,11 @@ import { renderIndexHtml } from './render.ts'
 import type { DeploymentSecurityState } from './security-posture.ts'
 import { type Fetcher, TemplateCache } from './template.ts'
 import { type AdapterResult, adapterRouteResponse } from './upstream.ts'
+import { boundedJson, widgetExchange } from './widget-exchange.ts'
 import { widgetFrame } from './widget-frame.ts'
 
 export type AppDependencies = {
+  widgetSettings?: WidgetSettings
   config: ServerConfig
   /**
    * Injected rather than imported, which is what makes the template behavior testable without a
@@ -83,7 +88,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     config.board ?? Object.keys(deps.boardConfig?.boards ?? {})[0] ?? 'ze-great-team'
   const allowlist =
     deps.allowlist ?? (deps.boardConfig ? deriveAllowlist(deps.boardConfig) : new Map())
-  const credentials = deps.credentials ?? environmentCredentials()
+  const credentials = sourceCredentials(deps.credentials ?? environmentCredentials())
   const githubClient = createGithubClient(credentials)
   const logger = deps.logger ?? consoleLogger
   const diagnosticContext = serverDiagnosticContext(
@@ -160,7 +165,23 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
 
   app.get('/', (c) => renderEntrypoint(c.req.raw, selectedBoard))
-  if (contract.mode.widgets === 'enabled') app.get('/widget/v2', widgetFrame)
+  const requests =
+    contract.mode.widgets === 'enabled'
+      ? widgetAuthorizer(deps.boardConfig, deps.widgetSettings)
+      : undefined
+  if (requests) {
+    app.get('/widget/v2', widgetFrame)
+    const exchange = widgetExchange(deps.fetcher ?? globalThis.fetch)
+    app.post('/api/widget/:board/:panel', async (c) => {
+      c.header('cache-control', 'no-store')
+      if (c.req.header('content-type') !== 'application/json')
+        return c.json({ state: 'error' }, 415)
+      const input = await boundedJson(c.req.raw.body, 8192).catch(() => undefined)
+      const call = requests.authorize(c.req.param('board'), c.req.param('panel'), input)
+      if (!call) return c.json({ state: 'error' }, 403)
+      return c.json(await exchange(call))
+    })
+  }
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]
@@ -178,12 +199,15 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     })
   })
   app.get('/api/boards/:board/security', (c) => {
-    if (!deps.boardConfig?.boards[c.req.param('board')] || !deps.boardConfig.auth)
-      return c.notFound()
+    const board = deps.boardConfig?.boards[c.req.param('board')]
+    if (!board || !deps.boardConfig?.auth) return c.notFound()
     const policy = authorizationForAuth(deps.boardConfig.auth)
     return c.json(
       securityDetailsResponseSchema.parse({
         oidc: true,
+        widgetRequests: board.panels.some((panel) => panel.request_widget)
+          ? requests?.disclose(c.req.param('board'))
+          : undefined,
         policy:
           policy.mode === 'claim'
             ? { mode: policy.mode, claim: policy.claim, match: policy.match }
@@ -512,6 +536,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
 
 /** Reduce an incoming API path to a bounded route label; dynamic segments and query values never enter logs. */
 function apiRouteTemplate(path: string): string {
+  if (/^\/api\/widget\/[^/]+\/[^/]+$/.test(path)) return '/api/widget/:board/:panel'
   if (path === '/api/boards' || /^\/api\/boards\/[^/]+$/.test(path)) return '/api/boards/:board'
   if (/^\/api\/boards\/[^/]+\/security$/.test(path)) return '/api/boards/:board/security'
   if (/^\/api\/boards\/[^/]+\/(rendered|authored)$/.test(path)) return '/api/boards/:board/:layout'

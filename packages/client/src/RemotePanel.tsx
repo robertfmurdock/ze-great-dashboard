@@ -51,11 +51,13 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   diagnostics,
   reportWidgetEvidence,
   widget,
+  exchange,
   data,
   title,
   children,
 }: Pick<PanelProps, 'panel' | 'diagnostics' | 'reportWidgetEvidence'> & {
   widget: NonNullable<PanelProps['panel']['widget']>
+  exchange?: Parameters<typeof startWidget>[3]
   data: T | null
   title: string
   children: (frame: React.ReactNode, failure: string | undefined) => React.ReactNode
@@ -65,10 +67,10 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
   useLayoutEffect(() => {
     if (!frame.current) return
-    const current = startWidget<T>(frame.current, widget, setEvidence)
+    const current = startWidget<T>(frame.current, widget, setEvidence, exchange)
     session.current = current
     return current.close
-  }, [widget])
+  }, [widget, exchange])
   useLayoutEffect(() => session.current?.push(data))
   const { state, failure: reason } = evidence
   useEffect(() => {

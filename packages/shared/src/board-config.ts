@@ -8,6 +8,7 @@ import {
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 import { widgetIntegritySchema } from './widget-integrity.ts'
+import { artifactFields, readWidgetManifest, widgetSchema } from './widget-manifest.ts'
 
 /**
  * The board config schema.
@@ -173,42 +174,20 @@ export const httpValueGroupedPanelSchema = httpValuePanelIdentitySchema.extend({
 export type HttpValueGroupedPanel = z.infer<typeof httpValueGroupedPanelSchema>
 
 export const runningAnimationSchema = z.enum([...visibleRunningAnimations, 'off'])
+export { readWidgetManifest, widgetOriginSchema } from './widget-manifest.ts'
 export type { RunningAnimation }
-
-const widgetOriginPattern = /^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*(?::[0-9]+)?$/
-export const widgetOriginSchema = z
-  .string()
-  .regex(widgetOriginPattern)
-  .refine(
-    (value) => URL.parse(value)?.origin === value,
-    'Use a canonical HTTPS origin without a path',
-  )
-
 export { widgetIntegritySchema }
 
-const artifactFields = {
-  url: z
+export const requestWidgetSchema = z.strictObject({
+  manifest: z
     .string()
-    .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+$/)
-    .refine((value) => {
-      const url = URL.parse(value)
-      return (
-        url &&
-        value === url.href &&
-        !url.username &&
-        !url.password &&
-        widgetOriginSchema.safeParse(url.origin).success
-      )
-    }, 'Use a canonical HTTPS artifact URL without credentials, query or fragment'),
+    .refine(
+      (text) => Boolean(readWidgetManifest(text)),
+      'Supply a valid JSON widget manifest of at most 64 KiB',
+    ),
   integrity: widgetIntegritySchema,
-}
-const widgetSchema = z.strictObject({
-  ...artifactFields,
-  security_policy: z.strictObject(artifactFields, {
-    error: 'Add security_policy with the reviewed HTTPS url and SHA-256 integrity or remove widget',
-  }),
-  connect: z.array(widgetOriginSchema).max(16).optional(),
-  config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
+  endpoint: artifactFields.url,
+  resource: z.string().min(1).max(128),
 })
 
 export const prereleaseFlag = z
@@ -220,6 +199,8 @@ export const widgetDisabled =
 export const slotDisabled =
   'Remove contributors_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 // Loose panels would otherwise accept an unrecognized widget as an extra field.
+const requestDisabled =
+  'Remove the widget-request panel or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 const widgetFields = {
   disabled: z.never({ error: widgetDisabled }),
   enabled: widgetSchema,
@@ -246,6 +227,10 @@ const createPanelSchema = (mode: DashboardMode) =>
   z
     .looseObject({
       contributors: z.boolean().optional(),
+      request_widget: (mode.widgets === 'enabled'
+        ? requestWidgetSchema
+        : z.never({ error: requestDisabled })
+      ).optional(),
       widget: widgetFields[mode.widgets].optional(),
       contributors_widget: (mode.widgets === 'enabled'
         ? widgetSchema.omit({ config: true, connect: true })
@@ -302,6 +287,19 @@ const createPanelSchema = (mode: DashboardMode) =>
       github_checks: githubChecksSchema.optional(),
     })
     .superRefine((panel, ctx) => {
+      if (
+        (panel.type === 'widget-request') !== Boolean(panel.request_widget) ||
+        (panel.request_widget && (panel.source || panel.widget || panel.contributors_widget))
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['request_widget'],
+          message:
+            mode.widgets === 'enabled'
+              ? 'Use request_widget only with type widget-request and without a source or other widget'
+              : requestDisabled,
+        })
+      }
       if (
         panel.widget &&
         !(

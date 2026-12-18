@@ -1,0 +1,3 @@
+This widget asks for incidents on mount and when the viewer changes severity.
+It displays incident titles or the first application error. It receives the
+entire JSON response. It does not persist or forward that response.

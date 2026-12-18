@@ -41,6 +41,8 @@ export async function startup(
   let category: StartupFailureCategory = 'configuration'
   try {
     const config = loadConfig(env)
+    if (!config.prerelease && env.WIDGET_GRANTS !== undefined)
+      throw new Error('WIDGET_GRANTS requires ENABLE_PRERELEASE_FEATURES=true')
     const fetcher = options.fetcher ?? globalThis.fetch
 
     // Local binds cannot enter the blocked posture, so retain the dev template-race behavior while
@@ -105,6 +107,7 @@ export async function startup(
     return {
       app: createApp({
         config: resolvedConfig,
+        widgetSettings: { grants: env.WIDGET_GRANTS, bearers: env.WIDGET_BEARERS },
         fetcher,
         boardConfig,
         allowlist,

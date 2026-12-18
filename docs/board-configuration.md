@@ -579,6 +579,78 @@ opt into **all** incubating features. Their configuration and author APIs may ch
 or disappear without a major release. Built-in HTTP values, pipelines and optional
 GitHub contributor names work in both modes.
 
+### Approve a widget request
+
+Use this incubating panel when a viewer needs to filter a result in place. The
+[incident board](../boards/incidents.yaml) lets the widget query checkout on
+mount and change severity. The [module](../examples/widgets/incidents.mjs),
+[author statement](../examples/widgets/incidents.txt), [manifest](../examples/widgets/incidents.json)
+and [server grants](../examples/widgets/incidents-grants.json) form one example.
+The example domains are placeholders. Supply your own HTTPS service and file hosts.
+
+**Decide who may see the entire response.** Every viewer with board access can
+repeat a granted operation directly and inspect all returned JSON, including
+errors and extra fields. Approved code can share it. Use a narrowly scoped bearer
+and a service that never echoes secrets. Review the actual query, variable choices,
+upstream permissions, cost and effects of repeated execution. The server cannot
+determine whether an operation changes data. Protect access to the dashboard
+and its board configuration before granting access.
+
+1. Review and [publish the two files](widget-author.md#publish-and-pin). Update
+   their URLs and pins in the manifest. Inspect its literal JSON body and parameter
+   bindings. The server never downloads a manifest. Copy the reviewed JSON into
+   the board's YAML literal block, preserving the final newline. Compute the
+   manifest pin from that same UTF-8 file. Set it in both the board and grant.
+2. Set the same exact endpoint and resource on the panel and in the grant. Use
+   a canonical HTTPS URL with a path and no credentials, query or fragment.
+   Match board ID, panel ID and operation name exactly. Each operation needs
+   one grant. Missing or duplicate matches deny the call. Treat a new manifest,
+   module or statement as a new review. Only the administrator updates grants.
+3. From a source checkout with dependencies installed, check the files and
+   validate the board. Validation checks configuration and pins. It cannot
+   establish server permission or reachability.
+
+```sh
+printf 'sha256-'
+openssl dgst -sha256 -binary examples/widgets/incidents.json | openssl base64 -A
+printf '\n'
+npm run build:packages
+ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config boards/incidents.yaml
+```
+
+4. Enable incubation on the server. Supply the grant array as the JSON string
+   `WIDGET_GRANTS` in its environment, or in the individual hostname entry of
+   `DASHBOARD_HOSTS_FILE` for hosted deployments. Hosted entries do not inherit
+   process grants. Inject `WIDGET_BEARERS` separately as a server environment
+   secret, a JSON object such as `{"feed":"REPLACE_WITH_SECRET"}`. The grant's
+   `credential` selects that key. These names are reserved from source adapters.
+   Never put a bearer on the board, in the manifest or in a hosts file. Avoid
+   duplicating the token under another source name. This example uses direct
+   server settings. It does not provision AWS secrets or Compose variables.
+5. Restart the server and reload the board. Forward POST requests to
+   `/api/widget/:board/:panel` and preserve the frame route and headers.
+   Inspect the source and response age outside the frame. On OIDC boards,
+   **Security** lists current approved operations for the loaded binding and what they can disclose.
+   Compare those names against the server grant array to check effective scope.
+
+The host reports transport separately from the widget's interpretation. An HTTP
+200 response can still contain application errors. A missing response, failed
+request, stale exchange (two minutes, checked every ten seconds) or renderer
+failure is labeled outside the frame. The example makes one upstream POST per
+mount and one per change. Each viewer and reload adds calls. There is no
+automatic polling or retry. Each dashboard instance shares four concurrent
+calls and 60 starts per rolling minute across all grants. Replicas and cold
+starts have independent budgets. Requests allow 8 KiB from the browser,
+256 KiB of response JSON after decompression and five seconds upstream.
+Redirects fail. The frame has no direct external fetch permission.
+
+**Rotate** by replacing the bearer under the same key and restarting every
+instance. **Revoke** by removing the grant and restarting every instance.
+Verify that the old request fails. Revoke the upstream credential immediately
+if needed. In-flight calls and previously shared responses cannot be recalled.
+For full rollback remove the request panels and unset `WIDGET_GRANTS` before
+[disabling incubation](#enable-or-roll-back-widgets).
+
 ### Enable or roll back widgets
 
 Only the operator can opt in. Set `ENABLE_PRERELEASE_FEATURES=true` for validation,
@@ -632,7 +704,8 @@ cmp package/widgets/release.mjs examples/widgets/release.mjs &&
 ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config migrated.yaml
 ```
 
-To roll back, remove every widget block, restore the standard modeline and validate
+To roll back, remove request panels, server grants and every widget block.
+Restore the standard modeline and validate
 with the switch off. Deploy the built-in board before disabling the switch and
 restarting or redeploying the server. Reload or close every dashboard tab. Disabling
 blocks new frame loads but cannot stop code already running or retract delivered data.

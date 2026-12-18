@@ -62,21 +62,26 @@ async function testCoreCommands(artifactRoot) {
     const builtin = 'boards/example.yaml'
     runCore(builtin, 'false', command)
     runCore(builtin, 'true', command)
-    const result = JSON.parse(runCore(example, 'true', command))
-    assert.ok(command === 'validate' ? result.valid : result.artifactChecksums['board.yaml'])
     assert.throws(
       () => runCore(example, 'TRUE', command),
       /Set ENABLE_PRERELEASE_FEATURES to true or false/,
     )
-    for (const mode of [undefined, 'false']) {
-      assert.throws(
-        () => runCore(example, mode, command),
-        (error) => {
-          assert.match(error.stderr, /ENABLE_PRERELEASE_FEATURES=true/)
-          assert.match(error.stderr, /boards.releases.panels\[0\].widget/)
-          return error.status === 1
-        },
-      )
+    for (const [path, location] of [
+      [example, /boards.releases.panels\[0\].widget/],
+      ['boards/incidents.yaml', /boards.requests.panels\[0\].request_widget/],
+    ]) {
+      const result = JSON.parse(runCore(path, 'true', command))
+      assert.ok(command === 'validate' ? result.valid : result.artifactChecksums['board.yaml'])
+      for (const mode of [undefined, 'false']) {
+        assert.throws(
+          () => runCore(path, mode, command),
+          (error) => {
+            assert.match(error.stderr, /ENABLE_PRERELEASE_FEATURES=true/)
+            assert.match(error.stderr, location)
+            return error.status === 1
+          },
+        )
+      }
     }
   }
 }

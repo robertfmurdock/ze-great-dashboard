@@ -9,6 +9,22 @@ reading, including links and errors. The [contributors slot](#pipeline-contribut
 receives only commit attribution. Both narrow the original Widget Extensibility sketch
 by requiring integrity and forbidding trusted mode.
 
+## Widget-initiated requests
+
+[Request panels](board-configuration.md#approve-a-widget-request) use a separate
+contract from the pushed readings described below. A board carries the public
+manifest text, its pin and the endpoint and resource it expects. The server
+verifies that pin at admission. It intersects configured bindings with independent
+server grants at boot. Security details and the authenticated route use the same
+effective permissions. The endpoint in a call only detects stale clients. Only
+the matched grant supplies the actual destination and credential.
+
+The host downloads policy and module without credentials. The isolated frame
+can fetch blobs only. It verifies the module before import, assigns request IDs
+within one port and resolves replies independently of render acknowledgements.
+Host evidence describes exchanges. The widget interprets the entire result.
+[Design record](logs/remote-panels.md#2026-12-18--request-grants-and-disclosure).
+
 ## Authority
 
 Keep the actual signal as the panel type. An optional strict `widget` block selects replacement

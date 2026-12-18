@@ -73,6 +73,7 @@ function Dashboard({
         : undefined,
     [accessToken, onDenied],
   )
+  const requestContext = useMemo(() => ({ env, auth }), [env, auth])
   useClientUpdate({ env, diagnostics, auth })
   const { board, loadedBoardName } = useBoardConfig({ env, diagnostics, auth })
   const currentBoard = loadedBoardName === env.board ? board : undefined
@@ -138,6 +139,7 @@ function Dashboard({
             .filter((panel) => !isZeroPosition(panel.position))
             .map((panel) => (
               <PanelRenderer
+                requestContext={requestContext}
                 prerelease={env.prerelease}
                 reportWidgetEvidence={reportEvidence}
                 key={panel.id}

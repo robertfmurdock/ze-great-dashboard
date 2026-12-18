@@ -46,6 +46,8 @@ export {
   pullRequestHealthPanelSchema,
   type ReleaseBoardValidation,
   type RunningAnimation,
+  readWidgetManifest,
+  requestWidgetSchema,
   resolveRefreshMillis,
   runningAnimationSchema,
   type SecurityPolicy,

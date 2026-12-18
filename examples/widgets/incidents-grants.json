@@ -1,0 +1,11 @@
+[
+  {
+    "board": "requests",
+    "panel": "checkout",
+    "integrity": "sha256-J+t3JT2EK0avz/Epp7Z+AuRuqu8DUTqIw3zSfpbxBFg=",
+    "endpoint": "https://incidents.example.org/graphql",
+    "resource": "checkout",
+    "operation": "incidents",
+    "credential": "feed"
+  }
+]

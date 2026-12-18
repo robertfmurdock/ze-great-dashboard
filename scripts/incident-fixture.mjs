@@ -1,0 +1,127 @@
+import { execFileSync } from 'node:child_process'
+import { readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:https'
+import { join } from 'node:path'
+import { json } from 'node:stream/consumers'
+import { parse } from 'yaml'
+
+const token = 'fixture-incident-bearer'
+const query =
+  'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
+
+export async function incidentFixture(directory) {
+  const key = join(directory, 'key.pem')
+  const cert = join(directory, 'cert.pem')
+  const config = join(directory, 'tls.cnf')
+  await writeFile(
+    config,
+    `[req]
+prompt=no
+distinguished_name=dn
+x509_extensions=ext
+[dn]
+CN=host.docker.internal
+[ext]
+subjectAltName=DNS:host.docker.internal
+basicConstraints=critical,CA:TRUE
+`,
+  )
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-days',
+      '1',
+      '-config',
+      config,
+      '-keyout',
+      key,
+      '-out',
+      cert,
+    ],
+    { stdio: 'pipe' },
+  )
+  const manifest = await readFile(
+    new URL('../examples/widgets/incidents.json', import.meta.url),
+    'utf8',
+  )
+  const board = parse(await readFile(new URL('../boards/incidents.yaml', import.meta.url), 'utf8'))
+  const example = board.boards.requests.panels[0]
+  const [grant] = JSON.parse(
+    await readFile(new URL('../examples/widgets/incidents-grants.json', import.meta.url), 'utf8'),
+  )
+  if (
+    example.request_widget.manifest !== manifest ||
+    example.request_widget.endpoint !== grant.endpoint
+  )
+    throw new Error('Review the incident example bindings')
+  const server = createServer(
+    { key: await readFile(key), cert: await readFile(cert) },
+    async (req, res) => {
+      if (req.url === '/redirect-target') {
+        res
+          .writeHead(200, { 'content-type': 'application/json' })
+          .end(JSON.stringify({ data: { incidents: [{ title: 'Redirect followed' }] } }))
+        return
+      }
+      const body = await json(req).catch(() => null)
+      const { service, severity } = body?.variables ?? {}
+      if (
+        req.url !== '/graphql' ||
+        req.method !== 'POST' ||
+        req.headers.authorization !== `Bearer ${token}` ||
+        body?.query !== query ||
+        !['checkout', 'orders'].includes(service) ||
+        Object.keys(body.variables).length !== 2 ||
+        Object.keys(body).length !== 2
+      ) {
+        res.writeHead(403).end()
+        return
+      }
+      if (service === 'orders' && severity === 'warning') {
+        res.writeHead(307, { location: '/redirect-target' }).end()
+        return
+      }
+      const incidents = [{ title: `${service} stalled` }, { title: `${service} delayed` }]
+      const payload =
+        severity === 'warning'
+          ? { errors: [{ message: 'Incident feed incomplete' }] }
+          : { data: { incidents: severity === 'critical' ? incidents.slice(0, 1) : incidents } }
+      res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ ...payload, extensions: { trace: 'public fixture detail' } }))
+    },
+  )
+  await new Promise((resolve, reject) => server.listen(0, '::', resolve).once('error', reject))
+  const endpoint = `https://host.docker.internal:${server.address().port}/graphql`
+  const checkout = { ...example, request_widget: { ...example.request_widget, endpoint } }
+  const panels = [
+    checkout,
+    {
+      ...checkout,
+      id: 'orders',
+      request_widget: { ...checkout.request_widget, resource: 'orders' },
+    },
+  ]
+  const grants = [
+    { ...grant, endpoint },
+    { ...grant, endpoint, panel: 'orders', resource: 'orders' },
+  ]
+  return {
+    panels,
+    grants: JSON.stringify(grants),
+    dockerArgs: [
+      '--mount',
+      `type=bind,source=${cert},target=/app/fixture.pem,readonly`,
+      '--env',
+      'NODE_EXTRA_CA_CERTS=/app/fixture.pem',
+      '--env',
+      `WIDGET_BEARERS=${JSON.stringify({ feed: token })}`,
+    ],
+    close: () => new Promise((resolve) => server.close(resolve)),
+  }
+}

@@ -228,6 +228,13 @@ with client 0.37.0. The development server needs the subsequent frame fix.
 The [redesigned crew example](work/archived/DASH-14-contributors-showcase.md) has local package verification only.
 See the [trust decisions](remote-panel-design.md).
 
+[DASH-18](work/active/DASH-18-widget-requests.md) adds an incubating
+[request panel](board-configuration.md#approve-a-widget-request) with separate server
+grants and full JSON responses. The checkout showcase uses controlled module and
+policy responses and a real fixture HTTPS service. This is local integration evidence.
+An independent public installation, owner review and graduation remain open for 1.0.
+Existing push widgets still need [reading grants](work/active/DASH-19-widget-reading-grants.md).
+
 ### The roadmap is execution-oriented here
 
 The original pitch's stages remain unchanged. This repository's practical sequence is:

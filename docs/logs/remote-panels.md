@@ -326,3 +326,32 @@ render can await its first request. Keep readiness separate from replies and
 from any future transport disclosure. The browser fixture uses a bundled session
 and the packaged preview frame with intercepted exchanges. It establishes no
 server authorization or incident health.
+
+## 2026-12-18 — Request grants and disclosure
+
+For [DASH-18](../work/active/DASH-18-widget-requests.md) the operator copies
+one reviewed JSON manifest into a literal board field. Pinning the UTF-8 text
+preserves exactly the reviewed document and avoids a server fetch to a
+board-selected manifest URL. The final newline counts. The board asserts its
+expected endpoint and resource. Only a separate grant can select the bearer and
+destination. Echoing the binding in each host request prevents a retained tab
+from silently following a replacement. Security details uses the same permission
+set and filters against the loaded version.
+
+A credential named by an ordinary source could outlive the grant that was
+supposed to protect it. Reserve the widget credential map from adapter lookup
+even when grants or incubation are removed. This leaves existing push-reading
+approval to DASH-19. The server checks the original argument keys because
+record parsing silently dropped an extra `__proto__` key in a direct route probe.
+
+The first keyboard check passed with nearly invisible light-on-white text and
+a clipped wall tile. The module now paints its background and the unpositioned
+request panel reserves five grid rows on wide screens. Requiring the result,
+control and interpretation label to fit together exposed the prior clipping.
+The two-minute warning measures time since the last complete response only.
+The service may have returned old data or application errors.
+
+Importing the runtime manifest reader through board-config also pulled the
+GitLab adapter default into published browser assets. The package check caught
+what the browser tests missed. Keep the public manifest parser in its own shared
+module. Board fields and cross-field validation remain in board-config.

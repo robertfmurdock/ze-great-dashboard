@@ -99,6 +99,7 @@ export function SecurityDetails({
               board={board}
               prerelease={env.prerelease}
               widgetEvidence={widgetEvidence}
+              widgetRequests={details?.widgetRequests}
             />
           )}
         </dialog>

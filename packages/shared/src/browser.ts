@@ -73,3 +73,4 @@ export {
   testHistorySchema,
 } from './test-history.ts'
 export { widgetIntegritySchema } from './widget-integrity.ts'
+export { readWidgetManifest } from './widget-manifest.ts'

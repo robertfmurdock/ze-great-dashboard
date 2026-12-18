@@ -19,6 +19,11 @@
   container-name: panel;
   container-type: size;
 }
+@media (width > 64rem) {
+  .panel[data-panel-type="widget-request"] {
+    grid-row: var(--panel-row, span 5);
+  }
+}
 .attentionActive {
   outline: 0.14rem solid var(--status-critical);
   outline-offset: 0.16rem;

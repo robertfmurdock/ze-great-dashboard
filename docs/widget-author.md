@@ -9,6 +9,36 @@ Start from the [release display](../examples/widgets/release.mjs) and its
 [source board](../boards/remote.yaml), which uses a placeholder host. To use a published
 copy, follow [Use the release widget](board-configuration.md#use-the-release-widget).
 
+## Request data on demand
+
+For an incubating `widget-request` panel, publish a module and statement as
+below. Give the operator [one manifest](../examples/widgets/incidents.json)
+to [review and grant](board-configuration.md#approve-a-widget-request).
+The [incident module](../examples/widgets/incidents.mjs) uses only the frame API.
+It calls `await request('incidents', { severity: 'all' })` during render and
+again on selection. Only request panels receive this function. They receive
+`data: null`, empty public config and no pushed updates. Own refresh and show
+failures. The host allows eight seconds for module download and mount together.
+
+The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and names
+one to sixteen distinct operations. Each uses `method: "POST"` and
+`disclosure: "full-json"`. Put literal string fields in `body`. Set
+`parameters` to the name of a new nested object and `resource` to the field
+inside it that holds the operator's fixed value. List every runtime field in
+`inputs` with its allowed nonempty strings. Use ASCII letters followed by
+letters, digits or underscores for names (64 characters maximum). Supply all
+and only those inputs on every call. For example, the incident request sends
+the literal query alongside `"variables":{"service":"checkout","severity":"all"}`.
+There is no interpolation, header control or destination argument.
+
+The promise resolves to the complete parsed JSON from a successful HTTP response.
+Handle application errors, including GraphQL errors, even when the promise
+resolves. Transport failures, invalid JSON, denial and limits reject the promise
+with a generic error. Replies belong to the live session that requested them.
+A replacement loses pending replies. Use local styles and assets. The host
+downloads the module and the frame verifies it before execution. Direct external
+fetches are blocked, including to the module origin.
+
 ## Preview a release change
 
 Save [preview.html](../examples/widgets/preview.html) and [release.mjs](../examples/widgets/release.mjs)
@@ -28,7 +58,7 @@ values. Use only code you trust here. This local page runs it directly. Check th
 module on a [real board](board-configuration.md#remote-panels) for sandbox, network and
 timeout behavior.
 
-## Build one module
+## Build a push widget
 
 Export `render({ container, config, data, onData })` from one self-contained ES module.
 Use the supplied frame-local element. Show something even if the first poll hasn't arrived.
@@ -129,7 +159,7 @@ are blocked.
 
 ## Network and identity
 
-The frame has an opaque origin. Its requests carry an origin of `null`. Fetch can reach
+For push widgets the frame has an opaque origin. Its requests carry an origin of `null`. Fetch can reach
 the module origin and explicitly configured `connect` origins. Each service must permit CORS.
 Do not treat a null origin as authentication. The dashboard supplies no login, access
 token, proxy helper, host storage or popup flow. You own authentication to your service.

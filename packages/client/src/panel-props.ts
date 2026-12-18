@@ -27,6 +27,10 @@ export type HttpValueFactObservation = {
 }
 
 export type PanelProps = {
+  requestContext?: {
+    env: import('@ze-great-dashboard/shared/browser').ClientEnv
+    auth?: import('./dashboard-fetch.ts').DashboardAuth
+  }
   prerelease?: boolean | undefined
   reportWidgetEvidence?: (
     panel: Panel,

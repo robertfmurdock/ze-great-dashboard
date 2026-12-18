@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { stringify } from 'yaml'
 import { auth0Endpoint } from './auth0-functional-config.mjs'
+import { incidentFixture } from './incident-fixture.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostnames = {
@@ -21,7 +22,8 @@ const hostnames = {
 
 /** Starts one packaged dashboard process with immutable fixtures on a separate origin. */
 export async function startBrowserFixture({ auth0, sensitiveValues, network, signal }) {
-  const assets = await startAssets()
+  let incidents
+  const assets = await startAssets(() => incidents.panels)
   const image = `ze-great-dashboard:browser-${process.pid}`
   const name = `ze-great-dashboard-browser-app-${process.pid}`
   let directory
@@ -33,6 +35,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     } finally {
       await Promise.all([
         assets.close(),
+        incidents?.close(),
         directory && rm(directory, { recursive: true, force: true }),
       ])
     }
@@ -40,6 +43,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
 
   try {
     directory = await mkdtemp(join(tmpdir(), 'dashboard-browser-'))
+    incidents = await incidentFixture(directory)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
       public: 'build',
@@ -56,7 +60,9 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
           Object.entries(deployments).map(([deployment, version]) => [
             hostnames[deployment],
             {
-              ...(deployment === 'preview' ? { ENABLE_PRERELEASE_FEATURES: 'true' } : {}),
+              ...(deployment === 'preview'
+                ? { ENABLE_PRERELEASE_FEATURES: 'true', WIDGET_GRANTS: incidents.grants }
+                : {}),
               ASSET_PATH: `${assets.dockerOrigin}/${version}`,
               BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
               BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,
@@ -97,6 +103,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
         `type=bind,source=${hostsFile},target=/app/hosts.json,readonly`,
         '--env',
         'DASHBOARD_HOSTS_FILE=/app/hosts.json',
+        ...incidents.dockerArgs,
         image,
       ],
       sensitiveValues,
@@ -160,10 +167,13 @@ async function publishedOrigin(containerId, container, sensitiveValues, signal) 
   throw new Error(`Dashboard browser server did not become ready.${logs ? `\n${logs}` : ''}`)
 }
 
-function boardConfiguration(deployment, origin) {
+function boardConfiguration(deployment, origin, requestPanels) {
   const panel = { id: 'demo', type: 'pipeline-animation-demo', label: 'Demo' }
   const configs = {
-    preview: { security: 'unsecured', boards: { preview: { panels: [panel] } } },
+    preview: {
+      security: 'unsecured',
+      boards: { preview: { panels: [panel] }, requests: { panels: requestPanels() } },
+    },
     public: {
       security: 'unsecured',
       boards: {
@@ -212,7 +222,7 @@ function boardConfiguration(deployment, origin) {
   return `# yaml-language-server: $schema=${origin}/${version}/board-config.schema.json\n${stringify({ sources: {}, ...config })}`
 }
 
-async function startAssets() {
+async function startAssets(requestPanels) {
   const dist = join(root, 'packages/client/dist')
   await stat(join(dist, 'index.html'))
   const { publicKey, privateKey } = await generateKeyPair('RS256')
@@ -244,7 +254,7 @@ async function startAssets() {
     }
     const yaml = /^\/([a-z0-9]+)\.yaml$/.exec(url.pathname)
     if (yaml) {
-      const config = boardConfiguration(yaml[1], origin)
+      const config = boardConfiguration(yaml[1], origin, requestPanels)
       if (config)
         response.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8' }).end(config)
       else response.writeHead(404).end()

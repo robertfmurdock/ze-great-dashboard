@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,6 +14,50 @@ afterEach(() => {
 })
 
 describe('Widget permissions', () => {
+  test(
+    'request disclosure includes the resource and full result for every viewer',
+    mint({
+      setup: () => {
+        const manifest = readFileSync(
+          resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
+          'utf8',
+        )
+        const request_widget = {
+          endpoint: 'https://api.example.org/graphql',
+          resource: 'checkout',
+          manifest,
+          integrity: `sha256-${'A'.repeat(43)}=`,
+        }
+        const panel = { id: 'Feed', type: 'widget-request', request_widget }
+        const grant = {
+          panel: panel.id,
+          operation: 'incidents',
+          integrity: request_widget.integrity,
+          resource: request_widget.resource,
+          endpoint: request_widget.endpoint,
+        }
+        return { panel, grant }
+      },
+      exercise: ({ panel, grant }) =>
+        render(
+          <WidgetPermissions
+            prerelease
+            board={{ panels: [panel] }}
+            widgetEvidence={undefined}
+            widgetRequests={[grant, { ...grant, operation: 'other', resource: 'orders' }]}
+          />,
+        ),
+      verify: (_, { panel }) => {
+        const entry = screen.getByRole('region', { name: 'Feed · Whole panel' })
+        expect(entry.textContent).toContain(panel.request_widget.endpoint)
+        expect(entry.textContent).toContain(panel.request_widget.resource)
+        expect(entry.textContent).toContain('complete JSON response')
+        expect(entry.textContent).toContain('Approved operations for this version: incidents.')
+        expect(entry.textContent).toContain('Every board viewer')
+        expect(entry.textContent).toContain('cannot fetch external URLs directly')
+      },
+    }),
+  )
   test(
     'a replacement board reusing a panel ID cannot inherit the prior statement',
     mint({
