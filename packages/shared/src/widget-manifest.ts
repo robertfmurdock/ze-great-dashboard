@@ -58,7 +58,27 @@ export const widgetSchema = z.strictObject({
 })
 
 const manifestSchema = z.strictObject({
-  widget: widgetSchema.pick({ url: true, integrity: true, security_policy: true }),
+  widget: widgetSchema
+    .pick({ url: true, integrity: true, security_policy: true })
+    .extend({
+      imports: z
+        .array(
+          z.strictObject({
+            name: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+            ...artifactFields,
+          }),
+        )
+        .max(15)
+        .optional(),
+    })
+    .refine(
+      ({ url, security_policy, imports = [] }) =>
+        !imports.length ||
+        (new Set(imports.map((file) => file.name)).size === imports.length &&
+          new Set([url, security_policy.url, ...imports.map((file) => file.url)]).size ===
+            imports.length + 2),
+      'Use distinct artifact URLs and import names',
+    ),
   disclosure: z.literal('full-json'),
 })
 export function readWidgetManifest(text: string) {
@@ -69,3 +89,5 @@ export function readWidgetManifest(text: string) {
     return undefined
   }
 }
+
+export type WidgetImports = z.infer<typeof manifestSchema>['widget']['imports']

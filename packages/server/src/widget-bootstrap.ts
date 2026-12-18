@@ -5,11 +5,12 @@ type Reading = Envelope | ContributorNames
 type Subscription = (reading: Reading) => void | Promise<void>
 type Mount = {
   url: string
+  dependencies?: { name: string; integrity: string; bytes: ArrayBuffer }[]
   moduleBytes?: ArrayBuffer
   config: NonNullable<Widget['config']>
   data: Reading | null
 }
-type Context = Omit<Mount, 'url' | 'moduleBytes'> & {
+type Context = Omit<Mount, 'url' | 'moduleBytes' | 'dependencies'> & {
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
@@ -17,10 +18,20 @@ type Context = Omit<Mount, 'url' | 'moduleBytes'> & {
 type Cleanup = () => void
 type Module = { render(context: Context): undefined | Cleanup | Promise<undefined | Cleanup> }
 
+async function verifyModule(sources: string[], blob: Blob, pin: string | undefined) {
+  const source = URL.createObjectURL(blob)
+  sources.push(source)
+  const request = new Request(source, { integrity: pin })
+  if (!pin || request.integrity !== pin) throw Error('Invalid pin')
+  await fetch(request)
+  return source
+}
+
 async function mount(
+  verify: typeof verifyModule,
   container: HTMLElement,
   listeners: Set<Subscription>,
-  { url, config, data, moduleBytes }: Mount,
+  { url, config, data, moduleBytes, dependencies }: Mount,
   exchange: NonNullable<Context['request']>,
 ) {
   let blob: Blob
@@ -39,16 +50,35 @@ async function mount(
   } catch {
     return 'download'
   }
-  const source = URL.createObjectURL(blob)
+  const sources: string[] = []
   try {
-    // SRI checks the same immutable bytes that import will execute, without a second network read.
+    let source: string
+    const imports: Record<string, string> = Object.create(null)
     try {
-      const pin = container.dataset.pin
-      const request = new Request(source, { integrity: pin })
-      if (!pin || request.integrity !== pin) return 'integrity'
-      await fetch(request)
+      source = await verify(sources, blob, container.dataset.pin)
+      for (const file of dependencies ?? []) {
+        imports[file.name] = await verify(
+          sources,
+          new Blob([file.bytes], { type: 'text/javascript' }),
+          file.integrity,
+        )
+      }
     } catch {
       return 'integrity'
+    }
+    if (dependencies?.length) {
+      const map = document.createElement('script')
+      map.type = 'importmap'
+      map.nonce = document.querySelector('script')?.nonce ?? ''
+      map.textContent = JSON.stringify({ imports })
+      document.head.append(map)
+    }
+    // A nonce could also authorize an external script. Restrict execution before handing over control.
+    if (moduleBytes) {
+      const policy = document.createElement('meta')
+      policy.httpEquiv = 'Content-Security-Policy'
+      policy.content = 'script-src blob:'
+      document.head.append(policy)
     }
     const { render }: Module = await import(source)
     const cleanup = await render({
@@ -62,7 +92,7 @@ async function mount(
     })
     if (typeof cleanup === 'function') addEventListener('pagehide', cleanup, { once: true })
   } finally {
-    URL.revokeObjectURL(source)
+    for (const source of sources) URL.revokeObjectURL(source)
   }
 }
 
@@ -99,6 +129,7 @@ function requestChannel(port: MessagePort) {
 
 function connect(
   start: typeof mount,
+  verify: typeof verifyModule,
   measure: typeof checkOverflow,
   createRequests: typeof requestChannel,
 ) {
@@ -121,7 +152,7 @@ function connect(
       if ('url' in data) {
         if (mounted) return fail()
         mounted = true
-        const failure = await start(container, listeners, data, requests.request)
+        const failure = await start(verify, container, listeners, data, requests.request)
         if (failure) return port.postMessage(failure)
         if (data.data && 'author' in data.data) {
           const checkSize = measure.bind(null, port)
@@ -150,4 +181,4 @@ function connect(
 }
 
 // tsx injects a name helper for nested declarations. Only these functions travel to the frame.
-export const bootstrap = `(${connect})(${mount}, ${checkOverflow}, ${requestChannel})`
+export const bootstrap = `(${connect})(${mount}, ${verifyModule}, ${checkOverflow}, ${requestChannel})`

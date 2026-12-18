@@ -1,0 +1,81 @@
+import { createHash } from 'node:crypto'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { buildIncidents } from '../examples/widgets/build-incidents.mjs'
+
+export function upgrades(directory) {
+  const log = join(directory, 'transfers')
+  const mode = join(directory, 'mode')
+  writeFileSync(mode, '')
+  const files = new Map()
+  function releases(endpoint, grant, grants) {
+    const origin = new URL(endpoint).origin
+    const boards = {}
+    for (const [id, label, version] of [
+      ['first', 'First', 'v1'],
+      ['second', 'Second', 'v1'],
+      ['third', 'Second', 'v2'],
+    ]) {
+      const release = buildIncidents(origin, label, version)
+      const { manifest, integrity } = release
+      for (const [filename, body] of release.files) {
+        const path = `/${filename}`
+        if (!files.has(path))
+          files.set(path, { name: filename.split('-')[0], body, etag: `"${filename}"` })
+      }
+      grants.push({ ...grant, endpoint, integrity })
+      boards[id] = {
+        panels: [
+          {
+            id: 'feed',
+            type: 'widget-request',
+            request_widget: { endpoint, integrity, manifest, resource: grant.resource },
+          },
+        ],
+      }
+    }
+    const binding = boards.second.panels[0].request_widget
+    const invalid = JSON.parse(binding.manifest)
+    const runtime = invalid.widget.imports.find((file) => file.name === 'runtime')
+    runtime.integrity = invalid.widget.integrity
+    const manifest = JSON.stringify(invalid)
+    const integrity = `sha256-${createHash('sha256').update(manifest).digest('base64')}`
+    boards.mismatch = {
+      panels: [
+        { id: 'feed', type: 'widget-request', request_widget: { ...binding, manifest, integrity } },
+      ],
+    }
+    return boards
+  }
+  function serve(req, res) {
+    const file = files.get(req.url)
+    if (!file) return false
+    const fault = readFileSync(mode, 'utf8')
+    const { name, etag } = file
+    const tamper = fault === 'tamper' && name === 'runtime'
+    const unchanged = !tamper && req.headers['if-none-match'] === etag
+    const status = fault === name ? 404 : unchanged ? 304 : 200
+    const content = tamper ? `${file.body};parent.postMessage("tampered","*")` : file.body
+    const body = status === 200 ? content : ''
+    const before = res.socket.bytesWritten
+    const socket = res.socket
+    res.writeHead(status, {
+      'access-control-allow-origin': '*',
+      'cache-control': 'public, max-age=3600',
+      etag,
+      'content-length': Buffer.byteLength(status === 304 ? file.body : body),
+    })
+    res.end(body)
+    appendFileSync(
+      log,
+      `${JSON.stringify({
+        name,
+        status,
+        bytes: Buffer.byteLength(body),
+        total: socket.bytesWritten - before,
+      })}\n`,
+    )
+    return true
+  }
+  return { serve, releases }
+}

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { boardContractFor } from '@ze-great-dashboard/shared'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { deriveValidatedAllowlist } from '../src/allowlist.ts'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 
@@ -24,6 +25,13 @@ function fixture() {
     widget: {
       url: 'https://widgets.example.org/feed.js',
       integrity: digest('code'),
+      imports: [
+        {
+          name: 'runtime',
+          url: 'https://widgets.example.org/runtime.js',
+          integrity: digest('dependency'),
+        },
+      ],
       security_policy: { url: 'https://widgets.example.org/feed.txt', integrity: digest('policy') },
     },
     disclosure: 'full-json',
@@ -254,14 +262,39 @@ describe('widget grant refusals', () => {
         },
       }),
     )
-  for (const part of ['policy', 'code'])
+  for (const [part, before, after] of [
+    ['policy', digest('policy'), digest('replacement')],
+    ['code', digest('code'), digest('replacement')],
+    ['dependency', digest('dependency'), digest('replacement')],
+    ['mapping', '"runtime"', '"library"'],
+  ] as const) {
+    test(
+      `startup refuses changed ${part} under the original pin`,
+      mint({
+        setup: () => {
+          const f = fixture()
+          const binding = f.panel.request_widget
+          binding.manifest = binding.manifest.replace(before, after)
+          return f
+        },
+        exercise: ({ boardConfig }) => {
+          try {
+            deriveValidatedAllowlist(boardConfig)
+          } catch (error) {
+            return error
+          }
+          throw Error('Accepted stale pin')
+        },
+        verify: (error) => expect(String(error)).toContain('Widget manifest integrity mismatch'),
+      }),
+    )
     test(
       `re-pinned ${part}`,
       mint({
         setup: () => {
           const f = fixture()
           const binding = f.panel.request_widget
-          binding.manifest = binding.manifest.replace(digest(part), digest('replacement'))
+          binding.manifest = binding.manifest.replace(before, after)
           binding.integrity = digest(binding.manifest)
           f.call.integrity = binding.integrity
           return server(f)
@@ -273,6 +306,7 @@ describe('widget grant refusals', () => {
         },
       }),
     )
+  }
   test(
     'disabled route',
     mint({
@@ -319,6 +353,31 @@ describe('widget grant refusals', () => {
 })
 
 describe('widget request admission', () => {
+  for (const [name, extra] of [
+    ['duplicate import name', { name: 'runtime', url: 'https://widgets.example.org/other.js' }],
+    ['duplicate module URL', { name: 'other', url: 'https://widgets.example.org/runtime.js' }],
+    ['entry alias', { name: 'other', url: 'https://widgets.example.org/feed.js' }],
+    ['relative specifier', { name: './other', url: 'https://widgets.example.org/other.js' }],
+  ] as const)
+    test(
+      `refuses ${name}`,
+      mint({
+        setup: () => {
+          const { boardConfig, panel } = fixture()
+          const binding = panel.request_widget
+          const manifest = JSON.parse(binding.manifest)
+          manifest.widget.imports.push({ ...extra, integrity: digest('other') })
+          binding.manifest = JSON.stringify(manifest)
+          binding.integrity = digest(binding.manifest)
+          return { boardConfig }
+        },
+        exercise: ({ boardConfig }) =>
+          boardContractFor(true).boardConfigSchema.safeParse(boardConfig),
+        verify: (result) =>
+          expect(result.error?.issues[0]?.message).toContain('valid JSON widget manifest'),
+      }),
+    )
+
   test(
     'only prerelease boards accept the binding',
     mint({

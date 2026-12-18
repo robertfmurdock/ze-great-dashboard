@@ -1,4 +1,9 @@
-import type { ContributorNames, Envelope, Panel } from '@ze-great-dashboard/shared/browser'
+import type {
+  ContributorNames,
+  Envelope,
+  Panel,
+  WidgetImports,
+} from '@ze-great-dashboard/shared/browser'
 
 import { readPolicy } from './widget-policy.ts'
 
@@ -30,10 +35,11 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
 
 export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
-  widget: NonNullable<Panel['widget']>,
+  widget: NonNullable<Panel['widget']> & { imports?: WidgetImports },
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
+  let dependencies: { name: string; integrity: string; bytes: ArrayBuffer }[] | undefined
   let moduleBytes: ArrayBuffer | undefined
   let port: MessagePort | undefined
   let latest: T | null = null
@@ -116,6 +122,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     port.postMessage({
       url: widget.url,
       moduleBytes,
+      dependencies,
       config: widget.config ?? {},
       data: sent,
     })
@@ -132,15 +139,15 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       if (exchange) {
         // A frame allowed to download its own module could also send data to that origin.
         try {
-          const response = await fetch(widget.url, {
-            credentials: 'omit',
-            cache: 'no-store',
-            redirect: 'error',
-            referrerPolicy: 'no-referrer',
-            signal: controller.signal,
-          })
-          if (!response.ok) return fail('download')
-          moduleBytes = await response.arrayBuffer()
+          const signal = controller.signal
+          const imports = widget.imports ?? []
+          const entry = downloadModule(widget.url, signal, imports.length > 0)
+          const files = imports.map(async ({ name, url, integrity }) => ({
+            name,
+            integrity,
+            bytes: await downloadModule(url, signal, true),
+          }))
+          ;[moduleBytes, dependencies] = await Promise.all([entry, Promise.all(files)])
           if (closed) return
           frameParams.set('isolated', '1')
         } catch {
@@ -156,4 +163,26 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     () => fail('policyDownload'),
   )
   return { close, push }
+}
+
+async function downloadModule(url: string, signal: AbortSignal, packaged: boolean) {
+  const response = await fetch(url, {
+    credentials: 'omit',
+    cache: packaged ? 'no-cache' : 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    signal,
+  })
+  if (!response.ok || !response.body) throw Error('Missing widget module')
+  if (!packaged) return response.arrayBuffer()
+  const reader = response.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let size = 0
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return new Blob(chunks).arrayBuffer()
+    size += value.byteLength
+    if (size > 1024 * 1024) throw Error('Widget module exceeds 1 MiB')
+    chunks.push(value)
+  }
 }

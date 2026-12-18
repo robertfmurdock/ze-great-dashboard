@@ -38,6 +38,42 @@ A replacement loses pending replies. Use local styles and assets. The host
 downloads the module and the frame verifies it before execution. Direct external
 fetches are blocked, including to the module origin.
 
+### Reuse code across request panel releases
+
+Give stable modules their own content-addressed URLs. From a source checkout
+with Node 26, build two versions of the [incident example](../examples/widgets/build-incidents.mjs).
+Replace the example HTTPS directory with your own, keeping the trailing slash.
+
+```sh
+node examples/widgets/build-incidents.mjs https://widgets.example.org/incidents/ out/a First v1
+node examples/widgets/build-incidents.mjs https://widgets.example.org/incidents/ out/b Second v1
+```
+
+Each command prints the SHA-256 pin for its exact `manifest.json`. Publish
+the first directory's three modules and policy under the given URL. For the
+second release upload only the new entry. Give the operator the new manifest
+and pin. Changing the last argument to `v2` builds a new runtime instead.
+
+For your own build, hash the final bytes. List every dependency, including
+nested imports, in the manifest's `widget.imports` array. Each object has
+`name`, `url` and `integrity`. Give each file a distinct canonical HTTPS URL.
+Use unique names of up to 64 lowercase ASCII letters, digits or hyphens,
+starting with a letter. Import by that exact name, as in
+`import {render} from 'runtime'`. The host downloads every listed file
+before execution. Use static imports and a browser with import maps.
+Relative paths, direct network imports and lazy loading are unsupported.
+The limit is 15 dependencies plus the entry, each at most 1 MiB decoded.
+
+Allow credential-free CORS on all responses, including 304. Serve code
+with a strong ETag for each representation and `Cache-Control: no-cache`.
+Honor `If-None-Match` only while the file is available. A retained browser
+copy can then pass validation without another body transfer. Eviction or a
+missing validator can cause a full download. Serve the policy with
+`Cache-Control: no-store`. Purge intermediary caches on withdrawal and
+return 404 or 410 for the removed URL. This stops new mounts once the
+withdrawal reaches viewers. Running frames continue, and server grants
+remain under [operator control](board-configuration.md#approve-a-widget-request).
+
 ## Preview a release change
 
 Save [preview.html](../examples/widgets/preview.html) and [release.mjs](../examples/widgets/release.mjs)

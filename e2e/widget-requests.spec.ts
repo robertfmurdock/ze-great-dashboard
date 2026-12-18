@@ -228,6 +228,36 @@ test.describe('private request session with packaged frame', () => {
       },
     }))
 
+  for (const [name, code] of [
+    ['undeclared import', "import 'https://widgets.example.org/unlisted.mjs'"],
+    [
+      'external script using the bootstrap nonce',
+      `export async function render({container}){
+    const script=document.createElement('script')
+    script.src='https://widgets.example.org/unlisted.mjs'
+    script.nonce=document.querySelector('script').nonce
+    await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script)})
+    container.textContent='Loaded'
+  }`,
+    ],
+  ] as const)
+    test(`blocks ${name} before contact`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const attempts: string[] = []
+          await page.route('https://widgets.example.org/unlisted.mjs', (route) => {
+            attempts.push(route.request().url())
+            return route.fulfill({ headers: cors, contentType: 'text/javascript', body: 'void 0' })
+          })
+          return { ...(await session(page, code)), attempts }
+        },
+        exercise: ({ mount }) => mount(),
+        verify: async (_, { attempts }) => {
+          await expect(page.getByRole('status')).toHaveText('render')
+          expect(attempts).toEqual([])
+        },
+      }))
+
   test('module cannot fetch from its own origin', ({ page }) =>
     mint({
       setup: async () => {

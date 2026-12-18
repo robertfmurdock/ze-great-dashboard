@@ -48,3 +48,7 @@ Run the fixture, then publish the comparison with build and browser versions,
 reproduction steps and trade-offs. Carry findings into
 [DASH-22](DASH-22-widget-upgrades.md) and [DASH-23](DASH-23-widget-lazy-loading.md).
 Ask the owner to review any proposed change to withdrawal or disclosure before adoption.
+
+[DASH-22's static import evidence](../../logs/remote-panels.md#2026-12-18--eager-upgrades)
+provides a baseline for bare names. Compare ordinary bundler output and
+dynamic imports against it. The eager build explicitly names each dependency.

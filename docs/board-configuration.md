@@ -599,12 +599,20 @@ permissions, repeated call costs and effects before approval. Use a service
 that never echoes secrets. Viewers and widget code can inspect and share the
 entire successful JSON response, including application errors and extra fields.
 
+For a [multi-file release](widget-author.md#reuse-code-across-request-panel-releases),
+review the entry, each named import and its exact URL and digest, and the
+author statement together. All dependencies run with the same access.
+Use one manifest pin for the package. A label, mapping or dependency change
+requires a fresh review and grant. Remove obsolete grants when replacing
+the board. To revoke service access, remove the grant and redeploy even if
+the publisher has withdrawn code. A cached file cannot authorize requests.
+
 **Upgrading an earlier preview?** Old grants containing `board`, `panel` or
 `operation` and manifests containing `operations` are rejected. Review the
 broader authority before replacing them. Update the module to build its own
 body and regenerate the pins using the example format.
 
-1. Review and [publish the two files](widget-author.md#publish-and-pin). Update
+1. Review and [publish the files](widget-author.md#publish-and-pin). Update
    their URLs and pins in the manifest. The server never downloads a manifest.
    Copy the reviewed JSON into the board's YAML literal block, preserving the final newline. Compute the
    manifest pin from that same UTF-8 file. Set it in both the board and grant.

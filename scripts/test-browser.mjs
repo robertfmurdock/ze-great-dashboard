@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { createHash, generateKeyPairSync } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,8 +10,12 @@ import { playwrightEvidenceOptions } from './check-evidence.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
-// Docker gives local checks the same Playwright server and browser version as CI. Native browsers
-// remain an explicit escape hatch for environments that manage them deliberately.
+// Ignoring all TLS errors prevents Chromium from caching the fixture's code.
+// Pin the temporary certificate key in both Docker and native Chromium.
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+const spki = createHash('sha256')
+  .update(publicKey.export({ type: 'spki', format: 'der' }))
+  .digest('base64')
 const useDocker = process.env.PLAYWRIGHT_DOCKER !== '0'
 const noBuild = process.argv.includes('--no-build')
 const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== '--no-build')
@@ -114,7 +119,11 @@ try {
   }
 
   if (exitCode === 0 && !interruptedBy && useDocker) {
-    const composeEnvironment = { ...process.env, PLAYWRIGHT_VERSION: playwrightVersion }
+    const composeEnvironment = {
+      ...process.env,
+      PLAYWRIGHT_VERSION: playwrightVersion,
+      FIXTURE_SPKI: spki,
+    }
     composeAttempted = true
     exitCode = (
       await run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'], {
@@ -138,6 +147,7 @@ try {
 
   if (exitCode === 0 && !interruptedBy) {
     dashboardFixture = await startBrowserFixture({
+      privateKey,
       auth0: Boolean(auth0Bootstrap),
       sensitiveValues,
       network: useDocker ? composeNetwork : undefined,
@@ -145,6 +155,8 @@ try {
     })
     testEnvironment = {
       ...testEnvironment,
+      FIXTURE_SPKI: spki,
+      PW_TEST_DIRECTORY: dashboardFixture.directory,
       PW_TEST_ORIGIN: dashboardFixture.browserOrigin,
       PW_TEST_HTTP_ORIGIN: dashboardFixture.httpOrigin,
       PW_TEST_ASSET_ORIGIN: dashboardFixture.assetOrigin,
@@ -177,7 +189,7 @@ try {
     try {
       const downExitCode = (
         await run('docker', [...composeArgs, 'down'], {
-          env: { ...process.env, PLAYWRIGHT_VERSION: playwrightVersion },
+          env: { ...process.env, PLAYWRIGHT_VERSION: playwrightVersion, FIXTURE_SPKI: spki },
         })
       ).exitCode
       if (exitCode === 0) exitCode = downExitCode

@@ -235,6 +235,9 @@ policy responses and a real fixture HTTPS service. This is local integration evi
 The allowlist review covered incubation. Graduation still requires
 [DASH-20](work/active/DASH-20-credential-access-policy.md) and owner review of
 the supported contract. Independent public installation remains open for 1.0.
+[DASH-22](work/active/DASH-22-widget-upgrades.md) adds eager named imports to
+incubating request panels. [Controlled Chromium measurements](logs/remote-panels.md#2026-12-18--eager-upgrades)
+show conditional reuse across label changes. Owner review remains open.
 Existing push widgets still need [reading grants](work/active/DASH-19-widget-reading-grants.md).
 
 ### The roadmap is execution-oriented here

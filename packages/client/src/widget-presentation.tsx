@@ -5,6 +5,7 @@ import {
   readWidgetManifest,
   type SecurityDetailsResponse,
   sameWidgetBinding,
+  type WidgetImports,
 } from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
@@ -71,7 +72,7 @@ type WidgetEntry = {
   approved?: boolean
   slot: boolean
   name: string
-  widget: NonNullable<Panel['widget']>
+  widget: NonNullable<Panel['widget']> & { imports?: WidgetImports }
   evidence: WidgetEvidence | undefined
 }
 
@@ -86,8 +87,15 @@ function EnabledPermissions({ name, widget, evidence, slot, request, approved }:
       {failure && <strong>⚠ {failures[failure]}</strong>}
       {request ? (
         <p>
-          Code from <code>{new URL(widget.url).origin}</code> uses <code>{request.endpoint}</code>{' '}
-          with credential label <strong>{request.resource}</strong>.{' '}
+          Code from <code>{widget.url}</code>
+          {widget.imports?.map((file) => (
+            <span key={file.name}>
+              {' '}
+              and <code>{file.url}</code> ({file.name})
+            </span>
+          ))}{' '}
+          uses <code>{request.endpoint}</code> with credential label{' '}
+          <strong>{request.resource}</strong>.{' '}
           {approved === undefined
             ? 'Current grants unavailable.'
             : approved

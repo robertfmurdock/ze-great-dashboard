@@ -72,3 +72,10 @@ what the server could establish about the caller. Walking that request through
 the grant before designing manifest fields would have saved the operation
 templates and their tests. Keep the two-host check and upstream denial case.
 They show which system actually refuses each request.
+
+## 2026-12-18 — [DASH-22](../work/active/DASH-22-widget-upgrades.md)
+
+A test certificate accepted by ignoring all TLS errors let the panel work
+while Chromium fetched every body twice. Checking the same origin with the
+fixture key pinned isolated the test setup from the loader. For cache work,
+establish one conditional request on a known file before comparing builds.

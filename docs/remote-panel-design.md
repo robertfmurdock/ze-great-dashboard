@@ -53,7 +53,12 @@ cannot inherit the port. Restrict connections before import to the canonical HTT
 origin and declared HTTPS origins plus local blob access for verification. Disable network
 script dependencies, workers, frames, forms and base changes. Fetch without credentials or
 redirects, verify the exact immutable blob with browser SRI, then import that same blob.
-Dynamic import alone has no digest argument. Require one self-contained reviewed bundle.
+Dynamic import alone has no digest argument. Push widgets require one self-contained reviewed bundle.
+For [request panels](widget-author.md#reuse-code-across-request-panel-releases),
+the host revalidates listed files. The isolated frame checks every blob before
+installing a nonce-authorized import map, then adds a second CSP restricting
+scripts to blobs before any author code runs. This prevents nonce reuse for
+external scripts. Static imports resolve without rewriting the verified bytes.
 Mount once, push subsequent readings to subscribers and allow best-effort cleanup. Bound
 startup and update acknowledgements. Distinguish a rejected download, bad digest, render
 failure, empty mount and timeout.

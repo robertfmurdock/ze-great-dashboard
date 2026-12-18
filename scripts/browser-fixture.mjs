@@ -22,9 +22,9 @@ const hostnames = {
 }
 
 /** Starts one packaged dashboard process with immutable fixtures on a separate origin. */
-export async function startBrowserFixture({ auth0, sensitiveValues, network, signal }) {
+export async function startBrowserFixture({ privateKey, auth0, sensitiveValues, network, signal }) {
   let incidents
-  const assets = await startAssets(() => incidents.panels)
+  const assets = await startAssets(() => incidents)
   const image = `ze-great-dashboard:browser-${process.pid}`
   const name = `ze-great-dashboard-browser-app-${process.pid}`
   let directory
@@ -44,7 +44,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
 
   try {
     directory = await mkdtemp(join(tmpdir(), 'dashboard-browser-'))
-    incidents = await incidentFixture(directory)
+    incidents = await incidentFixture(directory, privateKey)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
       public: 'build',
@@ -116,6 +116,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     const httpOrigin = await publishedOrigin(containerId.trim(), name, sensitiveValues, signal)
     const port = network ? '3000' : new URL(httpOrigin).port
     return {
+      directory,
       httpOrigin,
       hostnames,
       browserOrigin: `http://${hostnames.public}:${port}`,
@@ -170,16 +171,20 @@ async function publishedOrigin(containerId, container, sensitiveValues, signal) 
   throw new Error(`Dashboard browser server did not become ready.${logs ? `\n${logs}` : ''}`)
 }
 
-function boardConfiguration(deployment, origin, requestPanels) {
+function boardConfiguration(deployment, origin, incidents) {
   const panel = { id: 'demo', type: 'pipeline-animation-demo', label: 'Demo' }
   const configs = {
     preview: {
       security: 'unsecured',
-      boards: { preview: { panels: [panel] }, requests: { panels: requestPanels() } },
+      boards: {
+        ...incidents.boards,
+        preview: { panels: [panel] },
+        requests: { panels: incidents.panels },
+      },
     },
     ungranted: {
       security: 'unsecured',
-      boards: { ungranted: { panels: [panel] }, requests: { panels: requestPanels() } },
+      boards: { ungranted: { panels: [panel] }, requests: { panels: incidents.panels } },
     },
     public: {
       security: 'unsecured',
@@ -229,7 +234,7 @@ function boardConfiguration(deployment, origin, requestPanels) {
   return `# yaml-language-server: $schema=${origin}/${version}/board-config.schema.json\n${stringify({ sources: {}, ...config })}`
 }
 
-async function startAssets(requestPanels) {
+async function startAssets(getIncidents) {
   const dist = join(root, 'packages/client/dist')
   await stat(join(dist, 'index.html'))
   const { publicKey, privateKey } = await generateKeyPair('RS256')
@@ -261,7 +266,7 @@ async function startAssets(requestPanels) {
     }
     const yaml = /^\/([a-z0-9]+)\.yaml$/.exec(url.pathname)
     if (yaml) {
-      const config = boardConfiguration(yaml[1], origin, requestPanels)
+      const config = boardConfiguration(yaml[1], origin, getIncidents())
       if (config)
         response.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8' }).end(config)
       else response.writeHead(404).end()

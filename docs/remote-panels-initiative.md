@@ -94,9 +94,9 @@ across upgrades. A viewer who never opens a chart can avoid downloading it entir
 - [DASH-22](work/active/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
 - [DASH-23](work/active/DASH-23-widget-lazy-loading.md) proves deferred transfer and execution.
 
-Prefer that order. Either feature can deliver the common package support first.
-The first implementation owns the following checks. The second reuses them and
-proves its own loading path. Apply the [shared grant and release checks](#shared-grant-and-release-checks)
+DASH-22 supplies the [eager package support](widget-author.md#reuse-code-across-request-panel-releases)
+and controlled-origin evidence. DASH-23 should reuse its checks and prove
+the deferred loading path separately. Apply the [shared grant and release checks](#shared-grant-and-release-checks)
 to both. Keep single-file widgets working unchanged. Image permissions in
 [#109](https://github.com/robertfmurdock/ze-great-dashboard/issues/109) confer no code permissions.
 

@@ -54,3 +54,7 @@ safe import path. Deliver expansion through a packaged request panel with
 controlled origins, including shared package support if needed. Verify both
 switch settings and review disclosure and failure states before graduation.
 Cross-version caching is measured separately in [DASH-22](DASH-22-widget-upgrades.md).
+
+Reuse [DASH-22's shared checks](DASH-22-widget-upgrades.md#closeout-review).
+Its entire import list downloads before mount and blob URLs expire after
+render. A deferred path needs separate transfer and lifetime evidence.

@@ -25,10 +25,19 @@ describe('Widget permissions', () => {
       `request disclosure for ${scenario} shows ${decision}`,
       mint({
         setup: () => {
-          const manifest = readFileSync(
-            resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
-            'utf8',
+          const example = JSON.parse(
+            readFileSync(
+              resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
+              'utf8',
+            ),
           )
+          const dependency = {
+            name: 'runtime',
+            url: 'https://cdn.example.org/runtime.mjs',
+            integrity: example.widget.integrity,
+          }
+          example.widget.imports = [dependency]
+          const manifest = JSON.stringify(example)
           const request_widget = {
             endpoint: 'https://api.example.org/graphql',
             resource: 'checkout',
@@ -43,7 +52,7 @@ describe('Widget permissions', () => {
             endpoint: request_widget.endpoint,
             ...change,
           }
-          return { panel, grant }
+          return { panel, grant, dependency }
         },
         exercise: ({ panel, grant }) =>
           render(
@@ -54,8 +63,9 @@ describe('Widget permissions', () => {
               widgetRequests={[grant]}
             />,
           ),
-        verify: (_, { panel }) => {
+        verify: (_, { panel, dependency }) => {
           const entry = screen.getByRole('region', { name: 'Feed · Whole panel' })
+          expect(entry.textContent).toContain(dependency.url)
           expect(entry.textContent).toContain(panel.request_widget.endpoint)
           expect(entry.textContent).toContain(panel.request_widget.resource)
           expect(entry.textContent).toContain('complete JSON response')

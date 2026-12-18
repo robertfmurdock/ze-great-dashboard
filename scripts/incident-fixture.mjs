@@ -4,13 +4,14 @@ import { createServer } from 'node:https'
 import { join } from 'node:path'
 import { json } from 'node:stream/consumers'
 import { parse } from 'yaml'
+import { upgrades } from './widget-upgrades.mjs'
 
 const token = 'fixture-incident-bearer'
 const ordersToken = 'fixture-orders-bearer'
 const query =
   'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
 
-export async function incidentFixture(directory) {
+export async function incidentFixture(directory, privateKey) {
   const key = join(directory, 'key.pem')
   const cert = join(directory, 'cert.pem')
   const config = join(directory, 'tls.cnf')
@@ -27,23 +28,10 @@ subjectAltName=DNS:host.docker.internal
 basicConstraints=critical,CA:TRUE
 `,
   )
+  await writeFile(key, privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
   execFileSync(
     'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-nodes',
-      '-days',
-      '1',
-      '-config',
-      config,
-      '-keyout',
-      key,
-      '-out',
-      cert,
-    ],
+    ['req', '-x509', '-days', '1', '-config', config, '-key', key, '-out', cert],
     { stdio: 'pipe' },
   )
   const manifest = await readFile(
@@ -60,9 +48,11 @@ basicConstraints=critical,CA:TRUE
     example.request_widget.endpoint !== grant.endpoint
   )
     throw new Error('Review the incident example bindings')
+  const packages = upgrades(directory)
   const server = createServer(
     { key: await readFile(key), cert: await readFile(cert) },
     async (req, res) => {
+      if (packages.serve(req, res)) return
       if (req.url === '/redirect-target') {
         res
           .writeHead(200, { 'content-type': 'application/json' })
@@ -113,6 +103,7 @@ basicConstraints=critical,CA:TRUE
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
   return {
+    boards: packages.releases(endpoint, grant, grants),
     panels,
     grants: JSON.stringify(grants),
     dockerArgs: [

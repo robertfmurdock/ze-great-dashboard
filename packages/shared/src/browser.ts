@@ -73,4 +73,9 @@ export {
   testHistorySchema,
 } from './test-history.ts'
 export { widgetIntegritySchema } from './widget-integrity.ts'
-export { publicWidgetBinding, readWidgetManifest, sameWidgetBinding } from './widget-manifest.ts'
+export {
+  publicWidgetBinding,
+  readWidgetManifest,
+  sameWidgetBinding,
+  type WidgetImports,
+} from './widget-manifest.ts'

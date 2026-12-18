@@ -12,14 +12,16 @@ services:
     working_dir: /workspace
     volumes:
       - .:/workspace:ro
+    environment:
+      FIXTURE_SPKI: ${FIXTURE_SPKI:?Set FIXTURE_SPKI}
     command:
-      - npx
-      - playwright
-      - run-server
-      - --port
-      - "3000"
-      - --host
-      - 0.0.0.0
+      - node
+      - -e
+      - >-
+        require('playwright').chromium.launchServer({
+          port: 3000, host: '0.0.0.0', wsPath: '/',
+          args: ['--ignore-certificate-errors-spki-list=' + process.env.FIXTURE_SPKI]
+        })
     healthcheck:
       test:
         - CMD-SHELL

@@ -370,3 +370,46 @@ deployment grant covers repeated placements. Independent hostnames retain
 separate grants. The [audience follow-up](../remote-panels-initiative.md#independent-board-audiences)
 records when to revisit placement. Reject obsolete restrictions so upgrades
 require a deliberate review of the wider access.
+
+## 2026-12-18 — Eager upgrades
+
+[DASH-22](../work/active/DASH-22-widget-upgrades.md) uses native static
+imports by bare name. An import map in the opaque frame resolves each name
+to one verified blob without rewriting source or granting network access.
+Only the bootstrap needs the nonce for this map. A second script policy
+takes effect before entering author code. Keep the verification helper at
+top level because the development loader inserts a reference to an unavailable
+name helper when serializing a nested arrow function.
+
+Run `npm run test:browser -- widget-upgrades` from the root. The packaged
+Chromium fixture serves the [example build](../../examples/widgets/build-incidents.mjs)
+over HTTPS with wildcard CORS, strong filename ETags and
+`Cache-Control: public, max-age=3600` even for policy. This deliberately tests
+a fresh cache entry. The host requests fresh policy and revalidates package
+code on each mount. No intercepted routes, compression or lazy imports.
+A new document in the same browser context loaded B after A. A fresh context
+loaded B separately. The fixture only publishes absent files.
+
+| Artifact |      Cold A |     Warm B |      Cold B |
+| -------- | ----------: | ---------: | ----------: |
+| Policy   |   222 / 500 |  222 / 500 |   222 / 500 |
+| Entry    |   125 / 402 |  126 / 403 |   126 / 403 |
+| Summary  |   140 / 419 |    0 / 289 |   140 / 419 |
+| Runtime  | 1848 / 2128 |    0 / 290 | 1848 / 2128 |
+| Total    | 2335 / 3449 | 348 / 1482 | 2336 / 3450 |
+
+Cells show body bytes / total HTTP response bytes at the origin socket,
+excluding request headers, TLS, dashboard and service traffic. Warm B paid
+579 bytes for two 304 responses. The policy and entry returned 200.
+Changing only the runtime from B to v2 transferred 1848 runtime bytes and
+revalidated the entry and summary. Eviction, intermediaries and other
+browsers can change these results. Withdrawal takes effect at the next
+mount seeing the removal. It cannot recall running code or revoke a grant.
+
+The original single-file loader returned 200 twice. Forcing `no-store` on
+the package lost both expected 304s. Skipping SRI for dependencies lost the
+integrity alert for a fresh tampered runtime and a 304 under a mismatched
+pin. Both faults were reverted. Ignoring TLS errors globally also caused
+repeat downloads. Pinning the temporary test key with Chromium's SPKI flag
+restored conditional requests. Docker launches Chromium with that specific
+flag because Playwright's general server filters client-supplied launch flags.
