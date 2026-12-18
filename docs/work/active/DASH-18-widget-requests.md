@@ -100,7 +100,11 @@ subscription protocol.
 
 The gated path and showcase are implemented. **Human allowlist review remains
 required.** Review the grant and disclosure model, preset limits, failure behavior
-and packaged evidence before graduation. Keep the API incubating. Separate
+and packaged evidence before graduation. Keep the API incubating until
+[DASH-20](DASH-20-credential-access-policy.md) proves that changing or removing
+the viewer policy blocks credential use without fresh administrator approval.
+Otherwise a board edit could expose an existing grant to a wider audience.
+This gates graduation only. Separate
 [1.0 evidence](../../implementation-status.md#remote-renderer-support) still
 needs an independent installation and a supported contract.
 
