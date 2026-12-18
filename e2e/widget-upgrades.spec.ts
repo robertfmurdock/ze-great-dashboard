@@ -68,14 +68,44 @@ test.describe('eager packages', () => {
           expect(next).toHaveLength(4)
         },
       }))
-  test('cold second release', ({ page }) =>
+  test('cold second release sends no credentials or referrer to the publisher', ({ page }) =>
     mint({
-      setup: () => ({ page }),
+      setup: async () => {
+        await page.context().addCookies([
+          {
+            name: 'publisher-session',
+            value: 'fixture',
+            domain: 'host.docker.internal',
+            path: '/',
+            secure: true,
+            sameSite: 'None',
+          },
+        ])
+        return { page }
+      },
       exercise: ({ page }) => openBoard(page, 'second'),
       verify: async (frame) => {
         await expect(frame.getByRole('status')).toContainText('checkout stalled')
+        expect(transfers().flatMap((t) => t.privateHeaders)).toEqual([])
         console.log({ cold: transfers() })
         expect(transfers().map((t) => t.status)).toEqual([200, 200, 200, 200])
+      },
+    }))
+  test('warm runtime redirect fails without contacting the unlisted target', ({ page }) =>
+    mint({
+      setup: async () => {
+        const first = await warm(page)
+        writeFileSync(file('mode'), 'redirect')
+        return first
+      },
+      exercise: () => openBoard(page, 'second'),
+      verify: async (_, first) => {
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Widget download failed' }),
+        ).toBeVisible()
+        const next = transfers().slice(first.length)
+        expect(next).toContainEqual(expect.objectContaining({ name: 'runtime', status: 302 }))
+        expect(next.map((t) => t.name)).not.toContain('unlisted-runtime')
       },
     }))
   test('a revalidated runtime must still match the new manifest', ({ page }) =>

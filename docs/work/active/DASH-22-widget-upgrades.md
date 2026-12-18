@@ -81,6 +81,11 @@ Security details lists the URLs and access of the whole package.
 [Upgrade to Second v1, cold second release and upgrade to Second v2](../../../e2e/widget-upgrades.spec.ts)
 separate label edits from cold loads and changed runtimes. Warm cache refusals
 cover policy and runtime withdrawal, tampering and a new pin on a 304.
+The cold second release checks for cookies, authorization and referrer headers
+at the publisher with a publisher cookie installed. The warm runtime redirect
+checks both the visible failure and zero contact with an unlisted path.
+Following the redirect still produced the expected alert because the target
+returned 404. Only the origin log caught the extra request.
 [Private request session](../../../e2e/widget-requests.spec.ts) covers undeclared
 imports and nonce reuse without destination contact. [Request admission and grants](../../../packages/server/test/widget-request.test.ts)
 cover both switch positions, duplicate identities, startup refusal with a stale

@@ -48,18 +48,25 @@ export function upgrades(directory) {
     return boards
   }
   function serve(req, res) {
+    if (req.url === '/unlisted-runtime') {
+      appendFileSync(log, '{"name":"unlisted-runtime"}\n')
+      res.writeHead(404).end()
+      return true
+    }
     const file = files.get(req.url)
     if (!file) return false
     const fault = readFileSync(mode, 'utf8')
     const { name, etag } = file
     const tamper = fault === 'tamper' && name === 'runtime'
     const unchanged = !tamper && req.headers['if-none-match'] === etag
-    const status = fault === name ? 404 : unchanged ? 304 : 200
+    const redirect = fault === 'redirect' && name === 'runtime'
+    const status = redirect ? 302 : fault === name ? 404 : unchanged ? 304 : 200
     const content = tamper ? `${file.body};parent.postMessage("tampered","*")` : file.body
     const body = status === 200 ? content : ''
     const before = res.socket.bytesWritten
     const socket = res.socket
     res.writeHead(status, {
+      ...(redirect && { location: '/unlisted-runtime' }),
       'access-control-allow-origin': '*',
       'cache-control': 'public, max-age=3600',
       etag,
@@ -71,6 +78,7 @@ export function upgrades(directory) {
       `${JSON.stringify({
         name,
         status,
+        privateHeaders: ['cookie', 'authorization', 'referer'].filter((key) => key in req.headers),
         bytes: Buffer.byteLength(body),
         total: socket.bytesWritten - before,
       })}\n`,
