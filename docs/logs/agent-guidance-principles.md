@@ -686,3 +686,24 @@ During DASH-17 review, RoB said:
 
 Promoted the crowded-panel review principle to AGENTS.md. The row interaction remains
 specific to prerelease check progress pending owner review.
+
+## Server authority over widget data access — 2026-12-18
+
+While reviewing [#107](https://github.com/robertfmurdock/ze-great-dashboard/issues/107),
+RoB described the risk of a malicious widget upgrade:
+
+> broadly i think we're in fine enough shape for known targets like github and azure but the open widget thing i wouldn't want people to convince someone to 'update' to the latest version, have it be malicious, and do some data harvesting
+
+He proposed separate server properties for the credential and its authorization policy,
+clarifying what the grant covers:
+
+> *access to endpoints that use that secret, yadda yadda you know what i mean
+
+RoB endorsed this principle:
+
+> The server administrator owns both the credential and the policy governing which widget packages may receive data obtained through it.
+
+Promoted to [AGENTS.md](../../AGENTS.md) as a design requirement. A board edit alone
+must never transfer access to a new package, even when the request is unchanged.
+This applies to widget-initiated requests and host-provided credentialed readings.
+The grant format and runtime enforcement remain open work.

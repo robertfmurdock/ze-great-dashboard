@@ -215,6 +215,11 @@ roll back via one server environment variable.
 - **Mind your own backyard.** Prove extension and integration APIs through real interfaces with
   fixture modules, origins and captured or controlled responses. Consumers may motivate examples.
   Never plan, track or build the consumer's side here. Completion never depends on adoption.
+- The server administrator owns both the credential and the policy governing which widget
+  packages may receive data obtained through it. Keep grants independent of board configuration
+  and secret rotation. Require an explicit server-side grant for the exact pinned package,
+  endpoint and scope, including for host-provided readings. A replacement or upgrade cannot
+  inherit access. Check alternate paths to the same data for bypasses.
 - The dashboard owns identity disclosure policy, and the widget owns personalization.
   Where Security details is available, disclose what each external widget can receive.
   Explain why operators must trust its author. For the planned widget contract, pin both
