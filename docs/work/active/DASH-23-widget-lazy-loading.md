@@ -49,10 +49,13 @@ and browser evidence. Require human review of allowlist changes.
 
 ## Plan
 
-Follow the [experiment](../archived/DASH-21-widget-loader-experiment.md).
-Try a separate host lookup by declared name for one optional chart with
-a bare import of the already evaluated runtime. Keep API request bodies
-independent. Review selection timing and withdrawal before adoption.
+Start with the author's entry URL and generated file URLs and digests.
+[Native imports by URL](../../logs/remote-panels.md#2026-12-18--native-imports-by-url)
+worked through a dashboard package directory. Direct publisher paths
+allowed unapproved requests. Weigh server fetch authority and cost against
+[client-side lookup](../archived/DASH-21-widget-loader-experiment.md)
+before choosing a loader. Keep API request bodies independent. Review
+selection timing and withdrawal before adoption.
 Deliver expansion through a packaged request panel with
 controlled origins, including shared package support if needed. Verify both
 switch settings and review disclosure and failure states before graduation.

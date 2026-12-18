@@ -518,3 +518,52 @@ Arbitrary relative graphs, fresh nested lazy dependencies and other
 browsers remain unproven. Ask the owner to review publisher visibility
 of selection and timing and withdrawal between mount and click before
 adoption. Keep fresh policy checks and conditional code requests.
+
+## 2026-12-18 — Native imports by URL
+
+Rob asked whether authors could simply list the targets they already
+publish. Yes for the relative ES module graph tested here. The earlier
+[DASH-21 comparison](#2026-12-18--loading-a-chart-after-render) established
+a limitation of blob entry URLs. It did not establish a need for authors
+to name imports, transform their bundles or adopt a dashboard plugin.
+
+A temporary browser probe built the same summary with Vite 8.4.4 in ES
+library mode (Today, eager false, optional null). It used each emitted
+filename under a common base URL and SHA-256 of the emitted code, plus
+the entry URL. No dependency edges were supplied. Chromium 156.0.8078.4
+loaded the entry by URL from a test document sandboxed with allow-scripts
+on both the iframe and response. The document allowed scripts at the
+individual file paths and supplied [import map integrity](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type/importmap)
+for each URL. This intentionally varied the production blob-only script
+policy on loopback with synthetic data.
+
+- Direct publisher URLs loaded summary and runtime first. Open chart
+  fetched the chart once and plotted against the same array. Changing
+  the chart body at its pinned URL failed integrity. An unlisted sibling
+  path was blocked before contact.
+- Importing the chart path with an extra query reached the publisher
+  and executed a different response with an added console marker. A 302
+  from the listed chart to an unlisted sibling reached that sibling
+  before integrity rejected its response. [CSP source matching](https://www.w3.org/TR/CSP3/#match-url-to-source-expression)
+  ignores queries and skips path matching on redirect.
+  Integrity metadata for one URL cannot close those gaps.
+- An active dashboard service worker substituted a deliberately wrong
+  entry for an unsandboxed control, producing an integrity error and no
+  publisher request. With the opaque sandbox restored the browser fetched
+  directly from the publisher. Do not rely on that interception here.
+- Serving the files under a dashboard-owned package directory preserved
+  relative imports. The test server matched the entire incoming request
+  target against a fixed table, fetched only the corresponding publisher
+  URL with redirects disabled, checked the digest and returned those bytes.
+  The same plot worked on click. The query reached only the dashboard.
+  The redirect target received no request. Tamper and redirect both left
+  the summary showing Chart unavailable.
+
+For [DASH-23](../work/active/DASH-23-widget-lazy-loading.md), consider a
+package directory if unchanged output is important. A relay gives the
+server new outbound work and network reach. The fixture proves neither
+server authorization nor safe deployment. Review who approves server
+fetches, limits, cache reuse and what query data can enter dashboard logs
+before choosing it. The browser-only host lookup remains an alternative.
+The experiment covered relative imports within one directory and skipped
+production admission, authentication and TLS. No production policy changed.
