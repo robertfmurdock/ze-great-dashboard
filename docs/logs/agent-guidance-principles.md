@@ -744,3 +744,22 @@ triggering a 1.0 release before the product meets its commitments. RoB decided:
 
 Promoted to [AGENTS.md](../../AGENTS.md#checks-and-commits) and
 [contributing](../contributing.md#contribution-checks). Migration evidence still applies.
+
+## Ownership, proportionality and architectural precedence — 2026-12-18
+
+After [DASH-18](../work/archived/DASH-18-widget-requests.md), we reviewed why
+the original adapter design led to widget operation templates and why reserving
+two credential names prompted a proposal for separate secret storage. Codex proposed:
+
+> **Establish ownership before designing enforcement.** Identify which participant owns each decision and what the dashboard can independently verify. Leave other systems responsible for their own policies. Require a concrete failure that each additional restriction prevents.
+
+> **Keep solutions proportional to demonstrated risk.** Distinguish known consumer impact from hypothetical compatibility concerns. Prefer a documented restriction or simple migration when it adequately addresses the problem.
+
+The proposal also clarified when later architectural decisions supersede the
+original pitch. RoB approved all three changes:
+
+> i agree good suggestions. do em
+
+Promoted to [AGENTS.md](../../AGENTS.md#team-visible-trust-dashboard). A later
+approved decision takes precedence within its scope. For example, widgets own
+their request bodies while built-in adapters still construct their own calls.

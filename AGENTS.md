@@ -2,7 +2,15 @@
 
 - Check [implementation status](docs/implementation-status.md). Before architectural decisions
   (including board-config contracts, panel data models and allowlist inputs), read
-  `~/git/ze-great-idea-pit/tool-ideas/trust-dashboard.md`. Follow it over precedent or flag conflicts.
+  `~/git/ze-great-idea-pit/tool-ideas/trust-dashboard.md`. Follow the pitch over implementation
+  precedent. Where a later approved architectural decision supersedes the pitch, follow that
+  decision within its stated scope. Flag unresolved conflicts.
+- **Establish ownership before designing enforcement.** Identify who owns each decision and
+  what the dashboard can independently verify. Leave other systems responsible for their own
+  policies. Name the concrete failure each additional restriction prevents.
+- **Keep solutions proportional to demonstrated risk.** Distinguish known consumer impact
+  from hypothetical compatibility concerns. Prefer a documented restriction or simple
+  migration when it adequately addresses the problem.
 - Before fixing odd behavior or deploying for the first time, read
   [initialization notes](docs/logs/initialization-log.md) for intentional choices and untried steps.
 - Keep routine work light. For substantial plans and handoffs, check existing
