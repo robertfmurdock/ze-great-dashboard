@@ -61,19 +61,24 @@ membership and claims.
 
 ## Delivery
 
-Expected `[minor]` for an incubating contract. Require human allowlist review.
-Preserve supported deployments with incubation off. Document migration and
-apply the [breaking change rules](../../contributing.md#contribution-checks) before
-requiring approval on existing supported installations. This work can ship
-independently of widgets.
+Implemented for incubation in `846129f` and `502e90f` as `[minor]`.
+Ordinary validation reports the fingerprint in either mode. Credential
+enforcement remains behind `ENABLE_PRERELEASE_FEATURES=true`.
 
-## Remaining plan
+## Result
 
-RoB approved the preview workflow. Human allowlist review is pending for the
-startup check. Keep DASH-18 and this setting in incubation. Before graduation,
-extend the [preview migration guide](../../board-configuration.md#migrate-an-existing-deployment-to-viewer-approval)
-with supported rollout evidence. Use ordinary validation to record the current
-fingerprint before enforcing approval on installations without pins. No live provider or AWS deployment was used.
+RoB completed the human allowlist review on 2026-12-18 and approved the
+prerelease boundary through `502e90f`. The [packaged scenarios](#test-walkthrough)
+show that a viewer policy change blocks source reads and direct widget requests
+until the deployment administrator approves the replacement. Each hostname needs
+its own approval, including explicit `public` for unauthenticated use.
+
+This closes the incubation work. No individual deployment was approved.
+DASH-18 and viewer enforcement still require owner review for stable support.
+Before requiring pins on supported installations, apply the
+[breaking change rules](../../contributing.md#contribution-checks) and extend the
+[preview migration guide](../../board-configuration.md#migrate-an-existing-deployment-to-viewer-approval)
+with supported rollout evidence. No live provider or AWS deployment was used.
 
 ## Closeout review
 

@@ -638,7 +638,7 @@ of outbound authority, resource costs, cache behavior and query logging.
 
 ## 2026-12-18 — Viewer approval across releases
 
-[DASH-20](../work/active/DASH-20-credential-access-policy.md) started with a packaged
+[DASH-20](../work/archived/DASH-20-credential-access-policy.md) started with a packaged
 Lambda and controlled discovery, signing keys and upstream responses. Editing only
 the subject list changed the same viewer's panel GET and direct widget POST from
 403 to 200. Removing auth changed anonymous requests from 401 to 200. Both calls
@@ -655,3 +655,8 @@ alone. Azure DevOps also reads local delegated files. Include those paths in
 approval without changing how AWS resolves maps. The process serving multiple
 hostnames now inherits common settings lazily so it can check each host's own
 approval before accessing its bearer map.
+
+RoB completed the human allowlist review of `846129f` and `502e90f` on
+2026-12-18. Approval covers the prerelease credential check. Deployment
+administrators still review their own viewer policies. Ordinary validation
+now reports the fingerprint in either mode to support migration.

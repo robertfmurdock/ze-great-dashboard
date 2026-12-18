@@ -100,7 +100,7 @@ service. No public deployment or consumer adoption was required.
 ## Plan
 
 Complete for incubation. Graduation requires
-[DASH-20](../active/DASH-20-credential-access-policy.md) to prevent a board edit
+[DASH-20](./DASH-20-credential-access-policy.md) to prevent a board edit
 from widening credential access without renewed administrator approval.
 Separate [1.0 evidence](../../implementation-status.md#remote-renderer-support)
 still needs an independent installation and owner review for stable support.
