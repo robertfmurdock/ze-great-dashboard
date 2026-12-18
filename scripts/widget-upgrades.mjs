@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { buildIncidents } from '../examples/widgets/build-incidents.mjs'
+
+const pin = (content) => `sha256-${createHash('sha256').update(content).digest('base64')}`
 
 export function upgrades(directory) {
   const log = join(directory, 'transfers')
@@ -35,11 +38,32 @@ export function upgrades(directory) {
       }
     }
     const binding = boards.second.panels[0].request_widget
+    for (const [id, size] of [
+      ['limit', 1048576],
+      ['oversize', 1048577],
+    ]) {
+      const release = JSON.parse(binding.manifest)
+      const summary = release.widget.imports.find((file) => file.name === 'summary')
+      const original = files.get(new URL(summary.url).pathname).body
+      const source = original + ' '.repeat(size - Buffer.byteLength(original))
+      const path = `/summary-${size}.mjs`
+      files.set(path, { name: 'summary', body: gzipSync(source), encoding: 'gzip' })
+      summary.url = new URL(path, origin).href
+      summary.integrity = pin(source)
+      const manifest = JSON.stringify(release)
+      const integrity = pin(manifest)
+      grants.push({ ...grant, endpoint, integrity })
+      boards[id] = {
+        panels: [
+          { ...boards.second.panels[0], request_widget: { ...binding, manifest, integrity } },
+        ],
+      }
+    }
     const invalid = JSON.parse(binding.manifest)
     const runtime = invalid.widget.imports.find((file) => file.name === 'runtime')
     runtime.integrity = invalid.widget.integrity
     const manifest = JSON.stringify(invalid)
-    const integrity = `sha256-${createHash('sha256').update(manifest).digest('base64')}`
+    const integrity = pin(manifest)
     boards.mismatch = {
       panels: [
         { id: 'feed', type: 'widget-request', request_widget: { ...binding, manifest, integrity } },
@@ -58,7 +82,7 @@ export function upgrades(directory) {
     const fault = readFileSync(mode, 'utf8')
     const { name, etag } = file
     const tamper = fault === 'tamper' && name === 'runtime'
-    const unchanged = !tamper && req.headers['if-none-match'] === etag
+    const unchanged = etag && !tamper && req.headers['if-none-match'] === etag
     const redirect = fault === 'redirect' && name === 'runtime'
     const status = redirect ? 302 : fault === name ? 404 : unchanged ? 304 : 200
     const content = tamper ? `${file.body};parent.postMessage("tampered","*")` : file.body
@@ -69,7 +93,8 @@ export function upgrades(directory) {
       ...(redirect && { location: '/unlisted-runtime' }),
       'access-control-allow-origin': '*',
       'cache-control': 'public, max-age=3600',
-      etag,
+      ...(etag && { etag }),
+      ...(file.encoding && { 'content-encoding': file.encoding }),
       'content-length': Buffer.byteLength(status === 304 ? file.body : body),
     })
     res.end(body)

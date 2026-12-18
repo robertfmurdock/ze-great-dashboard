@@ -91,6 +91,24 @@ test.describe('eager packages', () => {
         expect(transfers().map((t) => t.status)).toEqual([200, 200, 200, 200])
       },
     }))
+  test('renders a gzip dependency of exactly 1 MiB decoded', ({ page }) =>
+    mint({
+      setup: () => ({ page }),
+      exercise: ({ page }) => openBoard(page, 'limit'),
+      verify: async (frame) => {
+        await expect(frame.getByRole('status')).toContainText('checkout stalled')
+      },
+    }))
+  test('refuses a gzip dependency one byte over 1 MiB decoded', ({ page }) =>
+    mint({
+      setup: () => ({ page }),
+      exercise: ({ page }) => openBoard(page, 'oversize'),
+      verify: async () => {
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Widget download failed' }),
+        ).toBeVisible()
+      },
+    }))
   test('warm runtime redirect fails without contacting the unlisted target', ({ page }) =>
     mint({
       setup: async () => {

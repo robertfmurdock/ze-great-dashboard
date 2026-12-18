@@ -50,7 +50,12 @@ and browser evidence. Require human review of allowlist changes.
 ## Plan
 
 Start with the author's entry URL and generated file URLs and digests.
-Prefer a dashboard package directory for unchanged relative imports.
+Follow the [accepted loading direction](../../logs/remote-panels.md#2026-12-18--eager-upgrade-acceptance).
+Let the browser resolve ordinary relative imports and share module instances.
+Evaluate a dashboard package directory first. Preserve conditional reuse
+across releases and repeat the warm upgrade and withdrawal checks if delivery
+changes. Keep artifact URLs stable for unchanged files without letting
+a new package inherit an old grant.
 [Browser enforcement evidence](../../logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
 shows why the server must match exact request targets and refuse redirects
 if it serves that directory. Review server fetch authority, cost, cache
@@ -62,8 +67,8 @@ selection timing and withdrawal before adoption.
 Deliver expansion through a packaged request panel with
 controlled origins, including shared package support if needed. Verify both
 switch settings and review disclosure and failure states before graduation.
-Cross-version caching is measured separately in [DASH-22](DASH-22-widget-upgrades.md).
+Cross-version caching is measured separately in [DASH-22](../archived/DASH-22-widget-upgrades.md).
 
-Reuse [DASH-22's shared checks](DASH-22-widget-upgrades.md#closeout-review).
+Reuse [DASH-22's shared checks](../archived/DASH-22-widget-upgrades.md#closeout-review).
 Its entire import list downloads before mount and blob URLs expire after
 render. A deferred path needs separate transfer and lifetime evidence.

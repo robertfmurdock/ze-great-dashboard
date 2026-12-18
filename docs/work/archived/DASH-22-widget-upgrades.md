@@ -50,11 +50,11 @@ operator review and withdrawal guidance. Require human review of allowlist chang
 
 ## Plan
 
-Keep the contract incubating. Owner review of the [measurements](../../logs/remote-panels.md#2026-12-18--eager-upgrades),
-import names, limits, disclosure and withdrawal is pending. No grant or proxy
-allowlist change. [DASH-21](../archived/DASH-21-widget-loader-experiment.md)
-confirmed bare names work during render. Keep eager imports for upgrade
-reuse. Deferring evaluation alone saves no network transfer.
+RoB [accepted the eager upgrade preview](../../logs/remote-panels.md#2026-12-18--eager-upgrade-acceptance)
+on 2026-12-18. Keep named imports in incubation. Follow
+[DASH-21](DASH-21-widget-loader-experiment.md#follow-up-investigation-2026-12-18)
+for [DASH-23](../active/DASH-23-widget-lazy-loading.md). No grant or proxy
+allowlist change.
 
 ## Result
 
@@ -90,6 +90,9 @@ returned 404. Only the origin log caught the extra request.
 imports and nonce reuse without destination contact. [Request admission and grants](../../../packages/server/test/widget-request.test.ts)
 cover both switch positions, duplicate identities, startup refusal with a stale
 pin and zero upstream calls after repinning under an old grant.
+Admission accepts 15 dependencies and refuses 16. The packaged gzip cases
+render a 1 MiB decoded dependency and show download failure one byte over.
+Raising either limit by one made the corresponding refusal fail.
 [Request disclosure](../../../packages/client/test/SecurityDetails.test.tsx)
 checks a separate dependency host alongside the grant decision.
 

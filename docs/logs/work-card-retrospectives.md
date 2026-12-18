@@ -73,7 +73,7 @@ the grant before designing manifest fields would have saved the operation
 templates and their tests. Keep the two-host check and upstream denial case.
 They show which system actually refuses each request.
 
-## 2026-12-18 — [DASH-22](../work/active/DASH-22-widget-upgrades.md)
+## 2026-12-18 — [DASH-22](../work/archived/DASH-22-widget-upgrades.md)
 
 A test certificate accepted by ignoring all TLS errors let the panel work
 while Chromium fetched every body twice. Checking the same origin with the

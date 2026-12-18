@@ -353,6 +353,31 @@ describe('widget grant refusals', () => {
 })
 
 describe('widget request admission', () => {
+  for (const [label, count, accepted] of [
+    ['accepts 15 dependencies', 15, true],
+    ['refuses 16 dependencies', 16, false],
+  ] as const)
+    test(
+      label,
+      mint({
+        setup: () => {
+          const { boardConfig, panel } = fixture()
+          const binding = panel.request_widget
+          const manifest = JSON.parse(binding.manifest)
+          manifest.widget.imports = Array.from({ length: count }, (_, i) => ({
+            name: `module-${i}`,
+            url: `https://widgets.example.org/module-${i}.js`,
+            integrity: digest(String(i)),
+          }))
+          binding.manifest = JSON.stringify(manifest)
+          binding.integrity = digest(binding.manifest)
+          return boardConfig
+        },
+        exercise: (board) => boardContractFor(true).boardConfigSchema.safeParse(board),
+        verify: (result) => expect(result.success).toBe(accepted),
+      }),
+    )
+
   for (const [name, extra] of [
     ['duplicate import name', { name: 'runtime', url: 'https://widgets.example.org/other.js' }],
     ['duplicate module URL', { name: 'other', url: 'https://widgets.example.org/runtime.js' }],

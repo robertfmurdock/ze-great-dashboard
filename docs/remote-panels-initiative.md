@@ -90,9 +90,12 @@ across upgrades. A viewer who never opens a chart can avoid downloading it entir
 
 - [DASH-21](work/archived/DASH-21-widget-loader-experiment.md) found that
   relative chunks fail from blobs. Bare names worked during render and
-  host lookup deferred a chart until the click in Chromium.
-- [DASH-22](work/active/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
-- [DASH-23](work/active/DASH-23-widget-lazy-loading.md) proves deferred transfer and execution.
+  host lookup deferred a chart until the click in Chromium. The
+  [follow-up](logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
+  demonstrated ordinary relative imports through a dashboard package directory.
+- [DASH-22](work/archived/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
+- [DASH-23](work/active/DASH-23-widget-lazy-loading.md) will test deferred transfer
+  and execution with browser-native resolution.
 
 DASH-22 supplies the [eager package support](widget-author.md#reuse-code-across-request-panel-releases)
 and controlled-origin evidence. DASH-23 should reuse its checks and prove
@@ -103,7 +106,8 @@ to both. Keep single-file widgets working unchanged. Image permissions in
 ### Package acceptance
 
 Generate one manifest from the final build. Include the entry, transitive files,
-exact HTTPS URLs, digests, import mappings and pinned author declaration. Keep the
+exact HTTPS URLs, digests and pinned author declaration. Include import mappings
+for the current named-import preview. Keep the
 [existing installation flow](board-configuration.md#approve-a-widget-request).
 Operators review one package regardless of file count. Show all destinations and
 permissions. Verify the inline manifest against its pin before using any URL.

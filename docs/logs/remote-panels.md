@@ -373,7 +373,7 @@ require a deliberate review of the wider access.
 
 ## 2026-12-18 — Eager upgrades
 
-[DASH-22](../work/active/DASH-22-widget-upgrades.md) uses native static
+[DASH-22](../work/archived/DASH-22-widget-upgrades.md) uses native static
 imports by bare name. An import map in the opaque frame resolves each name
 to one verified blob without rewriting source or granting network access.
 Only the bootstrap needs the nonce for this map. A second script policy
@@ -619,3 +619,19 @@ grants, TLS, cache behavior, arbitrary URL layouts or other browsers.
 A production relay would change server network authority and needs human
 review. If that cost is unacceptable, retain the earlier browser host
 lookup option and its author build trade-off. No production change here.
+
+## 2026-12-18 — Eager upgrade acceptance
+
+RoB accepted [DASH-22](../work/archived/DASH-22-widget-upgrades.md) in
+incubation, including the controlled measurements, conditional reuse,
+fresh policy checks, withdrawal at the next mount that sees removal,
+package approval, disclosure and current limits. Named imports remain a
+preview mechanism. This decision leaves the prerelease switch in place.
+
+Follow [DASH-21's two-browser comparison](#2026-12-18--browser-enforcement-and-package-approval)
+for [DASH-23](../work/active/DASH-23-widget-lazy-loading.md). Prefer ordinary
+build output so the browser can resolve imports, load on demand, check
+integrity and share module instances. Evaluate a dashboard package directory
+first because integrity checks alone can reject execution after an unapproved
+request has already reached a publisher. Server retrieval still needs review
+of outbound authority, resource costs, cache behavior and query logging.
