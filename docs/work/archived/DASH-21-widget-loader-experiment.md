@@ -42,17 +42,37 @@ and the smallest viable alternative if neither approach meets [package acceptanc
 `[none]` for a repeatable local experiment and decision record. No production
 schema, network permission or dependency commitment. Controlled origins suffice.
 
-## Plan
+## Result
 
-Run the fixture, then publish the comparison with build and browser versions,
-reproduction steps and trade-offs. Carry findings into
-[DASH-22](DASH-22-widget-upgrades.md) and [DASH-23](DASH-23-widget-lazy-loading.md).
-Ask the owner to review any proposed change to withdrawal or disclosure before adoption.
+[Measurements and reproduction](../../logs/remote-panels.md#2026-12-18--loading-a-chart-after-render)
+support bare names for [eager packages](../active/DASH-22-widget-upgrades.md)
+and host lookup for a [deferred chart](../active/DASH-23-widget-lazy-loading.md).
+This completes the comparison. Manifest syntax, loader API and owner approval
+of disclosure and withdrawal remain open for deferred delivery.
 
-[DASH-22's static import evidence](../../logs/remote-panels.md#2026-12-18--eager-upgrades)
-provides a baseline for bare names. Compare ordinary bundler output and
-dynamic imports against it. The eager build explicitly names each dependency.
+## Closeout review
 
-The [Vite and Chromium probe](../../logs/remote-panels.md#2026-12-18--frame-and-cache-review)
-found that bare names shared one instance during render. Keep the comparison
-of after-mount loading, chart failure controls and transfer costs open.
+### Component map
+
+The [author build](../../../experiments/widget-loader/run.mjs#L120) pins final
+output. The [host](../../../experiments/widget-loader/host.jsx) mounts the
+request panel's WidgetFrame with the production session and isolated bootstrap.
+Only the fixture exchange resolves a chart name. The
+[summary](../../../experiments/widget-loader/summary.js) owns expansion and
+shows unavailable when the lookup or import fails.
+
+### Evidence walkthrough
+
+The [comparison](../../../experiments/widget-loader/run.mjs#L71) isolates
+relative resolution (relative, dynamic) and URL lifetime (bare, eager).
+In lookup, [origin checks](../../../experiments/widget-loader/run.mjs#L101)
+distinguish delayed transfer from delayed evaluation. The
+[chart](../../../experiments/widget-loader/chart.js) refuses a different
+array even with equal values. Tamper and unknown start from lookup and
+check failure, execution markers and destination traffic separately.
+
+### Whole-change review
+
+The probe separates author build choices from host authority without
+changing production. Keep it local. Moving its exchange into shared code
+would conflate asset and credential permissions before the API is settled.

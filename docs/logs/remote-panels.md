@@ -447,3 +447,74 @@ The upgrade suite now uses a separate Chromium service on the same Docker
 network, sharing the packaged dashboard. Only this browser trusts the
 ephemeral incident key. Native runs scope the launch argument to the same
 suite. The extra Docker service starts with Compose even on filtered runs.
+
+## 2026-12-18 — Loading a chart after render
+
+For [DASH-21](../work/archived/DASH-21-widget-loader-experiment.md), keep
+DASH-22's eager bare imports. For DASH-23, try a host lookup by exact package
+name on first use. Build each module as ES library output, externalize the
+shared runtime under the same bare name in both builds and replace the
+optional import at author build time with a lookup and blob import. Generate
+pins last. No source rewriting follows verification. A one-file bundle
+remains the simplest fallback when deferred transfer is unnecessary.
+
+From the repository root with dependencies and Playwright Chromium installed,
+run `npm run build:packages` then `node --import tsx experiments/widget-loader/run.mjs`.
+Node 26.15.1, Vite 8.4.4 and Chromium 156.0.8078.4 produced the following
+results. The [probe](../../experiments/widget-loader/run.mjs) prints import
+lines, SHA-256 pins, console messages and origin tuples (path, status, body
+bytes). Each case starts cold except the label upgrade. Counts include the
+18-byte policy and uncompressed module bodies, excluding the harness,
+headers and dashboard. These tiny files measure overhead, not typical savings.
+
+| Build                     | At summary or failure | Total after click | Outcome                                       |
+| ------------------------- | --------------------: | ----------------: | --------------------------------------------- |
+| relative                  |                   990 |                 — | Widget crashed before summary                 |
+| dynamic                   |                   911 |               911 | Chart unavailable                             |
+| bare                      |                   972 |               972 | Chart unavailable                             |
+| eager                     |                   985 |               985 | Shared runtime, chart evaluated during render |
+| lookup                    |                   869 |              1118 | Shared runtime, chart evaluated on click      |
+| lookup after label change |                   745 |               745 | New summary, both dependencies revalidated    |
+| tamper                    |                   869 |              1142 | Chart unavailable, SRI failure                |
+| unknown                   |                   895 |               895 | Chart unavailable, no unlisted request        |
+
+The host fetched policy, summary, runtime and chart once each (200) in
+the relative build. Both modules imported `./runtime-djy6RC-S.js` and
+the summary referenced `./chart-CEBP7zsD.js`. A blob URL provides no
+directory for either. The bootstrap reports only the crash. Inlining
+the summary's data to isolate the dynamic edge removed the runtime request.
+Clicking then gave “Failed to resolve module specifier './chart-C524cI8t.js'”.
+Neither build evaluated the chart.
+
+With bare names the frame checked each blob via SRI and installed its
+import map before execution. The runtime evaluated once and the summary
+rendered. Both bare cases paid for all four files up front. Moving
+`import("chart")` from render to the click gave “Failed to fetch dynamically
+imported module: blob:null/…” after bootstrap cleanup revoked the URLs.
+Keeping URLs alive alone would save no transfer.
+
+In lookup, only policy, summary and runtime arrived before the click.
+The [fixture host](../../experiments/widget-loader/host.jsx) uses the real
+request frame's exchange callback solely for this experiment. It matches
+one declared name, fetches with SRI and returns the verified ArrayBuffer.
+The summary imports those bytes unchanged from a fresh blob. The chart's
+bare runtime import reuses the evaluated module even after revocation.
+The same 249-byte chart as eager now costs a separate round trip. The
+larger summary adds 133 bytes overall. Changing Today to Latest transferred
+727 summary bytes plus policy. Runtime returned 304 at mount and chart
+returned 304 on click. Reuse depends on browser cache availability.
+
+Appending a marker after pinning produced a 273-byte response blocked
+before either chart marker ran. Passing the asset origin's unlisted URL
+instead of the name failed before fetch. Both kept the summary visible.
+
+This isolates resolution using two HTTP loopback origins and a trusted
+fixture inventory. It skips server admission, TLS, grant checks and the
+credentialed proxy. Do not multiplex asset selection with API bodies in
+production. DASH-23 still needs a separate bounded operation under the
+approved package, packaged HTTPS evidence and disclosure review. Only
+a lazy leaf importing an already evaluated dependency was demonstrated.
+Arbitrary relative graphs, fresh nested lazy dependencies and other
+browsers remain unproven. Ask the owner to review publisher visibility
+of selection and timing and withdrawal between mount and click before
+adoption. Keep fresh policy checks and conditional code requests.

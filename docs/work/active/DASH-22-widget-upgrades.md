@@ -52,8 +52,9 @@ operator review and withdrawal guidance. Require human review of allowlist chang
 
 Keep the contract incubating. Owner review of the [measurements](../../logs/remote-panels.md#2026-12-18--eager-upgrades),
 import names, limits, disclosure and withdrawal is pending. No grant or proxy
-allowlist change. DASH-21 remains open for general bundler and lazy import
-comparisons. DASH-23 can reuse the manifest checks but needs deferred fetching.
+allowlist change. [DASH-21](../archived/DASH-21-widget-loader-experiment.md)
+confirmed bare names work during render. Keep eager imports for upgrade
+reuse. Deferring evaluation alone saves no network transfer.
 
 ## Result
 

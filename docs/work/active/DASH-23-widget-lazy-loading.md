@@ -49,8 +49,11 @@ and browser evidence. Require human review of allowlist changes.
 
 ## Plan
 
-Use the [experiment](DASH-21-widget-loader-experiment.md) to select the simplest
-safe import path. Deliver expansion through a packaged request panel with
+Follow the [experiment](../archived/DASH-21-widget-loader-experiment.md).
+Try a separate host lookup by declared name for one optional chart with
+a bare import of the already evaluated runtime. Keep API request bodies
+independent. Review selection timing and withdrawal before adoption.
+Deliver expansion through a packaged request panel with
 controlled origins, including shared package support if needed. Verify both
 switch settings and review disclosure and failure states before graduation.
 Cross-version caching is measured separately in [DASH-22](DASH-22-widget-upgrades.md).

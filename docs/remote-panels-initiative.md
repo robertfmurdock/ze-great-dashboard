@@ -88,9 +88,9 @@ For [#110](https://github.com/robertfmurdock/ze-great-dashboard/issues/110), mea
 independent benefits in sandboxed request panels. An eager widget can reuse dependencies
 across upgrades. A viewer who never opens a chart can avoid downloading it entirely.
 
-- [DASH-21](work/active/DASH-21-widget-loader-experiment.md) compares loaders and records
-  which build and browser constraints shape the implementation. Both outcomes stand
-  even if native imports fall short.
+- [DASH-21](work/archived/DASH-21-widget-loader-experiment.md) found that
+  relative chunks fail from blobs. Bare names worked during render and
+  host lookup deferred a chart until the click in Chromium.
 - [DASH-22](work/active/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
 - [DASH-23](work/active/DASH-23-widget-lazy-loading.md) proves deferred transfer and execution.
 
