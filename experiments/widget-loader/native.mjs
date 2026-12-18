@@ -1,37 +1,13 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { createServer } from 'node:http'
-import { resolve } from 'node:path'
 import { chromium, firefox } from '@playwright/test'
-import { build, version } from 'vite'
+import { version } from 'vite'
 
-const pin = (bytes) => `sha256-${createHash('sha256').update(bytes).digest('base64')}`
-const [result] = await build({
-  configFile: false,
-  logLevel: 'error',
-  define: {
-    'import.meta.env.LABEL': '"Today"',
-    'import.meta.env.EAGER': false,
-    'import.meta.env.OPTIONAL': null,
-  },
-  build: {
-    write: false,
-    lib: { entry: resolve(import.meta.dirname, 'summary.js'), formats: ['es'] },
-  },
-})
-const files = new Map(result.output.map((chunk) => [`/${chunk.fileName}`, chunk.code]))
-const path = (name) => `/${result.output.find((chunk) => chunk.name === name).fileName}`
-const entry = path('summary')
-const runtime = path('runtime')
-const chart = path('chart')
+import { compile, listen, pin } from './fixture.mjs'
+
+const { files, entry, runtime, chart } = await compile('Today')
 const variant = `${chart}?extra=synthetic`
 const changed = `${files.get(chart)};console.log('changed executed')`
 
-async function listen(handler) {
-  const server = createServer(handler)
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  return { server, url: `http://127.0.0.1:${server.address().port}` }
-}
 let scenario
 const requests = []
 function moduleHeaders(res) {

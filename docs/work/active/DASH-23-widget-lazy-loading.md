@@ -72,3 +72,33 @@ Cross-version caching is measured separately in [DASH-22](../archived/DASH-22-wi
 Reuse [DASH-22's shared checks](../archived/DASH-22-widget-upgrades.md#closeout-review).
 Its entire import list downloads before mount and blob URLs expire after
 render. A deferred path needs separate transfer and lifetime evidence.
+
+## Directory review
+
+[Two-browser measurements](../../logs/remote-panels.md#2026-12-18--deferred-directory-traffic)
+support relative imports and conditional reuse for a controlled publisher.
+Production still uses eager imports. Review this proposed operator warning
+before enabling deferred retrieval, alongside the actual package destinations.
+
+> The dashboard server will contact the listed publishers for widget files.
+> A widget can choose which optional files to load and when. Even cache
+> checks can reveal a viewer action or information derived from private
+> readings. Trust the author with that choice and the publishers with that
+> signal. Removing a chart can block the next load. It cannot recall code
+> already running in a viewer's tab.
+
+RoB to review whether server retrieval and this disclosure are acceptable.
+Proposed boundary for the packaged slice:
+
+- Require independent administrator approval of exact outbound files. A
+  board edit alone must never direct the server to an internal service.
+  Keep credential grants separate and bound to the whole release.
+- Reject unlisted targets and redirects. Check ingress and application logs
+  for rejected query data before deployment. A refusal can still be logged.
+- Bound decoded bytes, time and concurrent fetches. Budget for a full body
+  per request when publisher validators differ. Verify cached bytes and
+  recheck withdrawal on the next load. Exercise two releases sharing a
+  dependency without sharing grants.
+
+After review, carry the accepted approach through the packaged panel and
+repeat the evidence above with real admission, grants and failure UI.

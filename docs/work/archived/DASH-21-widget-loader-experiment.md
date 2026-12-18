@@ -85,6 +85,6 @@ refine the recommendation. Ordinary relative imports worked unchanged
 through a dashboard package directory. Prefer this path for DASH-23
 subject to review of server fetch authority. The browser handles module
 resolution and integrity, but direct delivery still sent unapproved
-queries and followed redirects. The [reproduction](../../../experiments/widget-loader/native.mjs#L133)
+queries and followed redirects. The [reproduction](../../../experiments/widget-loader/native.mjs#L109)
 checks both publisher traffic and execution. This closes the investigation.
 Production delivery and owner review remain on DASH-23.

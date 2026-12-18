@@ -580,7 +580,7 @@ redirect refusal at the boundary that contacts the publisher.
 
 Run `node experiments/widget-loader/native.mjs` from the repository root
 with dependencies and Playwright Chromium and Firefox installed. The
-[probe](../../experiments/widget-loader/native.mjs#L133) records publisher
+[probe](../../experiments/widget-loader/native.mjs#L109) records publisher
 requests after the entry and runtime, plus execution markers. Its assertions
 capture observed behavior, including the unsafe outcomes. Reassess them if
 browser behavior changes. Node 26.15.1, Vite 8.4.4, Chromium 156.0.8078.4
@@ -590,7 +590,7 @@ All frames use sandbox allow-scripts, a file path CSP and import map
 integrity. After bootstrap, a second policy restricts scripts to the
 listed paths (paths and relay) or approved hashes (hashes). All cases
 except baseline add [Integrity-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Integrity-Policy)
-with `blocked-destinations=(script)`. The [frame](../../experiments/widget-loader/native.mjs#L84)
+with `blocked-destinations=(script)`. The [frame](../../experiments/widget-loader/native.mjs#L60)
 uses the same query variant and changed chart bytes in each query case.
 
 | Case                                         | Direct paths                     | Direct paths plus hashes         | Relay                  |
@@ -610,7 +610,7 @@ A script element can supply its own metadata. Even checking the approved
 hashes separately still allowed a query to leave the browser before the
 response failed verification. That query could carry private data.
 
-The [relay](../../experiments/widget-loader/native.mjs#L65) looks up the
+The [relay](../../experiments/widget-loader/native.mjs#L41) looks up the
 entire request target in a fixed inventory and rejects redirects. It also
 checks bytes before returning them, so its tamper case includes server
 verification. These loopback frames deliberately vary production CSP.
@@ -660,3 +660,44 @@ RoB completed the human allowlist review of `846129f` and `502e90f` on
 2026-12-18. Approval covers the prerelease credential check. Deployment
 administrators still review their own viewer policies. Ordinary validation
 now reports the fingerprint in either mode to support migration.
+
+## 2026-12-18 — Deferred directory traffic
+
+For [DASH-23](../work/active/DASH-23-widget-lazy-loading.md), run
+`node experiments/widget-loader/directory.mjs` with Playwright Chromium and
+Firefox installed. The [probe](../../experiments/widget-loader/directory.mjs)
+uses the same Vite output for both cold cases. The eager frame imports the
+chart before render. Counts are uncompressed JavaScript response bodies
+from the loopback publisher, excluding headers, HTML and policy. Chromium
+156.0.8078.4 and Firefox 157.0 agreed.
+
+| Mount                         | Ready bytes | Cumulative after open | Publisher responses in request order |
+| ----------------------------- | ----------: | --------------------: | ------------------------------------ |
+| Cold eager                    |       1,081 |                 1,081 | 200, 200, 200                        |
+| Cold deferred                 |         826 |                 1,081 | 200, 200, 200                        |
+| Deferred label edit           |         710 |                   710 | 200, 304, 304                        |
+| Chart withdrawn on next mount |           0 |                     0 | 304, 304, 404                        |
+
+The 255 bytes are a tiny fixture, not an estimate for a chart library.
+Each deferred mount requested only entry and runtime at readiness. Adding
+an integrity-pinned modulepreload before render in Chromium failed the
+directory request comparison with an extra chart even though the evaluation
+check passed. Opening exercised the chart's runtime reference comparison.
+Closing and reopening reused the widget's loaded module with one evaluation.
+Withdrawal left the latest summary visible with Chart unavailable on open.
+The already mounted chart has no revocation check.
+
+Conditional reuse still tells the publisher which file was selected and when.
+Even with a browser cookie installed, publisher requests omitted cookies,
+authorization and referrer. Every request cost a server fetch. This controlled
+publisher uses digest ETags. The directory constructs its own conditional
+header only on an exact match. A publisher with unrelated validators can
+return full bodies on every mount. Measure that cost before choosing a
+general cache strategy. A 304 supplies no bytes for server verification,
+so cache hits still depend on browser integrity enforcement.
+
+The experiment substitutes one in-memory build for an approved inventory.
+It does not address concurrent packages, TLS, production limits, access
+logs or deployment authorization. Keep the [enforcement comparison](#2026-12-18--browser-enforcement-and-package-approval)
+for query, corruption and redirect evidence. Neither fixture grants the
+dashboard permission to retrieve board-selected URLs.
