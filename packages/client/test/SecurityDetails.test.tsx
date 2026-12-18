@@ -14,49 +14,57 @@ afterEach(() => {
 })
 
 describe('Widget permissions', () => {
-  test(
-    'request disclosure includes the resource and full result for every viewer',
-    mint({
-      setup: () => {
-        const manifest = readFileSync(
-          resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
-          'utf8',
-        )
-        const request_widget = {
-          endpoint: 'https://api.example.org/graphql',
-          resource: 'checkout',
-          manifest,
-          integrity: `sha256-${'A'.repeat(43)}=`,
-        }
-        const panel = { id: 'Feed', type: 'widget-request', request_widget }
-        const grant = {
-          panel: panel.id,
-          integrity: request_widget.integrity,
-          resource: request_widget.resource,
-          endpoint: request_widget.endpoint,
-        }
-        return { panel, grant }
-      },
-      exercise: ({ panel, grant }) =>
-        render(
-          <WidgetPermissions
-            prerelease
-            board={{ panels: [panel] }}
-            widgetEvidence={undefined}
-            widgetRequests={[grant]}
-          />,
-        ),
-      verify: (_, { panel }) => {
-        const entry = screen.getByRole('region', { name: 'Feed · Whole panel' })
-        expect(entry.textContent).toContain(panel.request_widget.endpoint)
-        expect(entry.textContent).toContain(panel.request_widget.resource)
-        expect(entry.textContent).toContain('complete JSON response')
-        expect(entry.textContent).toContain('Access approved.')
-        expect(entry.textContent).toContain('every board viewer can send any POST body')
-        expect(entry.textContent).toContain('cannot fetch external URLs directly')
-      },
-    }),
-  )
+  for (const [scenario, change, decision] of [
+    ['matching request binding', {}, 'Access approved.'],
+    ['another panel', { panel: 'Other' }, 'Access denied.'],
+    ['another package', { integrity: `sha256-${'B'.repeat(42)}A=` }, 'Access denied.'],
+    ['another endpoint', { endpoint: 'https://api.example.org/other' }, 'Access denied.'],
+    ['another resource', { resource: 'orders' }, 'Access denied.'],
+  ] as const)
+    test(
+      `request disclosure for ${scenario} shows ${decision}`,
+      mint({
+        setup: () => {
+          const manifest = readFileSync(
+            resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
+            'utf8',
+          )
+          const request_widget = {
+            endpoint: 'https://api.example.org/graphql',
+            resource: 'checkout',
+            manifest,
+            integrity: `sha256-${'A'.repeat(43)}=`,
+          }
+          const panel = { id: 'Feed', type: 'widget-request', request_widget }
+          const grant = {
+            panel: panel.id,
+            integrity: request_widget.integrity,
+            resource: request_widget.resource,
+            endpoint: request_widget.endpoint,
+            ...change,
+          }
+          return { panel, grant }
+        },
+        exercise: ({ panel, grant }) =>
+          render(
+            <WidgetPermissions
+              prerelease
+              board={{ panels: [panel] }}
+              widgetEvidence={undefined}
+              widgetRequests={[grant]}
+            />,
+          ),
+        verify: (_, { panel }) => {
+          const entry = screen.getByRole('region', { name: 'Feed · Whole panel' })
+          expect(entry.textContent).toContain(panel.request_widget.endpoint)
+          expect(entry.textContent).toContain(panel.request_widget.resource)
+          expect(entry.textContent).toContain('complete JSON response')
+          expect(entry.textContent).toContain(decision)
+          expect(entry.textContent).toContain('every board viewer can send any POST body')
+          expect(entry.textContent).toContain('cannot fetch external URLs directly')
+        },
+      }),
+    )
   test(
     'a replacement board reusing a panel ID cannot inherit the prior statement',
     mint({

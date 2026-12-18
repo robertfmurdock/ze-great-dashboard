@@ -8,7 +8,7 @@ import {
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 import { widgetIntegritySchema } from './widget-integrity.ts'
-import { artifactFields, readWidgetManifest, widgetSchema } from './widget-manifest.ts'
+import { readWidgetManifest, widgetBindingSchema, widgetSchema } from './widget-manifest.ts'
 
 /**
  * The board config schema.
@@ -178,16 +178,13 @@ export { readWidgetManifest, widgetOriginSchema } from './widget-manifest.ts'
 export type { RunningAnimation }
 export { widgetIntegritySchema }
 
-export const requestWidgetSchema = z.strictObject({
+export const requestWidgetSchema = widgetBindingSchema.extend({
   manifest: z
     .string()
     .refine(
       (text) => Boolean(readWidgetManifest(text)),
       'Supply a valid JSON widget manifest of at most 64 KiB',
     ),
-  integrity: widgetIntegritySchema,
-  endpoint: artifactFields.url,
-  resource: z.string().min(1).max(128),
 })
 
 export const prereleaseFlag = z

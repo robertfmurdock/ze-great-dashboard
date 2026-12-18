@@ -1,4 +1,8 @@
-import { dashboardMode, readWidgetManifest } from '@ze-great-dashboard/shared/browser'
+import {
+  dashboardMode,
+  publicWidgetBinding,
+  readWidgetManifest,
+} from '@ze-great-dashboard/shared/browser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import { PanelFrame } from './PanelFrame.tsx'
@@ -23,12 +27,7 @@ export function WidgetRequestPanel(props: PanelProps) {
       {...props}
       binding={binding}
       context={props.requestContext}
-      key={JSON.stringify([
-        props.requestContext.env.board,
-        binding.integrity,
-        binding.resource,
-        binding.endpoint,
-      ])}
+      key={JSON.stringify([props.requestContext.env.board, publicWidgetBinding(binding)])}
     />
   )
 }
@@ -53,7 +52,6 @@ function RequestSession({
   const exchange = useCallback(
     async (body: string, signal: AbortSignal) => {
       const { env, auth } = context
-      const { integrity, endpoint, resource } = binding
       try {
         const response = await dashboardFetch(
           env,
@@ -63,7 +61,7 @@ function RequestSession({
             headers: { 'content-type': 'application/json' },
             redirect: 'error',
             signal: AbortSignal.any([signal, AbortSignal.timeout(7500)]),
-            body: JSON.stringify({ integrity, endpoint, resource, body }),
+            body: JSON.stringify({ ...publicWidgetBinding(binding), body }),
           },
           globalThis.fetch,
           { accessToken: auth?.accessToken },

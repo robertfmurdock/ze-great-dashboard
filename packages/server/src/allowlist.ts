@@ -3,11 +3,13 @@ import {
   type BoardConfig,
   type Panel,
   type PullRequestHealthPanel,
+  publicWidgetBinding,
   pullRequestHealthPanelSchema,
   readWidgetManifest,
-  requestWidgetSchema,
   type Source,
+  sameWidgetBinding,
   sourceCredentialNameSchema,
+  widgetBindingSchema,
 } from '@ze-great-dashboard/shared'
 import { ZodError, z } from 'zod'
 import {
@@ -171,11 +173,10 @@ function unsupportedPanelOperation(
 }
 
 export type WidgetSettings = { grants?: string; bearers?: string }
-const bindingSchema = requestWidgetSchema.omit({ manifest: true })
-const grantSchema = bindingSchema.extend({
+const grantSchema = widgetBindingSchema.extend({
   credential: z.string().min(1),
 })
-const callSchema = bindingSchema.extend({
+const callSchema = widgetBindingSchema.extend({
   body: z.string(),
 })
 
@@ -199,10 +200,6 @@ function widgetBearers(value: string | undefined) {
 
 export type AuthorizedWidgetCall = { url: string; token: string; body: string }
 
-function matchesBinding(a: z.infer<typeof bindingSchema>, b: z.infer<typeof bindingSchema>) {
-  return a.integrity === b.integrity && a.endpoint === b.endpoint && a.resource === b.resource
-}
-
 export function widgetAuthorizer(config: BoardConfig | undefined, settings: WidgetSettings = {}) {
   const grants = z.array(grantSchema).parse(JSON.parse(settings.grants ?? '[]'))
   const bearers = widgetBearers(settings.bearers)
@@ -216,7 +213,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       )
         return []
       if (!readWidgetManifest(binding.manifest)) return []
-      const matches = grants.filter((grant) => matchesBinding(grant, binding))
+      const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
       if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
       return [{ board, panel: panel.id, grant }]
@@ -225,12 +222,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
   function disclose(board: string) {
     return permissions
       .filter((permission) => permission.board === board)
-      .map(({ panel, grant: { resource, endpoint, integrity } }) => ({
-        panel,
-        resource,
-        endpoint,
-        integrity,
-      }))
+      .map(({ panel, grant }) => ({ panel, ...publicWidgetBinding(grant) }))
   }
   function authorize(
     board: string,
@@ -243,7 +235,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       (permission) =>
         permission.board === board &&
         permission.panel === panel &&
-        matchesBinding(permission.grant, call),
+        sameWidgetBinding(permission.grant, call),
     )
     if (!match) return
     const { grant } = match

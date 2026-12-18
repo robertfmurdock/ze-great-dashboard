@@ -4,6 +4,7 @@ import {
   type Panel,
   readWidgetManifest,
   type SecurityDetailsResponse,
+  sameWidgetBinding,
 } from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
@@ -43,13 +44,12 @@ export function WidgetPermissions({
           name={name}
           widget={widget}
           request={request}
-          approved={widgetRequests?.some(
-            (grant) =>
-              grant.panel === panel.id &&
-              grant.integrity === request?.integrity &&
-              grant.resource === request.resource &&
-              grant.endpoint === request.endpoint,
-          )}
+          approved={
+            request &&
+            widgetRequests?.some(
+              (grant) => grant.panel === panel.id && sameWidgetBinding(grant, request),
+            )
+          }
           slot={Boolean(panel.contributors_widget)}
           evidence={widgetEvidence?.get(panel)}
         />

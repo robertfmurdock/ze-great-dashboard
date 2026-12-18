@@ -10,7 +10,7 @@ export const widgetOriginSchema = z
     'Use a canonical HTTPS origin without a path',
   )
 
-export const artifactFields = {
+const artifactFields = {
   url: z
     .string()
     .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+$/)
@@ -26,6 +26,28 @@ export const artifactFields = {
     }, 'Use a canonical HTTPS artifact URL without credentials, query or fragment'),
   integrity: widgetIntegritySchema,
 }
+
+export const widgetBindingSchema = z.strictObject({
+  integrity: widgetIntegritySchema,
+  endpoint: artifactFields.url,
+  resource: z.string().min(1).max(128),
+})
+type WidgetBinding = z.infer<typeof widgetBindingSchema>
+const bindingFields = widgetBindingSchema.keyof().options
+
+export function sameWidgetBinding(a: WidgetBinding, b: WidgetBinding) {
+  return bindingFields.every((field) => a[field] === b[field])
+}
+
+// Grants also hold a credential name and board entries hold the full manifest.
+export function publicWidgetBinding({
+  integrity,
+  endpoint,
+  resource,
+}: WidgetBinding): WidgetBinding {
+  return { integrity, endpoint, resource }
+}
+
 export const widgetSchema = z.strictObject({
   ...artifactFields,
   security_policy: z.strictObject(artifactFields, {
