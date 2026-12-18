@@ -82,6 +82,42 @@ The decisive example is a renderer-only upgrade. Even when every permission
 is unchanged, identify the changed executable code, show which private data
 it would receive and leave the existing authorization untouched.
 
+## Pinned module packages
+
+For [#110](https://github.com/robertfmurdock/ze-great-dashboard/issues/110), measure two
+independent benefits in sandboxed request panels. An eager widget can reuse dependencies
+across upgrades. A viewer who never opens a chart can avoid downloading it entirely.
+
+- [DASH-21](work/active/DASH-21-widget-loader-experiment.md) compares loaders and records
+  which build and browser constraints shape the implementation. Both outcomes stand
+  even if native imports fall short.
+- [DASH-22](work/active/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
+- [DASH-23](work/active/DASH-23-widget-lazy-loading.md) proves deferred transfer and execution.
+
+Prefer that order. Either feature can deliver the common package support first.
+The first implementation owns the following checks. The second reuses them and
+proves its own loading path. Apply the [shared grant and release checks](#shared-grant-and-release-checks)
+to both. Keep single-file widgets working unchanged. Image permissions in
+[#109](https://github.com/robertfmurdock/ze-great-dashboard/issues/109) confer no code permissions.
+
+### Package acceptance
+
+Generate one manifest from the final build. Include the entry, transitive files,
+exact HTTPS URLs, digests, import mappings and pinned author declaration. Keep the
+[existing installation flow](board-configuration.md#approve-a-widget-request).
+Operators review one package regardless of file count. Show all destinations and
+permissions. Verify the inline manifest against its pin before using any URL.
+Changing a mapping or digest must fail with the old pin and, after repinning,
+deny credential use under the old grant with zero upstream calls.
+
+Exercise the published API through the packaged dashboard and controlled origins.
+Reject ambiguous identities and undeclared imports before contacting their targets.
+Bound file count, bytes and fetch work. Keep the isolated frame policy. Retrieve
+only listed artifacts without credentials, referrers or redirects. Verify each
+file before executing those same bytes, including cache hits. Change a nested file
+at its approved URL on a fresh fetch and prove its execution marker stays absent
+while the panel reports failure. Never retry through an unchecked import.
+
 ## Original outcome
 
 Let a board use independently hosted frontend code (a micro frontend) without forking or rebuilding

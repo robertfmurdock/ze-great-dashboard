@@ -1,0 +1,56 @@
+---
+
+area: remote-panels
+review: allowlist
+---
+
+# DASH-23 — Load chart code only when a viewer opens the detail
+
+## Outcome
+
+A viewer can read the incident summary without paying for chart code. Opening
+the detail loads the chart once and uses the summary’s existing runtime instance.
+
+## Trust boundary
+
+**Ownership over extraction.** A publisher can observe which optional file a
+widget selects and when, even if the host accepts only listed identities.
+Show the operator who could receive that signal before approval. Review this
+disclosure with the owner before enabling deferred requests. Keep private
+readings and bearer credentials out of asset requests. A failed chart must
+never look like an empty or healthy incident history.
+
+## Feature flow
+
+The author builds a chart behind a dynamic import. The operator approves
+the whole package. The summary renders first. On expansion the loader resolves
+the chart within that package, verifies its bytes and shares the mounted
+runtime. Apply [package acceptance](../../remote-panels-initiative.md#package-acceptance)
+to deferred and nested imports.
+
+## Evidence
+
+With a cold cache, compare transferred bytes against the same chart loaded
+eagerly. At summary readiness verify zero chart requests, including preloads.
+Open, close and reopen the detail. Check origin traffic, one chart evaluation
+and runtime object identity within the mount. Report bytes before and after
+expansion. An eager preload should fail the initial request assertion even
+when evaluation waits for the click.
+
+From the working fixture, separately corrupt the lazy file, redirect it and
+request an undeclared identity. Check zero execution of rejected code, zero
+contact with alternate destinations and a visible failure. Review the summary,
+open chart and unavailable detail at realistic tile sizes.
+
+## Delivery
+
+`[minor]` in incubation. Ship a working author example, operator disclosure
+and browser evidence. Require human review of allowlist changes.
+
+## Plan
+
+Use the [experiment](DASH-21-widget-loader-experiment.md) to select the simplest
+safe import path. Deliver expansion through a packaged request panel with
+controlled origins, including shared package support if needed. Verify both
+switch settings and review disclosure and failure states before graduation.
+Cross-version caching is measured separately in [DASH-22](DASH-22-widget-upgrades.md).
