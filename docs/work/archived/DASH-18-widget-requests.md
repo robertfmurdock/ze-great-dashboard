@@ -149,6 +149,12 @@ The server rejects obsolete grants and protects the two reserved settings
 (`6882a03`). The [packaged scenarios](#test-walkthrough) establish local behavior.
 No release or public installation was performed as part of this closeout.
 
+**Follow-up review, 2026-12-18.** RoB approved the allowlist refactor in
+`733d266` for incubation. The server and browser agreed on all eight combinations
+of matching and differing package pins, endpoints and resource labels. The
+server still checks the route and selects the credential independently.
+The [graduation requirements](#plan) remain unchanged.
+
 ## Closeout review
 
 ### Component map
