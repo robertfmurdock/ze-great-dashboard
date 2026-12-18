@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { prereleaseFlag } from '@ze-great-dashboard/shared'
+import {
+  deriveValidatedAllowlist,
+  loadBoardConfig,
+} from '@ze-great-dashboard/server/internal/configuration'
+import { boardContractFor, prereleaseFlag, viewerApproval } from '@ze-great-dashboard/shared'
 import { runDoctor } from './doctor.ts'
 import {
   type BootstrapConfig,
@@ -350,7 +355,17 @@ function copyableCommand(command: string[]): string {
 
 try {
   const packageVersion = await installedPackageVersion()
-  if (args[0] === 'doctor') {
+  if (args[0] === 'validate' && args.includes('--viewer-policy')) {
+    if (!prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES))
+      throw new Error('--viewer-policy requires ENABLE_PRERELEASE_FEATURES=true')
+    const board = await loadBoardConfig(
+      resolve(requiredOption('--board-config')),
+      undefined,
+      boardContractFor(true),
+    )
+    deriveValidatedAllowlist(board)
+    console.log(JSON.stringify({ valid: true, viewerPolicy: viewerApproval(board.auth) }, null, 2))
+  } else if (args[0] === 'doctor') {
     const parametersPath =
       option('--parameters', 'aws-dashboard-parameters.json') ?? 'aws-dashboard-parameters.json'
     const region =
@@ -721,7 +736,9 @@ try {
       }
     }
   } else if (args[0] !== 'package')
-    throw new Error('Usage: ze-great-dashboard-aws package|parameters|bootstrap|doctor [options]')
+    throw new Error(
+      'Usage: ze-great-dashboard-aws validate --viewer-policy|package|parameters|bootstrap|doctor [options]',
+    )
   else {
     const prerelease = prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES)
     const boardConfig = option('--board-config')
@@ -756,6 +773,7 @@ try {
             assetPath: option('--asset-path'),
             assetDomain: option('--asset-domain'),
             secretReference,
+            approvedViewerPolicy: consumerParameters.ApprovedViewerPolicy || undefined,
           })
         : await packageEcs({
             prerelease,
@@ -765,6 +783,7 @@ try {
             assetPath: option('--asset-path'),
             assetDomain: option('--asset-domain'),
             secretReference,
+            approvedViewerPolicy: consumerParameters.ApprovedViewerPolicy || undefined,
             imageReference: option('--image'),
           })
     const resolvedParameters = resolvedReleaseParameters(consumerParameters, template, {

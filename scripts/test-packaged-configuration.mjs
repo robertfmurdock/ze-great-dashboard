@@ -90,6 +90,8 @@ const deployments = [
   {
     mode: 'lambda',
     parameters: [{ ParameterKey: 'LambdaArtifactBucket', ParameterValue: 'test-artifacts' }],
+    approval: (resources) =>
+      resources.ServerFunction.Properties.Environment.Variables.APPROVED_VIEWER_POLICY,
     flag: (resources) =>
       resources.ServerFunction.Properties.Environment.Variables.ENABLE_PRERELEASE_FEATURES,
     board: async (output) =>
@@ -101,6 +103,10 @@ const deployments = [
       { ParameterKey: 'Subnets', ParameterValue: 'subnet-00000000000000000' },
       { ParameterKey: 'SecurityGroups', ParameterValue: 'sg-00000000000000000' },
     ],
+    approval: (resources) =>
+      resources.TaskDefinition.Properties.ContainerDefinitions[0].Environment.find(
+        (item) => item[1]?.Name === 'APPROVED_VIEWER_POLICY',
+      )?.map((item) => item.Value ?? item),
     flag: (resources) =>
       resources.TaskDefinition.Properties.ContainerDefinitions[0].Environment.find(
         (item) => item.Name === 'ENABLE_PRERELEASE_FEATURES',
@@ -145,6 +151,11 @@ async function testWidgetDeployment(packageBoard, deployment, artifactRoot) {
   )
   const template = parseDocument(await readFile(join(previewOutput, 'template.yml'), 'utf8'))
   const { Resources, Parameters } = template.toJS()
+  assert.deepEqual(deployment.approval(Resources), [
+    'HasViewerApproval',
+    'ApprovedViewerPolicy',
+    'AWS::NoValue',
+  ])
   const flag = deployment.flag(Resources)
   assert.equal(flag, 'EnablePrereleaseFeatures')
   assert.equal(Parameters[flag].Default, 'true')
@@ -436,6 +447,11 @@ async function testPackagedRuntime(output, artifactRoot) {
 export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
   await testCoreCommands(await mkdtemp(join(artifactRoot, 'core-')))
   const cli = join(stagingRoot, 'aws/dist/cli.js')
+  execFileSync(
+    process.execPath,
+    ['scripts/test-viewer-policy.mjs', join(stagingRoot, 'aws/dist'), artifactRoot],
+    { env: {}, stdio: 'pipe' },
+  )
   for (const deployment of deployments) {
     const { mode } = deployment
     const directory = await mkdtemp(join(artifactRoot, mode))
@@ -450,6 +466,31 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
     const packageBoard = packageCommand(cli, parameters, mode)
     await testWidgetDeployment(packageBoard, deployment, directory)
     await testAssemblyRefusals(packageBoard, directory)
+    const privateParams = JSON.parse(await readFile(parameters, 'utf8'))
+    privateParams.push({
+      ParameterKey: 'SecretReference',
+      ParameterValue: 'arn:aws:ssm:us-east-1:123456789012:parameter/ci',
+    })
+    await writeFile(parameters, JSON.stringify(privateParams))
+    const approved = join(directory, 'approved')
+    assert.throws(
+      () => packageBoard('boards/contributors.yaml', approved, 'true'),
+      /ApprovedViewerPolicy/,
+    )
+    const approval = { ParameterKey: 'ApprovedViewerPolicy', ParameterValue: 'public' }
+    privateParams.push(approval)
+    await writeFile(parameters, JSON.stringify(privateParams))
+    execFileSync(process.execPath, [cli, 'parameters', '--output', parameters], { stdio: 'pipe' })
+    packageBoard('boards/contributors.yaml', approved, 'true')
+    const resolved = JSON.parse(await readFile(join(approved, 'parameters.json'), 'utf8'))
+    assert.deepEqual(
+      resolved.find((p) => p.ParameterKey === approval.ParameterKey),
+      approval,
+    )
+    assert.throws(
+      () => packageBoard('boards/example.yaml', approved, 'false'),
+      /APPROVED_VIEWER_POLICY requires/,
+    )
   }
   const release = await mkdtemp(join(artifactRoot, 'release-'))
   const parameters = await input(

@@ -65,7 +65,9 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
               ...(['preview', 'ungranted'].includes(deployment)
                 ? { ENABLE_PRERELEASE_FEATURES: 'true' }
                 : {}),
-              ...(deployment === 'preview' ? { WIDGET_GRANTS: incidents.grants } : {}),
+              ...(deployment === 'preview'
+                ? { WIDGET_GRANTS: incidents.grants, APPROVED_VIEWER_POLICY: 'public' }
+                : {}),
               ASSET_PATH: `${assets.dockerOrigin}/${version}`,
               BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
               BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,

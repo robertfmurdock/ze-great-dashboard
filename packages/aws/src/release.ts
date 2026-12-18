@@ -6,10 +6,12 @@ import {
   loadBoardConfig,
 } from '@ze-great-dashboard/server/internal/configuration'
 import {
+  type BoardConfig,
   boardContractFor,
   boardSchemaModeline,
   credentialEnvironmentNames,
   type ReleaseBoardValidation,
+  viewerApprovalError,
 } from '@ze-great-dashboard/shared'
 import { stringify } from 'yaml'
 
@@ -59,6 +61,7 @@ async function validateBoardConfig(
 ): Promise<{
   yaml: string
   sha256: string
+  config: BoardConfig
   usesCredentials: boolean
 }> {
   const config = await loadBoardConfig(resolve(path), undefined, validation).catch(
@@ -79,6 +82,7 @@ async function validateBoardConfig(
   return {
     yaml,
     sha256: sha256(yaml),
+    config,
     usesCredentials: Object.values(config.sources).some(
       (source) => credentialEnvironmentNames(source).length > 0,
     ),
@@ -87,6 +91,7 @@ async function validateBoardConfig(
 
 export async function assembleRelease(input: {
   prerelease?: boolean
+  approvedViewerPolicy?: string
   boardConfigPath: string
   outputDir: string
   version: string
@@ -109,6 +114,13 @@ export async function assembleRelease(input: {
     throw new Error(
       'Board config uses token_env or github_app credentials; SecretReference must name a Secrets Manager credential-map or Parameter Store SecureString ARN',
     )
+  const approvalError = viewerApprovalError({
+    prerelease: input.prerelease,
+    board: board.config,
+    approval: input.approvedViewerPolicy,
+    secretReference: input.secretReference,
+  })
+  if (approvalError) throw new Error(`ApprovedViewerPolicy: ${approvalError}`)
   const outputDir = resolve(input.outputDir)
   await mkdir(outputDir, { recursive: true })
   await writeFile(join(outputDir, 'board.yaml'), board.yaml)

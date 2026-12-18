@@ -29,6 +29,7 @@ reviewed exact version, never a moving tag.
 Serve `board-config.prerelease.schema.json` alongside the standard schema.
 Boards with widgets require `ENABLE_PRERELEASE_FEATURES=true` during packaging and
 on the server. This enables all incubating features, which may change or disappear.
+[Approve viewers for credentialed boards](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#approve-viewers-for-credentialed-access).
 [Remove widgets before disabling the switch](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#enable-or-roll-back-widgets).
 
 The sibling `widgets/` directory contains `release.mjs`, its author policy `release.txt` and an example board,

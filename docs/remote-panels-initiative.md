@@ -25,8 +25,9 @@ The independent push-reading work still needs source-specific bindings.
   the widget initiates requests and interprets full bounded responses, including
   application errors. The dashboard enforces the approved exchange without
   classifying GraphQL operations or certifying the data. The incubating
-  allowlist review is complete. Before graduation, [DASH-20](work/active/DASH-20-credential-access-policy.md)
-  must protect credentials when the viewer access policy changes.
+  allowlist review is complete. [DASH-20](work/active/DASH-20-credential-access-policy.md)
+  now blocks credential use after a viewer policy change in preview. Review this
+  additional protection before graduation.
 - [DASH-19](work/active/DASH-19-widget-reading-grants.md) will protect existing
   credentialed readings delivered to whole panels and contributor slots using
   their current pins. A board update alone cannot transfer access to new code.

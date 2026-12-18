@@ -7,6 +7,7 @@ const deploymentSchema = z.strictObject({
   ASSET_PATH: z.string().min(1),
   BOARD_CONFIG_URL: z.string().min(1),
   ENABLE_PRERELEASE_FEATURES: z.string().optional(),
+  APPROVED_VIEWER_POLICY: z.string().optional(),
   WIDGET_GRANTS: z.string().optional(),
   BOARD: z.string().min(1).optional(),
 })
@@ -34,12 +35,13 @@ export async function startHostedDeployments(file: string, env = process.env) {
   const instances = await Promise.all(
     Object.entries(deployments).map(async ([hostname, deployment]) => {
       const instance = await startup({
-        env: {
-          ...env,
+        // Inherit settings lazily so enumerating the environment cannot read credentials before approval.
+        env: Object.assign(Object.create(env), {
           ...deployment,
+          APPROVED_VIEWER_POLICY: deployment.APPROVED_VIEWER_POLICY,
           WIDGET_GRANTS: deployment.WIDGET_GRANTS,
           BOARD: deployment.BOARD,
-        },
+        }),
       })
       return [hostname.toLowerCase(), instance] as const
     }),

@@ -16,12 +16,14 @@ Parameters:
   Timeout: { Type: Number, Default: 10, MinValue: 1, MaxValue: 900 }
   LogRetentionInDays: { Type: Number, Default: 14, MinValue: 1 }
   ReservedConcurrentExecutions: { Type: Number, Default: 0, MinValue: 0 }
+  ApprovedViewerPolicy: { Type: String, Default: "" }
   # ARN of a Secrets Manager JSON object or Parameter Store SecureString such as
   # {"GITHUB_TOKEN":"github_pat_..."}. The value stays server-side; this ARN is the only
   # credential-related Lambda setting.
   SecretReference: { Type: String, Default: "" }
 
 Conditions:
+  HasViewerApproval: !Not [!Equals [!Ref ApprovedViewerPolicy, ""]]
   HasSecretReference: !Not [!Equals [!Ref SecretReference, ""]]
   HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrentExecutions, 0]]
 
@@ -91,6 +93,8 @@ Resources:
           ENABLE_PRERELEASE_FEATURES: !Ref EnablePrereleaseFeatures
           BOARD_CONFIG_URL: !Ref BoardConfigPath
           HOST: 0.0.0.0
+          APPROVED_VIEWER_POLICY:
+            !If [HasViewerApproval, !Ref ApprovedViewerPolicy, !Ref AWS::NoValue]
           SECRET_REFERENCE: !If [HasSecretReference, !Ref SecretReference, !Ref AWS::NoValue]
 Outputs:
   ServerFunctionName: { Value: !Ref ServerFunction }

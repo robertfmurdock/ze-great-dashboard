@@ -527,7 +527,7 @@ export const sourceSchema = z
 
 export type Source = z.infer<typeof sourceSchema>
 
-/** Every credential name declared by a source, with no credential values exposed. */
+/** Names resolved from the credential map. Local Entra file paths stay outside this map. */
 export function credentialEnvironmentNames(source: Source): string[] {
   const githubApp = githubAppSchema.safeParse(source.github_app)
   return [

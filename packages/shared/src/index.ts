@@ -136,6 +136,7 @@ export {
   testHistorySampleSchema,
   testHistorySchema,
 } from './test-history.ts'
+export { viewerApproval, viewerApprovalError, viewerPolicy } from './viewer-policy.ts'
 export {
   publicWidgetBinding,
   sameWidgetBinding,

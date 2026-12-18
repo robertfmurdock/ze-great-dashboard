@@ -90,6 +90,7 @@ export type PackagedRelease = ReleaseMetadata & { artifactKey: string; image?: s
 
 export type LambdaPackageOptions = {
   prerelease?: boolean
+  approvedViewerPolicy?: string
   boardConfigPath: string
   outputDir: string
   version: string
@@ -161,6 +162,7 @@ export async function packageLambda(options: LambdaPackageOptions): Promise<Pack
     assetPath: options.assetPath,
     assetDomain: options.assetDomain,
     secretReference: options.secretReference,
+    approvedViewerPolicy: options.approvedViewerPolicy,
   })
   await cp(lambdaSource, join(runtimeDir, 'index.mjs'))
   const runtimeMetadata = {
@@ -224,6 +226,7 @@ export async function packageEcs(options: EcsPackageOptions): Promise<PackagedRe
     assetPath: options.assetPath,
     assetDomain: options.assetDomain,
     secretReference: options.secretReference,
+    approvedViewerPolicy: options.approvedViewerPolicy,
   })
   const packagedRelease = {
     ...release.metadata,

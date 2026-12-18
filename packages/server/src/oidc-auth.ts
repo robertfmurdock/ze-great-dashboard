@@ -1,4 +1,4 @@
-import { type Auth, type Authorization, authorizationForAuth } from '@ze-great-dashboard/shared'
+import { type Auth, type Authorization, viewerPolicy } from '@ze-great-dashboard/shared'
 import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose'
 import type { Fetcher } from './template.ts'
 
@@ -14,7 +14,7 @@ export async function createAccessTokenVerifier(
   auth: Auth,
   fetcher: Fetcher = globalThis.fetch,
 ): Promise<AccessTokenVerifier> {
-  const configuredIssuer = auth.issuer.replace(/\/$/, '')
+  const { issuer: configuredIssuer, audience, authorization } = viewerPolicy(auth)
   const discovery = await fetchJson(`${configuredIssuer}/.well-known/openid-configuration`, fetcher)
   if (
     typeof discovery.issuer !== 'string' ||
@@ -34,10 +34,10 @@ export async function createAccessTokenVerifier(
   }
   const keys = createRemoteJWKSet(jwksUrl, { [customFetch]: fetcher })
   return async (token) => {
-    const { payload } = await jwtVerify(token, keys, { issuer, audience: auth.audience })
+    const { payload } = await jwtVerify(token, keys, { issuer, audience })
     if (typeof payload.sub !== 'string' || !payload.sub)
       throw new Error('Access token has no subject.')
-    if (!permitsIdentity(authorizationForAuth(auth), payload.sub, payload)) {
+    if (!permitsIdentity(authorization, payload.sub, payload)) {
       const error = new Error('Authenticated subject is not allowed to view this dashboard.')
       error.name = 'AccessDeniedError'
       throw error

@@ -136,6 +136,22 @@ your asset host. Review `EnablePrereleaseFeatures` in the generated parameters a
 deploy them with the matching template. Remove widgets and deploy a built-in board
 before packaging again without the switch. Reload open tabs.
 
+For prerelease deployments with source credentials or `SecretReference`, have the
+administrator inspect the board locally before packaging, including on first upgrade.
+
+```sh
+ENABLE_PRERELEASE_FEATURES=true npm exec -- ze-great-dashboard-aws validate --viewer-policy --board-config board.yaml
+```
+
+Review `viewerPolicy.policy` privately. It can contain subject IDs and claim values.
+To approve, add an entry to `aws-dashboard-parameters.json` with `ParameterKey`
+`ApprovedViewerPolicy` and `ParameterValue` copied from `viewerPolicy.approval`.
+Only approve `public` if everyone who can reach the dashboard may use its credentials.
+Protect the parameter file and deployment workflow from changes by board editors.
+`parameters` preserves the value. `package` and server startup check it independently.
+On mismatch, restore the approved rule or review the new one and redeploy. Remove
+the parameter before turning off prerelease features, which disables this protection.
+
 ## 5. Upload and deploy
 
 Set the reviewed values for this shell. The Region and application stack name come from the manifest.

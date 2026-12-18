@@ -2,6 +2,7 @@ import {
   type BoardConfig,
   boardContractFor,
   credentialEnvironmentNames,
+  viewerApprovalError,
 } from '@ze-great-dashboard/shared'
 import type { Hono } from 'hono'
 import { deriveValidatedAllowlist } from './allowlist.ts'
@@ -78,6 +79,21 @@ export async function startup(
         config: resolvedConfig,
       }
     }
+    const approvalError = viewerApprovalError({
+      prerelease: config.prerelease,
+      board: boardConfig,
+      approval: env.APPROVED_VIEWER_POLICY,
+      secretReference: config.secretReference,
+      widgetGrants: env.WIDGET_GRANTS,
+    })
+    if (approvalError) {
+      throw new StartupFailure(
+        'credentials',
+        new ConfigurationError(approvalError, [
+          { kind: 'viewer-policy', location: 'APPROVED_VIEWER_POLICY', constraint: approvalError },
+        ]),
+      )
+    }
     if (localTemplate) {
       const failure = await localTemplate
       if (failure) throw failure
@@ -107,7 +123,10 @@ export async function startup(
     return {
       app: createApp({
         config: resolvedConfig,
-        widgetSettings: { grants: env.WIDGET_GRANTS, bearers: env.WIDGET_BEARERS },
+        widgetSettings:
+          env.WIDGET_GRANTS === undefined
+            ? undefined
+            : { grants: env.WIDGET_GRANTS, bearers: env.WIDGET_BEARERS },
         fetcher,
         boardConfig,
         allowlist,

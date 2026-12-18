@@ -635,3 +635,23 @@ integrity and share module instances. Evaluate a dashboard package directory
 first because integrity checks alone can reject execution after an unapproved
 request has already reached a publisher. Server retrieval still needs review
 of outbound authority, resource costs, cache behavior and query logging.
+
+## 2026-12-18 — Viewer approval across releases
+
+[DASH-20](../work/active/DASH-20-credential-access-policy.md) started with a packaged
+Lambda and controlled discovery, signing keys and upstream responses. Editing only
+the subject list changed the same viewer's panel GET and direct widget POST from
+403 to 200. Removing auth changed anonymous requests from 401 to 200. Both calls
+carried synthetic upstream credentials.
+
+RoB approved a versioned pin and suggested fitting it into the existing update
+cycle. Inspection is an explicit validation option because ordinary CI logs should
+omit subject and claim lists. AWS parameters preserve the administrator's decision.
+Packaging checks it for early feedback and startup checks the loaded board again.
+Deriving approval during packaging would let a board editor authorize the change.
+
+Following the actual adapter reads exposed a gap in using the AWS credential list
+alone. Azure DevOps also reads local delegated files. Include those paths in
+approval without changing how AWS resolves maps. The process serving multiple
+hostnames now inherits common settings lazily so it can check each host's own
+approval before accessing its bearer map.

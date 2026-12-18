@@ -18,9 +18,11 @@ Parameters:
   Memory: { Type: String, Default: "512" }
   ContainerPort: { Type: Number, Default: 3000 }
   LogRetentionInDays: { Type: Number, Default: 14, MinValue: 1 }
+  ApprovedViewerPolicy: { Type: String, Default: "" }
   SecretReference: { Type: String, Default: "" }
 
 Conditions:
+  HasViewerApproval: !Not [!Equals [!Ref ApprovedViewerPolicy, ""]]
   HasSecretReference: !Not [!Equals [!Ref SecretReference, ""]]
 
 Resources:
@@ -112,6 +114,10 @@ Resources:
             - { Name: BOARD_CONFIG_URL, Value: !Ref BoardConfigPath }
             - { Name: HOST, Value: 0.0.0.0 }
             - { Name: PORT, Value: "3000" }
+            - !If
+              - HasViewerApproval
+              - { Name: APPROVED_VIEWER_POLICY, Value: !Ref ApprovedViewerPolicy }
+              - !Ref AWS::NoValue
             - { Name: SECRET_REFERENCE, Value: !If [HasSecretReference, !Ref SecretReference, ""] }
           LogConfiguration:
             {

@@ -232,9 +232,10 @@ See the [trust decisions](remote-panel-design.md).
 [request panel](board-configuration.md#approve-a-widget-request) with separate server
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
-The allowlist review covered incubation. Graduation still requires
-[DASH-20](work/active/DASH-20-credential-access-policy.md) and owner review of
-the supported contract. Independent public installation remains open for 1.0.
+[DASH-20](work/active/DASH-20-credential-access-policy.md) adds prerelease
+[viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
+for sources and widget requests. Human allowlist review remains open for this check.
+Graduation still requires owner review of the supported contract. Independent public installation remains open for 1.0.
 [DASH-22](work/archived/DASH-22-widget-upgrades.md) adds eager named imports to
 incubating request panels. [Controlled Chromium measurements](logs/remote-panels.md#2026-12-18--eager-upgrades)
 show conditional reuse across label changes. RoB accepted this preview.

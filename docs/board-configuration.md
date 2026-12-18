@@ -579,6 +579,44 @@ opt into **all** incubating features. Their configuration and author APIs may ch
 or disappear without a major release. Built-in HTTP values, pipelines and optional
 GitHub contributor names work in both modes.
 
+### Approve viewers for credentialed access
+
+With `ENABLE_PRERELEASE_FEATURES=true`, the server administrator must approve the
+viewer rule before using source credentials (including GitHub Apps and local Entra
+files), `SECRET_REFERENCE` or `WIDGET_GRANTS`. This applies to existing preview
+installations on upgrade, including localhost. All named boards share one rule.
+
+From a checkout with dependencies installed, inspect the local board in a private
+terminal. Replace the example path with the board you will deploy.
+
+```sh
+npm run build:packages
+ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --viewer-policy --board-config boards/incidents.yaml
+```
+
+1. Review `viewerPolicy.policy`. Check the issuer, API audience and who qualifies.
+   The report can contain subject IDs and claim values. Keep it out of public logs.
+   The identity provider controls actual membership. The example has no authentication.
+   Its approval value, `public`, allows anyone who can reach the dashboard to use
+   the granted operations. Even a direct widget POST can submit any request body.
+2. Only after review, copy `viewerPolicy.approval` (the complete `v1:sha256:…` value
+   or `public`) into the server's `APPROVED_VIEWER_POLICY` environment variable,
+   Compose `.env`, or [AWS parameters](aws-setup.md#4-package-the-release).
+   For `DASHBOARD_HOSTS_FILE`, set it inside each hostname entry. Process approval
+   never applies there. Protect these settings and the prerelease switch from board
+   editors. Automatically copying a new pin on every deployment defeats review.
+3. Restart or redeploy. A missing or different approval stops startup before
+   credential resolution. One invalid host prevents the shared listener starting.
+   Restore the approved policy or review and approve the change, even for narrower
+   access. Suppressing a warning cannot approve public access. A required-auth
+   deployment still blocks an unauthenticated board.
+
+Keep the same approval through panel edits, browser client ID changes, key and token
+rotation, and equivalent subject or claim lists. Ordering and duplicates do not matter.
+Source restrictions and individual widget grants still apply. Before disabling
+incubation, remove the approval. Supported mode rejects the setting and provides
+no viewer pin protection.
+
 ### Approve a widget request
 
 Use this incubating panel when a viewer needs to filter a result in place. The
@@ -637,7 +675,8 @@ npm run build:packages
 ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config boards/incidents.yaml
 ```
 
-4. Enable incubation on the server. Supply the grant array as the JSON string
+4. Enable incubation and [approve viewers](#approve-viewers-for-credentialed-access).
+   Supply the grant array as the JSON string
    `WIDGET_GRANTS` in its environment, or in the individual hostname entry of
    `DASHBOARD_HOSTS_FILE` for hosted deployments. Hosted entries do not inherit
    process grants. Inject `WIDGET_BEARERS` separately as a server environment
@@ -676,6 +715,7 @@ Only the operator can opt in. Set `ENABLE_PRERELEASE_FEATURES=true` for validati
 packaging and the server. Omission or `false` disables incubation. Other spellings
 are invalid. For Compose, put it in `.env`. For a hosts file, a hostname can override
 the process setting with `ENABLE_PRERELEASE_FEATURES: "true"` or `"false"`.
+[Approve viewers](#approve-viewers-for-credentialed-access) before enabling credentials.
 For [AWS](aws-setup.md), set it when running the package command and deploy the
 generated template and parameters together. Review the widget, pin and permitted
 origins separately before enabling it.

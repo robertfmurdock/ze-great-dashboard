@@ -2,7 +2,7 @@ import { slotDisabled, widgetDisabled } from '@ze-great-dashboard/shared'
 import type { ZodError } from 'zod'
 
 export type ConfigurationDiagnostic = {
-  kind: 'yaml' | 'modeline' | 'schema' | 'board-selection' | 'panel-admission'
+  kind: 'yaml' | 'modeline' | 'schema' | 'board-selection' | 'panel-admission' | 'viewer-policy'
   location: string
   constraint: string
 }
