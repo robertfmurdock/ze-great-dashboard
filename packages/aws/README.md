@@ -74,6 +74,13 @@ your asset host. Review `EnablePrereleaseFeatures` in the generated parameters a
 deploy them with the matching template. Remove widgets and deploy a built-in board
 before packaging again without the switch. Reload open tabs.
 
+Run `npm exec -- ze-great-dashboard-aws validate --board-config board.yaml`
+with the new CLI on the deployed board and again on the proposed board. Use
+`ENABLE_PRERELEASE_FEATURES=true` for boards containing preview features.
+Compare `viewerPolicy.approval` before upgrading. Stop if a restricted board
+unexpectedly reports `public`. Matching fingerprints let you reuse an existing
+approval. First-time migration still requires review, even with identical boards.
+
 For prerelease deployments with source credentials or `SecretReference`, have the
 administrator inspect the board locally before packaging, including on first upgrade.
 

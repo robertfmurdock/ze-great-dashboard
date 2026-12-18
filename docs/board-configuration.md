@@ -581,6 +581,11 @@ GitHub contributor names work in both modes.
 
 ### Approve viewers for credentialed access
 
+Ordinary `validate` reports `viewerPolicy.approval` in both modes. Compare this
+fingerprint (or `public`) across releases to spot changes to viewer access.
+The value describes the board. Only the administrator can approve it.
+[Upgrading an existing deployment?](#migrate-an-existing-deployment-to-viewer-approval)
+
 With `ENABLE_PRERELEASE_FEATURES=true`, the server administrator must approve the
 viewer rule before using source credentials (including GitHub Apps and local Entra
 files), `SECRET_REFERENCE` or `WIDGET_GRANTS`. This applies to existing preview
@@ -616,6 +621,37 @@ rotation, and equivalent subject or claim lists. Ordering and duplicates do not 
 Source restrictions and individual widget grants still apply. Before disabling
 incubation, remove the approval. Supported mode rejects the setting and provides
 no viewer pin protection.
+
+### Migrate an existing deployment to viewer approval
+
+Use the new CLI with a local copy of the currently deployed board. You can
+record its fingerprint before changing the running server. No board edit is
+required for approval. If you keep prerelease features off, leave the server
+approval unset.
+
+From a checkout with dependencies installed, save the current and proposed
+boards as `current.yaml` and `next.yaml`. For an existing preview board, set
+`ENABLE_PRERELEASE_FEATURES=true` for its validation too.
+
+```sh
+npm run build:packages
+node packages/core/dist/cli.js validate --board-config current.yaml
+ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config next.yaml
+```
+
+1. Compare `viewerPolicy.approval` in the two reports. A different `boardSha256`
+   alone can reflect a layout change. A changed viewer fingerprint warrants a
+   policy review. Stop if a restricted dashboard unexpectedly reports `public`.
+2. On first migration, even if both fingerprints match, follow the
+   [private review steps](#approve-viewers-for-credentialed-access) for
+   `next.yaml`. Confirm the reviewed fingerprint matches the candidate.
+   Save it independently of the board. For later updates, retain the saved
+   approval when it still matches. Never refresh it automatically from CI.
+3. Deploy the approval and prerelease switch together. For an existing preview
+   installation, supply the approval with the server upgrade. Verify a permitted
+   viewer can read a protected panel and a denied viewer cannot. On failure,
+   restore the previous board, server version and corresponding settings together.
+   Turning off enforcement alone would leave the changed policy in effect.
 
 ### Approve a widget request
 

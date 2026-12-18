@@ -38,6 +38,11 @@ export function viewerApproval(auth: Auth | undefined) {
   return { policy, approval: `v1:sha256:${digest}` }
 }
 
+export function viewerPolicyReport(auth: Auth | undefined, inspect: boolean) {
+  const review = viewerApproval(auth)
+  return inspect ? review : { approval: review.approval }
+}
+
 export function viewerApprovalError(input: {
   prerelease?: boolean
   approval?: string

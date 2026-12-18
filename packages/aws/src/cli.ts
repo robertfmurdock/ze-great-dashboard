@@ -7,7 +7,7 @@ import {
   deriveValidatedAllowlist,
   loadBoardConfig,
 } from '@ze-great-dashboard/server/internal/configuration'
-import { boardContractFor, prereleaseFlag, viewerApproval } from '@ze-great-dashboard/shared'
+import { boardContractFor, prereleaseFlag, viewerPolicyReport } from '@ze-great-dashboard/shared'
 import { runDoctor } from './doctor.ts'
 import {
   type BootstrapConfig,
@@ -355,16 +355,24 @@ function copyableCommand(command: string[]): string {
 
 try {
   const packageVersion = await installedPackageVersion()
-  if (args[0] === 'validate' && args.includes('--viewer-policy')) {
-    if (!prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES))
+  if (args[0] === 'validate') {
+    const inspect = args.includes('--viewer-policy')
+    const prerelease = prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES)
+    if (inspect && !prerelease)
       throw new Error('--viewer-policy requires ENABLE_PRERELEASE_FEATURES=true')
     const board = await loadBoardConfig(
       resolve(requiredOption('--board-config')),
       undefined,
-      boardContractFor(true),
+      boardContractFor(prerelease),
     )
     deriveValidatedAllowlist(board)
-    console.log(JSON.stringify({ valid: true, viewerPolicy: viewerApproval(board.auth) }, null, 2))
+    console.log(
+      JSON.stringify(
+        { valid: true, viewerPolicy: viewerPolicyReport(board.auth, inspect) },
+        null,
+        inspect ? 2 : undefined,
+      ),
+    )
   } else if (args[0] === 'doctor') {
     const parametersPath =
       option('--parameters', 'aws-dashboard-parameters.json') ?? 'aws-dashboard-parameters.json'
@@ -737,7 +745,7 @@ try {
     }
   } else if (args[0] !== 'package')
     throw new Error(
-      'Usage: ze-great-dashboard-aws validate --viewer-policy|package|parameters|bootstrap|doctor [options]',
+      'Usage: ze-great-dashboard-aws validate [--viewer-policy]|package|parameters|bootstrap|doctor [options]',
     )
   else {
     const prerelease = prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES)

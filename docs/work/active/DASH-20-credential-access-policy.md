@@ -71,8 +71,9 @@ independently of widgets.
 
 RoB approved the preview workflow. Human allowlist review is pending for the
 startup check. Keep DASH-18 and this setting in incubation. Before graduation,
-review supported deployment migration, including the impact on users without
-pins. No live provider or AWS deployment was used.
+extend the [preview migration guide](../../board-configuration.md#migrate-an-existing-deployment-to-viewer-approval)
+with supported rollout evidence. Use ordinary validation to record the current
+fingerprint before enforcing approval on installations without pins. No live provider or AWS deployment was used.
 
 ## Closeout review
 
@@ -90,8 +91,9 @@ pins. No live provider or AWS deployment was used.
 
 ### Test walkthrough
 
-- The [packaged CLI and Lambda](../../../scripts/test-viewer-policy.mjs#L38)
-  compare both inspectors and exercise a signed viewer across a panel GET and
+- The [packaged CLI and Lambda](../../../scripts/test-viewer-policy.mjs#L41)
+  compare both inspectors. Ordinary validation reports the same pin in both modes
+  without subject IDs or issuer. The runtime exercises a signed viewer across a panel GET and
   direct widget POST. Panel edits, credential and signing key rotation preserve
   access. Adding a subject blocks both calls without upstream traffic until
   reapproval. Removing auth blocks them again. The [AWS release check](../../../scripts/test-packaged-configuration.mjs#L469)

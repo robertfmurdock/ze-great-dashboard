@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { boardContractFor, prereleaseFlag, viewerApproval } from '@ze-great-dashboard/shared'
+import { boardContractFor, prereleaseFlag, viewerPolicyReport } from '@ze-great-dashboard/shared'
 import { assembleRelease, validateBoardConfig } from './index.ts'
 
 const args = process.argv.slice(2)
@@ -23,7 +23,7 @@ try {
         {
           valid: true,
           boardSha256: board.sha256,
-          ...(inspect && { viewerPolicy: viewerApproval(board.config.auth) }),
+          viewerPolicy: viewerPolicyReport(board.config.auth, inspect),
         },
         null,
         inspect ? 2 : undefined,

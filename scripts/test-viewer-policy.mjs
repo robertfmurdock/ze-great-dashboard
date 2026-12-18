@@ -26,14 +26,17 @@ board.boards.requests.panels.push({
 })
 const yaml = () =>
   `# yaml-language-server: $schema=https://assets.test/board-config.prerelease.schema.json\n${JSON.stringify(board)}`
-function inspect(cli, enabled = 'true') {
+function validate(cli, enabled, ...options) {
   return JSON.parse(
-    execFileSync(process.execPath, [cli, 'validate', '--viewer-policy', '--board-config', path], {
+    execFileSync(process.execPath, [cli, 'validate', ...options, '--board-config', path], {
       encoding: 'utf8',
       stdio: 'pipe',
       env: { ENABLE_PRERELEASE_FEATURES: enabled },
     }),
-  ).viewerPolicy
+  )
+}
+function inspect(cli, enabled = 'true') {
+  return validate(cli, enabled, '--viewer-policy').viewerPolicy
 }
 const cli = join(dist, 'cli.js')
 await writeFile(path, yaml())
@@ -50,6 +53,20 @@ assert.equal(
 for (const command of [cli, 'packages/core/dist/cli.js']) {
   assert.deepEqual(inspect(command), review)
   assert.throws(() => inspect(command, 'false'), /ENABLE_PRERELEASE_FEATURES=true/)
+}
+const builtin = structuredClone(board)
+builtin.boards.requests.panels = [builtin.boards.requests.panels.at(-1)]
+await writeFile(
+  path,
+  '# yaml-language-server: $schema=https://assets.test/board-config.schema.json\n' +
+    JSON.stringify(builtin),
+)
+for (const command of ['packages/core/dist/cli.js', cli]) {
+  for (const mode of ['false', 'true']) {
+    const result = validate(command, mode)
+    assert.deepEqual(result.viewerPolicy, { approval: review.approval })
+    assert.doesNotMatch(JSON.stringify(result), /team|id\.test|subjects/)
+  }
 }
 Object.assign(process.env, {
   ASSET_PATH: 'https://assets.test',
