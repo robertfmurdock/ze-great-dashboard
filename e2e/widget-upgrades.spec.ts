@@ -4,6 +4,18 @@ import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 
 test.use({
+  ...(process.env.PW_UPGRADE_ENDPOINT
+    ? { connectOptions: { wsEndpoint: process.env.PW_UPGRADE_ENDPOINT } }
+    : {
+        launchOptions: async ({ launchOptions }, use) =>
+          use({
+            ...launchOptions,
+            args: [
+              ...(launchOptions.args ?? []),
+              `--ignore-certificate-errors-spki-list=${process.env.FIXTURE_SPKI}`,
+            ],
+          }),
+      }),
   baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
 })
 function file(name: string) {

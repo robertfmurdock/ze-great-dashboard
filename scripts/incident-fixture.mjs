@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash, generateKeyPairSync } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { join } from 'node:path'
@@ -11,7 +12,14 @@ const ordersToken = 'fixture-orders-bearer'
 const query =
   'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
 
-export async function incidentFixture(directory, privateKey) {
+// Ignoring all TLS errors prevents Chromium from caching the fixture's code.
+// Pin the temporary certificate key in both Docker and native Chromium.
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+export const fixtureSpki = createHash('sha256')
+  .update(publicKey.export({ type: 'spki', format: 'der' }))
+  .digest('base64')
+
+export async function incidentFixture(directory) {
   const key = join(directory, 'key.pem')
   const cert = join(directory, 'cert.pem')
   const config = join(directory, 'tls.cnf')

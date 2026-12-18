@@ -4,8 +4,8 @@ import {
   type Panel,
   readWidgetManifest,
   type SecurityDetailsResponse,
+  type SessionWidget,
   sameWidgetBinding,
-  type WidgetImports,
 } from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
@@ -72,7 +72,7 @@ type WidgetEntry = {
   approved?: boolean
   slot: boolean
   name: string
-  widget: NonNullable<Panel['widget']> & { imports?: WidgetImports }
+  widget: SessionWidget
   evidence: WidgetEvidence | undefined
 }
 

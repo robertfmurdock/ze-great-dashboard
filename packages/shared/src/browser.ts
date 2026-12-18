@@ -76,6 +76,7 @@ export { widgetIntegritySchema } from './widget-integrity.ts'
 export {
   publicWidgetBinding,
   readWidgetManifest,
+  type SessionWidget,
   sameWidgetBinding,
-  type WidgetImports,
+  type WidgetPackage,
 } from './widget-manifest.ts'

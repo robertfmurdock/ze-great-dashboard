@@ -18,19 +18,22 @@ export function widgetFrame(c: Context) {
   const nonce = isolated ? randomBytes(18).toString('base64') : ''
   c.header('Cache-Control', 'no-store')
   c.header('Referrer-Policy', 'no-referrer')
+  const policy = [
+    'sandbox allow-scripts',
+    "frame-ancestors 'self'",
+    "default-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "worker-src 'none'",
+    "style-src 'unsafe-inline'",
+    `script-src 'sha256-${scriptHash}' blob:${nonce ? ` 'nonce-${nonce}'` : ''}`,
+    ['connect-src blob:', ...origins].join(' '),
+  ].join('; ')
+  // CSP policies intersect. The first checks inline hashes and nonces. The second
+  // allows only blob URLs for external scripts, even with a valid nonce.
   c.header(
     'Content-Security-Policy',
-    [
-      'sandbox allow-scripts',
-      "frame-ancestors 'self'",
-      "default-src 'none'",
-      "base-uri 'none'",
-      "form-action 'none'",
-      "worker-src 'none'",
-      "style-src 'unsafe-inline'",
-      `script-src 'sha256-${scriptHash}' blob:${nonce ? ` 'nonce-${nonce}'` : ''}`,
-      ['connect-src blob:', ...origins].join(' '),
-    ].join('; '),
+    isolated ? `${policy}, script-src blob: 'unsafe-inline'` : policy,
   )
   return c.html(
     `<!doctype html><html><head><meta charset="utf-8"><title>Remote view</title></head><body style="margin:0;color:white"><main data-pin="${pin.data}"></main><script type="module" nonce="${nonce}">${bootstrap}</script></body></html>`,

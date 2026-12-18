@@ -136,4 +136,9 @@ export {
   testHistorySampleSchema,
   testHistorySchema,
 } from './test-history.ts'
-export { publicWidgetBinding, sameWidgetBinding, widgetBindingSchema } from './widget-manifest.ts'
+export {
+  publicWidgetBinding,
+  sameWidgetBinding,
+  type WidgetPackage,
+  widgetBindingSchema,
+} from './widget-manifest.ts'

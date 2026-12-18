@@ -1,16 +1,14 @@
-import type { ContributorNames, Envelope, Panel } from '@ze-great-dashboard/shared'
+import type { ContributorNames, Envelope, Panel, WidgetPackage } from '@ze-great-dashboard/shared'
 
 type Widget = NonNullable<Panel['widget']>
 type Reading = Envelope | ContributorNames
 type Subscription = (reading: Reading) => void | Promise<void>
-type Mount = {
+type Mount = Partial<WidgetPackage> & {
   url: string
-  dependencies?: { name: string; integrity: string; bytes: ArrayBuffer }[]
-  moduleBytes?: ArrayBuffer
   config: NonNullable<Widget['config']>
   data: Reading | null
 }
-type Context = Omit<Mount, 'url' | 'moduleBytes' | 'dependencies'> & {
+type Context = Pick<Mount, 'config' | 'data'> & {
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
@@ -18,8 +16,8 @@ type Context = Omit<Mount, 'url' | 'moduleBytes' | 'dependencies'> & {
 type Cleanup = () => void
 type Module = { render(context: Context): undefined | Cleanup | Promise<undefined | Cleanup> }
 
-async function verifyModule(sources: string[], blob: Blob, pin: string | undefined) {
-  const source = URL.createObjectURL(blob)
+async function verifyModule(sources: string[], bytes: ArrayBuffer, pin: string | undefined) {
+  const source = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }))
   sources.push(source)
   const request = new Request(source, { integrity: pin })
   if (!pin || request.integrity !== pin) throw Error('Invalid pin')
@@ -34,10 +32,9 @@ async function mount(
   { url, config, data, moduleBytes, dependencies }: Mount,
   exchange: NonNullable<Context['request']>,
 ) {
-  let blob: Blob
-  try {
-    let bytes = moduleBytes
-    if (!bytes) {
+  let bytes = moduleBytes
+  if (!bytes) {
+    try {
       const response = await fetch(url, {
         credentials: 'omit',
         cache: 'no-store',
@@ -45,36 +42,31 @@ async function mount(
       })
       if (!response.ok) return 'download'
       bytes = await response.arrayBuffer()
+    } catch {
+      return 'download'
     }
-    blob = new Blob([bytes], { type: 'text/javascript' })
-  } catch {
-    return 'download'
   }
   const sources: string[] = []
   try {
     let source: string
     const imports: Record<string, string> = Object.create(null)
     try {
-      source = await verify(sources, blob, container.dataset.pin)
+      source = await verify(sources, bytes, container.dataset.pin)
       for (const file of dependencies ?? []) {
-        imports[file.name] = await verify(
-          sources,
-          new Blob([file.bytes], { type: 'text/javascript' }),
-          file.integrity,
-        )
+        imports[file.name] = await verify(sources, file.bytes, file.integrity)
       }
     } catch {
       return 'integrity'
     }
-    if (dependencies?.length) {
-      const map = document.createElement('script')
-      map.type = 'importmap'
-      map.nonce = document.querySelector('script')?.nonce ?? ''
-      map.textContent = JSON.stringify({ imports })
-      document.head.append(map)
-    }
-    // A nonce could also authorize an external script. Restrict execution before handing over control.
     if (moduleBytes) {
+      if (dependencies?.length) {
+        const map = document.createElement('script')
+        map.type = 'importmap'
+        map.nonce = document.querySelector('script')?.nonce ?? ''
+        map.textContent = JSON.stringify({ imports })
+        document.head.append(map)
+      }
+      // The response already blocks network scripts. Retire inline permission before import.
       const policy = document.createElement('meta')
       policy.httpEquiv = 'Content-Security-Policy'
       policy.content = 'script-src blob:'

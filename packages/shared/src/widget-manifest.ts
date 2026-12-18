@@ -90,4 +90,11 @@ export function readWidgetManifest(text: string) {
   }
 }
 
-export type WidgetImports = z.infer<typeof manifestSchema>['widget']['imports']
+export type SessionWidget = z.infer<typeof widgetSchema> &
+  Pick<z.infer<typeof manifestSchema>['widget'], 'imports'>
+
+// Only request panels send code over the private frame port.
+export type WidgetPackage = {
+  moduleBytes: ArrayBuffer
+  dependencies: { name: string; integrity: string; bytes: ArrayBuffer }[]
+}

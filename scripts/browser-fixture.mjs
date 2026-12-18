@@ -22,7 +22,7 @@ const hostnames = {
 }
 
 /** Starts one packaged dashboard process with immutable fixtures on a separate origin. */
-export async function startBrowserFixture({ privateKey, auth0, sensitiveValues, network, signal }) {
+export async function startBrowserFixture({ auth0, sensitiveValues, network, signal }) {
   let incidents
   const assets = await startAssets(() => incidents)
   const image = `ze-great-dashboard:browser-${process.pid}`
@@ -44,7 +44,7 @@ export async function startBrowserFixture({ privateKey, auth0, sensitiveValues, 
 
   try {
     directory = await mkdtemp(join(tmpdir(), 'dashboard-browser-'))
-    incidents = await incidentFixture(directory, privateKey)
+    incidents = await incidentFixture(directory)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
       public: 'build',

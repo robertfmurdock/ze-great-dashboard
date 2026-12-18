@@ -1,5 +1,4 @@
 import { spawn } from 'node:child_process'
-import { createHash, generateKeyPairSync } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,15 +6,10 @@ import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
 import { requestAuth0Tokens } from './auth0-functional-provider.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
+import { fixtureSpki } from './incident-fixture.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
-// Ignoring all TLS errors prevents Chromium from caching the fixture's code.
-// Pin the temporary certificate key in both Docker and native Chromium.
-const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-const spki = createHash('sha256')
-  .update(publicKey.export({ type: 'spki', format: 'der' }))
-  .digest('base64')
 const useDocker = process.env.PLAYWRIGHT_DOCKER !== '0'
 const noBuild = process.argv.includes('--no-build')
 const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== '--no-build')
@@ -91,6 +85,11 @@ function browserTestEnvironment(environment) {
 }
 
 let exitCode = 0
+const composeEnvironment = {
+  ...process.env,
+  PLAYWRIGHT_VERSION: playwrightVersion,
+  FIXTURE_SPKI: fixtureSpki,
+}
 let composeAttempted = false
 let dashboardFixture
 
@@ -119,11 +118,6 @@ try {
   }
 
   if (exitCode === 0 && !interruptedBy && useDocker) {
-    const composeEnvironment = {
-      ...process.env,
-      PLAYWRIGHT_VERSION: playwrightVersion,
-      FIXTURE_SPKI: spki,
-    }
     composeAttempted = true
     exitCode = (
       await run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'], {
@@ -131,23 +125,24 @@ try {
       })
     ).exitCode
     if (exitCode === 0) {
-      const port = await run('docker', [...composeArgs, 'port', 'playwright', '3000'], {
-        captureOutput: true,
-        env: composeEnvironment,
-      })
-      exitCode = port.exitCode
-      if (exitCode === 0) {
-        testEnvironment = {
-          ...process.env,
-          PW_TEST_CONNECT_WS_ENDPOINT: websocketEndpoint(port.output),
-        }
+      async function endpoint(service) {
+        const port = await run('docker', [...composeArgs, 'port', service, '3000'], {
+          captureOutput: true,
+          env: composeEnvironment,
+        })
+        if (port.exitCode) throw Error(`Cannot locate ${service} browser`)
+        return websocketEndpoint(port.output)
+      }
+      testEnvironment = {
+        ...process.env,
+        PW_TEST_CONNECT_WS_ENDPOINT: await endpoint('playwright'),
+        PW_UPGRADE_ENDPOINT: await endpoint('widget-upgrades'),
       }
     }
   }
 
   if (exitCode === 0 && !interruptedBy) {
     dashboardFixture = await startBrowserFixture({
-      privateKey,
       auth0: Boolean(auth0Bootstrap),
       sensitiveValues,
       network: useDocker ? composeNetwork : undefined,
@@ -155,7 +150,7 @@ try {
     })
     testEnvironment = {
       ...testEnvironment,
-      FIXTURE_SPKI: spki,
+      FIXTURE_SPKI: fixtureSpki,
       PW_TEST_DIRECTORY: dashboardFixture.directory,
       PW_TEST_ORIGIN: dashboardFixture.browserOrigin,
       PW_TEST_HTTP_ORIGIN: dashboardFixture.httpOrigin,
@@ -189,7 +184,7 @@ try {
     try {
       const downExitCode = (
         await run('docker', [...composeArgs, 'down'], {
-          env: { ...process.env, PLAYWRIGHT_VERSION: playwrightVersion, FIXTURE_SPKI: spki },
+          env: composeEnvironment,
         })
       ).exitCode
       if (exitCode === 0) exitCode = downExitCode

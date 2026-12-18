@@ -52,3 +52,7 @@ Ask the owner to review any proposed change to withdrawal or disclosure before a
 [DASH-22's static import evidence](../../logs/remote-panels.md#2026-12-18--eager-upgrades)
 provides a baseline for bare names. Compare ordinary bundler output and
 dynamic imports against it. The eager build explicitly names each dependency.
+
+The [Vite and Chromium probe](../../logs/remote-panels.md#2026-12-18--frame-and-cache-review)
+found that bare names shared one instance during render. Keep the comparison
+of after-mount loading, chart failure controls and transfer costs open.

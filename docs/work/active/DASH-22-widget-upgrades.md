@@ -94,3 +94,13 @@ the mapping, so no per-file authority or persistent cache is needed. Kept the
 single-file download path and push widgets unchanged. The first build exposed
 a development serialization issue and the TLS fixture initially masked cache
 behavior. Both are addressed in the [decision log](../../logs/remote-panels.md#2026-12-18--eager-upgrades).
+
+### Refactor review
+
+[Follow-up probes](../../logs/remote-panels.md#2026-12-18--frame-and-cache-review)
+kept the manifest and frame message fields stable. One package download
+chooses cache behavior for all files and one shared type describes the
+bytes sent to the frame. The response blocks non-blob script URLs from
+navigation. The final inline restriction still belongs before import.
+The two new frame scenarios isolate those boundaries. The general browser
+runner no longer needs the upgrade suite's certificate exception.

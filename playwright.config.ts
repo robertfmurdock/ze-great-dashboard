@@ -10,7 +10,6 @@ export default defineConfig({
       ? {
           launchOptions: {
             args: [
-              `--ignore-certificate-errors-spki-list=${process.env.FIXTURE_SPKI}`,
               '--host-resolver-rules=MAP *.dashboard.test 127.0.0.1, MAP local.ze-great-dashboard.test 127.0.0.1, MAP host.docker.internal 127.0.0.1',
             ],
           },

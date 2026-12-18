@@ -55,10 +55,12 @@ script dependencies, workers, frames, forms and base changes. Fetch without cred
 redirects, verify the exact immutable blob with browser SRI, then import that same blob.
 Dynamic import alone has no digest argument. Push widgets require one self-contained reviewed bundle.
 For [request panels](widget-author.md#reuse-code-across-request-panel-releases),
-the host revalidates listed files. The isolated frame checks every blob before
-installing a nonce-authorized import map, then adds a second CSP restricting
-scripts to blobs before any author code runs. This prevents nonce reuse for
-external scripts. Static imports resolve without rewriting the verified bytes.
+the host revalidates listed files. The isolated response enforces two policies
+together. The first requires a hash or nonce for inline scripts. The second
+limits external scripts to blob URLs even if the nonce is copied. The frame
+checks every blob before installing a nonce-authorized import map. It then
+restricts scripts to blobs before any author code runs, closing inline nonce
+reuse. Static imports resolve without rewriting the verified bytes.
 Mount once, push subsequent readings to subscribers and allow best-effort cleanup. Bound
 startup and update acknowledgements. Distinguish a rejected download, bad digest, render
 failure, empty mount and timeout.

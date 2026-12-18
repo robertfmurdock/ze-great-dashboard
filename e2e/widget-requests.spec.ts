@@ -228,6 +228,36 @@ test.describe('private request session with packaged frame', () => {
       },
     }))
 
+  test('the isolated document refuses external scripts before the host sends code', ({ page }) =>
+    mint({
+      setup: async () => {
+        const attempts: string[] = []
+        await page.route(url, (route) => {
+          attempts.push(route.request().url())
+          return route.fulfill({ contentType: 'text/javascript', body: 'void 0' })
+        })
+        await page.goto(`/widget/v2?isolated=1&pin=${encodeURIComponent(digest(incidents))}`)
+        return { attempts }
+      },
+      exercise: () =>
+        page.evaluate(
+          (src) =>
+            new Promise((resolve) => {
+              const script = document.createElement('script')
+              script.src = src
+              script.nonce = document.querySelector('script').nonce
+              script.onload = () => resolve('loaded')
+              script.onerror = () => resolve('blocked')
+              document.head.append(script)
+            }),
+          url,
+        ),
+      verify: (outcome, { attempts }) => {
+        expect(outcome).toBe('blocked')
+        expect(attempts).toEqual([])
+      },
+    }))
+
   for (const [name, code] of [
     ['undeclared import', "import 'https://widgets.example.org/unlisted.mjs'"],
     [
@@ -257,6 +287,25 @@ test.describe('private request session with packaged frame', () => {
           expect(attempts).toEqual([])
         },
       }))
+
+  test('the import map nonce cannot run inline widget scripts', ({ page }) =>
+    mint({
+      setup: () =>
+        session(
+          page,
+          `export function render({container}){
+        container.textContent='Blocked'
+        const script=document.createElement('script')
+        script.nonce=document.querySelector('script').nonce
+        script.textContent="document.querySelector('main').textContent='Executed'"
+        document.head.append(script)
+      }`,
+        ),
+      exercise: ({ mount }) => mount(),
+      verify: async (_, { frame }) => {
+        await expect(frame.getByRole('main')).toHaveText('Blocked')
+      },
+    }))
 
   test('module cannot fetch from its own origin', ({ page }) =>
     mint({

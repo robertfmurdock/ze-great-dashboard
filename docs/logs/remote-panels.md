@@ -413,3 +413,37 @@ pin. Both faults were reverted. Ignoring TLS errors globally also caused
 repeat downloads. Pinning the temporary test key with Chromium's SPKI flag
 restored conditional requests. Docker launches Chromium with that specific
 flag because Playwright's general server filters client-supplied launch flags.
+
+## 2026-12-18 — Frame and cache review
+
+The original frame installed its network script restriction just before
+import. A direct Chromium probe of the isolated document could load an
+external script with the bootstrap nonce before the host sent any bytes.
+The probe injected the attempt through Playwright. Ordinary widget code
+already ran after the restriction. Moving the network restriction into the
+response makes it independent of that ordering.
+
+The two response policies intersect. The second permits inline processing
+so the first can check the bootstrap and import map. It admits only blob
+URLs for external scripts. A header-only trial let a widget copy the nonce
+and execute inline text. Retain the final blob-only policy before the
+first author import. The packaged tests distinguish these cases with
+“the isolated document refuses external scripts before the host sends code”
+and “the import map nonce cannot run inline widget scripts”. The first
+returned loaded against the prior response. The second displayed Executed
+when the final policy was omitted.
+
+A local Vite 8.4.4 library build (ES format) split an entry and dynamically
+imported chart sharing one exported object. Both imported the same relative
+`./runtime-….mjs`. The entry also referenced `./chart-….mjs`. In the development
+frame under Chromium 156.0.8078.4 the entry failed to render from its blob.
+Bare `runtime` and `chart` imports with both files supplied before mount
+preserved object identity during render. Removing nonce authorization
+blocked the import map under the bootstrap hash policy. Keep the existing
+manifest and static import contract. This probe did not test fetching
+after mount or measure deferred transfer.
+
+The upgrade suite now uses a separate Chromium service on the same Docker
+network, sharing the packaged dashboard. Only this browser trusts the
+ephemeral incident key. Native runs scope the launch argument to the same
+suite. The extra Docker service starts with Compose even on filtered runs.
