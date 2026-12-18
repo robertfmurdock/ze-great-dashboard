@@ -95,11 +95,11 @@ across upgrades. A viewer who never opens a chart can avoid downloading it entir
   [follow-up](logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
   demonstrated ordinary relative imports through a dashboard package directory.
 - [DASH-22](work/archived/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
-- [DASH-23](work/active/DASH-23-widget-lazy-loading.md) will test deferred transfer
-  and execution with browser-native resolution.
+- [DASH-23](work/archived/DASH-23-widget-lazy-loading.md) uses browser lookup by name.
+  RoB ruled out server proxying and hosting widget code.
 
 DASH-22 supplies the [eager package support](widget-author.md#reuse-code-across-request-panel-releases)
-and controlled-origin evidence. DASH-23 should reuse its checks and prove
+and controlled-origin evidence. DASH-23 reuses its checks and exercises
 the deferred loading path separately. Apply the [shared grant and release checks](#shared-grant-and-release-checks)
 to both. Keep single-file widgets working unchanged. Image permissions in
 [#109](https://github.com/robertfmurdock/ze-great-dashboard/issues/109) confer no code permissions.

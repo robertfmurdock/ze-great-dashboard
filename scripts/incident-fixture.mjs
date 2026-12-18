@@ -70,6 +70,27 @@ basicConstraints=critical,CA:TRUE
       const body = await json(req).catch(() => null)
       const { service, severity } = body?.variables ?? {}
       if (
+        req.url === '/graphql' &&
+        req.method === 'POST' &&
+        req.headers.authorization === `Bearer ${token}` &&
+        service === 'checkout' &&
+        body?.query ===
+          'query History($service: String!) { incidentDays(service: $service) { date count } }'
+      ) {
+        res.writeHead(200, { 'content-type': 'application/json' }).end(
+          JSON.stringify({
+            data: {
+              incidentDays: [
+                { date: '2026-12-16', count: 1 },
+                { date: '2026-12-17', count: 3 },
+                { date: '2026-12-18', count: 2 },
+              ],
+            },
+          }),
+        )
+        return
+      }
+      if (
         req.url !== '/graphql' ||
         req.method !== 'POST' ||
         req.headers.authorization !== `Bearer ${service === 'checkout' ? token : ordersToken}` ||

@@ -763,3 +763,14 @@ original pitch. RoB approved all three changes:
 Promoted to [AGENTS.md](../../AGENTS.md#team-visible-trust-dashboard). A later
 approved decision takes precedence within its scope. For example, widgets own
 their request bodies while built-in adapters still construct their own calls.
+
+## Widget delivery — 2026-12-18
+
+During DASH-23 directory review, RoB clarified who serves widget files.
+
+> we're not proxying or hosting the widgets... i dont see the issue or even option her
+
+> no i do not approve proxying widget code
+
+Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels). The dashboard
+server's widget bootstrap and credentialed API exchange remain separate.

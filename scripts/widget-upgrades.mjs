@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { buildIncidents } from '../examples/widgets/build-incidents.mjs'
+import { buildHistory, buildIncidents } from '../examples/widgets/build-incidents.mjs'
 
 const pin = (content) => `sha256-${createHash('sha256').update(content).digest('base64')}`
 
@@ -15,11 +15,32 @@ export function upgrades(directory) {
     const origin = new URL(endpoint).origin
     const boards = {}
     for (const [id, label, version] of [
+      ['history', 'History'],
+      ['latest', 'Latest'],
+      ['trace', 'History'],
+      ['repinned', 'History'],
+      ['preload', 'History'],
+      ['unknown', 'Unknown'],
       ['first', 'First', 'v1'],
       ['second', 'Second', 'v1'],
       ['third', 'Second', 'v2'],
     ]) {
-      const release = buildIncidents(origin, label, version)
+      const release = version ? buildIncidents(origin, label, version) : buildHistory(origin, label)
+      if (['trace', 'unknown', 'preload', 'repinned'].includes(id)) {
+        const pkg = JSON.parse(release.manifest)
+        const chart = pkg.widget.imports.find((file) => file.name === 'chart')
+        if (id === 'trace') {
+          const body = release.files.get(new URL(chart.url).pathname.slice(1))
+          const traced = `${body}\nconsole.debug("chart evaluated")`
+          release.files.set('chart-traced.mjs', traced)
+          chart.url = `${origin}/chart-traced.mjs`
+          chart.integrity = pin(traced)
+        } else if (id === 'preload') delete chart.lazy
+        else if (id === 'repinned') chart.integrity = pin('replacement')
+        else pkg.widget.imports = pkg.widget.imports.filter((file) => file !== chart)
+        release.manifest = JSON.stringify(pkg)
+        release.integrity = pin(release.manifest)
+      }
       const { manifest, integrity } = release
       for (const [filename, body] of release.files) {
         const path = `/${filename}`
@@ -81,9 +102,12 @@ export function upgrades(directory) {
     if (!file) return false
     const fault = readFileSync(mode, 'utf8')
     const { name, etag } = file
-    const tamper = fault === 'tamper' && name === 'runtime'
+    const tamper =
+      (fault === 'tamper' && name === 'runtime') || (fault === 'corrupt-chart' && name === 'chart')
     const unchanged = etag && !tamper && req.headers['if-none-match'] === etag
-    const redirect = fault === 'redirect' && name === 'runtime'
+    const redirect =
+      (fault === 'redirect' && name === 'runtime') ||
+      (fault === 'redirect-chart' && name === 'chart')
     const status = redirect ? 302 : fault === name ? 404 : unchanged ? 304 : 200
     const content = tamper ? `${file.body};parent.postMessage("tampered","*")` : file.body
     const body = status === 200 ? content : ''

@@ -46,7 +46,7 @@ schema, network permission or dependency commitment. Controlled origins suffice.
 
 [Measurements and reproduction](../../logs/remote-panels.md#2026-12-18--loading-a-chart-after-render)
 support bare names for [eager packages](DASH-22-widget-upgrades.md)
-and host lookup for a [deferred chart](../active/DASH-23-widget-lazy-loading.md).
+and host lookup for a [deferred chart](../archived/DASH-23-widget-lazy-loading.md).
 This completes the comparison. Manifest syntax, loader API and owner approval
 of disclosure and withdrawal remain open for deferred delivery.
 

@@ -267,6 +267,7 @@ describe('widget grant refusals', () => {
     ['code', digest('code'), digest('replacement')],
     ['dependency', digest('dependency'), digest('replacement')],
     ['mapping', '"runtime"', '"library"'],
+    ['loading mode', '"name":"runtime"', '"name":"runtime","lazy":true'],
   ] as const) {
     test(
       `startup refuses changed ${part} under the original pin`,
@@ -366,6 +367,7 @@ describe('widget request admission', () => {
           const manifest = JSON.parse(binding.manifest)
           manifest.widget.imports = Array.from({ length: count }, (_, i) => ({
             name: `module-${i}`,
+            lazy: true,
             url: `https://widgets.example.org/module-${i}.js`,
             integrity: digest(String(i)),
           }))
@@ -404,9 +406,17 @@ describe('widget request admission', () => {
     )
 
   test(
-    'only prerelease boards accept the binding',
+    'only prerelease boards accept a binding with deferred code',
     mint({
-      setup: () => fixture(),
+      setup: () => {
+        const { panel, boardConfig } = fixture()
+        const binding = panel.request_widget
+        const manifest = JSON.parse(binding.manifest)
+        manifest.widget.imports[0].lazy = true
+        binding.manifest = JSON.stringify(manifest)
+        binding.integrity = digest(binding.manifest)
+        return { boardConfig }
+      },
       exercise: ({ boardConfig }) =>
         [false, true].map(
           (enabled) => boardContractFor(enabled).boardConfigSchema.safeParse(boardConfig).success,

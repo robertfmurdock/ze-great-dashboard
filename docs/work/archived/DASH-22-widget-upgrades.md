@@ -53,7 +53,7 @@ operator review and withdrawal guidance. Require human review of allowlist chang
 RoB [accepted the eager upgrade preview](../../logs/remote-panels.md#2026-12-18--eager-upgrade-acceptance)
 on 2026-12-18. Keep named imports in incubation. Follow
 [DASH-21](DASH-21-widget-loader-experiment.md#follow-up-investigation-2026-12-18)
-for [DASH-23](../active/DASH-23-widget-lazy-loading.md). No grant or proxy
+for [DASH-23](../archived/DASH-23-widget-lazy-loading.md). No grant or proxy
 allowlist change.
 
 ## Result

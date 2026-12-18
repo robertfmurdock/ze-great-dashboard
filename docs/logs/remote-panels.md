@@ -559,7 +559,7 @@ policy on loopback with synthetic data.
   The redirect target received no request. Tamper and redirect both left
   the summary showing Chart unavailable.
 
-For [DASH-23](../work/active/DASH-23-widget-lazy-loading.md), consider a
+For [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md), consider a
 package directory if unchanged output is important. A relay gives the
 server new outbound work and network reach. The fixture proves neither
 server authorization nor safe deployment. Review who approves server
@@ -573,7 +573,7 @@ production admission, authentication and TLS. No production policy changed.
 Rob asked how much the browser can enforce. Keep the author input to an
 entry URL and the generated URLs and digests alongside the existing policy.
 For ordinary relative imports, prefer a dashboard package directory for
-[DASH-23](../work/active/DASH-23-widget-lazy-loading.md) if server retrieval
+[DASH-23](../work/archived/DASH-23-widget-lazy-loading.md) if server retrieval
 is acceptable. Let the browser resolve the graph, load on demand, reuse
 module instances and check integrity. Keep exact artifact selection and
 redirect refusal at the boundary that contacts the publisher.
@@ -629,7 +629,7 @@ package approval, disclosure and current limits. Named imports remain a
 preview mechanism. This decision leaves the prerelease switch in place.
 
 Follow [DASH-21's two-browser comparison](#2026-12-18--browser-enforcement-and-package-approval)
-for [DASH-23](../work/active/DASH-23-widget-lazy-loading.md). Prefer ordinary
+for [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md). Prefer ordinary
 build output so the browser can resolve imports, load on demand, check
 integrity and share module instances. Evaluate a dashboard package directory
 first because integrity checks alone can reject execution after an unapproved
@@ -663,7 +663,7 @@ now reports the fingerprint in either mode to support migration.
 
 ## 2026-12-18 — Deferred directory traffic
 
-For [DASH-23](../work/active/DASH-23-widget-lazy-loading.md), run
+For [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md), run
 `node experiments/widget-loader/directory.mjs` with Playwright Chromium and
 Firefox installed. The [probe](../../experiments/widget-loader/directory.mjs)
 uses the same Vite output for both cold cases. The eager frame imports the
@@ -701,3 +701,30 @@ It does not address concurrent packages, TLS, production limits, access
 logs or deployment authorization. Keep the [enforcement comparison](#2026-12-18--browser-enforcement-and-package-approval)
 for query, corruption and redirect evidence. Neither fixture grants the
 dashboard permission to retrieve board-selected URLs.
+
+RoB explicitly rejected proxying widget code. The directory above is
+experimental evidence only. Use the browser lookup fallback. The publisher
+sees the viewer's network address and optional file timing directly.
+
+## 2026-12-18 — Browser-only chart delivery
+
+RoB approved the browser-only warning on [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md#browser-delivery)
+for incubation. The publisher serves files directly. A widget selects a
+name over its private channel. The parent has one download per listed
+optional file per mount and never accepts a widget-provided URL. A static
+import of an eager name in the chart resolves through the existing map.
+This costs authors a build convention and avoids new server authority.
+
+Run `npm run test:browser -- widget-upgrades` for packaged Chromium with
+the controlled HTTPS publisher. The same History files transferred 3,045
+body bytes eagerly and 2,457 at deferred readiness, including 234 policy
+bytes. Expansion added 588 chart bytes. Removing the eager download filter
+failed “summary transfers no chart” with an extra chart request. The label
+upgrade revalidated runtime and chart with 304. A changed chart pin rejected
+the cached bytes. These are example file sizes, excluding headers, API calls
+and dashboard assets.
+
+In the 640 × 420 packaged view the last row initially clipped and the
+summary left a white strip. Sizing against frame height as well as width
+and coloring the document background kept all three rows visible. Reviewed
+summary, open chart and unavailable detail again at that size.

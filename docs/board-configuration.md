@@ -681,6 +681,16 @@ requires a fresh review and grant. Remove obsolete grants when replacing
 the board. To revoke service access, remove the grant and redeploy even if
 the publisher has withdrawn code. A cached file cannot authorize requests.
 
+**Before granting a package with [on-demand files](widget-author.md#load-a-chart-on-demand)**,
+review every `lazy: true` URL in the manifest with its publisher and the
+author's explanation of when the file loads. Your browser contacts the
+listed publishers directly. A widget can choose which optional files to
+load and when. Even cache checks can reveal your network address, actions
+or information derived from private readings. Trust the author and
+publishers with this signal. Removing a file cannot recall code already
+running in a tab. If this exposure is unacceptable, decline the grant.
+Changing loading mode also requires a new package pin and grant.
+
 **Upgrading an earlier preview?** Old grants containing `board`, `panel` or
 `operation` and manifests containing `operations` are rejected. Review the
 broader authority before replacing them. Update the module to build its own

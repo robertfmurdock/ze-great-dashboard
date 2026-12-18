@@ -79,3 +79,9 @@ A test certificate accepted by ignoring all TLS errors let the panel work
 while Chromium fetched every body twice. Checking the same origin with the
 fixture key pinned isolated the test setup from the loader. For cache work,
 establish one conditional request on a known file before comparing builds.
+
+## 2026-12-18 — [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md)
+
+“Package directory” obscured who would serve the code. Naming the proxy
+explicitly changed the decision. Lead with who contacts whom before
+comparing delivery mechanisms or asking about authentication.

@@ -90,16 +90,28 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     window.removeEventListener('message', connect)
     const ready: WidgetEvidence = { state: 'ready', policy }
     port = event.ports[0]
+    const optional = new Map(
+      widget.imports?.filter((file) => file.lazy).map((file) => [file.name, file]),
+    )
+    async function loadModule(name: string) {
+      const file = optional.get(name)
+      if (!file) throw Error('Unknown module')
+      optional.delete(name)
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7500)])
+      return { integrity: file.integrity, bytes: await downloadModule(file.url, signal, true) }
+    }
     port.onmessage = ({ data }) => {
       if (closed) return
       if (
         exchange &&
-        data?.type === 'request' &&
+        (data?.type === 'request' || data?.type === 'module') &&
         Number.isSafeInteger(data.id) &&
         typeof data.body === 'string'
       ) {
         const { id, body } = data
-        void exchange(body, controller.signal).then(
+        const operation =
+          data.type === 'module' ? loadModule(body) : exchange(body, controller.signal)
+        void operation.then(
           (result) => {
             if (!closed) port?.postMessage({ reply: id, result })
           },
@@ -122,6 +134,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     port.postMessage({
       url: widget.url,
       ...code,
+      ...(optional.size ? { optional: [...optional.keys()] } : {}),
       config: widget.config ?? {},
       data: sent,
     })
@@ -161,29 +174,33 @@ async function downloadPackage(
   signal: AbortSignal,
 ): Promise<WidgetPackage> {
   const hasImports = imports.length > 0
-  const download = async (url: string) => {
-    const response = await fetch(url, {
-      credentials: 'omit',
-      cache: hasImports ? 'no-cache' : 'no-store',
-      redirect: 'error',
-      referrerPolicy: 'no-referrer',
-      signal,
-    })
-    if (!response.ok || !response.body) throw Error('Missing widget module')
-    if (!hasImports) return response.arrayBuffer()
-    return readBoundedModule(response.body)
-  }
+  const download = (url: string) => downloadModule(url, signal, hasImports)
   const [moduleBytes, dependencies] = await Promise.all([
     download(url),
     Promise.all(
-      imports.map(async ({ name, integrity, url }) => ({
-        name,
-        integrity,
-        bytes: await download(url),
-      })),
+      imports
+        .filter((file) => !file.lazy)
+        .map(async ({ name, integrity, url }) => ({
+          name,
+          integrity,
+          bytes: await download(url),
+        })),
     ),
   ])
   return { moduleBytes, dependencies }
+}
+
+async function downloadModule(url: string, signal: AbortSignal, hasImports: boolean) {
+  const response = await fetch(url, {
+    credentials: 'omit',
+    cache: hasImports ? 'no-cache' : 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    signal,
+  })
+  if (!response.ok || !response.body) throw Error('Missing widget module')
+  if (!hasImports) return response.arrayBuffer()
+  return readBoundedModule(response.body)
 }
 
 async function readBoundedModule(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
@@ -194,7 +211,10 @@ async function readBoundedModule(body: ReadableStream<Uint8Array<ArrayBuffer>>) 
     const { done, value } = await reader.read()
     if (done) return new Blob(chunks).arrayBuffer()
     size += value.byteLength
-    if (size > 1024 * 1024) throw Error('Widget module exceeds 1 MiB')
+    if (size > 1024 * 1024) {
+      void reader.cancel().catch(() => {})
+      throw Error('Widget module exceeds 1 MiB')
+    }
     chunks.push(value)
   }
 }

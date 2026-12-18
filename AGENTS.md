@@ -229,6 +229,7 @@ roll back via one server environment variable.
   and secret rotation. Require an explicit server-side grant for the exact pinned package,
   endpoint and scope, including for host-provided readings. A replacement or upgrade cannot
   inherit access. Check alternate paths to the same data for bypasses.
+- Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
 - For widget-initiated requests the widget builds the entire request body. The dashboard
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream

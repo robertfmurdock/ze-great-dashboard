@@ -64,6 +64,7 @@ const manifestSchema = z.strictObject({
       imports: z
         .array(
           z.strictObject({
+            lazy: z.literal(true).optional(),
             name: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
             ...artifactFields,
           }),
@@ -95,6 +96,7 @@ export type SessionWidget = z.infer<typeof widgetSchema> &
 
 // Only request panels send code over the private frame port.
 export type WidgetPackage = {
+  optional?: string[]
   moduleBytes: ArrayBuffer
   dependencies: { name: string; integrity: string; bytes: ArrayBuffer }[]
 }

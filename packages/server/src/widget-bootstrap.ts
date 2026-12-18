@@ -9,6 +9,7 @@ type Mount = Partial<WidgetPackage> & {
   data: Reading | null
 }
 type Context = Pick<Mount, 'config' | 'data'> & {
+  importModule?: (name: string) => Promise<unknown>
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
@@ -29,8 +30,8 @@ async function mount(
   verify: typeof verifyModule,
   container: HTMLElement,
   listeners: Set<Subscription>,
-  { url, config, data, moduleBytes, dependencies }: Mount,
-  exchange: NonNullable<Context['request']>,
+  { url, config, data, moduleBytes, dependencies, optional }: Mount,
+  channel: ReturnType<typeof requestChannel>,
 ) {
   let bytes = moduleBytes
   if (!bytes) {
@@ -47,6 +48,23 @@ async function mount(
     }
   }
   const sources: string[] = []
+  const modules = new Map<string, Promise<unknown>>()
+  const api = {
+    request(body: string) {
+      return channel.send('request', body)
+    },
+    async importModule(name: string) {
+      if (!optional?.includes(name)) throw Error('Unknown module')
+      const existing = modules.get(name)
+      if (existing) return existing
+      const pending = channel.send('module', name).then(async (result) => {
+        const file = result as { bytes: ArrayBuffer; integrity: string }
+        return import(await verify(sources, file.bytes, file.integrity))
+      })
+      modules.set(name, pending)
+      return pending
+    },
+  }
   try {
     let source: string
     const imports: Record<string, string> = Object.create(null)
@@ -75,7 +93,7 @@ async function mount(
     const { render }: Module = await import(source)
     const cleanup = await render({
       container,
-      ...(moduleBytes ? { request: exchange } : {}),
+      ...(moduleBytes ? api : {}),
       config,
       data,
       onData(callback) {
@@ -84,7 +102,16 @@ async function mount(
     })
     if (typeof cleanup === 'function') addEventListener('pagehide', cleanup, { once: true })
   } finally {
-    for (const source of sources) URL.revokeObjectURL(source)
+    // The import map must still resolve shared modules after render.
+    if (optional)
+      addEventListener(
+        'pagehide',
+        () => {
+          for (const source of sources) URL.revokeObjectURL(source)
+        },
+        { once: true },
+      )
+    else for (const source of sources) URL.revokeObjectURL(source)
   }
 }
 
@@ -102,11 +129,11 @@ function requestChannel(port: MessagePort) {
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >()
   return {
-    request(body: string) {
+    send(type: 'request' | 'module', body: string) {
       return new Promise<unknown>((resolve, reject) => {
         if (typeof body !== 'string') throw new Error('Invalid request body')
         const id = ++sequence
-        port.postMessage({ type: 'request', id, body })
+        port.postMessage({ type, id, body })
         pending.set(id, { resolve, reject })
       })
     },
@@ -144,7 +171,7 @@ function connect(
       if ('url' in data) {
         if (mounted) return fail()
         mounted = true
-        const failure = await start(verify, container, listeners, data, requests.request)
+        const failure = await start(verify, container, listeners, data, requests)
         if (failure) return port.postMessage(failure)
         if (data.data && 'author' in data.data) {
           const checkSize = measure.bind(null, port)

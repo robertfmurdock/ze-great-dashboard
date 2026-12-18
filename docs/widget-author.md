@@ -59,9 +59,9 @@ nested imports, in the manifest's `widget.imports` array. Each object has
 `name`, `url` and `integrity`. Give each file a distinct canonical HTTPS URL.
 Use unique names of up to 64 lowercase ASCII letters, digits or hyphens,
 starting with a letter. Import by that exact name, as in
-`import {render} from 'runtime'`. The host downloads every listed file
+`import {render} from 'runtime'`. By default the viewer’s browser downloads every listed file
 before execution. Use static imports and a browser with import maps.
-Relative paths, direct network imports and lazy loading are unsupported.
+Relative paths and direct network imports are unsupported.
 The limit is 15 dependencies plus the entry, each at most 1 MiB decoded.
 
 Allow credential-free CORS on all responses, including 304. Serve code
@@ -73,6 +73,37 @@ missing validator can cause a full download. Serve the policy with
 return 404 or 410 for the removed URL. This stops new mounts once the
 withdrawal reaches viewers. Running frames continue, and server grants
 remain under [operator control](board-configuration.md#approve-a-widget-request).
+
+### Load a chart on demand
+
+From a checkout with Node 26, build the [history example](../examples/widgets/history/summary.js).
+Replace the HTTPS directory and keep the trailing slash.
+
+```sh
+node examples/widgets/build-incidents.mjs https://widgets.example.org/incidents/ out/history History --history
+```
+
+Publish the three modules and policy as above. Give the operator the printed
+pin and exact manifest for [approval](board-configuration.md#approve-a-widget-request).
+This example expects a GraphQL `incidentDays(service: $service)` query returning
+`date` and nonnegative integer `count` rows in chronological order. It shows
+the last row and charts the same snapshot without another API request.
+
+Mark optional dependencies with `"lazy": true` in `widget.imports`. The same
+15-file dependency limit covers eager and optional files together. In your
+request widget's `render`, take `importModule` alongside `request`. Call
+`await importModule('chart')` on expansion and handle rejection visibly.
+Use the exact declared name. The [chart](../examples/widgets/history/chart.js)
+imports the eager `runtime` by name so both modules share one object.
+Use `importModule` again for another optional module. Native relative
+`import()` and static imports of optional names cannot resolve here.
+
+The viewer’s browser fetches the file directly from its publisher with a
+7.5 second download timeout and verifies the bytes before import. Each
+name shares one result per frame, including failure. Remount to retry.
+The publisher can observe selection and timing even on revalidation.
+Explain this in the author statement. Keep file selection independent of
+private response values.
 
 ## Preview a release change
 

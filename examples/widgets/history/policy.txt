@@ -1,0 +1,4 @@
+This widget requests daily incident counts on mount. It receives the full JSON
+response and holds counts in this frame. Opening the chart can reveal the
+timing of the action to the file publisher. It sends no counts
+to the publisher.
