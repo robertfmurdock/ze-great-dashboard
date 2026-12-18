@@ -76,3 +76,15 @@ check failure, execution markers and destination traffic separately.
 The probe separates author build choices from host authority without
 changing production. Keep it local. Moving its exchange into shared code
 would conflate asset and credential permissions before the API is settled.
+
+## Follow-up investigation, 2026-12-18
+
+[Native imports by URL](../../logs/remote-panels.md#2026-12-18--native-imports-by-url)
+and the [two-browser comparison](../../logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
+refine the recommendation. Ordinary relative imports worked unchanged
+through a dashboard package directory. Prefer this path for DASH-23
+subject to review of server fetch authority. The browser handles module
+resolution and integrity, but direct delivery still sent unapproved
+queries and followed redirects. The [reproduction](../../../experiments/widget-loader/native.mjs#L133)
+checks both publisher traffic and execution. This closes the investigation.
+Production delivery and owner review remain on DASH-23.

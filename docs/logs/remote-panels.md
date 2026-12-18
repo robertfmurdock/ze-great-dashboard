@@ -567,3 +567,55 @@ fetches, limits, cache reuse and what query data can enter dashboard logs
 before choosing it. The browser-only host lookup remains an alternative.
 The experiment covered relative imports within one directory and skipped
 production admission, authentication and TLS. No production policy changed.
+
+## 2026-12-18 — Browser enforcement and package approval
+
+Rob asked how much the browser can enforce. Keep the author input to an
+entry URL and the generated URLs and digests alongside the existing policy.
+For ordinary relative imports, prefer a dashboard package directory for
+[DASH-23](../work/active/DASH-23-widget-lazy-loading.md) if server retrieval
+is acceptable. Let the browser resolve the graph, load on demand, reuse
+module instances and check integrity. Keep exact artifact selection and
+redirect refusal at the boundary that contacts the publisher.
+
+Run `node experiments/widget-loader/native.mjs` from the repository root
+with dependencies and Playwright Chromium and Firefox installed. The
+[probe](../../experiments/widget-loader/native.mjs#L133) records publisher
+requests after the entry and runtime, plus execution markers. Its assertions
+capture observed behavior, including the unsafe outcomes. Reassess them if
+browser behavior changes. Node 26.15.1, Vite 8.4.4, Chromium 156.0.8078.4
+and Firefox 157.0 produced the same results across 42 runs.
+
+All frames use sandbox allow-scripts, a file path CSP and import map
+integrity. After bootstrap, a second policy restricts scripts to the
+listed paths (paths and relay) or approved hashes (hashes). All cases
+except baseline add [Integrity-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Integrity-Policy)
+with `blocked-destinations=(script)`. The [frame](../../experiments/widget-loader/native.mjs#L84)
+uses the same query variant and changed chart bytes in each query case.
+
+| Case                                         | Direct paths                     | Direct paths plus hashes         | Relay                  |
+| -------------------------------------------- | -------------------------------- | -------------------------------- | ---------------------- |
+| open                                         | Shared plot                      | Shared plot                      | Shared plot            |
+| tamper                                       | Rejected                         | Rejected                         | Rejected               |
+| baseline, unpinned import without header     | Changed code ran                 | No contact                       | No contact             |
+| query, unpinned import with header           | No contact                       | No contact                       | No contact             |
+| self, script supplies changed file's digest  | Changed code ran                 | No contact                       | No contact             |
+| reuse, script supplies approved chart digest | Query sent, bytes rejected       | Query sent, bytes rejected       | No contact             |
+| redirect, chart returns 302                  | Target contacted, bytes rejected | Target contacted, bytes rejected | Target never contacted |
+
+Contact here means a request reaching the publisher. The successful cases
+downloaded the chart once on click. Tamper and redirect showed Chart
+unavailable. Requiring metadata closed the ordinary unpinned import gap.
+A script element can supply its own metadata. Even checking the approved
+hashes separately still allowed a query to leave the browser before the
+response failed verification. That query could carry private data.
+
+The [relay](../../experiments/widget-loader/native.mjs#L65) looks up the
+entire request target in a fixed inventory and rejects redirects. It also
+checks bytes before returning them, so its tamper case includes server
+verification. These loopback frames deliberately vary production CSP.
+They establish feasibility for this graph, without exercising deployment
+grants, TLS, cache behavior, arbitrary URL layouts or other browsers.
+A production relay would change server network authority and needs human
+review. If that cost is unacceptable, retain the earlier browser host
+lookup option and its author build trade-off. No production change here.

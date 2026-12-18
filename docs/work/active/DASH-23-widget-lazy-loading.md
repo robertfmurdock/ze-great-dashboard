@@ -50,12 +50,15 @@ and browser evidence. Require human review of allowlist changes.
 ## Plan
 
 Start with the author's entry URL and generated file URLs and digests.
-[Native imports by URL](../../logs/remote-panels.md#2026-12-18--native-imports-by-url)
-worked through a dashboard package directory. Direct publisher paths
-allowed unapproved requests. Weigh server fetch authority and cost against
-[client-side lookup](../archived/DASH-21-widget-loader-experiment.md)
-before choosing a loader. Keep API request bodies independent. Review
+Prefer a dashboard package directory for unchanged relative imports.
+[Browser enforcement evidence](../../logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
+shows why the server must match exact request targets and refuse redirects
+if it serves that directory. Review server fetch authority, cost, cache
+reuse and query logging before adopting it. If server retrieval is
+unacceptable, reconsider [client-side lookup](../archived/DASH-21-widget-loader-experiment.md)
+with its build trade-off. Keep API request bodies independent. Review
 selection timing and withdrawal before adoption.
+
 Deliver expansion through a packaged request panel with
 controlled origins, including shared package support if needed. Verify both
 switch settings and review disclosure and failure states before graduation.
