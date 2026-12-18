@@ -172,14 +172,10 @@ function unsupportedPanelOperation(
 export type WidgetSettings = { grants?: string; bearers?: string }
 const bindingSchema = requestWidgetSchema.omit({ manifest: true })
 const grantSchema = bindingSchema.extend({
-  board: z.string().min(1),
-  panel: z.string().min(1),
-  operation: z.string().min(1),
   credential: z.string().min(1),
 })
 const callSchema = bindingSchema.extend({
-  name: z.string(),
-  inputs: z.unknown(),
+  body: z.string(),
 })
 
 // A dedicated credential map stays inaccessible to every source adapter, even after revocation.
@@ -218,26 +214,18 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         manifestPin(binding.manifest) !== binding.integrity
       )
         return []
-      const manifest = readWidgetManifest(binding.manifest)
-      if (!manifest) return []
-      const approved = grants.filter(
-        (grant) =>
-          grant.board === board && grant.panel === panel.id && matchesBinding(grant, binding),
-      )
-      return manifest.operations.flatMap((operation) => {
-        const matches = approved.filter((grant) => grant.operation === operation.name)
-        const grant = matches[0]
-        if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
-        return [{ grant, operation }]
-      })
+      if (!readWidgetManifest(binding.manifest)) return []
+      const matches = grants.filter((grant) => matchesBinding(grant, binding))
+      const grant = matches[0]
+      if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
+      return [{ board, panel: panel.id, grant }]
     }),
   )
   function disclose(board: string) {
     return permissions
-      .filter(({ grant }) => grant.board === board)
-      .map(({ grant: { panel, operation, resource, endpoint, integrity } }) => ({
+      .filter((permission) => permission.board === board)
+      .map(({ panel, grant: { resource, endpoint, integrity } }) => ({
         panel,
-        operation,
         resource,
         endpoint,
         integrity,
@@ -251,38 +239,16 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     const call = callSchema.safeParse(body).data
     if (!call) return
     const match = permissions.find(
-      ({ grant }) =>
-        grant.board === board &&
-        grant.panel === panel &&
-        grant.operation === call.name &&
-        matchesBinding(grant, call),
+      (permission) =>
+        permission.board === board &&
+        permission.panel === panel &&
+        matchesBinding(permission.grant, call),
     )
     if (!match) return
-    const { operation, grant } = match
+    const { grant } = match
     const token = bearers[grant.credential]
     if (!token) return
-    // Count raw keys before parsing. Record parsing can silently discard __proto__.
-    const inputs = call.inputs
-    if (!inputs || typeof inputs !== 'object' || Array.isArray(inputs)) return
-    const entries = Object.entries(inputs)
-    if (
-      entries.length !== Object.keys(operation.inputs).length ||
-      entries.some(
-        ([key, value]) =>
-          !Object.hasOwn(operation.inputs, key) ||
-          typeof value !== 'string' ||
-          !operation.inputs[key]?.includes(value),
-      )
-    )
-      return
-    return {
-      url: grant.endpoint,
-      token,
-      body: JSON.stringify({
-        ...operation.body,
-        [operation.parameters]: { [operation.resource]: grant.resource, ...inputs },
-      }),
-    }
+    return { url: grant.endpoint, token, body: call.body }
   }
   return { disclose, authorize }
 }

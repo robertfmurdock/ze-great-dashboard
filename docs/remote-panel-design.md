@@ -19,6 +19,13 @@ server grants at boot. Security details and the authenticated route use the same
 effective permissions. The endpoint in a call only detects stale clients. Only
 the matched grant supplies the actual destination and credential.
 
+The browser identifies the sending frame through its private port. The server
+checks board access and the package configured at that route. A viewer can
+copy the public binding and submit a different body without running the module.
+The server forwards the body unchanged. The upstream service or gateway owns
+authorization for every action available to that credential. The public resource
+label selects the credential binding and is also available to the widget.
+
 The host downloads policy and module without credentials. The isolated frame
 can fetch blobs only. It verifies the module before import, assigns request IDs
 within one port and resolves replies independently of render acknowledgements.

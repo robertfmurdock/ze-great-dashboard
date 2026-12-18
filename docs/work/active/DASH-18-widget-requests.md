@@ -20,13 +20,17 @@ the agreed changes to that brief and the grant rules shared with DASH-19.
 
 ## Trust boundary
 
-**Ownership over extraction.** The server owns the exact HTTPS endpoint and bearer
-credential. The pinned manifest binds module and author policy digests, named HTTP
-operations, typed inputs and the complete response disclosure. A pinned GraphQL
-document is ordinary JSON string data. Bind variables structurally. Fix the service
-in the grant and constrain widget choices to declared severity values. Reject unknown
-or overriding inputs before fetching. No executable templates, redirects, caller headers,
-destination selection or request chaining.
+The host checks the pinned policy, the frame checks the pinned module and
+the private port identifies the sending instance to the host. The server checks
+viewer access to the configured route and matches the manifest pin, exact HTTPS
+endpoint and resource label to one deployment grant. Only the grant selects
+the bearer. The manifest covers both artifacts and full JSON disclosure.
+
+Any viewer can submit arbitrary text directly using those public identifiers.
+The server cannot prove which code authored the request. The widget supplies
+the whole body. Upstream authorization limits the credential. Reject caller
+headers, alternate destinations and redirects. Revisit [placement restrictions](../../remote-panels-initiative.md#independent-board-audiences)
+before separating audiences in a deployment.
 
 The operator approves repeated execution and upstream privileges. HTTP methods cannot
 establish freedom from side effects. The widget owns refresh, domain errors and resource
@@ -48,16 +52,16 @@ flowchart TD
     A[Operator grant] --> S[Server allowlist]
     B[Board and verified manifest] --> S
     B --> H[Host verifies policy and module]
-    W[Sandboxed instance] -->|operation and typed arguments on its port| H
+    W[Sandboxed instance] -->|body text on its port| H
     H -->|authorized board and panel route| S
-    S -->|fixed request with server credential| U[Controlled GraphQL service]
+    S -->|unchanged body with server credential| U[Controlled GraphQL service]
     U -->|bounded response via server| H
     H -->|matching live port only| W
 ```
 
-The bootstrap exposes request(name, inputs). Bind each port to its host instance,
+The bootstrap exposes `request(body)`. Bind each port to its host instance,
 correlate replies and discard late results after replacement. Recheck board access
-and the operation grant on the server even for direct route calls. The host shows
+and the deployment grant on the server even for direct route calls. The host shows
 source, transport failure and last exchange age separately from the widget's verdict.
 A successful exchange says nothing about service health. Disclose stale or missing
 updates and renderer failure outside the frame.
@@ -69,14 +73,14 @@ updates and renderer failure outside the frame.
   at the service on mount and selection. Show changed results in place. Return extra
   fields and HTTP 200 with GraphQL errors. Verify full delivery, the showcase's
   error display and absence of a host success claim about incidents. Exercise a
-  non-GraphQL JSON operation through the same route to expose protocol assumptions.
+  non-GraphQL body through the same route to expose protocol assumptions.
 - **Two instances.** Bind the same module to different services. Interleave replies,
   replace one frame mid-request and attempt to name the other panel from its port.
   Only the initiating live instance receives each result. Check that a widget cannot
   bypass the channel via direct network access in the supported board modes.
 - **Denied before fetch.** From a working grant vary one condition at a time, including
-  package substitution, unapproved board, endpoint, operation, fixed service, malformed
-  or extra input and a credential alias through another adapter. Assert zero upstream
+  package substitution, unknown route, ungranted hostname, endpoint, resource, malformed
+  or extra envelope fields and a credential alias through another adapter. Assert zero upstream
   calls per refusal. A redirect reaches no second destination. Exercise the route
   independently of client validation.
 - **Bounded failure.** Control time and hold responses to prove timeout, throttling,
@@ -134,48 +138,49 @@ validator when disabled and admitted with incubation enabled.
   finds unique grants and produces both authorization and public disclosure.
 - [WidgetRequestPanel](../../../packages/client/src/WidgetRequestPanel.tsx)
   binds the port to the loaded board, panel and package. The [showcase](../../../examples/widgets/incidents.mjs)
-  chooses severity. The frame correlates replies and closes on replacement.
+  builds the query and variables. The frame correlates replies and closes on replacement.
 - [API](../../../packages/server/src/app.ts) checks board access before the
-  operation. [Transport](../../../packages/server/src/widget-exchange.ts)
+  exchange. [Transport](../../../packages/server/src/widget-exchange.ts)
   bounds the approved POST. The host owns exchange age and renderer failures.
   Complete JSON, including application errors, goes to the initiating widget.
 
 ### Test walkthrough
 
-- [severity selection updates only checkout while orders is pending](../../../e2e/widget-requests.spec.ts#L383)
-  holds the orders response across a checkout change. [domain error retains full JSON and neutral transport evidence](../../../e2e/widget-requests.spec.ts#L412)
+- [severity selection updates only checkout while orders is pending](../../../e2e/widget-requests.spec.ts#L381)
+  holds the orders response across a checkout change. [domain error retains full JSON and neutral transport evidence](../../../e2e/widget-requests.spec.ts#L410)
   distinguishes GraphQL failure from lost transport. The browser intercepts module
   and policy URLs with the example files. The packaged server uses a real
   [HTTPS fixture](../../../scripts/incident-fixture.mjs) checking document,
   variables and bearer. No public deployment is implied.
-- [sends only the pinned document, structural variables and server bearer](../../../packages/server/test/widget-request.test.ts#L163)
+- [sends the supplied document and server bearer to the exact endpoint](../../../packages/server/test/widget-request.test.ts#L171)
   establishes the baseline for the denial tables. Removing individual matches
-  admitted stale package, endpoint or resource requests. Ignoring operation or
-  enum checks admitted another operation or case variant. Bypassing the
-  [credential guard](../../../packages/server/test/widget-request.test.ts#L287)
-  made the adapter contact upstream. [ordinary JSON uses author-defined field names](../../../packages/server/test/widget-request.test.ts#L335)
-  exercises a different body shape.
-- [grant cannot bypass board authentication](../../../packages/server/test/widget-request.test.ts#L141)
-  and [Security reports the approved operation without the credential or unapproved search](../../../packages/server/test/widget-request.test.ts#L112)
-  cover direct callers and metadata. [an attempted panel override stays on the initiating route](../../../e2e/widget-requests.spec.ts#L285)
-  tests path ownership. [closing a session aborts its pending request while the replacement mounts](../../../e2e/widget-requests.spec.ts#L124)
+  admitted stale package, endpoint or resource requests. Bypassing the
+  [credential guard](../../../packages/server/test/widget-request.test.ts#L288)
+  made the adapter contact upstream. [Direct viewer text](../../../packages/server/test/widget-request.test.ts#L336)
+  caught whitespace trimming. [Hostname scenarios](../../../e2e/hosted-deployments.spec.ts#L108)
+  separate missing dashboard permission from upstream refusal of the checkout
+  credential for orders. Sharing the preview grant made the ungranted host succeed.
+- [grant cannot bypass board authentication](../../../packages/server/test/widget-request.test.ts#L149)
+  and [Security reports the approved bindings without the credential](../../../packages/server/test/widget-request.test.ts#L119)
+  cover direct callers and metadata. [an attempted panel override stays on the initiating route](../../../e2e/widget-requests.spec.ts#L283)
+  tests path ownership. [closing a session aborts its pending request while the replacement mounts](../../../e2e/widget-requests.spec.ts#L122)
   uses the isolated session harness.
-- The [redirect scenario](../../../e2e/widget-requests.spec.ts#L275) displayed
+- The [redirect scenario](../../../e2e/widget-requests.spec.ts#L273) displayed
   “Redirect followed” with redirect following enabled. Raising the response cap,
-  [timeout](../../../packages/server/test/widget-request.test.ts#L379),
-  [concurrency](../../../packages/server/test/widget-request.test.ts#L407)
-  or [minute budget](../../../packages/server/test/widget-request.test.ts#L437)
+  [timeout](../../../packages/server/test/widget-request.test.ts#L378),
+  [concurrency](../../../packages/server/test/widget-request.test.ts#L406)
+  or [minute budget](../../../packages/server/test/widget-request.test.ts#L436)
   independently broke the corresponding failure or recovery assertion.
 
 ### Whole-change review
 
 The original push display reports a signal verdict. The request panel keeps
-source, [failed exchange](../../../e2e/widget-requests.spec.ts#L318),
-[stale age](../../../e2e/widget-requests.spec.ts#L333) and interpretation separate.
-[Keyboard layouts](../../../e2e/widget-requests.spec.ts#L347) at 390 and 1920 pixels
+source, [failed exchange](../../../e2e/widget-requests.spec.ts#L316),
+[stale age](../../../e2e/widget-requests.spec.ts#L331) and interpretation separate.
+[Keyboard layouts](../../../e2e/widget-requests.spec.ts#L345) at 390 and 1920 pixels
 now keep the control, result and disclosure visible. This checks accessible
 labels and keyboard use, without a live screen-reader session. Sharing the
-permission decision removed a risk of Security showing every declared operation.
+permission decision keeps Security aligned with route authorization.
 Keep the separate transport and frame responsibilities. Revisit shared grant
 types when DASH-19 has concrete source scope.
 

@@ -35,28 +35,9 @@ export const widgetSchema = z.strictObject({
   config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
 })
 
-const fieldName = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/)
-const operationSchema = z
-  .strictObject({
-    name: fieldName,
-    method: z.literal('POST'),
-    body: z.record(fieldName, z.string()),
-    parameters: fieldName,
-    resource: fieldName,
-    inputs: z.record(fieldName, z.array(z.string().min(1).max(128)).min(1)),
-    disclosure: z.literal('full-json'),
-  })
-  .refine(
-    (op) => !Object.hasOwn(op.body, op.parameters) && !Object.hasOwn(op.inputs, op.resource),
-    'Keep resource, parameter and literal bindings distinct',
-  )
 const manifestSchema = z.strictObject({
   widget: widgetSchema.pick({ url: true, integrity: true, security_policy: true }),
-  operations: z
-    .array(operationSchema)
-    .min(1)
-    .max(16)
-    .refine((ops) => new Set(ops.map((op) => op.name)).size === ops.length),
+  disclosure: z.literal('full-json'),
 })
 export function readWidgetManifest(text: string) {
   try {

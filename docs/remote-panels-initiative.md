@@ -14,12 +14,12 @@ owns the shared policy and disclosure work. DASH-7 owns contributor evidence and
 ## Privileged widget access
 
 The [request grant](board-configuration.md#approve-a-widget-request) is the first
-implementation. It binds a manifest and a dedicated bearer to one board, panel,
-endpoint, operation and resource. Its authority covers only request panels.
+implementation. It binds a manifest and a dedicated bearer to an exact
+endpoint and resource label. Its authority covers only request panels.
 The independent push-reading work still needs source-specific bindings.
 
 - [DASH-18](work/active/DASH-18-widget-requests.md) proves interactive GraphQL
-  through a named HTTP operation bound to a pinned manifest. This deliberately
+  with a widget-authored POST body. This deliberately
   extends the original push-only design. Unlike the initial
   [#107 brief](https://github.com/robertfmurdock/ze-great-dashboard/issues/107),
   the widget initiates requests and interprets full bounded responses, including
@@ -32,8 +32,8 @@ The independent push-reading work still needs source-specific bindings.
 ### Shared grant and release checks
 
 Keep the credential and its grant policy in separate server-controlled settings.
-Require an explicit match for the approved package, board, panel, endpoint,
-operation, resource and disclosure scope. Bind code and policy transitively for
+Require an explicit match for the approved package, endpoint,
+resource and disclosure scope. Bind code and policy transitively for
 manifest packages. Default to denial. Allow credential rotation independently
 of package approval. Check every path to a protected credential, including
 board-selected `token_env` references. Document how administrators inspect the
@@ -53,13 +53,27 @@ boundary with a failing negative control and restore green. Keep built-in
 behavior working in both modes. Require owner review of grants, disclosures,
 failure behavior and release evidence before graduation.
 
+### Independent board audiences
+
+[Named boards in one configuration](board-configuration.md#serve-boards-on-multiple-hostnames)
+share an authentication policy. Board and panel IDs route requests to configured
+instances. Moving or copying the same approved binding within that deployment
+requires no grant edit. [Hosted deployments](logs/hosted-deployments-log.md) can
+share a listener while keeping separate grants per hostname.
+
+Before allowing independent audiences or editors within one deployment,
+revisit board and panel restrictions. Decide whether to bind approval to a
+stable audience, board or panel. Test moving a widget into a less restricted
+board and changing the audience of an existing board without changing its ID.
+Both must preserve the administrator's intended disclosure boundary.
+
 ### Future outcome — Review installations and upgrades
 
 Write a card once there is a concrete package and grant format to inspect.
 An administrator should be able to inspect an initial installation, compare a
 candidate with the approved version and generate a proposed grant for review
 without writing server configuration or approving access. Show changes to code,
-author policy, endpoints, operations, fixed and runtime inputs, disclosed data
+author policy, endpoints, credential bindings, disclosed data
 and network permissions. Keep credential values out of the report.
 
 The decisive example is a renderer-only upgrade. Even when every permission

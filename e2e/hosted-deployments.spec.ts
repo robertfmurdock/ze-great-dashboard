@@ -104,3 +104,39 @@ for (const board of ['authenticated', 'private-operations']) {
       },
     }))
 }
+
+test.describe('widget grants by hostname', () => {
+  for (const [host, service, status, state] of [
+    ['preview', 'checkout', 200, 'received'],
+    ['preview', 'orders', 200, 'error'],
+    ['ungranted', 'checkout', 403, 'error'],
+  ] as const) {
+    test(`${host} requesting ${service} via checkout returns ${status} ${state}`, ({ request }) =>
+      mint({
+        setup: async () => {
+          const headers = { host: hosts[host] ?? '' }
+          const board = await request.get(`${origin}/api/boards/requests`, { headers })
+          const { integrity, endpoint, resource } = (await board.json()).panels[0].request_widget
+          return {
+            headers,
+            data: {
+              integrity,
+              endpoint,
+              resource,
+              body: JSON.stringify({
+                query:
+                  'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }',
+                variables: { service, severity: 'all' },
+              }),
+            },
+          }
+        },
+        exercise: ({ headers, data }) =>
+          request.post(`${origin}/api/widget/requests/checkout`, { headers, data }),
+        verify: async (response) => {
+          expect(response.status()).toBe(status)
+          expect(await response.json()).toMatchObject({ state })
+        },
+      }))
+  }
+})

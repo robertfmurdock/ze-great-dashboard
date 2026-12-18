@@ -1,4 +1,4 @@
-export async function render({ container, request }) {
+export async function render({ container, config, request }) {
   const style = document.createElement('style')
   style.textContent = `
  html {color-scheme:dark; background:#1b1c1a}
@@ -24,7 +24,11 @@ export async function render({ container, request }) {
     filter.disabled = true
     output.textContent = '… Loading incidents'
     try {
-      const response = await request('incidents', { severity: filter.value })
+      const query =
+        'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
+      const response = await request(
+        JSON.stringify({ query, variables: { service: config.resource, severity: filter.value } }),
+      )
       if (response.errors?.length) {
         output.textContent = `⚠ ${response.errors[0].message}`
         return

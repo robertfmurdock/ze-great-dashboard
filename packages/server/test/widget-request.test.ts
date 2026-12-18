@@ -26,38 +26,25 @@ function fixture() {
       integrity: digest('code'),
       security_policy: { url: 'https://widgets.example.org/feed.txt', integrity: digest('policy') },
     },
-    operations: [
-      {
-        name: 'incidents',
-        method: 'POST',
-        body: { query },
-        parameters: 'variables',
-        resource: 'service',
-        inputs: { severity: ['all', 'critical'] },
-        disclosure: 'full-json',
-      },
-      {
-        name: 'search',
-        method: 'POST',
-        body: { format: 'simple' },
-        parameters: 'filters',
-        resource: 'project',
-        inputs: { severity: ['all'] },
-        disclosure: 'full-json',
-      },
-    ],
+    disclosure: 'full-json',
   })
   const binding = { integrity: digest(manifest), endpoint, resource: 'checkout' }
   const grant = {
     ...binding,
-    board: 'ops',
-    panel: 'feed',
-    operation: 'incidents',
     credential: 'incidents',
   }
   const panel = { id: 'feed', type: 'widget-request', request_widget: { ...binding, manifest } }
-  const boardConfig = { sources: {}, boards: { ops: { panels: [panel] } } }
-  const call = { ...binding, name: 'incidents', inputs: { severity: 'critical' } }
+  const boardConfig = {
+    sources: {},
+    boards: {
+      ops: { panels: [panel, { ...panel, id: 'second' }] },
+      team: { panels: [panel] },
+    },
+  }
+  const call = {
+    ...binding,
+    body: JSON.stringify({ query, variables: { service: 'checkout', severity: 'critical' } }),
+  }
   return { grant, boardConfig, call, panel }
 }
 function server(
@@ -97,19 +84,39 @@ function server(
       bearers: JSON.stringify({ incidents: token }),
     },
   })
-  const send = (body: unknown = f.call, headers: Record<string, string> = {}) =>
-    app.request(route, {
+  const post = (path: string, body: unknown = f.call, headers: Record<string, string> = {}) =>
+    app.request(path, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     })
+  const send = (body: unknown = f.call, headers: Record<string, string> = {}) =>
+    post(route, body, headers)
   const security = () =>
     app.request('/api/boards/ops/security', { headers: { authorization: 'Bearer viewer' } })
-  return { send, fetcher, log, security }
+  return { send, post, fetcher, log, security }
 }
 describe('widget request grant', () => {
+  for (const [name, path, status, calls] of [
+    ['another panel using the same binding', '/api/widget/ops/second', 200, 1],
+    ['another board using the same binding', '/api/widget/team/feed', 200, 1],
+    ['unknown board', '/api/widget/unknown/feed', 403, 0],
+    ['panel configured only on another board', '/api/widget/team/second', 403, 0],
+  ] as const)
+    test(
+      name,
+      mint({
+        setup: () => server(),
+        exercise: ({ post }) => post(path),
+        verify: (response, { fetcher }) => {
+          expect(response.status).toBe(status)
+          expect(fetcher).toHaveBeenCalledTimes(calls)
+        },
+      }),
+    )
+
   test(
-    'Security reports the approved operation without the credential or unapproved search',
+    'Security reports the approved bindings without the credential',
     mint({
       setup: () => {
         const f = fixture()
@@ -120,7 +127,8 @@ describe('widget request grant', () => {
       verify: async (response, { integrity }) => {
         const details = await response.json()
         expect(details.widgetRequests).toEqual([
-          { panel: 'feed', endpoint, resource: 'checkout', integrity, operation: 'incidents' },
+          { panel: 'feed', endpoint, resource: 'checkout', integrity },
+          { panel: 'second', endpoint, resource: 'checkout', integrity },
         ])
         expect(JSON.stringify(details)).not.toContain(token)
       },
@@ -160,7 +168,7 @@ describe('widget request grant', () => {
     }),
   )
   test(
-    'sends only the pinned document, structural variables and server bearer',
+    'sends the supplied document and server bearer to the exact endpoint',
     mint({
       setup: () => server(),
       exercise: ({ send }) => send(),
@@ -201,19 +209,15 @@ describe('widget grant refusals', () => {
       }),
     )
   for (const [label, patch] of [
-    ['undeclared operation', { name: 'export' }],
-    ['ungranted declared operation', { name: 'search', inputs: { severity: 'all' } }],
-    ['fixed override', { inputs: { severity: 'critical', service: 'billing' } }],
-    ['extra field', { inputs: { severity: 'critical', url: endpoint } }],
-    ['array', { inputs: { severity: ['critical'] } }],
-    ['reserved extra key', { inputs: { severity: 'critical', ['__proto__']: 'other' } }],
-    ['case', { inputs: { severity: 'Critical' } }],
-    ['missing input', { inputs: {} }],
+    ['obsolete operation', { name: 'export' }],
+    ['obsolete inputs', { inputs: {} }],
+    ['missing body', { body: undefined }],
+    ['structured body', { body: {} }],
     ['caller headers', { headers: { Authorization: 'override' } }],
     ['stale package', { integrity: digest('other') }],
     ['stale service', { resource: 'billing' }],
     ['stale endpoint', { endpoint: `${endpoint}/other` }],
-    ['oversize', { inputs: { severity: 'x'.repeat(8192) } }],
+    ['oversize', { body: 'x'.repeat(8192) }],
   ] as const)
     test(
       label,
@@ -230,11 +234,8 @@ describe('widget grant refusals', () => {
       }),
     )
   for (const [label, patch] of [
-    ['board', { board: 'Ops' }],
-    ['panel', { panel: 'Feed' }],
     ['endpoint', { endpoint: `${endpoint}/` }],
     ['resource', { resource: 'orders' }],
-    ['operation', { operation: 'search' }],
     ['credential', { credential: 'missing' }],
     ['package', { integrity: digest('prior') }],
   ] as const)
@@ -332,21 +333,19 @@ describe('widget request admission', () => {
     }),
   )
   test(
-    'ordinary JSON uses author-defined field names',
+    'direct viewer can send unrelated text verbatim with the approved credential',
     mint({
       setup: () => {
         const f = fixture()
-        f.call.name = f.grant.operation = 'search'
-        f.call.inputs.severity = 'all'
-        return server(f)
+        const body = '  { "service": "orders", "action": "change" }  '
+        return { ...server(f, undefined, { protectedBoard: true }), call: { ...f.call, body } }
       },
-      exercise: ({ send }) => send(),
-      verify: async (response, { fetcher }) => {
+      exercise: ({ send, call }) => send(call, { authorization: 'Bearer viewer' }),
+      verify: (response, { fetcher, call }) => {
         expect(response.status).toBe(200)
-        expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toEqual({
-          format: 'simple',
-          filters: { project: 'checkout', severity: 'all' },
-        })
+        const init = fetcher.mock.calls[0]?.[1]
+        expect(init?.body).toBe(call.body)
+        expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`)
       },
     }),
   )
@@ -454,4 +453,30 @@ describe('widget transport bounds', () => {
       },
     }),
   )
+})
+
+describe('widget grant migration', () => {
+  for (const field of ['board', 'panel', 'operation'] as const)
+    test(
+      `rejects the old ${field} restriction instead of silently widening access`,
+      mint({
+        setup: () => {
+          const f = fixture()
+          const grant = { ...f.grant, [field]: field === 'board' ? 'ops' : 'feed' }
+          return { f, grant }
+        },
+        exercise: ({ f, grant }) => {
+          try {
+            server(f, undefined, { grants: [grant] })
+          } catch (error) {
+            return error
+          }
+          throw new Error('Accepted obsolete grant')
+        },
+        verify: (error) => {
+          expect(error).toBeInstanceOf(Error)
+          expect(String(error)).toContain(field)
+        },
+      }),
+    )
 })

@@ -355,3 +355,18 @@ Importing the runtime manifest reader through board-config also pulled the
 GitLab adapter default into published browser assets. The package check caught
 what the browser tests missed. Keep the public manifest parser in its own shared
 module. Board fields and cross-field validation remain in board-config.
+
+## 2026-12-18 — Widget request ownership
+
+The DASH-18 review supersedes the earlier operation templates. Naming an
+operation cannot establish what the service does. The widget builds the body
+and interprets the response. The dashboard controls access to the exact
+destination and credential. The service or gateway determines what it permits.
+Every viewer can exercise that authority directly. A pin identifies an approved
+package but cannot authenticate the origin of a browser POST.
+
+Board and panel identify configured routes within a shared audience. One
+deployment grant covers repeated placements. Independent hostnames retain
+separate grants. The [audience follow-up](../remote-panels-initiative.md#independent-board-audiences)
+records when to revisit placement. Reject obsolete restrictions so upgrades
+require a deliberate review of the wider access.

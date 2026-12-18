@@ -707,3 +707,28 @@ Promoted to [AGENTS.md](../../AGENTS.md) as a design requirement. A board edit a
 must never transfer access to a new package, even when the request is unchanged.
 This applies to widget-initiated requests and host-provided credentialed readings.
 The grant format and runtime enforcement remain open work.
+
+## Widget grants and placement — 2026-12-18
+
+Reviewing the [DASH-18](../work/active/DASH-18-widget-requests.md) grant, RoB said:
+
+> i'd strike board and panel for now and add these things as considerations when we support multiple independent boards on the same server deployment - i feel like there's somethign written about that somewhere already
+
+Recorded in the [initiative](../remote-panels-initiative.md#independent-board-audiences).
+This is a provisional decision for boards sharing a policy. Revisit before separating
+audiences inside a deployment. No general placement rule promoted to AGENTS.md.
+
+On responsibility for requests, RoB added:
+
+> the server supplying graphql or request text seems like a violation of previous conversations. it shouldnt' get involved
+
+> Let the upstream credential or gateway enforce scope. Any viewer can send any body it permits at the exact endpoint.
+
+> we really don't want to be getting into the business of taking accountability for the api's own security model
+
+> my thinking is we prove: the known widget is going through an authorized dashboard to produce its request, the dashboard server therefore knows the widget is the one that is authorized, and can bind the credential and pass on the request to the authority
+
+Promoted request ownership and upstream enforcement to [AGENTS.md](../../AGENTS.md).
+The browser checks the running widget. The server checks authorization of the
+configured widget binding. Direct viewer calls preclude proving code provenance
+for an individual HTTP request.

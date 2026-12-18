@@ -43,15 +43,13 @@ export function WidgetPermissions({
           name={name}
           widget={widget}
           request={request}
-          operations={widgetRequests
-            ?.filter(
-              (grant) =>
-                grant.panel === panel.id &&
-                grant.integrity === request?.integrity &&
-                grant.resource === request.resource &&
-                grant.endpoint === request.endpoint,
-            )
-            .map((grant) => grant.operation)}
+          approved={widgetRequests?.some(
+            (grant) =>
+              grant.panel === panel.id &&
+              grant.integrity === request?.integrity &&
+              grant.resource === request.resource &&
+              grant.endpoint === request.endpoint,
+          )}
           slot={Boolean(panel.contributors_widget)}
           evidence={widgetEvidence?.get(panel)}
         />
@@ -70,7 +68,7 @@ export function WidgetPermissions({
 
 type WidgetEntry = {
   request?: Panel['request_widget']
-  operations?: string[]
+  approved?: boolean
   slot: boolean
   name: string
   widget: NonNullable<Panel['widget']>
@@ -81,21 +79,24 @@ function DisabledPermissions() {
   return <p>Widget disabled. This page does not run the module or send it readings.</p>
 }
 
-function EnabledPermissions({ name, widget, evidence, slot, request, operations }: WidgetEntry) {
+function EnabledPermissions({ name, widget, evidence, slot, request, approved }: WidgetEntry) {
   const failure = evidence?.failure
   return (
     <>
       {failure && <strong>⚠ {failures[failure]}</strong>}
       {request ? (
         <p>
-          Code from <code>{new URL(widget.url).origin}</code> can request the complete JSON
-          response, including errors and extra fields, for server-approved operations at{' '}
-          <code>{request.endpoint}</code> for <strong>{request.resource}</strong>.{' '}
-          {operations
-            ? `Approved operations for this version: ${operations.join(', ') || 'none'}.`
-            : 'Current grants unavailable.'}{' '}
-          Every board viewer can inspect responses. The frame cannot fetch external URLs directly.
-          Trust the author to handle and share data appropriately.
+          Code from <code>{new URL(widget.url).origin}</code> uses <code>{request.endpoint}</code>{' '}
+          with credential label <strong>{request.resource}</strong>.{' '}
+          {approved === undefined
+            ? 'Current grants unavailable.'
+            : approved
+              ? 'Access approved.'
+              : 'Access denied.'}{' '}
+          With access, the widget and every board viewer can send any POST body and inspect the
+          complete JSON response, including errors and extra fields. Only the upstream service
+          limits what the credential can do. The frame cannot fetch external URLs directly. Trust
+          the author to handle and share data appropriately.
         </p>
       ) : (
         <>

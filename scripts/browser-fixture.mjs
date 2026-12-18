@@ -14,6 +14,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostnames = {
   public: 'public.dashboard.test',
   preview: 'preview.dashboard.test',
+  ungranted: 'ungranted.dashboard.test',
   warning: 'warning.dashboard.test',
   blocked: 'blocked.dashboard.test',
   authenticated: 'authenticated.dashboard.test',
@@ -48,6 +49,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     const deployments = {
       public: 'build',
       preview: 'build',
+      ungranted: 'build',
       warning: 'client-2.0.0',
       blocked: 'build',
       authenticated: 'client-1.0.0',
@@ -60,9 +62,10 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
           Object.entries(deployments).map(([deployment, version]) => [
             hostnames[deployment],
             {
-              ...(deployment === 'preview'
-                ? { ENABLE_PRERELEASE_FEATURES: 'true', WIDGET_GRANTS: incidents.grants }
+              ...(['preview', 'ungranted'].includes(deployment)
+                ? { ENABLE_PRERELEASE_FEATURES: 'true' }
                 : {}),
+              ...(deployment === 'preview' ? { WIDGET_GRANTS: incidents.grants } : {}),
               ASSET_PATH: `${assets.dockerOrigin}/${version}`,
               BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
               BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,
@@ -173,6 +176,10 @@ function boardConfiguration(deployment, origin, requestPanels) {
     preview: {
       security: 'unsecured',
       boards: { preview: { panels: [panel] }, requests: { panels: requestPanels() } },
+    },
+    ungranted: {
+      security: 'unsecured',
+      boards: { ungranted: { panels: [panel] }, requests: { panels: requestPanels() } },
     },
     public: {
       security: 'unsecured',

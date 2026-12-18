@@ -6,6 +6,7 @@ import { json } from 'node:stream/consumers'
 import { parse } from 'yaml'
 
 const token = 'fixture-incident-bearer'
+const ordersToken = 'fixture-orders-bearer'
 const query =
   'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
 
@@ -73,7 +74,7 @@ basicConstraints=critical,CA:TRUE
       if (
         req.url !== '/graphql' ||
         req.method !== 'POST' ||
-        req.headers.authorization !== `Bearer ${token}` ||
+        req.headers.authorization !== `Bearer ${service === 'checkout' ? token : ordersToken}` ||
         body?.query !== query ||
         !['checkout', 'orders'].includes(service) ||
         Object.keys(body.variables).length !== 2 ||
@@ -109,7 +110,7 @@ basicConstraints=critical,CA:TRUE
   ]
   const grants = [
     { ...grant, endpoint },
-    { ...grant, endpoint, panel: 'orders', resource: 'orders' },
+    { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
   return {
     panels,
@@ -120,7 +121,7 @@ basicConstraints=critical,CA:TRUE
       '--env',
       'NODE_EXTRA_CA_CERTS=/app/fixture.pem',
       '--env',
-      `WIDGET_BEARERS=${JSON.stringify({ feed: token })}`,
+      `WIDGET_BEARERS=${JSON.stringify({ feed: token, orders: ordersToken })}`,
     ],
     close: () => new Promise((resolve) => server.close(resolve)),
   }

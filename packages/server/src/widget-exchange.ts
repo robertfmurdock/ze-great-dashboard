@@ -21,7 +21,7 @@ export async function boundedJson(body: ReadableStream<Uint8Array> | null, limit
   ) as unknown
 }
 
-// Per dashboard instance, shared across viewers, grants and operations.
+// Per dashboard instance, shared across viewers and grants.
 export function widgetExchange(fetcher: Fetcher) {
   let active = 0
   const starts: number[] = []

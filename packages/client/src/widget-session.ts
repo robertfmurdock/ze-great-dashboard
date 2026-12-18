@@ -32,7 +32,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
   widget: NonNullable<Panel['widget']>,
   change: (evidence: WidgetEvidence) => void,
-  exchange?: (name: string, inputs: unknown, signal: AbortSignal) => Promise<unknown>,
+  exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
   let moduleBytes: ArrayBuffer | undefined
   let port: MessagePort | undefined
@@ -90,10 +90,10 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
         exchange &&
         data?.type === 'request' &&
         Number.isSafeInteger(data.id) &&
-        typeof data.name === 'string'
+        typeof data.body === 'string'
       ) {
-        const { id, name, inputs } = data
-        void exchange(name, inputs, controller.signal).then(
+        const { id, body } = data
+        void exchange(body, controller.signal).then(
           (result) => {
             if (!closed) port?.postMessage({ reply: id, result })
           },

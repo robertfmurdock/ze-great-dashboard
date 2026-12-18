@@ -588,24 +588,35 @@ mount and change severity. The [module](../examples/widgets/incidents.mjs),
 and [server grants](../examples/widgets/incidents-grants.json) form one example.
 The example domains are placeholders. Supply your own HTTPS service and file hosts.
 
-**Decide who may see the entire response.** Every viewer with board access can
-repeat a granted operation directly and inspect all returned JSON, including
-errors and extra fields. Approved code can share it. Use a narrowly scoped bearer
-and a service that never echoes secrets. Review the actual query, variable choices,
-upstream permissions, cost and effects of repeated execution. The server cannot
-determine whether an operation changes data. Protect access to the dashboard
-and its board configuration before granting access.
+**Grant only the authority every viewer may exercise.** Any viewer can call
+the dashboard directly with an arbitrary POST body, even without loading the
+widget. On a public board that includes anonymous visitors. The server checks
+the configured package and attaches the bearer at the approved endpoint.
+It cannot tell whether the widget composed the body. The upstream API or
+gateway must enforce scope. A `checkout` resource label selects a grant but
+cannot prevent a query for orders or a write. Check the credential's full
+permissions, repeated call costs and effects before approval. Use a service
+that never echoes secrets. Viewers and widget code can inspect and share the
+entire successful JSON response, including application errors and extra fields.
+
+**Upgrading an earlier preview?** Old grants containing `board`, `panel` or
+`operation` and manifests containing `operations` are rejected. Review the
+broader authority before replacing them. Update the module to build its own
+body and regenerate the pins using the example format.
 
 1. Review and [publish the two files](widget-author.md#publish-and-pin). Update
-   their URLs and pins in the manifest. Inspect its literal JSON body and parameter
-   bindings. The server never downloads a manifest. Copy the reviewed JSON into
-   the board's YAML literal block, preserving the final newline. Compute the
+   their URLs and pins in the manifest. The server never downloads a manifest.
+   Copy the reviewed JSON into the board's YAML literal block, preserving the final newline. Compute the
    manifest pin from that same UTF-8 file. Set it in both the board and grant.
 2. Set the same exact endpoint and resource on the panel and in the grant. Use
    a canonical HTTPS URL with a path and no credentials, query or fragment.
-   Match board ID, panel ID and operation name exactly. Each operation needs
-   one grant. Missing or duplicate matches deny the call. Treat a new manifest,
+   Use one grant per manifest pin, endpoint and resource label. Missing or
+   duplicate matches deny the call. Treat a new manifest,
    module or statement as a new review. Only the administrator updates grants.
+   The grant applies wherever this binding appears in the same board configuration.
+   All named boards in it share an authentication policy. An editor can move or
+   copy an approved widget. For separate audiences use
+   [separate hostname deployments](#serve-boards-on-multiple-hostnames) with their own grants.
 3. From a source checkout with dependencies installed, check the files and
    validate the board. Validation checks configuration and pins. It cannot
    establish server permission or reachability.
@@ -630,8 +641,8 @@ ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-
 5. Restart the server and reload the board. Forward POST requests to
    `/api/widget/:board/:panel` and preserve the frame route and headers.
    Inspect the source and response age outside the frame. On OIDC boards,
-   **Security** lists current approved operations for the loaded binding and what they can disclose.
-   Compare those names against the server grant array to check effective scope.
+   **Security** shows whether the current binding has a grant. Verify the
+   selected credential's permissions at the upstream service.
 
 The host reports transport separately from the widget's interpretation. An HTTP
 200 response can still contain application errors. A missing response, failed

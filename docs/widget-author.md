@@ -15,21 +15,20 @@ For an incubating `widget-request` panel, publish a module and statement as
 below. Give the operator [one manifest](../examples/widgets/incidents.json)
 to [review and grant](board-configuration.md#approve-a-widget-request).
 The [incident module](../examples/widgets/incidents.mjs) uses only the frame API.
-It calls `await request('incidents', { severity: 'all' })` during render and
-again on selection. Only request panels receive this function. They receive
-`data: null`, empty public config and no pushed updates. Own refresh and show
-failures. The host allows eight seconds for module download and mount together.
+It builds the GraphQL document and variables in JavaScript and calls
+`await request(JSON.stringify({ query, variables }))` on mount and selection.
+Only request panels receive this function. They receive `data: null`,
+`config.resource` (the public label, here `checkout`) and no pushed updates.
+Own refresh and show failures. The host allows eight seconds for module
+download and mount together.
 
-The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and names
-one to sixteen distinct operations. Each uses `method: "POST"` and
-`disclosure: "full-json"`. Put literal string fields in `body`. Set
-`parameters` to the name of a new nested object and `resource` to the field
-inside it that holds the operator's fixed value. List every runtime field in
-`inputs` with its allowed nonempty strings. Use ASCII letters followed by
-letters, digits or underscores for names (64 characters maximum). Supply all
-and only those inputs on every call. For example, the incident request sends
-the literal query alongside `"variables":{"service":"checkout","severity":"all"}`.
-There is no interpolation, header control or destination argument.
+The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and declares
+`disclosure: "full-json"`. Keep request text in the module. Pass one string to
+`request(body)`. The server forwards the text unchanged as an `application/json`
+POST with a server-selected destination and bearer. The 8 KiB browser limit
+includes the escaped body and binding fields. Any viewer can submit a different
+body. Filters and resource labels provide no access control. The service or
+gateway must enforce API permissions.
 
 The promise resolves to the complete parsed JSON from a successful HTTP response.
 Handle application errors, including GraphQL errors, even when the promise

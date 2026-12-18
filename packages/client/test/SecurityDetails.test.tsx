@@ -31,7 +31,6 @@ describe('Widget permissions', () => {
         const panel = { id: 'Feed', type: 'widget-request', request_widget }
         const grant = {
           panel: panel.id,
-          operation: 'incidents',
           integrity: request_widget.integrity,
           resource: request_widget.resource,
           endpoint: request_widget.endpoint,
@@ -44,7 +43,7 @@ describe('Widget permissions', () => {
             prerelease
             board={{ panels: [panel] }}
             widgetEvidence={undefined}
-            widgetRequests={[grant, { ...grant, operation: 'other', resource: 'orders' }]}
+            widgetRequests={[grant]}
           />,
         ),
       verify: (_, { panel }) => {
@@ -52,8 +51,8 @@ describe('Widget permissions', () => {
         expect(entry.textContent).toContain(panel.request_widget.endpoint)
         expect(entry.textContent).toContain(panel.request_widget.resource)
         expect(entry.textContent).toContain('complete JSON response')
-        expect(entry.textContent).toContain('Approved operations for this version: incidents.')
-        expect(entry.textContent).toContain('Every board viewer')
+        expect(entry.textContent).toContain('Access approved.')
+        expect(entry.textContent).toContain('every board viewer can send any POST body')
         expect(entry.textContent).toContain('cannot fetch external URLs directly')
       },
     }),

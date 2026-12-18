@@ -60,7 +60,9 @@ the panel route directly. Fail closed if the host cannot establish authorization
   browser verify visible denial, intact built-in evidence and no initial or subsequent
   delivery. Explicitly grant the replacement and prove the collector can observe
   the expected reading. Repeat for the names-only slot.
-- **Scope stays narrow.** Copy across boards and panels, change source or resource,
+- **Scope stays narrow.** Preserve the same approval when only placement changes
+  [within one shared policy](../../remote-panels-initiative.md#independent-board-audiences).
+  Change source or resource,
   swap slot for whole panel and bypass the host via a direct request. Demonstrate
   that private data cannot reach the unapproved frame. Distinguish authorized host
   polling from refused upstream operations, which must make zero upstream calls.

@@ -1,11 +1,8 @@
 [
   {
-    "board": "requests",
-    "panel": "checkout",
-    "integrity": "sha256-J+t3JT2EK0avz/Epp7Z+AuRuqu8DUTqIw3zSfpbxBFg=",
+    "integrity": "sha256-BNj32HYyS5H3kCvyOUj8bSoNRG5vH2E01Vu0RuDzP50=",
     "endpoint": "https://incidents.example.org/graphql",
     "resource": "checkout",
-    "operation": "incidents",
     "credential": "feed"
   }
 ]

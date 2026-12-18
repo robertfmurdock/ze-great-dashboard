@@ -10,7 +10,7 @@ type Mount = {
   data: Reading | null
 }
 type Context = Omit<Mount, 'url' | 'moduleBytes'> & {
-  request?: (name: string, inputs: unknown) => Promise<unknown>
+  request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
 }
@@ -80,11 +80,11 @@ function requestChannel(port: MessagePort) {
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >()
   return {
-    request(name: string, inputs: unknown) {
+    request(body: string) {
       return new Promise<unknown>((resolve, reject) => {
-        if (typeof name !== 'string') throw new Error('Invalid operation')
+        if (typeof body !== 'string') throw new Error('Invalid request body')
         const id = ++sequence
-        port.postMessage({ type: 'request', id, name, inputs })
+        port.postMessage({ type: 'request', id, body })
         pending.set(id, { resolve, reject })
       })
     },

@@ -21,7 +21,7 @@ export async function render({container, request}) {
   container.append(button, result)
   if (!request) { result.textContent = 'No request capability'; return }
   async function load(severity) {
-    const response = await request('incidents', {severity})
+    const response = await request(JSON.stringify({severity}))
     result.textContent = JSON.stringify(response)
   }
   button.onclick = () => load('critical')
@@ -69,10 +69,10 @@ async function session(page: Page, source = incidents, integrity = digest(source
           (evidence) => {
             status.textContent = evidence.failure ?? evidence.state
           },
-          async (name, inputs, signal) => {
+          async (body, signal) => {
             const response = await fetch('/exchange', {
               method: 'POST',
-              body: JSON.stringify({ name, inputs }),
+              body,
               signal,
             })
             return response.json()
@@ -107,7 +107,7 @@ test.describe('private request session with packaged frame', () => {
         await page.route('**/exchange', (route) => {
           const call = route.request().postDataJSON()
           calls.push(call)
-          return route.fulfill({ json: call.inputs.severity === 'all' ? { count: 4 } : error })
+          return route.fulfill({ json: call.severity === 'all' ? { count: 4 } : error })
         })
         await mount()
         await frame.getByText('{"count":4}').waitFor({ timeout: 4000 })
@@ -116,9 +116,7 @@ test.describe('private request session with packaged frame', () => {
       exercise: ({ frame }) => frame.getByRole('button', { name: 'Critical' }).click(),
       verify: async (_, { frame, calls, error }) => {
         await expect(frame.getByRole('status')).toHaveText(JSON.stringify(error))
-        expect(calls).toEqual(
-          ['all', 'critical'].map((severity) => ({ name: 'incidents', inputs: { severity } })),
-        )
+        expect(calls).toEqual(['all', 'critical'].map((severity) => ({ severity })))
       },
     }))
   test('closing a session aborts its pending request while the replacement mounts', ({ page }) =>
@@ -191,8 +189,8 @@ test.describe('private request session with packaged frame', () => {
         const { frame, mount } = await session(
           page,
           `export async function render({container,request}) {
-        const first=request('first',{})
-        const second=await request('second',{})
+        const first=request(JSON.stringify({name:'first'}))
+        const second=await request(JSON.stringify({name:'second'}))
         container.textContent=second.name
         container.textContent+=' then '+(await first).name
       }`,
@@ -219,7 +217,7 @@ test.describe('private request session with packaged frame', () => {
         return session(
           page,
           `export async function render({container,request}) {
-        try { container.textContent=await request('incidents',{severity:'all'}) }
+        try { container.textContent=await request('{}') }
         catch(error) { container.textContent=error.message }
       }`,
         )
@@ -286,7 +284,7 @@ test.describe('packaged incident service', () => {
     mint({
       setup: async () => {
         const code = `export async function render({container,request}){
-       try { await request('incidents',{severity:'all',panel:'orders'});container.textContent='Accepted' }
+       try { await request(JSON.stringify({panel:'orders'}));container.textContent='Accepted' }
        catch { container.textContent='Denied' }
       }`
         await page.route('**/api/boards/requests', async (route) => {

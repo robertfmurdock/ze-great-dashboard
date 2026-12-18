@@ -39,7 +39,10 @@ function RequestSession({
   ...props
 }: PanelProps & { binding: Binding; context: Context }) {
   const { panel } = props
-  const manifest = useMemo(() => readWidgetManifest(binding.manifest), [binding.manifest])
+  const widget = useMemo(() => {
+    const manifest = readWidgetManifest(binding.manifest)
+    return manifest && { ...manifest.widget, config: { resource: binding.resource } }
+  }, [binding.manifest, binding.resource])
   const [last, setLast] = useState<number>()
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -48,7 +51,7 @@ function RequestSession({
     return () => clearInterval(timer)
   }, [])
   const exchange = useCallback(
-    async (name: string, inputs: unknown, signal: AbortSignal) => {
+    async (body: string, signal: AbortSignal) => {
       const { env, auth } = context
       const { integrity, endpoint, resource } = binding
       try {
@@ -60,7 +63,7 @@ function RequestSession({
             headers: { 'content-type': 'application/json' },
             redirect: 'error',
             signal: AbortSignal.any([signal, AbortSignal.timeout(7500)]),
-            body: JSON.stringify({ integrity, endpoint, resource, name, inputs }),
+            body: JSON.stringify({ integrity, endpoint, resource, body }),
           },
           globalThis.fetch,
           { accessToken: auth?.accessToken },
@@ -81,7 +84,7 @@ function RequestSession({
     [context, binding, panel.id],
   )
   const stale = last !== undefined && now - last >= 120000
-  if (!manifest)
+  if (!widget)
     return (
       <PanelFrame panel={panel} busy={false} error>
         <strong role="alert">⚠ Invalid widget manifest</strong>
@@ -90,7 +93,7 @@ function RequestSession({
   return (
     <WidgetFrame
       {...props}
-      widget={manifest.widget}
+      widget={widget}
       exchange={exchange}
       data={null}
       title={`Widget for ${panel.label ?? panel.id}`}

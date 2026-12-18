@@ -7,7 +7,6 @@ export const securityDetailsResponseSchema = z.strictObject({
     .array(
       z.strictObject({
         panel: z.string(),
-        operation: z.string(),
         resource: z.string(),
         endpoint: z.string(),
         integrity: z.string(),
