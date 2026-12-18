@@ -293,3 +293,19 @@ production bundle did not inject the helper. Passing the size check as a separat
 function keeps its dependencies explicit. The regression scenario runs the
 development route through tsx and serves that response to Chromium. Both
 public examples also passed two live polls on the corrected tsx server.
+
+## 2026-12-18 — Privileged widget access
+
+A correctly pinned upgrade can still harvest every reading its predecessor received.
+[Independent administrative approval](agent-guidance-principles.md#server-authority-over-widget-data-access--2026-12-18)
+therefore applies even when the endpoint, operation and author policy stay unchanged.
+Existing pushed readings expose this risk without any new request API. That makes
+their protection independently useful and lets either card establish the first grant.
+
+For [#107](https://github.com/robertfmurdock/ze-great-dashboard/issues/107), RoB
+chose widget initiation, GraphQL in the first proof, one pinned manifest and full
+bounded responses. This extends the original push-only design. Parsing GraphQL
+cannot establish the effects of an arbitrary HTTP exchange. Operators review
+repeated execution and disclosure, authors interpret responses, and the host can
+attest to transport and time. The [initiative](../remote-panels-initiative.md#privileged-widget-access)
+tracks the two outcomes and defers comparison tooling until real grants exist.

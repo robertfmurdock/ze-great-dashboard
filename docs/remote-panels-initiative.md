@@ -11,7 +11,61 @@ settled the [slot contract](remote-panel-design.md#pipeline-contributors-slot).
 The questions below record the original brief. [DASH-9](work/archived/DASH-9-widget-policy.md)
 owns the shared policy and disclosure work. DASH-7 owns contributor evidence and the slot.
 
-## Outcome
+## Privileged widget access
+
+Two planned outcomes can ship in either order. The first to land establishes
+the grant checks it needs. The second reuses them and updates the other card
+where assumptions change. Neither depends on the review tooling below.
+
+- [DASH-18](work/active/DASH-18-widget-requests.md) proves interactive GraphQL
+  through a named HTTP operation bound to a pinned manifest. This deliberately
+  extends the original push-only design. Unlike the initial
+  [#107 brief](https://github.com/robertfmurdock/ze-great-dashboard/issues/107),
+  the widget initiates requests and interprets full bounded responses, including
+  application errors. The dashboard enforces the approved exchange without
+  classifying GraphQL operations or certifying the data.
+- [DASH-19](work/active/DASH-19-widget-reading-grants.md) protects existing
+  credentialed readings delivered to whole panels and contributor slots using
+  their current pins. A board update alone cannot transfer access to new code.
+
+### Shared grant and release checks
+
+Keep the credential and its grant policy in separate server-controlled settings.
+Require an explicit match for the approved package, board, panel, endpoint,
+operation, resource and disclosure scope. Bind code and policy transitively for
+manifest packages. Default to denial. Allow credential rotation independently
+of package approval. Check every path to a protected credential, including
+board-selected `token_env` references. Document how administrators inspect the
+effective permissions and apply or revoke grants manually from day one.
+
+The private channel isolates widget instances. It cannot hide responses from
+authorized board viewers or stop approved code from sharing them. Disclose both
+limits alongside the data and network permissions in Security details.
+
+Keep validation in `packages/shared/src/board-config.ts` for board fields and
+proxy authorization in `packages/server/src/allowlist.ts`. Flag allowlist changes
+for human review in the commit message and summary. Use the existing
+[incubation switch](contributing.md#feature-incubation). Off, reject disabled
+inputs in the validator and server and prevent execution. On, exercise accepted
+and refused cases through real routes and packaged frames. Prove each new
+boundary with a failing negative control and restore green. Keep built-in
+behavior working in both modes. Require owner review of grants, disclosures,
+failure behavior and release evidence before graduation.
+
+### Future outcome — Review installations and upgrades
+
+Write a card once there is a concrete package and grant format to inspect.
+An administrator should be able to inspect an initial installation, compare a
+candidate with the approved version and generate a proposed grant for review
+without writing server configuration or approving access. Show changes to code,
+author policy, endpoints, operations, fixed and runtime inputs, disclosed data
+and network permissions. Keep credential values out of the report.
+
+The decisive example is a renderer-only upgrade. Even when every permission
+is unchanged, identify the changed executable code, show which private data
+it would receive and leave the existing authorization untouched.
+
+## Original outcome
 
 Let a board use independently hosted frontend code (a micro frontend) without forking or rebuilding
 the dashboard. There are two extension shapes:
