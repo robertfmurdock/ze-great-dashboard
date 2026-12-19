@@ -120,13 +120,26 @@ Changing a mapping or digest must fail with the old pin and, after repinning,
 deny credential use under the old grant with zero upstream calls.
 
 Exercise the published API through the packaged dashboard and controlled origins.
-Reject ambiguous identities. Bound file count. Restrict script origins
+Reject ambiguous identities. The current file count limit is under review in DASH-26.
+Restrict script origins
 and executable hashes independently. Test undeclared imports, changed
 bytes on approved origins, redirects to other publishers and cache hits.
 Review package sizes, publisher trust and caching before granting access.
 Change a nested file
 at its approved URL on a fresh fetch and prove its execution marker stays absent
 while the panel reports failure. Never retry through an unchecked import.
+
+## Request widget follow-ups
+
+Each change can ship independently in incubation under the
+[shared grant and release checks](#shared-grant-and-release-checks).
+
+- [DASH-25](work/active/DASH-25-widget-import-names.md) accepts exact scoped and subpath names.
+- [DASH-26](work/active/DASH-26-widget-module-count.md) measures larger graphs to decide
+  whether a separate file limit protects a real browser constraint.
+- [DASH-27](work/active/DASH-27-widget-module-queries.md) preserves fixed public queries on executable URLs.
+- [DASH-28](work/active/DASH-28-widget-image-origins.md) implements opt-in image origins.
+  RoB approved the direction. The administrator decides which providers may receive data.
 
 ## Original outcome
 

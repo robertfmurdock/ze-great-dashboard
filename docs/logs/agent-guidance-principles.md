@@ -795,3 +795,12 @@ After DASH-24 specified which other widgets should remain in preview, RoB said:
 > cards for promoting things dont need to enumerate all the other things that dont get promoted... that might change by the time the card is picked up
 
 Promoted to [AGENTS.md](../../AGENTS.md#feature-incubation).
+
+## Request widget image providers — 2026-12-18
+
+Reviewing issue #109, RoB approved opt-in destinations for images:
+
+> well i feel strongly that we should allow an include list of servers trusted for images if that's possible. it feels like a very dumb thing to prevent, and adding a small amount of opt-in protection gives us basically everything important
+
+Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels).
+[DASH-28](../work/active/DASH-28-widget-image-origins.md) owns implementation and browser evidence.

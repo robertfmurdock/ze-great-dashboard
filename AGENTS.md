@@ -234,6 +234,7 @@ roll back via one server environment variable.
   inherit access. Check alternate paths to the same data for bypasses.
 - Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
 - For request widgets trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
+- For request widgets block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
 - For widget-initiated requests the widget builds the entire request body. The dashboard
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream
