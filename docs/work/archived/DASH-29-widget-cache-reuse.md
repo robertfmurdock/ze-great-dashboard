@@ -18,7 +18,7 @@ The [packaged label upgrade](../../../e2e/widget-upgrades.spec.ts#L303)
 received 304 responses for both runtime and chart. The
 [DASH-26 experiment](../../logs/remote-panels.md#2026-12-18--larger-module-graphs)
 transferred both bodies again even with just those two dependencies.
-Graph size alone cannot explain the difference. The cause is open.
+Graph size alone cannot explain the difference. The certificate comparison below resolves this discrepancy.
 
 ## Feature flow and ownership
 
@@ -29,7 +29,7 @@ response. The publisher supplies validators and answers conditional requests.
 The dashboard still verifies pins and isolates the frame. A missing chart
 must remain visibly unavailable even when the old version was cached.
 
-## Plan
+## Original plan
 
 1. Reproduce both observations with dashboard-owned files and controlled
    HTTPS publishers. Start each case in a fresh browser context, load and
@@ -58,6 +58,34 @@ to check that cached content cannot mask a failed validation.
 ## Delivery
 
 Investigation and guidance only, expected `[none]`. No new cache policy,
-proxy or grant changes. Independent of [DASH-24](DASH-24-graduate-request-widgets.md).
+proxy or grant changes. Independent of [DASH-24](../active/DASH-24-graduate-request-widgets.md).
 If a dashboard defect affects the supported contract, bring the reproduction
 to graduation review and scope the fix separately.
+
+## Closeout review
+
+### Component map
+
+The [author procedure](../../widget-author.md#measure-an-entry-only-update)
+follows the [history build](../../../examples/widgets/build-incidents.mjs)
+through administrator approval, summary and chart expansion. The
+[publisher](../../../scripts/widget-upgrades.mjs) records transfers.
+Chromium chooses whether to send validators. The dashboard still enforces
+the approved pins. No production changes or remaining implementation work.
+
+### Test walkthrough
+
+In “a label upgrade revalidates the shared chart on expansion”, the first
+expansion warms the chart. The next click must show the list and both
+dependencies must revalidate. The [comparison](../../logs/remote-panels.md#2026-12-18--entry-only-updates)
+caught full transfers despite a working chart. “chart” and “changed pin”
+in the unavailable scenarios kept the summary visible and disclosed failure
+after a 404 and a 304 respectively.
+
+### Whole-change review
+
+Certificate handling alone reversed the result twice with each build.
+That resolved the discrepancy without further site or navigation variations.
+The existing scenarios distinguish transfer savings from a missing chart
+and failed integrity. No extra release test or refactor would improve that
+distinction. Budget for full transfers on unmeasured displays.

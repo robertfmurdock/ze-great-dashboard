@@ -140,8 +140,8 @@ Each change can ship independently in incubation under the
 - [DASH-27](work/archived/DASH-27-widget-module-queries.md) preserves fixed public queries on executable URLs.
 - [DASH-28](work/archived/DASH-28-widget-image-origins.md) implements opt-in image origins.
   RoB approved the allowlist for incubation. The administrator decides which providers may receive data.
-- [DASH-29](work/active/DASH-29-widget-cache-reuse.md) investigates when an entry-only update
-  reuses cached dependencies and how authors can measure transfer costs.
+- [DASH-29](work/archived/DASH-29-widget-cache-reuse.md) identified the Chromium test certificate
+  setting behind different transfer costs. Authors can [measure updates](widget-author.md#measure-an-entry-only-update) on target displays.
 
 ## Original outcome
 

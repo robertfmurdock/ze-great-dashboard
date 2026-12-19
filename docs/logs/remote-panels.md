@@ -851,3 +851,62 @@ Every chart waited for the click. Requests and body bytes matched on both
 loads. Every warm request transferred a body in this setup. The packaged
 revalidation scenario demonstrates a possible saving under other conditions.
 Neither loopback latency nor tiny modules predict display performance.
+
+## 2026-12-18 — Entry-only updates
+
+[DASH-29](../work/archived/DASH-29-widget-cache-reuse.md) reproduced both
+[DASH-26](#2026-12-18--larger-module-graphs) and the packaged saving by
+changing how headless Chromium 156.0.8078.4 accepted a self-signed
+publisher certificate. The [fixture comment](../../scripts/incident-fixture.mjs)
+predicted the difference. Each pair used a fresh native Playwright context
+with default caching, then two same-tab navigations with an expansion each.
+The production sandbox and module integrity checks stayed in place.
+
+| Fixture and phase       | First load | Update with fixture key exception | Update ignoring HTTPS errors |
+| ----------------------- | ---------: | --------------------------------: | ---------------------------: |
+| Loopback entry          |  200 / 708 |                         200 / 708 |                    200 / 708 |
+| Loopback runtime        |  200 / 117 |                           304 / 0 |                    200 / 117 |
+| Loopback chart on click |  200 / 255 |                           304 / 0 |                    200 / 255 |
+| Packaged policy         |  200 / 234 |                         200 / 234 |                    200 / 234 |
+| Packaged entry          | 200 / 2122 |                        200 / 2121 |                   200 / 2121 |
+| Packaged runtime        |   200 / 91 |                           304 / 0 |                     200 / 91 |
+| Packaged chart on click |  200 / 593 |                           304 / 0 |                    200 / 593 |
+
+Cells give publisher status / uncompressed body bytes, excluding headers.
+Both publishers sent no-cache and quoted ETags (loopback SHA-256 pins,
+packaged filenames including runtime.js and chart.js). Only the 304 rows
+received If-None-Match, equal to the corresponding ETag. Playwright response
+events showed 200 even on those validations. Every file reached the publisher,
+so no purely local hit was observed. The packaged policy was fetched
+unconditionally each time. Keep the author guide's no-store recommendation.
+
+- Loopback used the [two-import build](../../experiments/widget-loader/fixture.mjs)
+  from the earlier experiment with Cold.js then Warm.js. HTTP parent
+  127.0.0.1:53949, HTTPS publisher 127.0.0.1:53948. The temporary parent
+  handed the manifest directly to the frame, skipping policy retrieval.
+  Ignored errors, key exception, ignored errors, key exception gave the
+  same results per setting. Both labels and plotted bars rendered.
+- Packaged used HTTP preview.dashboard.test and HTTPS host.docker.internal
+  (ports 53884/53881 with fixture key, 53977/53974 ignoring errors).
+  History and Latest from [buildHistory](../../examples/widgets/build-incidents.mjs)
+  showed two incidents and the chart list. Both builds in each comparison
+  shared exact dependency URLs, contents and pins.
+
+Reproduce from the repository root with native Playwright Chromium and Docker.
+
+```sh
+PLAYWRIGHT_DOCKER=0 npm run test:browser -- e2e/widget-upgrades.spec.ts -g 'label upgrade|changed pin|^.* chart leaves'
+```
+
+For the negative control in a disposable checkout, remove the fixture
+SPKI argument in [test.use](../../e2e/widget-upgrades.spec.ts) and set
+`ignoreHTTPSErrors: true` there. Run just the label upgrade twice. Both
+runs failed the expected chart and runtime 304 assertions with 200s.
+Restore the key exception and rerun the command. To inspect validators,
+include `etag` and `req.headers['if-none-match']` in the
+[publisher transfer log](../../scripts/widget-upgrades.mjs), print all
+`transfers()` after expansion and compare with page response events.
+
+The switch sufficed within each setup, so we stopped before varying sites,
+schemes or navigation. This isolates a test setting. It says nothing about
+retention on a specific wall display, other engines or ordinary public TLS.

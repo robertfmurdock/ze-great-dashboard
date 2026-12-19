@@ -128,6 +128,28 @@ return 404 or 410 for the removed URL. A fresh cached copy can still load until 
 period expires. Running frames continue, and server grants
 remain under [operator control](board-configuration.md#approve-a-widget-request).
 
+### Measure an entry-only update
+
+Budget for another full download until you measure reuse on the target display.
+Even with identical files, a fresh browser profile or cache eviction can cost
+the full amount. Use the display's normal HTTPS trust settings. Ignoring
+certificate errors in a Chromium test [changed the result](logs/remote-panels.md#2026-12-18--entry-only-updates).
+
+1. Publish two approved versions of the [chart example](#load-a-chart-on-demand)
+   with different labels and entry URLs. Compare both manifests and published
+   files. Keep the runtime and chart URLs, bytes and integrity pins identical.
+2. Start with a fresh profile and caching enabled. Record the browser version,
+   board and publisher origins. Open the first board, check its label and open
+   the chart. In the same tab navigate to the replacement, confirm the new
+   label and open the chart again. Check that the data appears both times.
+3. Match browser network records to publisher or CDN edge logs. Separate
+   policy, entry and runtime at startup from chart on expansion. Record each
+   URL, Cache-Control, ETag, If-None-Match, response status and body bytes.
+   A matching validator and 304 save the body but still cost a round trip.
+   A 200 with bytes at the edge means another download, even if the origin
+   saw nothing. Count local reuse only with browser cache evidence and a
+   working display. A missing request alone could mean the chart failed.
+
 ### Load a chart on demand
 
 From a checkout with Node 26, build the [history example](../examples/widgets/history/summary.js).
