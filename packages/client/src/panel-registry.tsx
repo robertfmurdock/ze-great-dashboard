@@ -1,4 +1,5 @@
 import { HttpValuePanel } from './HttpValuePanel.tsx'
+import { ReadingDenied } from './PanelFrame.tsx'
 import { PanelPlaceholder } from './PanelPlaceholder.tsx'
 import { PipelineAnimationDemoPanel } from './PipelineAnimationDemoPanel.tsx'
 import { PipelinePanel, projectPipelineDiagnostic } from './PipelinePanel.tsx'
@@ -84,9 +85,26 @@ export function panelFeature(type: string) {
   return featuresByType.get(type)
 }
 
-export function PanelRenderer(props: PanelProps) {
+export function PanelRenderer(props: PanelProps & { readingAllowed?: boolean }) {
   const { panel } = props
   const feature = panelFeature(panel.type)
+  if (props.prerelease && (panel.widget || panel.contributors_widget) && feature) {
+    if (!props.readingAllowed) {
+      const BuiltIn = feature.Renderer
+      return (
+        <ReadingDenied value={true}>
+          <BuiltIn
+            {...props}
+            panel={{
+              ...panel,
+              widget: undefined,
+              contributors_widget: undefined,
+            }}
+          />
+        </ReadingDenied>
+      )
+    }
+  }
   const Renderer = panel.widget
     ? feature?.widgetPresentation?.(props.prerelease).Renderer
     : feature?.Renderer

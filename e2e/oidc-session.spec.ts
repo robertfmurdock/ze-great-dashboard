@@ -417,11 +417,13 @@ async function reportingWidget(
   await page.route(`${destination}/receipt`, (r) =>
     r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'ok' }),
   )
-  await page.route(`**/api/panel/${board}/${id}`, (r) => r.fulfill({ json: reading }))
+  await page.route(`**/api/panel/${board}/${id}`, (r) =>
+    r.fulfill({ headers: { 'x-dashboard-reading': 'accepted' }, json: reading }),
+  )
 
   return {
     statement,
-    panel: { id, type, widget },
+    panel: { id, type, widget, readingBinding: 'accepted' },
     origin,
     reading,
     receipt: page.waitForRequest(`${destination}/receipt`),
@@ -486,6 +488,7 @@ test.describe('Security details for external widgets', () => {
         )
         const release = await packagedRelease(directory, 'contributors')
         const panel = release.board.panels[0]
+        panel.readingBinding = 'accepted'
         const grant = panel.contributors_widget
         await serveWidgetDashboard(page, request)
         const headers = { 'access-control-allow-origin': '*' }
@@ -500,6 +503,7 @@ test.describe('Security details for external widgets', () => {
         const author = 'Alex Doe'
         await page.route(`**/api/panel/${board}/${panel.id}?contributors=names`, (r) =>
           r.fulfill({
+            headers: { 'x-dashboard-reading': 'accepted' },
             json: {
               panelId: panel.id,
               state: 'ok',
@@ -526,6 +530,7 @@ test.describe('Security details for external widgets', () => {
       verify: async (_, { grant, author, statement }) => {
         const dialog = page.getByRole('dialog', { name: 'Security details' })
         const entry = dialog.getByRole('region', { name: /Head commit contributors/ })
+        await expect(entry).toContainText('Reading access approved')
         await expect(entry).toContainText('only the head commit author and co-author names')
         await expect(entry.getByRole('list')).toHaveText(new URL(grant.url).origin)
         await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
@@ -550,6 +555,7 @@ test.describe('Security details for external widgets', () => {
         )
         const release = await packagedRelease(directory)
         const panel = release.board.panels[0]
+        panel.readingBinding = 'accepted'
         await serveWidgetDashboard(page, request)
         const headers = { 'access-control-allow-origin': '*' }
         await page.route(panel.widget.url, (r) => r.fulfill({ headers, path: release.modulePath }))
@@ -567,7 +573,9 @@ test.describe('Security details for external widgets', () => {
           link: panel.link,
           signal: { type: 'http-value', value: '5.9.2' },
         }
-        await page.route(`**/api/panel/${board}/${panel.id}`, (r) => r.fulfill({ json: reading }))
+        await page.route(`**/api/panel/${board}/${panel.id}`, (r) =>
+          r.fulfill({ headers: { 'x-dashboard-reading': 'accepted' }, json: reading }),
+        )
         await page.goto(boardUrl)
         return { panel, reading, statement: await readFile(release.policyPath, 'utf8') }
       },

@@ -395,7 +395,7 @@ const createPanelSchema = (mode: DashboardMode) =>
 export type Panel = z.infer<ReturnType<typeof createPanelSchema>>
 
 // JSON Schema patterns have no case-insensitive flag.
-const reservedNames = ['WIDGET_BEARERS', 'WIDGET_GRANTS']
+const reservedNames = ['WIDGET_BEARERS', 'WIDGET_GRANTS', 'WIDGET_READING_GRANTS']
   .join('|')
   .replace(/[A-Z]/g, (letter) => `[${letter}${letter.toLowerCase()}]`)
 export const sourceCredentialNameSchema = z
@@ -403,7 +403,7 @@ export const sourceCredentialNameSchema = z
   .min(1)
   .regex(
     new RegExp(`^(?!(?:${reservedNames})$)`),
-    'WIDGET_BEARERS and WIDGET_GRANTS are reserved. Rename the source credential and update this reference.',
+    'WIDGET_BEARERS and WIDGET_GRANTS are reserved. WIDGET_READING_GRANTS is also reserved. Rename the source credential and update this reference.',
   )
 
 export const githubAppSchema = z.object({

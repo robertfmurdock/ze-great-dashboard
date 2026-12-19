@@ -22,6 +22,7 @@ export function dashboardFetch(
   headers.set('X-Dashboard-Client-Version', clientReleaseVersion)
   headers.set('X-Dashboard-Client-Origin', globalThis.window.location.origin)
   headers.set('X-Dashboard-Client-Asset-Id', env.assetPathId)
+  if (env.prerelease) headers.set('X-Dashboard-Readings', '1')
   if (auth.accessToken) headers.set('authorization', `Bearer ${auth.accessToken}`)
   return fetcher(input, { ...init, headers }).then((response) => {
     if (response.status === 401 || response.status === 403)

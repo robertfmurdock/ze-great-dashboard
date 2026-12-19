@@ -1,0 +1,21 @@
+[
+  {
+    "type": "pipeline-status",
+    "source": {
+      "branch": "main",
+      "repo": "actions/checkout",
+      "token_env": "GITHUB_TOKEN",
+      "type": "github-actions"
+    },
+    "pipeline": "88506573",
+    "contributors": true,
+    "contributors_widget": {
+      "url": "https://widgets.example.org/v1/contributors.mjs",
+      "integrity": "sha256-9mYBrjoY+5DdWktkhG2la3uM8eVT06swlFaM6ZQ5IB8=",
+      "security_policy": {
+        "url": "https://widgets.example.org/v1/contributors.txt",
+        "integrity": "sha256-qYsTyqn6bs4LEWWA69rLicVjU54BHZhrQM1APAV9j14="
+      }
+    }
+  }
+]

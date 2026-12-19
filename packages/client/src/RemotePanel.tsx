@@ -31,6 +31,7 @@ export function DisabledWidget(props: PanelProps) {
 export function RemotePanel(props: PanelProps) {
   const { panel, envelope } = props
   if (!panel.widget) return null
+  if (!envelope) return <WidgetShell {...props} />
   return (
     <WidgetFrame
       {...props}

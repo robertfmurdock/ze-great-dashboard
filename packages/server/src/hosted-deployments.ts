@@ -8,6 +8,7 @@ const deploymentSchema = z.strictObject({
   BOARD_CONFIG_URL: z.string().min(1),
   ENABLE_PRERELEASE_FEATURES: z.string().optional(),
   APPROVED_VIEWER_POLICY: z.string().optional(),
+  WIDGET_READING_GRANTS: z.string().optional(),
   WIDGET_GRANTS: z.string().optional(),
   BOARD: z.string().min(1).optional(),
 })
@@ -39,6 +40,7 @@ export async function startHostedDeployments(file: string, env = process.env) {
         env: Object.assign(Object.create(env), {
           ...deployment,
           APPROVED_VIEWER_POLICY: deployment.APPROVED_VIEWER_POLICY,
+          WIDGET_READING_GRANTS: deployment.WIDGET_READING_GRANTS,
           WIDGET_GRANTS: deployment.WIDGET_GRANTS,
           BOARD: deployment.BOARD,
         }),

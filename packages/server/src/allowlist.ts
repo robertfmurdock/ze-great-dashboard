@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import {
   type BoardConfig,
   type Panel,
@@ -127,7 +128,7 @@ export function permitsPanelOperation(
 
 function panelCapability(panel: Panel, source: Source | undefined): PanelCapability {
   if (panel.type === 'widget-request' && panel.request_widget) {
-    if (manifestPin(panel.request_widget.manifest) !== panel.request_widget.integrity)
+    if (contentPin(panel.request_widget.manifest) !== panel.request_widget.integrity)
       throw new Error('Widget manifest integrity mismatch')
     return { kind: 'widget-request' }
   }
@@ -172,7 +173,7 @@ function unsupportedPanelOperation(
   )
 }
 
-export type WidgetSettings = { grants?: string; bearers?: string }
+export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const grantSchema = widgetBindingSchema.extend({
   credential: z.string().min(1),
 })
@@ -200,7 +201,58 @@ function widgetBearers(value: string | undefined) {
 
 export type AuthorizedWidgetCall = { url: string; token: string; body: string }
 
+export function externalFrameRequest(headers: Headers) {
+  return headers.get('origin') === 'null' || headers.get('sec-fetch-site') === 'cross-site'
+}
+
+// Version claims only identify obsolete clients for refusal. They never grant data access.
+export function obsoleteReadingClient(source: Source | undefined, headers: Headers) {
+  return (
+    credentialed(source) &&
+    headers.has('x-dashboard-client-version') &&
+    headers.get('x-dashboard-readings') !== '1'
+  )
+}
+
+function credentialed(source: Source | undefined) {
+  return Boolean(source?.token_env || source?.github_app || source?.entra_token_file_env)
+}
+
+function readingBindings(config: BoardConfig | undefined, settings: WidgetSettings) {
+  const readings = z
+    .array(z.record(z.string(), z.unknown()))
+    .parse(JSON.parse(settings.readings ?? '[]'))
+  const bindings = new Map<Panel, string>()
+  for (const board of Object.values(config?.boards ?? {})) {
+    for (const panel of board.panels) {
+      if (!panel.widget && !panel.contributors_widget) continue
+      const source = panel.source ? config?.sources[panel.source] : undefined
+      const scope = JSON.stringify({
+        type: panel.type,
+        source,
+        pipeline: panel.pipeline,
+        build_events: panel.build_events,
+        test_results: panel.test_results,
+        github_checks: panel.github_checks,
+        contributors: panel.contributors || undefined,
+        widget: panel.widget,
+        contributors_widget: panel.contributors_widget,
+        url: panel.url,
+        json_path: panel.json_path,
+        link: panel.link,
+      })
+      if (credentialed(source)) {
+        const binding = JSON.parse(scope)
+        if (!readings.some((grant) => isDeepStrictEqual(grant, binding))) continue
+      }
+      bindings.set(panel, contentPin(scope))
+    }
+  }
+  return bindings
+}
+
 export function widgetAuthorizer(config: BoardConfig | undefined, settings: WidgetSettings = {}) {
+  const bindings = readingBindings(config, settings)
   const grants = z.array(grantSchema).parse(JSON.parse(settings.grants ?? '[]'))
   const bearers = widgetBearers(settings.bearers)
   const permissions = Object.entries(config?.boards ?? {}).flatMap(([board, definition]) =>
@@ -209,7 +261,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       if (
         panel.type !== 'widget-request' ||
         !binding ||
-        manifestPin(binding.manifest) !== binding.integrity
+        contentPin(binding.manifest) !== binding.integrity
       )
         return []
       if (!readWidgetManifest(binding.manifest)) return []
@@ -243,9 +295,9 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     if (!token) return
     return { url: grant.endpoint, token, body: call.body }
   }
-  return { disclose, authorize }
+  return { disclose, authorize, reading: (panel: Panel) => bindings.get(panel) }
 }
 
-function manifestPin(text: string) {
+function contentPin(text: string) {
   return `sha256-${createHash('sha256').update(text).digest('base64')}`
 }

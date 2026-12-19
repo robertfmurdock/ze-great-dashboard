@@ -1,9 +1,11 @@
 import type { Envelope, Panel, PipelineStatus } from '@ze-great-dashboard/shared/browser'
-import type { ReactNode } from 'react'
+import { createContext, type ReactNode, useContext } from 'react'
 import styles from './PanelFrame.module.css'
 import { PanelLayoutMotion } from './PanelLayoutMotion.tsx'
 import { panelLayout } from './panel-layout.ts'
 import { panelTypeSymbol } from './panel-symbols.ts'
+
+export const ReadingDenied = createContext(false)
 
 type PanelStatusKind = PipelineStatus['status']
 type CompactEvidence = { kind: 'short-value'; value: ReactNode } | { kind: 'glyph-only' }
@@ -165,6 +167,7 @@ export function PanelFrame({
   layoutMotionKey?: string
   children: ReactNode
 }) {
+  const denied = useContext(ReadingDenied)
   const density = panel.density ?? 'auto'
   const position = panel.position
   const typeSymbol = panelTypeSymbol(panel.type)
@@ -220,6 +223,7 @@ export function PanelFrame({
                 </span>
               )}
               <span className={styles.identityText} data-panel-identity-text>
+                {denied && <strong>⚠ Widget access denied </strong>}
                 {panel.label ?? panel.id}
               </span>
             </h2>

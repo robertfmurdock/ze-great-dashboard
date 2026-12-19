@@ -38,6 +38,7 @@ async function fixture(
 ) {
   const panel = {
     ...(options.panel ?? example),
+    readingBinding: 'accepted',
     widget: {
       ...example.widget,
       security_policy: options.legacy
@@ -63,6 +64,7 @@ async function fixture(
   )
   await page.route('**/api/panel/ze-great-team/latest', (route) =>
     route.fulfill({
+      headers: { 'X-Dashboard-Reading': 'accepted' },
       json: {
         panelId: panel.id,
         observedAt: new Date().toISOString(),

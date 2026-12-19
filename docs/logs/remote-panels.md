@@ -763,3 +763,15 @@ including 234 policy bytes. Opening added 593 chart bytes for 3,040 total.
 The static control prepends an import to the entry, so its total includes
 those extra source bytes. File sizes exclude HTTP headers, dashboard assets
 and the API response. See [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md#closeout-review).
+
+### 2026-12-18 — Bound reading delivery (DASH-19)
+
+A board-only decision goes stale when an open page polls a reused panel
+address after restart. The server now matches administrator JSON against
+the configured source and disclosure at startup. The board and each permitted
+response carry the same public digest. This is a consistency check, never a
+bearer or proof of caller identity. A denied widget loses its frame while
+host polling continues. The viewer can still inspect the original response.
+The browser ties delivery to the panel object and accepted envelope, since
+both old and new board definitions can use the same ID. No revocation
+protocol can recover readings previously disclosed to approved code.

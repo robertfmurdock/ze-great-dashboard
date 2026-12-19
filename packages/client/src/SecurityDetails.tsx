@@ -17,11 +17,13 @@ export function SecurityDetails({
   env,
   auth,
   board,
+  readingAllowed,
   widgetEvidence,
 }: {
   env: ClientEnv
   auth: DashboardAuth
   board?: Board | undefined
+  readingAllowed?: (panel: Panel) => boolean
   widgetEvidence?: ReadonlyMap<Panel, WidgetEvidence>
 }) {
   const [open, setOpen] = useState(false)
@@ -98,6 +100,7 @@ export function SecurityDetails({
             <WidgetPermissions
               board={board}
               prerelease={env.prerelease}
+              readingAllowed={readingAllowed}
               widgetEvidence={widgetEvidence}
               widgetRequests={details?.widgetRequests}
             />

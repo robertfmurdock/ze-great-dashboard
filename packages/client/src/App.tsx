@@ -77,13 +77,20 @@ function Dashboard({
   useClientUpdate({ env, diagnostics, auth })
   const { board, loadedBoardName } = useBoardConfig({ env, diagnostics, auth })
   const currentBoard = loadedBoardName === env.board ? board : undefined
-  const { signals, updateHealth, factSignals, schedules, rejectedPipelines, testDirections } =
-    usePanelSignals({
-      board: currentBoard,
-      env,
-      diagnostics,
-      auth,
-    })
+  const {
+    readingAllowed,
+    signals,
+    updateHealth,
+    factSignals,
+    schedules,
+    rejectedPipelines,
+    testDirections,
+  } = usePanelSignals({
+    board: currentBoard,
+    env,
+    diagnostics,
+    auth,
+  })
   const layout = useMemo(() => (board ? analyzeBoardLayout(board.panels) : undefined), [board])
   const attentionDrivers = useMemo(
     () => projectAttention({ board, signals, updateHealth, factSignals }),
@@ -139,6 +146,7 @@ function Dashboard({
             .filter((panel) => !isZeroPosition(panel.position))
             .map((panel) => (
               <PanelRenderer
+                readingAllowed={readingAllowed(panel)}
                 requestContext={requestContext}
                 prerelease={env.prerelease}
                 reportWidgetEvidence={reportEvidence}
@@ -160,7 +168,13 @@ function Dashboard({
         <span>Signals are read live from their configured authorities.</span>
         <div className={styles.footerTools}>
           {auth && (
-            <SecurityDetails env={env} auth={auth} board={currentBoard} widgetEvidence={evidence} />
+            <SecurityDetails
+              readingAllowed={readingAllowed}
+              env={env}
+              auth={auth}
+              board={currentBoard}
+              widgetEvidence={evidence}
+            />
           )}
           {layout && layout.issues.length > 0 && (
             <LayoutWarning board={env.board} layout={layout} env={env} auth={auth} />

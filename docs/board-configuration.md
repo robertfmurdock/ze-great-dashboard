@@ -287,7 +287,8 @@ URLs in the example with [your hosted copies](widget-author.md#publish-and-pin).
 The client package also includes `widgets/contributors.yaml` pinned to that
 version on jsDelivr. Review the shared CDN risk before using it. Keep
 `contributors: true` and copy the complete `contributors_widget` block together.
-No additional origins or configuration are accepted.
+No additional origins or configuration are accepted. The administrator must
+[approve the names-only reading](#approve-a-widget-reading) for credentialed sources.
 
 Only complete author and co-author names are shared. Use a tile at least 4×4.
 When space runs out, attribution is incomplete or updates are delayed, use the
@@ -653,6 +654,46 @@ ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-
    restore the previous board, server version and corresponding settings together.
    Turning off enforcement alone would leave the changed policy in effect.
 
+### Approve a widget reading
+
+When upgrading a preview deployment, review every pipeline `widget` and
+`contributors_widget` that uses a credentialed source. Without a matching
+server grant, viewers see **⚠ Widget access denied** alongside the built-in
+panel. Public sources without credentials still work without a grant.
+[Request grants](#approve-a-widget-request) cannot authorize readings.
+
+1. [Approve viewers](#approve-viewers-for-credentialed-access) and inspect the
+   actual module, policy, publisher and allowed destinations. A whole panel
+   receives the complete reading including links and errors. A contributor
+   slot receives only complete author and co-author names. Review the risk of
+   forwarding or storing that data. Viewers can read the underlying signal.
+2. As server administrator, prepare a JSON array like the
+   [example grant](../examples/widgets/contributors-grants.json) for the
+   [contributors board](../boards/contributors.yaml). Replace placeholder
+   publisher URLs in both files. Keep the grant outside board editors' control.
+   Copy the panel's `type`, the entire referenced source object as `source`
+   (credential variable names only), and the exact `pipeline` value if present.
+   Preserve strings versus numbers. Include any configured `build_events`,
+   `test_results`, `github_checks`, `link`, `url` and `json_path`.
+   For names include `contributors: true` and the full `contributors_widget`.
+   For a whole reading include the full `widget` instead, including configuration,
+   connections and policy. Omit all other panel fields. Approval follows this
+   combination across placements and named boards sharing the deployment.
+3. Set `WIDGET_READING_GRANTS` to the JSON array as a string in the server
+   environment, or individually in each `DASHBOARD_HOSTS_FILE` entry. Hosted
+   entries never inherit process grants. Restart every replica with matching
+   server and client versions and reload displays. Check the reading and
+   **Security** on authenticated boards. A denied panel still polls normally.
+   Older clients may require an upgrade to resume credentialed polling.
+
+Rotate secret values independently. Review changes to source settings, pins
+or permissions before updating the grant. To revoke, remove the entry and
+restart every replica. New responses carry no approval. Open pages drop the
+frame on the next response without matching approval. Reload open displays
+to clear retained data and stop old code immediately. Already issued responses
+may still arrive, and previously shared data cannot be recalled. Remove the
+setting before turning off incubation.
+
 ### Approve a widget request
 
 Use this incubating panel when a viewer needs to filter a result in place. The
@@ -825,7 +866,7 @@ cmp package/widgets/release.mjs examples/widgets/release.mjs &&
 ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config migrated.yaml
 ```
 
-To roll back, remove request panels, server grants and every widget block.
+To roll back, remove request panels, both server grant settings and every widget block.
 Restore the standard modeline and validate
 with the switch off. Deploy the built-in board before disabling the switch and
 restarting or redeploying the server. Reload or close every dashboard tab. Disabling

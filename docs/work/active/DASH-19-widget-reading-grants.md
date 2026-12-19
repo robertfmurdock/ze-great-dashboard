@@ -85,15 +85,60 @@ provider account or a new manifest format.
 
 ## Plan
 
-1. Trace credentials, public board configuration, rendering and frame delivery for
-   both existing paths. Establish the replacement scenario on prior code. Decide
-   how to bind today's module and policy pins, source scope and disclosure permissions
-   to one grant. Verify how old hosts and changed configurations fail closed.
-2. Ship enforcement, denial presentation, Security details and operator migration
-   together with the packaged browser evidence. Recheck the existing showcases and
-   document when revocation takes effect and what already disclosed data cannot be
-   recalled. Reconcile whichever grant implementation exists.
+The implementation is ready for human allowlist review. Keep this card open
+until the administrator boundary and old-client migration have been reviewed.
+No deployment or provider account is required.
 
 ## Execution log
 
-Planned. [Design decisions](../../logs/remote-panels.md#2026-12-18--privileged-widget-access).
+- [Design decisions](../../logs/remote-panels.md#2026-12-18--privileged-widget-access).
+- The original packaged browser accepted both correctly pinned replacements.
+  Both refusal cases failed while their positive controls passed. Direct opaque
+  requests reached the provider fixture before enforcement.
+- [Binding and restart boundary](../../logs/remote-panels.md#2026-12-18--bound-reading-delivery-dash-19).
+
+## Result
+
+[Manual grants](../../board-configuration.md#approve-a-widget-reading) cover
+credentialed pipeline envelopes and names. An unchanged grant follows placement
+and credential value rotation. Revocation affects new responses after restart.
+A disconnected viewer can retain an earlier disclosure. Human review remains open.
+
+## Closeout review
+
+### Component map
+
+[Startup](../../../packages/server/src/startup.ts) supplies independent JSON
+settings to the [allowlist](../../../packages/server/src/allowlist.ts).
+[Board and panel routes](../../../packages/server/src/app.ts) disclose matching
+public bindings without extra adapter calls. The [polling hook](../../../packages/client/src/usePanelSignals.ts)
+checks the response and owns the decision for both [rendering](../../../packages/client/src/panel-registry.tsx)
+and [Security details](../../../packages/client/src/widget-presentation.tsx).
+The host keeps the built-in renderer on refusal and preserves existing author
+policy, slot minimization and private channel checks on approval.
+
+### Test walkthrough
+
+- [example administrator grant admits the contributor showcase](../../../packages/server/test/widget-reading.test.ts#L178)
+  loads the real board and grant. [placement preserves Azure approval](../../../packages/server/test/widget-reading.test.ts#L83)
+  also covers GitHub. The [denial rows](../../../packages/server/test/widget-reading.test.ts#L69)
+  vary independent fields. [host polling survives token rotation with matching disclosure](../../../packages/server/test/widget-reading.test.ts#L100)
+  checks the credential on the upstream request. [opaque frame cannot read the panel directly](../../../packages/server/test/widget-reading.test.ts#L145)
+  requires zero provider calls.
+- [whole and names replacement denied before startup](../../../e2e/contributors.spec.ts#L560)
+  check no module requests and retained timing against [approved collectors](../../../e2e/contributors.spec.ts#L571).
+  The packaged browser uses real app route decisions with controlled readings and
+  publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L526) withdraws
+  the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L546)
+  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L621)
+  completes the old request after the replacement reading.
+- [Denied slot layout](../../../e2e/contributors.spec.ts#L396) exercises narrow and
+  wall displays with live timing, test totals and contributor detail. During review
+  the timing check selected screen-reader text. Check the actual compact clock.
+
+### Design and test review
+
+One client decision avoids disagreeing disclosures. Moving raw envelopes into the
+Security dialog was unnecessary. Reusing the same app routes for browser fixtures
+catches changes in the binding format. Controlled observations isolate browser
+presentation from GitHub's live activity.

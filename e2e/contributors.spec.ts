@@ -4,6 +4,8 @@ import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { parse } from 'yaml'
+import { createApp } from '../packages/server/src/app.ts'
+import { loadConfig } from '../packages/server/src/config.ts'
 import { publicFailureEvidence, stubDashboard } from './client-support'
 
 test.use({
@@ -21,6 +23,8 @@ const detail = (page: Page) => page.getByRole('button', { name: /Head commit.*Au
 async function board(
   page: Page,
   options: {
+    denied?: boolean
+    whole?: boolean
     running?: boolean
     body?: string
     preview?: boolean
@@ -42,6 +46,7 @@ async function board(
   } = options
   const panel = {
     ...example,
+
     running_animation: 'telemetry-bloom',
     contributors: consent,
     position: { x: 0, y: 0, w, h },
@@ -52,7 +57,36 @@ async function board(
         : grant.integrity,
     },
   }
-  await stubDashboard(page, { panels: [panel] }, undefined, undefined, preview)
+  const rendered = options.whole
+    ? {
+        ...panel,
+        contributors: false,
+        contributors_widget: undefined,
+        widget: panel.contributors_widget,
+      }
+    : panel
+  const source = { type: 'github-actions', repo: 'actions/checkout', token_env: 'TOKEN' }
+  const approved = options.denied ? grant : panel.contributors_widget
+  const permission = {
+    type: panel.type,
+    source,
+    pipeline: panel.pipeline,
+    ...(options.whole
+      ? { widget: approved }
+      : { contributors: true, contributors_widget: approved }),
+  }
+  const app = createApp({
+    config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
+    boardConfig: { sources: { github: source }, boards: { builds: { panels: [rendered] } } },
+    credentials: { get: () => 'fixture-token' },
+    fetcher: async () => Response.json({ workflow_runs: [] }),
+    widgetSettings: { readings: JSON.stringify([permission]) },
+    logger: { log: () => {} },
+  })
+  const protocol = { 'X-Dashboard-Readings': '1' }
+  const response = await app.request('/api/boards/builds', { headers: protocol })
+  await stubDashboard(page, await response.json(), undefined, undefined, preview)
+  const observation = await app.request('/api/panel/builds/build', { headers: protocol })
   const requests: string[] = []
   page.on('request', (request) => {
     if (
@@ -65,9 +99,14 @@ async function board(
     r.fulfill({ headers, body: policy, status: withdraw ? 404 : 200 }),
   )
   await page.route(grant.url, (r) => r.fulfill({ headers, body: body ?? moduleCode }))
-  const run = { names: initial, error: false }
+  const run = {
+    names: initial,
+    error: false,
+    binding: observation.headers.get('x-dashboard-reading'),
+  }
   await page.route('**/api/panel/**', (r) =>
     r.fulfill({
+      headers: run.binding ? { 'X-Dashboard-Reading': run.binding } : {},
       json: {
         panelId: panel.id,
         observedAt: new Date().toISOString(),
@@ -82,6 +121,16 @@ async function board(
                 branch: 'private-branch',
                 ...(options.running
                   ? {
+                      testResults: {
+                        state: 'ok',
+                        observedAt: new Date().toISOString(),
+                        signal: {
+                          type: 'test-count',
+                          status: 'reported',
+                          total: 1248,
+                          successful: true,
+                        },
+                      },
                       status: 'running',
                       rawStatus: 'in_progress',
                       runStartedAt: new Date(Date.now() - 15000).toISOString(),
@@ -343,6 +392,29 @@ test.describe('Contributor frame isolation', () => {
 })
 
 test.describe('Contributor layout', () => {
+  for (const width of [390, 3840]) {
+    test(`denied slot preserves running evidence at ${width}`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.setViewportSize({ width, height: width === 390 ? 844 : 2160 })
+          return board(page, {
+            body: `${moduleCode}\n// replacement`,
+            denied: true,
+            running: true,
+            w: 8,
+            h: 9,
+          })
+        },
+        exercise: () => page.goto('/'),
+        verify: async (_, { requests }) => {
+          await expect(page.getByText('⚠ Widget access denied')).toBeInViewport()
+          await expect(page.getByText(/0:\d\d\/\?/)).toBeInViewport()
+          await expect(page.getByText('1,248 tests')).toBeInViewport()
+          await expect(detail(page)).toBeInViewport()
+          expect(requests).toEqual([])
+        },
+      }))
+  }
   test('running timing and missing checks stay visible beside the crew', ({ page }) =>
     mint({
       setup: () => board(page, { running: true, w: 8, h: 9 }),
@@ -441,4 +513,70 @@ test.describe('Contributor layout', () => {
         await expect(face).toHaveCSS('animation-name', 'none')
       },
     }))
+})
+
+test.describe('replacement reading access', () => {
+  const body = `export function render({container,data,onData}) {
+ const show = value => container.textContent = value?.author ?? value?.signal?.branch ?? 'waiting'
+ show(data)
+ onData(show)
+ }`
+  for (const whole of [true, false]) {
+    const scope = whole ? 'whole' : 'names'
+    test(`${scope} revocation removes the old frame on the next reading`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.clock.install()
+          const { run } = await board(page, { whole, body })
+          await page.goto('/')
+          await page
+            .frameLocator('iframe')
+            .getByText(whole ? 'private-branch' : initial.author)
+            .waitFor()
+          run.binding = null
+          run.names = next
+        },
+        exercise: () => page.clock.fastForward(60000),
+        verify: async () => {
+          await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
+          await expect(page.locator('iframe')).toHaveCount(0)
+          await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
+        },
+      }))
+    test(`${scope} rejects a poll approved for a different recipient`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const { run, requests } = await board(page, { whole, body })
+          run.binding = 'another-recipient'
+          return requests
+        },
+        exercise: () => page.goto('/'),
+        verify: async (_, requests) => {
+          await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
+          await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
+          expect(requests).toEqual([])
+        },
+      }))
+    test(`${scope} replacement denied before startup`, ({ page }) =>
+      mint({
+        setup: () => board(page, { whole, body, denied: true }),
+        exercise: () => page.goto('/'),
+        verify: async (_, { requests }) => {
+          await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
+          await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
+          if (!whole) await host(page)
+          expect(requests).toEqual([])
+        },
+      }))
+    test(`${scope} replacement can read with approval`, ({ page }) =>
+      mint({
+        setup: () => board(page, { whole, body }),
+        exercise: () => page.goto('/'),
+        verify: async () => {
+          await expect(page.frameLocator('iframe').getByRole('main')).toHaveText(
+            whole ? 'private-branch' : initial.author,
+          )
+        },
+      }))
+  }
 })

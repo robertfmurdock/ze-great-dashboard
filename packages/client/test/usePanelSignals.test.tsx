@@ -615,3 +615,47 @@ describe('pull-request cleanup', () => {
     }),
   )
 })
+
+describe('reading grants across board changes', () => {
+  it(
+    'a late response cannot replace a new recipient’s accepted reading',
+    mint({
+      setup: async () => {
+        const diagnostics = recordingSink()
+        const previous = pendingFetch()
+        const panel = (readingBinding: string) => ({
+          id: 'build',
+          type: 'pipeline-status',
+          readingBinding,
+          widget: {
+            url: `https://example.org/${readingBinding}.js`,
+            integrity: 'pin',
+            security_policy: { url: 'https://example.org/policy', integrity: 'policy' },
+          },
+        })
+        const replacement = panel('new')
+        const hook = renderHook((board: Board) => usePanelSignals({ board, env, diagnostics }), {
+          initialProps: { panels: [panel('old')] },
+        })
+        previous.fetcher.mockResolvedValueOnce(
+          new Response(envelope('failed'), { headers: { 'x-dashboard-reading': 'new' } }),
+        )
+        hook.rerender({ panels: [replacement] })
+        await waitFor(() => expect(hook.result.current.signals.build).toBeDefined())
+        return { previous, hook, replacement }
+      },
+      exercise: async ({ previous }) => {
+        await act(async () => {
+          previous.resolve(
+            new Response(envelope('passed'), { headers: { 'x-dashboard-reading': 'old' } }),
+          )
+          await previous.promise
+        })
+      },
+      verify: (_, { hook, replacement }) => {
+        expect(hook.result.current.signals.build).toMatchObject({ signal: { status: 'failed' } })
+        expect(hook.result.current.readingAllowed(replacement)).toBe(true)
+      },
+    }),
+  )
+})

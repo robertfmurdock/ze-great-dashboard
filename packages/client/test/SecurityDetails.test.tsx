@@ -233,6 +233,7 @@ describe('SecurityDetails', () => {
         expect(screen.getByRole('dialog').textContent).toContain(
           'No author policy has been verified',
         )
+        expect(screen.getByRole('dialog').textContent).toContain('⚠ Widget access denied')
         expect(screen.getByRole('dialog').textContent).not.toContain('private-marker')
       },
     }),

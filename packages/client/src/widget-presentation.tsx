@@ -22,12 +22,14 @@ export function widgetPresentation(prerelease?: boolean) {
 export function WidgetPermissions({
   board,
   prerelease,
+  readingAllowed,
   widgetEvidence,
   widgetRequests,
 }: {
   board: Board
   prerelease: boolean | undefined
   widgetRequests?: SecurityDetailsResponse['widgetRequests']
+  readingAllowed?: ((panel: Panel) => boolean) | undefined
   widgetEvidence: ReadonlyMap<Panel, WidgetEvidence> | undefined
 }) {
   const { Permissions, notice } = widgetPresentation(prerelease)
@@ -46,10 +48,11 @@ export function WidgetPermissions({
           widget={widget}
           request={request}
           approved={
-            request &&
-            widgetRequests?.some(
-              (grant) => grant.panel === panel.id && sameWidgetBinding(grant, request),
-            )
+            !request
+              ? readingAllowed?.(panel)
+              : widgetRequests?.some(
+                  (grant) => grant.panel === panel.id && sameWidgetBinding(grant, request),
+                )
           }
           slot={Boolean(panel.contributors_widget)}
           evidence={widgetEvidence?.get(panel)}
@@ -113,7 +116,9 @@ function EnabledPermissions({ name, widget, evidence, slot, request, approved }:
       ) : (
         <>
           <p>
-            Code from <code>{new URL(widget.url).origin}</code> can read{' '}
+            {approved ? 'Reading access approved.' : '⚠ Widget access denied. No reading is sent.'}{' '}
+            Code from <code>{new URL(widget.url).origin}</code>{' '}
+            {approved ? 'can read' : 'would receive'}{' '}
             {slot
               ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
               : 'the public configuration and the full reading, including source links and error details.'}
@@ -150,7 +155,8 @@ function WidgetTrust() {
   return (
     <p>
       Loading a widget alone does not send readings to its host. Its author can write code that
-      stores or forwards data even if the display fails. Only use widgets from authors you trust.
+      stores or forwards data even if the display fails. Board viewers can inspect the original
+      readings. Only use widgets from authors you trust.
     </p>
   )
 }

@@ -47,6 +47,9 @@ export function usePanelSignals({
     {},
   )
   const testDirectionsRef = useRef<Record<string, TestDirection | undefined>>({})
+  const [widgetReadings, setWidgetReadings] = useState(
+    () => new Map<Board['panels'][number], Envelope | null>(),
+  )
   const [signals, setSignals] = useState<Record<string, Envelope | undefined>>({})
   const [updateHealth, setUpdateHealth] = useState<Record<string, PanelUpdateHealth | undefined>>(
     {},
@@ -69,6 +72,7 @@ export function usePanelSignals({
     signalsRef.current = {}
     factSignalsRef.current = {}
     setSignals({})
+    setWidgetReadings(new Map())
     setTestDirections({})
     testDirectionsRef.current = {}
     setUpdateHealth({})
@@ -322,10 +326,21 @@ export function usePanelSignals({
         const response = await dashboardFetch(
           env,
           panel.contributors && !panel.widget ? `${path}?contributors=names` : path,
-          { signal: cycle.signal },
+          {
+            signal: cycle.signal,
+            ...(panel.widget || panel.contributors_widget ? { cache: 'no-store' as const } : {}),
+          },
           globalThis.fetch,
           auth,
         )
+        if (cancelled || cycle.signal.aborted) return
+        const binding = panel.readingBinding
+        const permitted =
+          typeof binding === 'string' &&
+          binding.length > 0 &&
+          response.headers.get('x-dashboard-reading') === binding
+        if ((panel.widget || panel.contributors_widget) && !permitted)
+          setWidgetReadings((previous) => new Map(previous).set(panel, null))
         cycle.historySupported =
           panelFeature(panel.type)?.testHistory === true &&
           response.headers.get(testHistoryHeader) === 'supported'
@@ -444,6 +459,8 @@ export function usePanelSignals({
             }
           }
         }
+        if (permitted && (panel.widget || panel.contributors_widget))
+          setWidgetReadings((previous) => new Map(previous).set(panel, envelope))
         lastEnvelope = envelope
         if (panelFeature(panel.type)?.testHistory) memory.observeTests(env.board, panel, envelope)
         publish(panel, envelope)
@@ -458,7 +475,24 @@ export function usePanelSignals({
     }
   }, [auth, board, diagnostics, env])
 
-  return { signals, updateHealth, factSignals, schedules, rejectedPipelines, testDirections }
+  // A replacement board can reuse a panel ID. Only the same panel object and
+  // the exact envelope accepted on its poll may travel together.
+  function readingAllowed(panel: Board['panels'][number]) {
+    return (
+      typeof panel.readingBinding === 'string' &&
+      panel.readingBinding.length > 0 &&
+      widgetReadings.get(panel) === signals[panel.id]
+    )
+  }
+  return {
+    readingAllowed,
+    signals,
+    updateHealth,
+    factSignals,
+    schedules,
+    rejectedPipelines,
+    testDirections,
+  }
 }
 
 function failedObservation(envelope: Extract<Envelope, { state: 'error' }>, response: Response) {

@@ -21,6 +21,8 @@ import {
 import { fetchHttpValueFact, httpValueFact } from './adapters/http-value.ts'
 import {
   deriveAllowlist,
+  externalFrameRequest,
+  obsoleteReadingClient,
   type PanelOperation,
   permitsPanelOperation,
   permitsPullRequestBuildBranch,
@@ -116,6 +118,9 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     }
   })
   app.use('/api/*', async (c, next) => {
+    // Sandboxed frames have opaque origins. Reject before any provider work.
+    if (config.prerelease && externalFrameRequest(c.req.raw.headers))
+      return c.json({ error: 'External request denied' }, 403)
     if (!deps.boardConfig?.auth) return next()
     // Direct construction is used in route tests, but must never accidentally turn an auth
     // configured production board into an open proxy.
@@ -186,12 +191,19 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   app.get('/api/boards/:board', (c) => {
     const board = deps.boardConfig?.boards[c.req.param('board')]
     if (!board) return c.notFound()
+    if (requests) c.header('cache-control', 'no-store')
     // The branch is public source metadata, not a credential. Returning it with the board lets
     // the browser keep histories separate when one panel's source branch changes.
     return c.json({
       ...board,
       panels: board.panels.map((panel) => {
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined
+        if (panel.widget || panel.contributors_widget) {
+          const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
+          if (c.req.header('x-dashboard-readings') !== '1')
+            return { ...panel, branch, widget: undefined, contributors_widget: undefined }
+          return { ...panel, branch, readingBinding: requests?.reading(panel) ?? null }
+        }
         return source && 'branch' in source && typeof source.branch === 'string'
           ? { ...panel, branch: source.branch }
           : panel
@@ -320,6 +332,9 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       return rejected(c, { boardId: boardName, panelId, operation: 'read' })
     const adapter = readPanelAdapter(panel, source)
     if (adapter?.fetch) {
+      // A running pre-grant client could still forward the built-in response.
+      if (requests && obsoleteReadingClient(source, c.req.raw.headers))
+        return c.json({ error: 'Reload with a current dashboard client' }, 409)
       // Older clients persist full responses in diagnostics. Only send names to clients requesting them.
       const result = adapter.fetch({
         panel:
@@ -341,6 +356,11 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         ...(source ? { sourceType: source.type } : {}),
         destination: adapter.destination(panel, source),
       })
+      if (panel.widget || panel.contributors_widget) {
+        response.headers.set('cache-control', 'no-store')
+        const binding = requests?.reading(panel)
+        if (binding) response.headers.set('x-dashboard-reading', binding)
+      }
       if (adapter.testHistory) response.headers.set(testHistoryHeader, 'supported')
       return response
     }

@@ -16,7 +16,7 @@ owns the shared policy and disclosure work. DASH-7 owns contributor evidence and
 The [request grant](board-configuration.md#approve-a-widget-request) is the first
 implementation. It binds a manifest and a dedicated bearer to an exact
 endpoint and resource label. Its authority covers only request panels.
-The independent push-reading work still needs source-specific bindings.
+Independent [reading grants](board-configuration.md#approve-a-widget-reading) bind the full provider source and selected reading to a recipient.
 
 - [DASH-18](work/archived/DASH-18-widget-requests.md) proves interactive GraphQL
   with a widget-authored POST body. This deliberately
@@ -28,7 +28,7 @@ The independent push-reading work still needs source-specific bindings.
   allowlist review is complete. [DASH-20](work/archived/DASH-20-credential-access-policy.md)
   blocks credential use after a viewer policy change in preview. RoB approved
   that boundary for incubation. Stable support still needs owner review.
-- [DASH-19](work/active/DASH-19-widget-reading-grants.md) will protect existing
+- [DASH-19](work/active/DASH-19-widget-reading-grants.md) protects existing
   credentialed readings delivered to whole panels and contributor slots using
   their current pins. A board update alone cannot transfer access to new code.
 
