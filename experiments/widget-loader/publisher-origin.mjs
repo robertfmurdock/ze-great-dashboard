@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { chromium } from '@playwright/test'
 import { Hono } from 'hono'
 import { widgetFrame } from '../../packages/server/src/widget-frame.ts'
+import { entrypointExperiment } from './entrypoint.mjs'
 import { compile, pin } from './fixture.mjs'
 
 function temporaryCertificate() {
@@ -45,8 +46,11 @@ let mode,
   policy,
   logs = [],
   grant = true
-const server = createServer({ key, cert }, (req, res) =>
-  policy === 'channel' ? channel(req, res) : delivery(req, res),
+const entrypoint = process.argv.includes('--entrypoint') ? entrypointExperiment() : undefined
+const server = createServer(
+  { key, cert },
+  entrypoint?.serve ??
+    ((req, res) => (policy === 'channel' ? channel(req, res) : delivery(req, res))),
 )
 await new Promise((r) => server.listen(0, '127.0.0.1', r))
 const origin = (h) => `https://${h}:${server.address().port}`
@@ -70,8 +74,11 @@ try {
     { partitioned, board, pub, cdn },
     [...files].map(([f, b]) => [f, pin(b)]),
   )
-  await measureDelivery()
-  await probeChannel()
+  if (entrypoint) await entrypoint.run(browser, pub, [board, origin('board.demo.test')])
+  else {
+    await measureDelivery()
+    await probeChannel()
+  }
 } finally {
   server.close()
   await browser?.close()

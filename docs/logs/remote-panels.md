@@ -990,3 +990,68 @@ It tests the limit of that rule, with no dashboard credentials.
 - The separate other.test origin recorded the reading and successful
   replies in URLs. Withdrawal could not erase that disclosure. The fixture
   models neither publisher CSP enforcement nor real server authorization.
+
+### DASH-32 entrypoint verification
+
+RoB proposed hashing just the immutable application page to catch accidental
+drift at a trusted publisher. This preserves publisher ownership of the build.
+A release change costs one URL and digest update regardless of chunk count.
+For a mutable release channel that approval cost would defeat unattended
+updates. Choose deliberately between those two deployment contracts.
+
+Run the [entrypoint experiment](../../experiments/widget-loader/entrypoint.mjs)
+with the same setup as [the publisher comparison](#dash-32--publisher-pages).
+
+```sh
+node experiments/widget-loader/publisher-origin.mjs --entrypoint
+node experiments/widget-loader/publisher-origin.mjs --entrypoint --partitioned
+```
+
+The parent first consumes a CORS fetch with SHA-256 integrity, omitted
+credentials and redirects rejected. Only success creates a sandboxed
+publisher-origin iframe at the same URL. Each fresh context visits the board
+twice. The browser checks the visible release against the message from the
+expected window and origin. The log pairs publisher requests (mode, Origin,
+status, body bytes) with browser observations (initiator, transfer size,
+decoded size). The fetch sent the board origin, navigation omitted it.
+The fixture uses self-contained HTML, no cookies, no proxy and no real data.
+
+Across 14 cases on each of board.one.test and board.demo.test, Chromium
+156.0.8078.4 gave the same results for both sites. Each cell lists publisher
+responses on first visit / repeat. A dash means no request reached the
+publisher. Every 200 in this table returned 82 HTML bytes, every 304 matched
+the quoted SHA-256 ETag and returned no body.
+
+| HTML caching                        | Default harness       | Explicit partitioning |
+| ----------------------------------- | --------------------- | --------------------- |
+| public, max-age=31536000, immutable | 200 / —               | 200 + 200 / —         |
+| Same plus Vary Origin               | 200 + 304 / 304 + 304 | 200 + 200 / —         |
+| no-cache                            | 200 + 304 / 304 + 304 | 200 + 200 / 304 + 304 |
+| no-store                            | 200 + 200 / 200 + 200 | 200 + 200 / 200 + 200 |
+
+On immutable repeats both browser entries showed zero transfer and 82
+decoded bytes. Budget for two cold HTML bodies. This says nothing about
+duplicate application asset downloads. Only navigation executes the HTML.
+
+- **changed-before, no-cors, redirect** all stopped before creating a frame.
+  The redirect target would return approved HTML but was never requested.
+  Temporarily removing fetch integrity made changed-before display changed
+  instead of blocked. Restoring integrity restored the refusal.
+- **warm-drift, recheck** overwrote the same URL while retaining the old
+  pin. Default fetching reused approved cached bytes. Forcing validation
+  with fetch cache no-cache detected the new body and blocked mounting.
+- **same-url, same-url-recheck** updated the pin too. The cached old response
+  failed the new digest. Forcing validation let the new 80-byte HTML pass,
+  yet the partitioned iframe reused the old 82-byte page and showed the old
+  release. Default Chromium showed the new one. **versioned** changed
+  /v1/index.html to /v2/index.html with the pin and showed the new release
+  in both runs. Revalidation alone cannot make an overwritten URL reliable.
+- **split, split-vary** returned approved bytes to fetch and different
+  bytes to navigation, both marked immutable. With partitioning the changed
+  page ran. With default settings it ran when the publisher varied by
+  Sec-Fetch-Mode. Both headers and a successful digest check can coexist
+  with execution of different HTML. Require a consistent static object for
+  both requests. Neither headers nor the host can establish that promise.
+
+These results use the loopback key exception above. They do not establish
+cache behavior on other browsers or a normally trusted deployment.

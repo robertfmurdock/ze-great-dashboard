@@ -42,6 +42,25 @@ motivated the experiment. No consumer adoption is required.
    needs explicit teardown or a reload. Server checks must stop future
    calls on withdrawal. Previously delivered data remains with the app.
 
+## Leading candidate for release control
+
+Approve a trusted dedicated origin and a pair of values for each release,
+the immutable HTTPS page URL and its SHA-256 digest. The browser fetches
+the HTML directly with integrity checking, no credentials and no redirects.
+Fail visibly before framing if that check fails. The publisher must permit
+the board origin to read this HTML via CORS, serve identical static bytes
+for fetch and navigation and publish a fresh URL for every changed page.
+The board can select a release without inventorying any chunks.
+
+[The double-request experiment](../../logs/remote-panels.md#dash-32-entrypoint-verification)
+caught a wrong digest. It also ran an old cached page after a successful
+check of new bytes at a reused URL. Change URL and digest together.
+Budget two cold HTML downloads. Treat immutable headers as caching advice.
+The check catches accidental drift in fetched HTML. It cannot attest the
+executing document, dependencies or outbound policy. Publisher compromise
+is outside this safeguard. A digest update requires review even when access
+stays fixed, a tradeoff against fully automatic adoption of new releases.
+
 ## What can be pinned?
 
 | Control                                                   | What the operator gets                                                     | Remaining trust                                                                                                     |

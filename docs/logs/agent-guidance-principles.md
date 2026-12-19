@@ -817,3 +817,13 @@ Considering publisher autonomy and release controls on
 RoB approved investigating federation as the primary extension model.
 Promoted the design review principle to [AGENTS.md](../../AGENTS.md#signals-and-panels).
 Publisher-origin authority and release controls remain open.
+
+## Immutable publisher entrypoints — 2026-12-18
+
+Discussing [DASH-32](../work/active/DASH-32-widget-publisher-origin.md),
+RoB scoped the risk addressed by fetching a page before framing it.
+
+> yeah i think if the publisher is trusted and ssl is doing its thing that seems very reasonable to make the same request twice. i mean especially if it has immutable looking headers.impersonation of a trusted publisher seems really hard. and compromising a teusted publisher is a bigger deal than we can fix
+
+Recorded for the experiment. The proposed check targets accidental release
+drift at a trusted publisher. No promotion to a production grant rule.
