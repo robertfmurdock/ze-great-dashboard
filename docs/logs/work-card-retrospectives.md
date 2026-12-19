@@ -115,3 +115,10 @@ event that proves the boundary before waiting for a timeout warning.
 The HTTPS fixture calculated pins from its inputs. A one-byte change could
 therefore leave the published example out of sync while the browser stayed
 green. Check the example's own pins separately when a fixture rewrites URLs.
+
+## 2026-12-19 — [DASH-35](../work/archived/DASH-35-running-task-legibility.md)
+
+The first geometry check required the animation to sit beside the text.
+It passed when the field shrank from 403 px to 60 px. Checking full-panel
+dimensions and task overflow separately preserves both design goals.
+A task box can be entirely in view while its own ellipsis hides the suffix.

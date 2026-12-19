@@ -26,8 +26,8 @@ The viewer opens the Gradle disclosure in GithubChecks. Its scrollable region
 shares PipelinePanel space with workflow activity, pending tests, animation,
 branch, duration and age. Give the opened report enough room to read. Allow
 one vertical scroll area for long content. Closing returns to the same build
-with the control in reach. The [folded preview](DASH-35-running-task-legibility.md)
-can improve independently.
+with the control in reach. Preserve the [two-line preview](../archived/DASH-35-running-task-legibility.md#result)
+when the row closes.
 
 ## Evidence
 

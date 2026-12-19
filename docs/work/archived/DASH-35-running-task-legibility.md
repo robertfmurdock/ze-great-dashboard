@@ -37,7 +37,7 @@ row reveals the original report.
   actual suffix. Ask Rob to identify each task and the workflow step at a glance.
 - Extend the [browser replay](../../../e2e/github-checks.spec.ts) to expose
   clipping of the distinguishing suffix before fixing it. The short `:app:test`
-  example in [DASH-17](../archived/DASH-17-check-progress-legibility.md#evidence)
+  example in [DASH-17](DASH-17-check-progress-legibility.md#evidence)
   cannot reveal this failure. Text present in the DOM can still be invisible.
 - Review moving and paused views, populated test totals and a failing neighbor.
   Check longer reports still disclose omissions and open to the complete text.
@@ -48,9 +48,16 @@ row reveals the original report.
 
 ## Plan
 
-Remaining owner review — ask Rob to identify the task and workflow step in
-each closed reading at 405 × 407 px and on the wider panel. Compare with the
-baseline and check [motion design](../../motion-design.md).
+Accepted on 2026-12-19. Further observations can inform later changes.
+
+## Result
+
+Rob accepted the tuned [full-panel motion](../../motion-design.md) and
+two-line preview. The [browser replay](../../../e2e/github-checks.spec.ts)
+shows both representative task endings in full with the row closed.
+The original screenshot's actual suffix remains unknown. Longer reports
+can still require opening the row. [DASH-36](../active/DASH-36-check-details-overflow.md)
+covers reading the expanded report.
 
 ## Execution log
 
@@ -95,4 +102,4 @@ Compared moving and reduced-motion views alongside a running build with
 1,248 tests and a failed deploy. The wider panel shows more of the report.
 Reviewed all six running fields with motion enabled and reduced. The
 compact layout uses the existing grouping and disclosure, so no new
-producer parsing or state is needed. At-a-glance recognition remains open.
+producer parsing or state is needed.
