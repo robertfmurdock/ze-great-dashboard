@@ -804,3 +804,16 @@ Reviewing issue #109, RoB approved opt-in destinations for images:
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels).
 [DASH-28](../work/archived/DASH-28-widget-image-origins.md) owns implementation and browser evidence.
+
+## Federated application ownership — 2026-12-18
+
+Considering publisher autonomy and release controls on
+[DASH-32](../work/active/DASH-32-widget-publisher-origin.md), RoB said
+
+> i mean, according to the principle of federated web apps / modularized web apps i dont have an intrinsic oroboem with them evolving their own apps, though i think its readonable to add hashing and whitelist rules to keep it a little under control in some way
+
+> yeah i really didnt like the module loading rabbithole from earlier. was a sign that somethign was wrong.
+
+RoB approved investigating federation as the primary extension model.
+Promoted the design review principle to [AGENTS.md](../../AGENTS.md#signals-and-panels).
+Publisher-origin authority and release controls remain open.

@@ -910,3 +910,83 @@ include `etag` and `req.headers['if-none-match']` in the
 The switch sufficed within each setup, so we stopped before varying sites,
 schemes or navigation. This isolates a test setting. It says nothing about
 retention on a specific wall display, other engines or ordinary public TLS.
+
+## DASH-32 — Publisher pages
+
+On 2026-12-18 [DASH-32](../work/active/DASH-32-widget-publisher-origin.md)
+shifted from a delivery workaround to a question of application ownership.
+The [production frame](../../packages/server/src/widget-frame.ts) needs
+the approved entry and imports. A publisher page rendered the same summary
+and lazy chart without giving its module list to the parent. This moves
+responsibility for release integrity and outbound traffic to the publisher.
+The evidence supports exploring independent apps. It leaves data access open.
+
+### Reproduce
+
+From the root with dependencies installed, Node 26, OpenSSL and Playwright
+Chromium available, build the shared workspace first if needed.
+
+```sh
+npm run build:packages
+node experiments/widget-loader/publisher-origin.mjs
+node experiments/widget-loader/publisher-origin.mjs --partitioned
+```
+
+The [experiment](../../experiments/widget-loader/publisher-origin.mjs)
+uses headless Chromium 156.0.8078.4 in this run. It maps test names to
+loopback HTTPS on one ephemeral port and makes an exception for only the
+temporary certificate key, following [DASH-29](#2026-12-18--entry-only-updates).
+No normally trusted deployment, other browser or real viewer was tested.
+The partitioned run explicitly requests SplitCacheByNetworkIsolationKey.
+The default here describes this harness only.
+
+Each fresh context first visits page.demo.test/app, then board.demo.test,
+board.one.test twice, board.two.test and board.one.test again. Each working
+view opens the chart and displays the expected bars. Compare CDN logs
+(path, Origin, status, body bytes, If-None-Match) with browser resource
+timing (transfer and decoded bytes). Files use quoted SHA-256 ETags.
+No policy fetch, production parent or HTML cost is included.
+
+### Delivery
+
+With CORS limited to page.demo.test the current frame and a publisher
+page with only allow-scripts failed at the entry. The partitioned run
+recorded Origin null on both. Retaining the dedicated origin succeeded.
+Allowing * on public static assets also fixed the current frame without
+changing dashboard permissions. This remedy requires publisher control
+of those responses and suitability for public distribution.
+
+With public CORS and one-year immutable caching, each full transfer from
+cdn.demo.test was 709 entry + 117 runtime + 255 chart bytes uncompressed.
+The initial app visit transferred all three. Subsequent body bytes were
+
+| Chromium mode and frame       | Same-site board | First one.test | Repeat | two.test | Back to one.test |
+| ----------------------------- | --------------: | -------------: | -----: | -------: | ---------------: |
+| Default, either working frame |               0 |              0 |      0 |        0 |                0 |
+| Partitioned, current sandbox  |            1081 |           1081 |   1081 |     1081 |             1081 |
+| Partitioned, retained origin  |               0 |           1081 |      0 |     1081 |                0 |
+
+Zeros had no CDN requests and three zero-transfer entries with the expected
+decoded sizes. The origin-specific page repeated the same pattern. With
+no-cache instead, its warm hits became three matching conditional requests
+and three 304s. No display latency or production byte saving follows from
+these fixture sizes.
+
+### Who received the synthetic reading?
+
+The separate channel probe checks the exact sender origin and window,
+transfers a port to that origin and deliberately permits a new handshake.
+It tests the limit of that rule, with no dashboard credentials.
+
+- Original and changed documents at the same URL had distinct observed
+  HTML hashes. Both received the reading and triggered a successful call.
+  The experiment observes responses after loading. A prior hash check on
+  a different response cannot bind the browser's later navigation.
+- A same-origin redirect and a replacement after navigation also succeeded.
+  The latter got a fresh port. This does not demonstrate old port survival.
+- A sibling was rejected in every case. A wrong origin and a redirect away
+  produced zero calls. Removing the synthetic grant denied the next request
+  on the replacement's open channel.
+- The separate other.test origin recorded the reading and successful
+  replies in URLs. Withdrawal could not erase that disclosure. The fixture
+  models neither publisher CSP enforcement nor real server authorization.

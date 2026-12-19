@@ -4,63 +4,89 @@ area: remote-panels
 review: design
 ---
 
-# DASH-32 — Does retaining a publisher origin justify a second widget trust model?
+# DASH-32 — Should federated applications be the primary dashboard extension?
 
-## Outcome
+## Recommendation for RoB
 
-Decide whether the delivery constraints in
+Pursue publisher-hosted applications as the first choice for independently
+deployed panels **where the operator trusts the publisher to change the app**.
+Start with a standalone panel receiving no dashboard readings, identity or
+proxy access. Keep the pinned contract for data-bearing integrations under
+today's rules. A page cannot satisfy an exact executable grant just by
+presenting the right URL. No migration or second production mode is approved.
+
+The deciding benefit is ownership. A team could change framework, split
+chunks or add lazy views without teaching the dashboard its build format.
+Even if every display cached perfectly, that benefit would remain.
+[CORS and cache measurements](../../logs/remote-panels.md#dash-32--publisher-pages)
+support the case but depend on hosting and browser settings.
 [#116](https://github.com/robertfmurdock/ze-great-dashboard/issues/116)
-justify pursuing publisher-hosted pages. Retain the pinned sandbox unless
-a reproducible benefit warrants the additional authority and operators can
-review and withdraw it.
+motivated the experiment. No consumer adoption is required.
 
-## Trust boundary
+## Feature flow under review
 
-A restricted board controls who can view it. A mutable publisher page could
-change code and network destinations after approval, access publisher cookies
-and storage, or navigate while holding a message channel. Identify what the
-administrator can pin and revoke, what the browser can enforce and what
-requires trusting the publisher. Keep credentials and viewer checks on the
-server. Distinguish stopping new calls from recalling data already delivered.
+1. The administrator approves an exact dedicated HTTPS origin, separate
+   from the dashboard and signed-in apps. The board selects an approved
+   app. A shared origin gives every deployer there the same standing.
+   A release URL helps with rollback but cannot enforce immutability.
+2. The browser loads the page directly. The publisher owns deployment,
+   dependencies, caching and network policy. The browser resolves assets.
+   The dashboard would retain framing restrictions, validate the sender
+   and expected window, and own visible startup failure and timeout.
+   A ready signal means the page responded. It says nothing about the
+   health or freshness of its data.
+3. The publisher deploys a new release. The host protocol stays fixed.
+   A changed bundle layout should need no dashboard change. A new request
+   scope must always require a separate administrator decision.
+4. Removing approval should prevent new mounts. An already open document
+   needs explicit teardown or a reload. Server checks must stop future
+   calls on withdrawal. Previously delivered data remains with the app.
 
-## Feature flow
+## What can be pinned?
 
-Today [RemotePanel](../../../packages/client/src/RemotePanel.tsx) and the
-[frame policy](../../../packages/server/src/widget-frame.ts) isolate the
-widget. Module requests can carry a null origin. Changing the document URL
-alone leaves that restriction in place. Compare publisher configuration for
-the existing frame with a disposable page on a dedicated publisher origin,
-separate from the dashboard and signed-in applications.
+| Control                                                   | What the operator gets                                                     | Remaining trust                                                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Exact origin and frame window                             | Reject another site or a sibling handshake                                 | Changed HTML, redirects within the origin and later documents can pass the same check                               |
+| Hash of an app description or policy verified by the host | Detect a change to the reviewed declaration before sharing                 | The publisher must honor it. A separate fetch or a signed manifest cannot establish which bytes ran in a navigation |
+| Publisher release hashes and immutable paths              | Audit and rollback when the publisher enforces retention                   | The publisher controls the HTML that selects scripts and their integrity metadata                                   |
+| Current pinned sandbox                                    | Dashboard-controlled bootstrap, executable checks and network restrictions | Authors must fit the supported module contract                                                                      |
 
-## Evidence
+Prefer hashing a small reviewed declaration if it protects an actual
+operator decision. Leave artifact verification to publisher deployment
+where that trust is acceptable. Requiring a dashboard inventory of chunks
+would bring back the coupling this investigation aims to remove.
 
-The issue measured page preloads and fresh sandboxes. It did not measure a
-publisher-origin frame. [DASH-29](../archived/DASH-29-widget-cache-reuse.md)
-found that ignoring certificate errors changed reuse.
+## Decision required before expanding authority
 
-- Use controlled HTTPS origins, trusted certificates, identical chunks and
-  a working panel. Record CORS results under each publisher policy. Compare
-  cold and repeat loads within each profile using the
-  [transfer procedure](../../widget-author.md#measure-an-entry-only-update).
-  Separate cache hits, revalidation and body bytes. Repeat with a different
-  top-level site to check partitioning.
-- If a benefit survives, use synthetic readings to probe changed bootstrap
-  bytes, redirects, wrong origins, a sibling frame, navigation and grant
-  withdrawal. Record which documents can receive data or trigger calls and
-  where data can leave. An origin match alone cannot identify reviewed code.
-- Record browser and hosting limits. If a target environment is unavailable,
-  state which conclusion remains unverified. No consumer deployment required.
+The [pitch](../../original-pitch.md) puts CSP under host control. A publisher
+page departs from that choice. A restricted board still controls viewers.
+It cannot keep an approved publisher from forwarding received data, using
+available publisher storage or changing its own CSP. Even an unprivileged
+embed exposes a browser visit and may use an existing publisher session.
 
-## Delivery
+**Would we ever authorize a dedicated publisher origin across releases to
+receive specified data?** This would supersede the exact-package rule for
+that mode and needs explicit owner review. Until then, never inherit a
+grant, including via host readings. Keep viewer checks, credentials and
+endpoint and resource enforcement server-side. A message cannot prove who
+submitted a direct request. Keep [DASH-24](DASH-24-graduate-request-widgets.md)
+independent.
 
-`[none]` for a decision and reproducible evidence. No production page mode,
-new grant or relaxed sandbox. Any proposal to expand authority needs explicit
-owner review and a separate implementation card.
+## Evidence and remaining plan
 
-## Plan
+- [Reproduce the comparison](../../logs/remote-panels.md#dash-32--publisher-pages).
+  The delivery experiment uses the real frame and a synthetic parent.
+  Channel probes use a disposable grant. Neither certifies a production
+  integration. Normal certificate trust and target browser behavior remain
+  unverified.
+- Review the recommendation with RoB. If origin trust is unacceptable even
+  for a standalone panel, retain the module model. If accepted, scope a
+  separate prerelease card proving two ordinary application builds with
+  different dependencies against one unchanged host, visibly failed startup,
+  navigation teardown, withdrawal and zero access to dashboard data.
+- A future data proposal must separately address origin-wide release trust,
+  disclosures, open sessions, alternate access paths and revocation with
+  real server checks. Do not claim package-level guarantees for that mode.
 
-1. Reproduce the delivery constraint and test publisher-side remedies first.
-   If they resolve it, document the remedy and when to revisit the decision.
-2. For a remaining constraint, compare the isolated prototype and record
-   the measured benefit, residual trust and recommendation for RoB. Keep
-   [graduation](DASH-24-graduate-request-widgets.md) independent.
+Delivery is a `[none]` investigation. No production sandbox, grant, schema
+or proxy changes.
