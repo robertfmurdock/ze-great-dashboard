@@ -243,9 +243,9 @@ show conditional reuse across label changes. RoB accepted this preview.
 in incubation. The browser retrieves code directly from publishers.
 [DASH-19](work/archived/DASH-19-widget-reading-grants.md) requires [server approval](board-configuration.md#approve-a-widget-reading) for credentialed push readings. The [display upgrade](board-configuration.md#upgrade-displays-that-use-source-credentials) applies in both modes. RoB approved the allowlist for incubation on 2026-12-18.
 
-[DASH-28](work/active/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)
+[DASH-28](work/archived/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)
 to incubating request widgets. Reload open boards after grant changes.
-Human review of the allowlist change remains open.
+RoB approved the image origin allowlist for incubation on 2026-12-18.
 
 ### The roadmap is execution-oriented here
 

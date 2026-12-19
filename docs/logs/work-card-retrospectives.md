@@ -98,7 +98,7 @@ A failed poll removed the widget frame just as grant withdrawal did. Changing
 the provider result from failed to passed during withdrawal let the test
 distinguish a fresh built-in reading from stale data after an HTTP 503.
 
-## 2026-12-18 — [DASH-28](../work/active/DASH-28-widget-image-origins.md)
+## 2026-12-18 — [DASH-28](../work/archived/DASH-28-widget-image-origins.md)
 
 The directory passed browser visibility assertions with white text on a white
 frame. Looking at the first laptop capture immediately exposed the missing

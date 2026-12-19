@@ -803,4 +803,4 @@ Reviewing issue #109, RoB approved opt-in destinations for images:
 > well i feel strongly that we should allow an include list of servers trusted for images if that's possible. it feels like a very dumb thing to prevent, and adding a small amount of opt-in protection gives us basically everything important
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels).
-[DASH-28](../work/active/DASH-28-widget-image-origins.md) owns implementation and browser evidence.
+[DASH-28](../work/archived/DASH-28-widget-image-origins.md) owns implementation and browser evidence.

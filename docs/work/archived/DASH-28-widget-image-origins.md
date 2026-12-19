@@ -57,8 +57,7 @@ connection, referrer and sandbox policies independent.
 
 ## Plan
 
-Implementation complete in incubation. Await human review of the allowlist
-change. Graduation requires separate owner approval.
+Complete in incubation. Graduation requires separate owner approval.
 
 ## Delivery
 
@@ -75,6 +74,10 @@ Visual review exposed unreadable text in the first directory fixture. The
 example now supplies its own contrasting surface.
 
 ## Result
+
+RoB approved the allowlist change in `0cc9885` on 2026-12-18 after confirming
+that approval covers all images on each trusted HTTPS origin. The manifest
+pin binds the provider list. Individual images need no review.
 
 [Authors](../../widget-author.md#display-optional-avatars) can declare providers.
 [Administrators](../../board-configuration.md#approve-external-images) can approve
