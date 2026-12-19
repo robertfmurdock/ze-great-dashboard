@@ -4,7 +4,7 @@ export const packageLayout = [
     directory: 'packages/client',
     publishFiles: [
       { source: '../server/dist/testing', destination: 'testing' },
-      ...['dashboard.mjs', 'queue.spec.mjs', 'fixture.mjs'].map((file) => ({
+      ...['dashboard.mjs', 'queue.mjs', 'queue.spec.mjs', 'fixture.mjs'].map((file) => ({
         source: `../../examples/widget-test/${file}`,
         destination: `testing/${file}`,
       })),

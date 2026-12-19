@@ -47,57 +47,65 @@ See the [widget guide](https://github.com/robertfmurdock/ze-great-dashboard/blob
 
 ## Test a request module in Chromium
 
-Widget authors can run a real dashboard on loopback in CI. The optional
-Node helper and the browser assets come from the same npm release. Serve
-only `client/` in production. Keep `testing/` in your test project.
+See how your built widget fits a real dashboard and what happens when its
+service fails. The Playwright fixture starts the matching dashboard and a
+local HTTPS service, pins your files and cleans up after the test.
 
-Use Node 26, npm 11 and OpenSSL on PATH. In a new directory set
-`DASHBOARD_VERSION` to the exact release you want to test, then run
+### Try the example
+
+Use Node 26, npm 11 and OpenSSL on PATH. In an empty directory set
+`DASHBOARD_VERSION` to the exact release to test, then run
 
 ```sh
 npm init -y
 npm install --save-dev --save-exact "@continuous-excellence/ze-great-dashboard-client@${DASHBOARD_VERSION:?set a release version}" @playwright/test @continuous-excellence/testmints-js
 npx playwright install chromium
-cp node_modules/@continuous-excellence/ze-great-dashboard-client/testing/queue.spec.mjs .
-npx playwright test queue.spec.mjs
+cp node_modules/@continuous-excellence/ze-great-dashboard-client/testing/queue*.mjs .
+npx playwright test queue.spec.mjs --ui
 ```
 
-The queue example serves a disposable HTTPS API and supplies pinned module,
-dependency and policy responses through Playwright. It checks the frame,
-the request body and bearer, and what viewers see when the credential is
-revoked. Signed viewer cases call the proxy directly. No live account is required.
+Run the compact, wide and service unavailable cases. Inspect the dashboard
+snapshot at the last assertion in each. Try shrinking the compact panel to
+`[3, 2]` at the default laptop viewport. The header can leave the reading
+out of view even when the text matches. For CI omit `--ui`.
 
-To adapt it, copy `testing/fixture.mjs` beside the spec, change its import
-in the spec to `./fixture.mjs` and put your built files beside it. Update
-the file names, manifest, policy, routes and assertions. Pin reviewed bytes
-before serving them so a changed dependency still fails its original pin.
+### Use your own build
 
-In an async test with a Playwright page, use the helper like this
+Change `widget` in the spec to your built ES module, return your service's
+JSON from `respond` and check the text and visibility of your own reading.
+The example uses Testmints. In an existing Playwright suite you only need
+to register the fixture once with `const test = base.extend({ showWidget })`,
+where `base` is Playwright's test and `showWidget` comes from
+`@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs`.
+
+Inside a test that receives `{ showWidget }`, the entire setup is
 
 ```js
-import { startDashboard } from '@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs'
-
-export async function inspectPanel(page, settings, inspect) {
-  await using dashboard = await startDashboard(settings)
-  await page.goto(dashboard.url)
-  await inspect(page.frameLocator('iframe'))
-}
+const panel = await showWidget({
+  widget: './dist/index.js',
+  size: [4, 5],
+  respond: () => ({ count: 42 }),
+})
+await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
 ```
 
-Pass the parsed board as `settings.board`, the administrator's grants array
-as `grants`, the credential name to disposable token map as `bearers` and
-the reviewed viewer approval string as `viewerApproval`. Use `public` only
-for a board accessible to anyone on the test machine. Set `prerelease: true`
-to enable `ENABLE_PRERELEASE_FEATURES=true` in the child. It defaults off,
-which rejects widget grants.
+- Use a file path relative to the test process. For relative module imports,
+  list their paths from the entry directory in `imports`, e.g. `['format.js']`.
+- `size` defaults to six columns by four rows on the desktop 12×12 grid.
+  Change the Playwright viewport to exercise responsive layouts.
+- `respond` receives the original request body as text on every call.
+  Return JSON data or throw to simulate an upstream failure.
 
-For your own HTTPS API, set the same exact endpoint on the request panel
-and its grant. Supply the API's test token under the grant's credential name.
-For a private CA, pass its absolute PEM path as `caFile`. Only the child
-trusts that additional CA. Browser trust is unchanged. Keep tokens out of
-board data, browser fixtures and logs. Use an isolated machine and disposable
-data. Authorized viewers can submit arbitrary bodies to the granted endpoint.
+Use synthetic data only. The fixture enables prerelease features on a public
+loopback board. Other local processes can call the test service through the
+proxy. Only the dashboard child trusts the disposable certificate. Playwright
+supplies the module files, so this checks the frame and proxy without testing
+your deployment, login or hosting setup. External images are blocked.
+Deploy only `client/`. Keep `testing/` in your test project.
 
-`await using` stops the dashboard and its asset server even when the test
-throws. Alternatively await `dashboard.close()` in a finally block. You own
-the API, test data, publisher routes and their cleanup.
+For an existing HTTPS test service, the same module also exports
+`startDashboard({ board, grants, bearers, viewerApproval, prerelease: true, caFile })`.
+Supply the parsed board, exact grants, disposable token map, approved viewer
+policy string and optional CA path. Use `await using host = await startDashboard(settings)`
+and navigate to `host.url`. In this mode you supply the publisher, test data
+and service cleanup.

@@ -232,6 +232,8 @@ roll back via one server environment variable.
   and secret rotation. Require an explicit server-side grant for the exact pinned package,
   endpoint and scope, including for host-provided readings. A replacement or upgrade cannot
   inherit access. Check alternate paths to the same data for bypasses.
+- Keep widget tests easy to try with a built module, sample replies and different panel sizes.
+  Keep hosting setup and proxy enforcement checks out of the starter example.
 - Before adding widget loader features, reconsider ownership. Prefer a stable host protocol
   that lets publishers evolve their builds and browsers resolve modules. Preserve existing
   executable and data grant checks unless a replacement trust model is explicitly approved.

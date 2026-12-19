@@ -848,3 +848,15 @@ RoB concluded
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for preview
 request pages. This does not choose a default extension model.
+
+## Widget author testing — 2026-12-19
+
+After reviewing the DASH-30 setup, RoB asked
+
+> shouldn't it be crazy simple to plug into as a test harness? why so much stuff?
+
+He clarified the purpose
+
+> yeah we can focus on simplicity of experience, encouraging the widget author to look at the panel in various configurations, and not overcooking it - we don't need to solve everything about hosting they could imagine, we just need to make it easy for them to see how it looks on a dashboard and find the things that might break
+
+Promoted to AGENTS.md under Signals and panels for widget test examples.

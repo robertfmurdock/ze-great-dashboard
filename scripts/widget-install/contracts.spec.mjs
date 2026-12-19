@@ -1,0 +1,284 @@
+import { createHash, randomUUID, sign } from 'node:crypto'
+import { text } from 'node:stream/consumers'
+import { mint } from '@continuous-excellence/testmints-js/playwright'
+import {
+  showWidget,
+  startDashboard,
+} from '@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs'
+import {
+  localApi,
+  prepareWidget,
+  publishFiles,
+} from '@continuous-excellence/ze-great-dashboard-client/testing/fixture.mjs'
+import { test as base, expect } from '@playwright/test'
+
+const test = base.extend({ showWidget })
+
+test.describe('Widget preview', () => {
+  for (const [size, minimum, maximum] of [
+    [[3, 4], 0.19, 0.28],
+    [[9, 6], 0.69, 0.78],
+  ]) {
+    test(`uses ${size[0]} of twelve dashboard columns`, ({ showWidget, page }) =>
+      mint({
+        setup: () => ({
+          widget: './queue.mjs',
+          size,
+          respond: (body) => ({ count: { open: 7 }[JSON.parse(body).queue] }),
+        }),
+        exercise: (options) => showWidget(options),
+        verify: async (panel) => {
+          await expect(panel.getByRole('status')).toHaveText('7 open')
+          const box = await panel.owner().boundingBox()
+          const ratio = box.width / page.viewportSize().width
+          expect(ratio).toBeGreaterThan(minimum)
+          expect(ratio).toBeLessThan(maximum)
+        },
+      }))
+  }
+})
+
+async function fixture(scope) {
+  const resources = new AsyncDisposableStack()
+  scope.defer('service', () => resources.disposeAsync())
+  const bearer = randomUUID()
+  const api = { count: 3, revoked: false, calls: [] }
+  const {
+    origin: issuer,
+    caFile,
+    privateKey,
+    publicKey,
+  } = await localApi(resources, async (req, res) => {
+    res.setHeader('content-type', 'application/json')
+    if (req.url === '/.well-known/openid-configuration')
+      return res.end(JSON.stringify({ issuer, jwks_uri: `${issuer}/keys` }))
+    if (req.url === '/keys')
+      return res.end(JSON.stringify({ keys: [publicKey.export({ format: 'jwk' })] }))
+    const authorized = req.headers.authorization === `Bearer ${bearer}`
+    api.calls.push({ path: req.url, authorized, body: await text(req) })
+    if (!authorized || api.revoked) return res.writeHead(401).end()
+    res.end(JSON.stringify({ count: api.count }))
+  })
+  const { settings, files, binding } = await prepareWidget({
+    widget: './node_modules/@continuous-excellence/ze-great-dashboard-client/testing/widget.mjs',
+    imports: ['format.mjs'],
+    images: { origins: ['https://images.example.org'], reason: 'Team logo' },
+    endpoint: `${issuer}/queue`,
+    caFile,
+    bearer,
+  })
+  function requireViewer() {
+    const policy = {
+      issuer,
+      audience: 'queue',
+      authorization: { mode: 'subjects', subjects: ['member'] },
+    }
+    settings.board.auth = { ...policy, client_id: 'fixture' }
+    settings.viewerApproval = `v1:sha256:${createHash('sha256').update(JSON.stringify(policy)).digest('hex')}`
+    return (url, sub) => {
+      const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
+      const jwt =
+        encode({ alg: 'RS256' }) +
+        '.' +
+        encode({ iss: issuer, aud: policy.audience, sub, exp: Math.floor(Date.now() / 1000) + 60 })
+      const token = `${jwt}.${sign('sha256', Buffer.from(jwt), privateKey).toString('base64url')}`
+      return fetch(`${url}/api/widget/team/open`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ...binding, body: '{"queue": "open"}' }),
+      })
+    }
+  }
+  return { settings, api, files, requireViewer }
+}
+
+async function dashboard(scope, settings) {
+  return scope.using(
+    'dashboard',
+    () => startDashboard(settings),
+    (host) => host.close(),
+  )
+}
+
+async function queue(scope, page, configure = () => {}) {
+  const inputs = await fixture(scope)
+  configure(inputs)
+  const { settings, api, files } = inputs
+  const host = await dashboard(scope, settings)
+  const images = []
+  await publishFiles(page, files)
+  await page.route('https://images.example.org/**', (route) => {
+    images.push(route.request().url())
+    return route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>',
+    })
+  })
+  const frame = page.frameLocator('iframe')
+  return {
+    host,
+    api,
+    images,
+    frame,
+    output: frame.getByRole('status'),
+    bearer: settings.bearers.queue,
+  }
+}
+
+test.describe('Installed request widget', () => {
+  test('shows the private reading and approved logo without exposing the bearer', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const traffic = []
+        page.on('console', (message) => traffic.push(message.text()))
+        page.on('request', (request) =>
+          traffic.push(JSON.stringify([request.url(), request.headers(), request.postData()])),
+        )
+        page.on('response', (response) => {
+          if (response.url().includes('/api/') || response.request().isNavigationRequest())
+            traffic.push(response.text().catch(() => ''))
+        })
+        return { ...(await queue(scope, page)), traffic }
+      },
+      exercise: ({ host }) => page.goto(host.url),
+      verify: async (_, { api, output, frame, traffic, bearer }) => {
+        await expect(output).toHaveText('3 open')
+        await expect(frame.getByRole('img', { name: 'Team logo' })).toBeVisible()
+        expect(api.calls[0]).toEqual({
+          path: '/queue',
+          body: '{"queue": "open"}',
+          authorized: true,
+        })
+        expect((await Promise.all(traffic)).join('').includes(bearer)).toBe(false)
+      },
+    }))
+  test('polling replaces the reading', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const panel = await queue(scope, page)
+        await page.goto(panel.host.url)
+        await panel.output.getByText('3 open').waitFor()
+        return panel
+      },
+      exercise: ({ api }) => {
+        api.count = 7
+      },
+      verify: async (_, { output }) => {
+        await expect(output).toHaveText('7 open')
+      },
+    }))
+  test('credential revocation clears the last reading', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const panel = await queue(scope, page)
+        await page.goto(panel.host.url)
+        await panel.output.getByText('3 open').waitFor()
+        return panel
+      },
+      exercise: ({ api }) => {
+        api.revoked = true
+      },
+      verify: async (_, { output }) => {
+        await expect(output).toHaveText('Queue unavailable')
+      },
+    }))
+  for (const [name, change, message] of [
+    [
+      'changed static dependency',
+      ({ files }) =>
+        files.set('https://widgets.example.org/format.mjs', 'export const format = String'),
+      'Widget module unavailable',
+    ],
+    [
+      'wrong grant',
+      ({ settings }) => {
+        settings.grants[0].resource = 'other'
+      },
+      'Request failed',
+    ],
+    [
+      'untrusted certificate',
+      ({ settings }) => {
+        delete settings.caFile
+      },
+      'Request failed',
+    ],
+  ]) {
+    test(`${name} prevents delivery`, ({ page }) =>
+      mint({
+        setup: ({ scope }) => queue(scope, page, change),
+        exercise: ({ host }) => page.goto(host.url),
+        verify: async (_, { api }) => {
+          await expect(page.getByText(message, { exact: false })).toBeVisible()
+          expect(api.calls).toEqual([])
+        },
+      }))
+  }
+  test('withdrawing image approval keeps the reading', ({ page }) =>
+    mint({
+      setup: ({ scope }) =>
+        queue(scope, page, ({ settings }) => {
+          delete settings.grants[0].images_integrity
+        }),
+      exercise: ({ host }) => page.goto(host.url),
+      verify: async (_, { images, output, frame }) => {
+        await expect(output).toHaveText('3 open')
+        await expect(frame.getByText('Logo unavailable')).toBeVisible()
+        expect(images).toEqual([])
+      },
+    }))
+  for (const [subject, status, calls] of [
+    ['member', 200, 1],
+    ['outsider', 403, 0],
+  ]) {
+    test(`proxy checks signed viewer ${subject}`, () =>
+      mint({
+        setup: async ({ scope }) => {
+          const { settings, api, requireViewer } = await fixture(scope)
+          const request = requireViewer()
+          return { host: await dashboard(scope, settings), request, api }
+        },
+        exercise: ({ request, host }) => request(host.url, subject),
+        verify: (response, { api }) => {
+          expect(response.status).toBe(status)
+          expect(api.calls).toHaveLength(calls)
+        },
+      }))
+  }
+  test('a failing scenario releases its dashboard listener', () =>
+    mint({
+      setup: async ({ scope }) => ({
+        settings: (await fixture(scope)).settings,
+        failure: new Error('scenario failed'),
+      }),
+      exercise: async ({ settings, failure }) => {
+        let url
+        try {
+          await using host = await startDashboard(settings)
+          url = host.url
+          await fetch(url)
+          throw failure
+        } catch (error) {
+          return { url, error }
+        }
+      },
+      verify: async ({ url, error }, { failure }) => {
+        expect(error).toBe(failure)
+        await expect(fetch(url)).rejects.toMatchObject({ cause: { code: 'ECONNREFUSED' } })
+      },
+    }))
+  test('preview off refuses widget grants', () =>
+    mint({
+      setup: async ({ scope }) => (await fixture(scope)).settings,
+      exercise: async (settings) => {
+        try {
+          const host = await startDashboard({ ...settings, prerelease: false })
+          await host.close()
+        } catch (error) {
+          return error
+        }
+        throw Error('Started with preview off')
+      },
+      verify: (error) => expect(error.message).toContain('(configuration)'),
+    }))
+})

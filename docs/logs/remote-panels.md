@@ -1204,3 +1204,17 @@ untrusted TLS, signed viewer denial and disposal during a thrown failure.
 The runner shares development tools through links after an offline npm install.
 Publisher responses are controlled in Chromium. This does not establish
 registry availability, interactive sign-in or publisher hosting behavior.
+
+## 2026-12-19 — Start from the panel
+
+RoB asked for a short path from a built module to inspecting different
+dashboard configurations. The Playwright fixture now owns the local service,
+pins, board, grants, navigation and teardown. Only the release suite needs the
+synthetic identity provider. Keep the single-file example separate from the
+multi-file integrity and image tests.
+
+At 1280×720 the original 3×2 frame left the entire reading below the panel
+header. Chromium still matched its text. A full intersection assertion caught
+that failure. The wide frame also needed an explicit background for white text.
+Inspect both sizes when changing the sample. An intersection test cannot prove
+contrast.

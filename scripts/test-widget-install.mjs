@@ -17,10 +17,10 @@ for (const name of ['@continuous-excellence/testmints-js', '@playwright/test']) 
   await mkdir(join(cwd, 'node_modules', name.split('/')[0]), { recursive: true })
   await symlink(resolve('node_modules', name), join(cwd, 'node_modules', name))
 }
-await copyFile(
-  join(cwd, 'node_modules/@continuous-excellence/ze-great-dashboard-client/testing/queue.spec.mjs'),
-  join(cwd, 'queue.spec.mjs'),
-)
+const testing = join(cwd, 'node_modules/@continuous-excellence/ze-great-dashboard-client/testing')
+for (const file of ['queue.spec.mjs', 'queue.mjs'])
+  await copyFile(join(testing, file), join(cwd, file))
+await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
 execFileSync(
   process.execPath,
   [resolve('node_modules/@playwright/test/cli.js'), 'test', '--workers=1', '--timeout=12000'],

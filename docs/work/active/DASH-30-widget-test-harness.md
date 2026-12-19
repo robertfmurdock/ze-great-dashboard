@@ -15,8 +15,8 @@ could pass while the deployed proxy refused every request.
 
 ## Trust boundary
 
-The test owner supplies a synthetic viewer, board, grants and disposable
-server credentials. Keep the production authorization and TLS checks.
+The fixture supplies a public loopback board, grants and disposable credentials.
+Release checks also supply synthetic signed viewers. Keep the production authorization and TLS checks.
 Trust a local CA in the test process only. Keep credentials out of browser
 data, diagnostics and logs. The author owns application fixtures, UI
 expectations and cleanup of their upstream data.
@@ -24,9 +24,10 @@ expectations and cleanup of their upstream data.
 ## Feature flow
 
 The [installed example](../../../examples/widget-test/queue.spec.mjs) imports
-the Node helper from the client release. Its child serves the matching assets
-and production proxy on separate loopback ports. Playwright supplies publisher
-responses. The example owns its HTTPS service and synthetic issuer.
+the showWidget Playwright fixture from the client release. Give it a built
+module, a reply function and optionally a grid size. The fixture starts the
+matching dashboard and HTTPS service and supplies publisher responses.
+Authors inspect the returned frame. The release suite owns the synthetic issuer.
 
 ```mermaid
 flowchart LR
@@ -61,7 +62,7 @@ rejection with preview off and the working example with
 
 ## Remaining plan
 
-RoB to review the public import
+RoB to review showWidget from
 `@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs`
 and pairing the host with assets in one release. The bundled server adds
 about 2.8 MiB unpacked to the npm install outside the deployed asset directory.
@@ -77,13 +78,19 @@ forks [the host](../../../packages/server/widget-test-host.mjs) with only the
 optional CA path in its environment. It passes settings over IPC and discards
 child output. Only the board read is synthetic. Production startup owns schema,
 viewer policy, grants and TLS. The widget owns polling and failure display.
-The [fixture](../../../examples/widget-test/fixture.mjs) owns keys and API
-state. Keeping that outside the helper lets authors substitute their own service.
+The [fixture](../../../examples/widget-test/fixture.mjs) owns keys, file pins
+and service setup. Playwright disposes those resources after the test.
+The lower-level startDashboard remains available for caller-owned HTTPS tests.
 
 ### Test walkthrough
 
 The [offline install](../../../scripts/test-widget-install.mjs) uses a temporary
-project and links only runner tools. The approved logo scenario checks the body,
+project and links only runner tools. The starter checks the reading and full
+visibility for compact, wide and unavailable cases. Ignoring size made both
+width checks measure 46% of the viewport. At 3×2 the text assertion passed
+but the viewport ratio was zero. The example uses 3×4 and 9×6.
+The [release scenarios](../../../scripts/widget-install/contracts.spec.mjs)
+stay outside the starter. The approved logo scenario checks the body,
 authorization and browser traffic. Changed static dependency, wrong grant and
 untrusted certificate each require visible failure and zero HTTP deliveries.
 Signed member and outsider exercise the same proxy call with distinct subjects.
@@ -104,3 +111,7 @@ The gate initially mistook its own reporter arguments for a focused run.
 [Checking the browser log](../../logs/remote-panels.md#2026-12-19--installed-request-widget-tests)
 exposed the missing scenarios. Decide whether a run is focused before adding
 reporters. No extra test runner or new production permission was needed.
+
+The first example made authors adapt the entire release fixture. Keep one
+ordinary test easy to copy and check its rendered result. A text match alone
+missed a clipped frame and an unreadable foreground.
