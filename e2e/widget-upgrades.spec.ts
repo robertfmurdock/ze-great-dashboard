@@ -33,11 +33,51 @@ async function openBoard(page: Page, id: string) {
   await page.goto(`/boards/${id}`)
   return page.frameLocator('iframe[title="Widget for feed"]')
 }
-test.describe('eager packages', () => {
+test.describe('pinned packages', () => {
   test.beforeEach(() => {
     writeFileSync(file('mode'), '')
     writeFileSync(file('transfers'), '')
   })
+  test('entry, static and deferred imports preserve exact public queries', ({ page }) =>
+    mint({
+      setup: async () => {
+        const frame = await openBoard(page, 'variants')
+        return { frame }
+      },
+      exercise: ({ frame }) => frame.getByRole('button', { name: 'static' }).click(),
+      verify: async (_, { frame }) => {
+        await expect(frame.getByRole('button', { name: 'deferred' })).toBeVisible()
+        expect(transfers().map((t) => t.target)).toEqual([
+          '/policy-query.txt',
+          '/entry.js?build=1',
+          '/variant.js?k=b&k=a%2Fb',
+          '/variant.js?k=a%2Fb&k=b',
+        ])
+      },
+    }))
+  for (const [id, mode, reason] of [
+    ['unlisted', '', 'unlisted query'],
+    ['variants', 'substitute', 'substituted bytes at a listed query'],
+  ] as const)
+    test(`blocks ${reason} before execution`, ({ page }) =>
+      mint({
+        setup: async () => {
+          writeFileSync(file('mode'), mode)
+          await page.addInitScript(() =>
+            window.addEventListener('message', (e) => {
+              if (e.data === 'tampered') document.title = 'tampered'
+            }),
+          )
+          return { page }
+        },
+        exercise: ({ page }) => openBoard(page, id),
+        verify: async () => {
+          await expect(
+            page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
+          ).toBeVisible()
+          expect(await page.title()).not.toBe('tampered')
+        },
+      }))
   async function warm(page: Page, id = 'first') {
     const first = await openBoard(page, id)
     await first.getByText('checkout stalled · checkout delayed').waitFor({ timeout: 5000 })

@@ -56,6 +56,7 @@ describe('widget configuration', () => {
       'security_policy',
       { ...releaseBoard().boards.releases.panels[0].widget.security_policy, connect: [] },
     ],
+    ['a push module query', 'url', `${releaseBoard().boards.releases.panels[0].widget.url}?v=1`],
     ['an insecure module', 'url', 'http://widgets.example.org/release.mjs'],
     ['credentials in the module URL', 'url', 'https://user:pass@widgets.example.org/release.mjs'],
     ['a malformed digest', 'integrity', 'sha256-invalid'],

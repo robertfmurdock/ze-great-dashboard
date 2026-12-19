@@ -241,6 +241,8 @@ incubating request panels. [Controlled Chromium measurements](logs/remote-panels
 show conditional reuse across label changes. RoB accepted this preview.
 [DASH-23](work/archived/DASH-23-widget-lazy-loading.md) adds [native dynamic imports](widget-author.md#load-a-chart-on-demand)
 in incubation. The browser retrieves code directly from publishers.
+[DASH-27](work/archived/DASH-27-widget-module-queries.md) permits fixed public queries on
+request entry and dependency URLs in incubation. The manifest pin covers the complete URL.
 [DASH-19](work/archived/DASH-19-widget-reading-grants.md) requires [server approval](board-configuration.md#approve-a-widget-reading) for credentialed push readings. The [display upgrade](board-configuration.md#upgrade-displays-that-use-source-credentials) applies in both modes. RoB approved the allowlist for incubation on 2026-12-18.
 
 [DASH-28](work/archived/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)

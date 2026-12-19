@@ -83,6 +83,14 @@ and pin. Changing the last argument to `v2` builds a new runtime instead.
 For your own build, hash the final bytes. List every dependency, including
 static and dynamic imports, in the manifest's `widget.imports` array.
 Give each file a distinct canonical HTTPS `url` and SHA-256 `integrity`.
+For request widgets, the entry and dependencies can include fixed public
+queries. For example, pin `https://widgets.example.org/variant.js?k=b&k=a%2Fb`
+for `import './variant.js?k=b&k=a%2Fb'` from the same directory. Preserve
+parameter order, repeated keys and encoding. List each variant separately
+with the digest of its bytes. Keep secrets out of URLs. A query change
+requires a new manifest pin and administrator approval even if the bytes
+stay the same. Leave queries off policy URLs, API endpoints and push modules.
+
 Use ordinary relative imports. For a bare specifier such as
 `import {render} from 'runtime'`, add the optional `name` field to that
 file's entry. Names must be unique, start with a lowercase ASCII letter

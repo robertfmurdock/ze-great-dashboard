@@ -807,3 +807,13 @@ The server derives destinations from the pinned declaration. The host checks
 the image-enabled frame’s URL before sending the module or opening exchanges.
 A restarted server can refuse future requests but cannot rewrite a document’s
 CSP. Security details therefore separates the running frame from new grants.
+
+## 2026-12-18 — Exact module queries
+
+[DASH-27](../work/archived/DASH-27-widget-module-queries.md) reproduced rejection
+in both modes. The publisher chooses what a query means. The dashboard can
+verify the full manifest and code bytes without interpreting parameters.
+The existing import map already used complete URLs. Removing the extra
+query prohibition during review broke exactly the endpoint, policy and
+push-module controls after rebuilding the shared package. Server tests
+consume the build, so rerunning Vitest alone missed the first two faults.

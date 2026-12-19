@@ -10,20 +10,22 @@ export const widgetOriginSchema = z
     'Use a canonical HTTPS origin without a path',
   )
 
+const moduleUrl = z
+  .string()
+  .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+(?:\?[^\s#]*)?$/)
+  .refine((value) => {
+    const url = URL.parse(value)
+    return (
+      url &&
+      value === url.href &&
+      !url.username &&
+      !url.password &&
+      widgetOriginSchema.safeParse(url.origin).success
+    )
+  }, 'Use a canonical HTTPS URL without credentials or fragment')
+
 const artifactFields = {
-  url: z
-    .string()
-    .regex(/^https:\/\/[^\s@?#\\]+\/[^\s?#\\]+$/)
-    .refine((value) => {
-      const url = URL.parse(value)
-      return (
-        url &&
-        value === url.href &&
-        !url.username &&
-        !url.password &&
-        widgetOriginSchema.safeParse(url.origin).success
-      )
-    }, 'Use a canonical HTTPS artifact URL without credentials, query or fragment'),
+  url: moduleUrl.regex(/^[^?]+$/, 'Remove the query string'),
   integrity: widgetIntegritySchema,
 }
 
@@ -59,8 +61,9 @@ export const widgetSchema = z.strictObject({
 
 const manifestSchema = z.strictObject({
   widget: widgetSchema
-    .pick({ url: true, integrity: true, security_policy: true })
+    .pick({ integrity: true, security_policy: true })
     .extend({
+      url: moduleUrl,
       imports: z
         .array(
           z.strictObject({
@@ -68,7 +71,8 @@ const manifestSchema = z.strictObject({
               .string()
               .regex(/^[a-z][a-z0-9-]{0,63}$/)
               .optional(),
-            ...artifactFields,
+            url: moduleUrl,
+            integrity: widgetIntegritySchema,
           }),
         )
         .max(15)

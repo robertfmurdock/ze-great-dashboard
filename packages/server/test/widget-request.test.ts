@@ -320,6 +320,7 @@ describe('widget grant refusals', () => {
       }),
     )
   for (const [part, before, after] of [
+    ['dependency query', 'runtime.js', 'runtime.js?k=b&k=a%2Fb'],
     ['policy', digest('policy'), digest('replacement')],
     ['code', digest('code'), digest('replacement')],
     ['dependency', digest('dependency'), digest('replacement')],
@@ -437,6 +438,9 @@ describe('widget request admission', () => {
     )
 
   for (const [name, extra] of [
+    ['fragment', { url: 'https://widgets.example.org/lib.js?v=1#part' }],
+    ['credentials', { url: 'https://user@widgets.example.org/lib.js?v=1' }],
+    ['noncanonical path', { url: 'https://widgets.example.org/a/../lib.js?v=1' }],
     ['duplicate import name', { name: 'runtime', url: 'https://widgets.example.org/other.js' }],
     ['duplicate module URL', { name: 'other', url: 'https://widgets.example.org/runtime.js' }],
     ['entry alias', { name: 'other', url: 'https://widgets.example.org/feed.js' }],
@@ -466,12 +470,44 @@ describe('widget request admission', () => {
     )
 
   test(
-    'only prerelease boards accept a binding with a URL-only dependency',
+    'refuses a query on the endpoint',
+    mint({
+      setup: () => {
+        const { panel, boardConfig } = fixture()
+        panel.request_widget.endpoint += '?v=1'
+        return { boardConfig }
+      },
+      exercise: ({ boardConfig }) =>
+        boardContractFor(true).boardConfigSchema.safeParse(boardConfig),
+      verify: (result) => expect(result.error?.issues[0]?.path.at(-1)).toBe('endpoint'),
+    }),
+  )
+  test(
+    'refuses a query on the policy',
+    mint({
+      setup: () => {
+        const { panel, boardConfig } = fixture()
+        const binding = panel.request_widget
+        binding.manifest = binding.manifest.replace('feed.txt', 'feed.txt?v=1')
+        binding.integrity = digest(binding.manifest)
+        return { boardConfig }
+      },
+      exercise: ({ boardConfig }) =>
+        boardContractFor(true).boardConfigSchema.safeParse(boardConfig),
+      verify: (result) =>
+        expect(result.error?.issues[0]?.message).toContain('valid JSON widget manifest'),
+    }),
+  )
+
+  test(
+    'only prerelease boards accept a binding with exact entry and dependency queries',
     mint({
       setup: () => {
         const { panel, boardConfig } = fixture()
         const binding = panel.request_widget
         const manifest = JSON.parse(binding.manifest)
+        manifest.widget.url += '?v=1'
+        manifest.widget.imports[0].url += '?k=b&k=a%2Fb'
         delete manifest.widget.imports[0].name
         binding.manifest = JSON.stringify(manifest)
         binding.integrity = digest(binding.manifest)

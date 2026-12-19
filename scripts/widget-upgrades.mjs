@@ -6,6 +6,40 @@ import { buildHistory, buildIncidents } from '../examples/widgets/build-incident
 
 const pin = (content) => `sha256-${createHash('sha256').update(content).digest('base64')}`
 
+function queryRelease(origin, unlisted) {
+  const files = new Map()
+  function publish(filename, body) {
+    files.set(filename, body)
+    return { url: `${origin}/${filename}`, integrity: pin(body) }
+  }
+  const first = publish('variant.js?k=b&k=a%2Fb', 'export default "static"')
+  const second = publish('variant.js?k=a%2Fb&k=b', 'export default "deferred"')
+  publish('variant.js?k=other', 'parent.postMessage("tampered","*");export default "other"')
+  const entry = publish(
+    `entry.js?build=${unlisted ? 2 : 1}`,
+    `
+    import first from './variant.js?${unlisted ? 'k=other' : 'k=b&k=a%2Fb'}'
+    export function render({container}) {
+      const button = document.createElement('button')
+      button.textContent = first
+      button.onclick = async () => {
+        const second = await import('./variant.js?k=a%2Fb&k=b')
+        button.textContent = second.default
+      }
+      container.replaceChildren(button)
+    }`,
+  )
+  const manifest = JSON.stringify({
+    disclosure: 'full-json',
+    widget: {
+      ...entry,
+      imports: [first, second],
+      security_policy: publish('policy-query.txt', 'Displays public labels.'),
+    },
+  })
+  return { files, manifest, integrity: pin(manifest) }
+}
+
 export function upgrades(directory) {
   const log = join(directory, 'transfers')
   const mode = join(directory, 'mode')
@@ -15,6 +49,8 @@ export function upgrades(directory) {
     const origin = new URL(endpoint).origin
     const boards = {}
     for (const [id, label, version] of [
+      ['variants', 'Variants'],
+      ['unlisted', 'Unlisted'],
       ['history', 'History'],
       ['latest', 'Latest'],
       ['trace', 'History'],
@@ -25,7 +61,12 @@ export function upgrades(directory) {
       ['second', 'Second', 'v1'],
       ['third', 'Second', 'v2'],
     ]) {
-      const release = version ? buildIncidents(origin, label, version) : buildHistory(origin, label)
+      const release =
+        id === 'variants' || id === 'unlisted'
+          ? queryRelease(origin, id === 'unlisted')
+          : version
+            ? buildIncidents(origin, label, version)
+            : buildHistory(origin, label)
       if (['trace', 'unknown', 'preload', 'repinned'].includes(id)) {
         const pkg = JSON.parse(release.manifest)
         const chart = pkg.widget.imports.find((file) => file.url.endsWith('/chart.js'))
@@ -113,7 +154,9 @@ export function upgrades(directory) {
     const fault = readFileSync(mode, 'utf8')
     const { name, etag } = file
     const tamper =
-      (fault === 'tamper' && name === 'runtime') || (fault === 'corrupt-chart' && name === 'chart')
+      (fault === 'substitute' && name === 'variant') ||
+      (fault === 'tamper' && name === 'runtime') ||
+      (fault === 'corrupt-chart' && name === 'chart')
     const unchanged = etag && !tamper && req.headers['if-none-match'] === etag
     const redirect =
       (fault === 'redirect' && name === 'runtime') ||
@@ -146,6 +189,7 @@ export function upgrades(directory) {
       `${JSON.stringify({
         name,
         status,
+        target: req.url,
         privateHeaders: ['cookie', 'authorization', 'referer'].filter((key) => key in req.headers),
         bytes: Buffer.byteLength(body),
         total: socket.bytesWritten - before,
