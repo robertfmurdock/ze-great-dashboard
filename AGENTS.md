@@ -269,6 +269,8 @@ roll back via one server environment variable.
   controls in tiny separate modules.
 - Review new panel evidence alongside competing content at realistic panel sizes. For pipelines,
   include test results, age, duration and animation. Prefer tapping existing content for details.
+- Keep panel-scale running animations filling the panel. They can run behind readable
+  text. Adjust contrast or intensity when evidence competes with motion.
 - Iterate visually with `npm run dev`. Scale font size with viewport for laptops and wall TVs.
   Every status needs a glyph and label. Reserve good/warning/serious/critical colors for status,
   never categorical series. Computationally recheck CVD separation and dark-surface contrast

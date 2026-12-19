@@ -246,10 +246,8 @@ test.describe('commit check progress', () => {
           await expect(build.getByText(/Started 8m ago/)).toBeInViewport()
           const field = build.locator('[data-running-field]')
           await expect(field).toBeInViewport()
-          const preview = await report.boundingBox()
-          const animation = await field.boundingBox()
-          if (!preview || !animation) throw new Error('Missing report or animation')
-          expect(preview.x + preview.width).toBeLessThanOrEqual(animation.x)
+          const size = (element: Element) => [element.clientWidth, element.clientHeight]
+          expect(await field.evaluate(size)).toEqual(await build.evaluate(size))
         },
       }))
   }

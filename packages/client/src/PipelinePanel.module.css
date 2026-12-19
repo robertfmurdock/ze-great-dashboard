@@ -93,12 +93,12 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-:global([data-running-field]) ~ :global([data-panel-content]):has(.facts) {
-  padding-inline-end: 2.25em;
-}
 :global([data-running-field]):has(~ :global([data-panel-content]) .facts) {
-  inset: 2.5em 0 0 auto;
-  width: 2.25em;
+  opacity: 0.38;
+}
+:global([data-running-field]) ~ :global([data-panel-content]):has(.facts) {
+  --ink-muted: var(--ink-secondary);
+  text-shadow: 0 1px 3px var(--surface);
 }
 .facts {
   display: flex;

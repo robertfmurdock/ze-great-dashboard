@@ -24,7 +24,7 @@ task is still running. Keep the producer's words intact in details.
 
 PipelinePanel groups the workflow step and tests above GithubChecks and the
 timing below it. When compact check facts accompany a running field, the
-field occupies the right edge below the source action. The closed preview
+field fills the panel at reduced intensity behind brighter labels. The closed preview
 wraps to two lines and keeps inline code together when it fits. Opening the
 row reveals the original report.
 
@@ -61,15 +61,17 @@ that overrun beside the neighboring running dashboard build in the comparison.
 The 1700 × 1440 replay uses a representative two-line label including the
 branch. The packaged browser showed only 84% of the test task's width.
 With wrapping alone, the animation still began at x=17 while the report
-extended to x=346. Moving the field into the source margin keeps even
-settled blocks clear without changing the polling or motion lifecycle.
+extended to x=346. The first fix put the field in the source margin. Rob pointed
+out that this broke the intended scale of the animations. The new replay
+caught the field at 60 px wide inside a 403 px panel interior. Restoring
+full size and adjusting contrast preserves the composition.
 
 ## Closeout review
 
 ### Component map
 
 [PipelinePanel styles](../../../packages/client/src/PipelinePanel.module.css)
-reserve the margin for compact facts with a running field.
+soften full-panel motion behind compact facts and brighten muted text.
 [GithubChecks styles](../../../packages/client/src/GithubChecks.module.css)
 bound the preview and mark overflow. The existing check disclosure owns the
 producer text, native state, commit, observation age and warnings.
@@ -78,8 +80,8 @@ producer text, native state, commit, observation age and warnings.
 
 Both “shows the entire reported” cases in the [replay](../../../e2e/github-checks.spec.ts)
 check the full task and workflow step in the viewport, overdue timing, age
-and separation from the field. The prior preview failed both suffix checks.
-Restoring just the full-panel animation failed both separation checks.
+and field dimensions against the panel interior. The prior preview failed both suffix checks.
+The narrow strip failed both full-size checks.
 “Fits three check rows” covers the competing rows at laptop and wall sizes.
 
 ### Whole-change review

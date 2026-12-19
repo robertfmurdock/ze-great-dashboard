@@ -875,3 +875,19 @@ After discussing direct invocations and reusable prefixes, he added
 
 Promoted to [AGENTS.md](../../AGENTS.md#commands) for repository commands
 and focused browser tests. The sandbox and its permission rules stay in place.
+
+## Panel-scale animation — 2026-12-19
+
+After the first DASH-35 layout put the running field in the source margin,
+RoB asked
+
+> is the animation fully suppressed now? i don't mind an animation behind the text as long as the text remains readable
+
+He clarified the intended scale
+
+> i mean that particular animation, and a bunch of the others, aren't designed for such a tiny area
+
+> i thought it was pretty clear that those animations were designed for filling up the panel
+
+Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for panel-scale
+running fields. Inline progress indicators have their own layouts.
