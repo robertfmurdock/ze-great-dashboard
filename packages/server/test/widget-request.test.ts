@@ -38,10 +38,15 @@ function fixture(imageOrigin?: string) {
     images: imageOrigin ? { origins: [imageOrigin], reason: 'Show team avatars by ID' } : undefined,
     disclosure: 'full-json',
   })
+  return requestFixture(manifest)
+}
+
+function requestFixture(manifest: string, page_origin?: string) {
   const binding = { integrity: digest(manifest), endpoint, resource: 'checkout' }
   const grant = {
     ...binding,
     credential: 'incidents',
+    page_origin,
     images_integrity: undefined as string | undefined,
   }
   const panel = { id: 'feed', type: 'widget-request', request_widget: { ...binding, manifest } }
@@ -581,22 +586,17 @@ describe('widget grant migration', () => {
 })
 
 const publisher = 'https://pages.example.org'
-function pageFixture(version = 'v1') {
-  const f = fixture()
-  const manifest = JSON.stringify({
-    widget: {
-      mode: 'page',
-      url: `${publisher}/${version}.html`,
-      integrity: digest(version),
-      security_policy: { url: `${publisher}/policy`, integrity: digest('policy') },
-    },
-    disclosure: 'full-json',
-  })
-  const integrity = digest(manifest)
-  Object.assign(f.panel.request_widget, { manifest, integrity })
-  f.call.integrity = integrity
-  Object.assign(f.grant, { integrity, page_origin: publisher })
-  return f
+function pageRelease(version = 'v1') {
+  return {
+    mode: 'page',
+    url: `${publisher}/${version}.html`,
+    integrity: digest(version),
+    security_policy: { url: `${publisher}/policy`, integrity: digest('policy') },
+  }
+}
+
+function pageFixture(widget: Record<string, unknown> = pageRelease()) {
+  return requestFixture(JSON.stringify({ widget, disclosure: 'full-json' }), publisher)
 }
 
 describe('publisher page authority', () => {
@@ -604,31 +604,35 @@ describe('publisher page authority', () => {
   test(
     'authorized viewer submits a custom body directly',
     mint({
-      setup: () => server(pageFixture(), undefined, { protectedBoard: true }),
-      exercise: ({ send }) => send(undefined, viewer),
-      verify: ({ status }, { fetcher }) => {
-        expect(status).toBe(200)
-        expect(fetcher).toHaveBeenCalledOnce()
+      setup: () => {
+        const f = pageFixture()
+        const call = { ...f.call, body: '{"custom":"submitted by viewer"}' }
+        return { ...server(f, undefined, { protectedBoard: true }), call }
+      },
+      exercise: ({ send, call }) => send(call, viewer),
+      verify: async (response, { fetcher, call }) => {
+        expect(await response.json()).toEqual({ state: 'received', result })
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+          call.endpoint,
+          expect.objectContaining({ body: call.body }),
+        )
       },
     }),
   )
-  for (const [name, before, after] of [
-    ['mode', '"mode":"page",', ''],
-    ['publisher', publisher, 'https://other.test'],
-    ['URL', 'v1.html', 'other.html'],
-    ['HTML', digest('v1'), digest('other')],
-    ['policy', digest('policy'), digest('other')],
+  for (const [name, change] of [
+    ['mode', { mode: undefined }],
+    ['publisher', { url: 'https://other.test/v1.html' }],
+    ['URL', { url: `${publisher}/other.html` }],
+    ['HTML', { integrity: digest('other') }],
+    ['policy', { security_policy: { url: `${publisher}/policy`, integrity: digest('other') } }],
   ] as const)
     test(
       `refuses a re-pinned change to ${name}`,
       mint({
         setup: () => {
-          const f = pageFixture()
-          const binding = f.panel.request_widget
-          binding.manifest = binding.manifest.replace(before, after)
-          binding.integrity = digest(binding.manifest)
-          f.call.integrity = binding.integrity
-          return server(f)
+          const original = pageFixture()
+          const replacement = pageFixture({ ...pageRelease(), ...change })
+          return server(replacement, undefined, { grants: [original.grant] })
         },
         exercise: ({ send }) => send(),
         verify: ({ status }, { fetcher }) => {
@@ -637,25 +641,31 @@ describe('publisher page authority', () => {
         },
       }),
     )
-  for (const [name, grant, call, status] of [
-    ['missing publisher', { page_origin: undefined }, {}, 403],
-    ['different approved origin', { page_origin: 'https://other.test' }, {}, 403],
-    ['old tab', {}, { integrity: pageFixture('old').call.integrity }, 403],
-    ['new release under old grant', { integrity: pageFixture('old').grant.integrity }, {}, 403],
-    ['endpoint', {}, { endpoint: `${endpoint}/other` }, 403],
-    ['resource', {}, { resource: 'orders' }, 403],
+  for (const [name, grant, call] of [
+    ['missing publisher', { page_origin: undefined }, {}],
+    ['different approved origin', { page_origin: 'https://other.test' }, {}],
+    ['old tab', {}, { integrity: pageFixture(pageRelease('old')).call.integrity }],
+    [
+      'new release under old grant',
+      { integrity: pageFixture(pageRelease('old')).grant.integrity },
+      {},
+    ],
+    ['endpoint', {}, { endpoint: `${endpoint}/other` }],
+    ['resource', {}, { resource: 'orders' }],
   ] as const)
     test(
       `refuses ${name}`,
       mint({
         setup: () => {
           const f = pageFixture()
-          Object.assign(f.grant, grant)
-          return { ...server(f), body: { ...f.call, ...call } }
+          return {
+            ...server(f, undefined, { grants: [{ ...f.grant, ...grant }] }),
+            body: { ...f.call, ...call },
+          }
         },
         exercise: ({ send, body }) => send(body),
-        verify: (response, { fetcher }) => {
-          expect(response.status).toBe(status)
+        verify: ({ status }, { fetcher }) => {
+          expect(status).toBe(403)
           expect(fetcher).not.toHaveBeenCalled()
         },
       }),

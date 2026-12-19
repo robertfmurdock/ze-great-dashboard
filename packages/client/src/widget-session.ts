@@ -36,6 +36,29 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
   return [...new Set([new URL(widget.url).origin, ...(widget.connect ?? [])])]
 }
 
+function moduleFrameSearch(widget: SessionWidget, isolated: boolean) {
+  const params = new URLSearchParams({ pin: widget.integrity })
+  if (isolated) params.set('isolated', '1')
+  if (isolated && widget.imageBinding) params.set('binding', JSON.stringify(widget.imageBinding))
+  const origins = isolated ? requestPublishers(widget) : widgetOrigins(widget)
+  for (const origin of origins) params.append('origin', origin)
+  return `?${params}`
+}
+
+// This checks a separate download. The publisher still controls the navigation.
+async function verifyPage(widget: SessionWidget, signal: AbortSignal) {
+  const response = await fetch(widget.url, {
+    credentials: 'omit',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    integrity: widget.integrity,
+    signal,
+  })
+  if (!response.ok) return false
+  await response.arrayBuffer()
+  return true
+}
+
 export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
   widget: SessionWidget,
@@ -43,7 +66,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
   const pageOrigin = widget.mode === 'page' ? new URL(widget.url).origin : undefined
-  let expectedSearch = ''
+  const expectedSearch = pageOrigin ? undefined : moduleFrameSearch(widget, Boolean(exchange))
   let port: MessagePort | undefined
   let latest: T | null = null
   let sent: T | null = null
@@ -136,46 +159,25 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       data: sent,
     })
   }
-  void readPolicy(widget.security_policy, controller.signal).then(
-    async (result) => {
-      if (closed) return
-      if (typeof result === 'string') return fail(result)
-      verified = result.text
-      change({ state: 'loading', policy: verified })
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => fail('timeout'), 8000)
-      if (pageOrigin) {
-        try {
-          const response = await fetch(widget.url, {
-            credentials: 'omit',
-            redirect: 'error',
-            referrerPolicy: 'no-referrer',
-            integrity: widget.integrity,
-            signal: controller.signal,
-          })
-          if (!response.ok) return fail('pageCheck')
-          await response.arrayBuffer()
-        } catch {
-          return fail('pageCheck')
-        }
-        if (!closed) navigate(widget.url)
-        return
-      }
-      const frameParams = new URLSearchParams({ pin: widget.integrity })
-      if (exchange) frameParams.set('isolated', '1')
-      if (exchange && widget.imageBinding)
-        frameParams.set('binding', JSON.stringify(widget.imageBinding))
-      const origins = exchange ? requestPublishers(widget) : widgetOrigins(widget)
-      for (const origin of origins) frameParams.append('origin', origin)
-      expectedSearch = `?${frameParams}`
-      navigate(`/widget/v2${expectedSearch}`)
-    },
-    () => fail('policyDownload'),
-  )
-  function navigate(url: string) {
+  async function launch() {
+    const { signal } = controller
+    const result = await readPolicy(widget.security_policy, signal).catch(
+      () => 'policyDownload' as const,
+    )
+    if (closed) return
+    if (typeof result === 'string') return fail(result)
+    verified = result.text
+    change({ state: 'loading', policy: verified })
+    window.clearTimeout(timer)
+    timer = window.setTimeout(() => fail('timeout'), 8000)
+    if (pageOrigin && !(await verifyPage(widget, signal).catch(() => false)))
+      return fail('pageCheck')
+    if (closed) return
+    const url = pageOrigin ? widget.url : `/widget/v2${expectedSearch}`
     window.addEventListener('message', connect)
     frame.addEventListener('load', loadedDocument)
     frame.src = url
   }
+  void launch()
   return { close, push }
 }

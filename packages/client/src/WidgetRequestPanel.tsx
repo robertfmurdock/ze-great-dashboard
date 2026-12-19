@@ -2,6 +2,7 @@ import {
   dashboardMode,
   publicWidgetBinding,
   readWidgetManifest,
+  type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { dashboardFetch } from './dashboard-fetch.ts'
@@ -15,30 +16,10 @@ type Binding = NonNullable<PanelProps['panel']['request_widget']>
 type Context = NonNullable<PanelProps['requestContext']>
 
 export function WidgetRequestPanel(props: PanelProps) {
-  const binding = props.panel.request_widget
-  if (dashboardMode(props.prerelease).widgets === 'disabled' || !binding || !props.requestContext)
-    return (
-      <PanelFrame panel={props.panel} busy={false} error>
-        <strong role="alert">⚠ Widget disabled</strong>
-      </PanelFrame>
-    )
-  return (
-    <RequestSession
-      {...props}
-      binding={binding}
-      context={props.requestContext}
-      key={JSON.stringify([props.requestContext.env.board, publicWidgetBinding(binding)])}
-    />
-  )
-}
-
-function RequestSession({
-  binding,
-  context,
-  ...props
-}: PanelProps & { binding: Binding; context: Context }) {
-  const { panel } = props
+  const binding =
+    dashboardMode(props.prerelease).widgets === 'enabled' ? props.panel.request_widget : undefined
   const widget = useMemo(() => {
+    if (!binding) return
     const manifest = readWidgetManifest(binding.manifest)
     return (
       manifest && {
@@ -48,6 +29,47 @@ function RequestSession({
       }
     )
   }, [binding])
+  if (!binding || !props.requestContext)
+    return (
+      <PanelFrame panel={props.panel} busy={false} error>
+        <strong role="alert">⚠ Widget disabled</strong>
+      </PanelFrame>
+    )
+  if (!widget)
+    return (
+      <PanelFrame panel={props.panel} busy={false} error>
+        <strong role="alert">⚠ Invalid widget manifest</strong>
+      </PanelFrame>
+    )
+  if (
+    widget.mode === 'page' &&
+    (!('pageApproved' in binding) ||
+      binding.pageApproved !== true ||
+      new URL(widget.url).origin === window.location.origin)
+  )
+    return (
+      <PanelFrame panel={props.panel} busy={false} error>
+        <strong role="alert">⚠ Publisher page denied</strong>
+      </PanelFrame>
+    )
+  return (
+    <RequestSession
+      {...props}
+      widget={widget}
+      binding={binding}
+      context={props.requestContext}
+      key={JSON.stringify([props.requestContext.env.board, publicWidgetBinding(binding)])}
+    />
+  )
+}
+
+function RequestSession({
+  binding,
+  widget,
+  context,
+  ...props
+}: PanelProps & { binding: Binding; widget: SessionWidget; context: Context }) {
+  const { panel } = props
   const [last, setLast] = useState<number>()
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -88,23 +110,6 @@ function RequestSession({
     [context, binding, panel.id],
   )
   const stale = last !== undefined && now - last >= 120000
-  if (!widget)
-    return (
-      <PanelFrame panel={panel} busy={false} error>
-        <strong role="alert">⚠ Invalid widget manifest</strong>
-      </PanelFrame>
-    )
-  if (
-    widget.mode === 'page' &&
-    (!('pageApproved' in binding) ||
-      binding.pageApproved !== true ||
-      new URL(widget.url).origin === window.location.origin)
-  )
-    return (
-      <PanelFrame panel={panel} busy={false} error>
-        <strong role="alert">⚠ Publisher page denied</strong>
-      </PanelFrame>
-    )
   return (
     <WidgetFrame
       {...props}

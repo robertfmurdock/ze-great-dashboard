@@ -32,6 +32,22 @@ within one port and resolves replies independently of render acknowledgements.
 Host evidence describes exchanges. The widget interprets the entire result.
 [Design record](logs/remote-panels.md#2026-12-18--request-grants-and-disclosure).
 
+### Publisher pages
+
+[Publisher pages](work/archived/DASH-33-federated-request-panel.md) share
+the request route and exchange protocol. The server derives mount approval
+and request access from the same grant. The board author cannot supply
+`pageApproved`. The browser checks that the page origin differs from its
+own and verifies the policy and a separate HTML download before navigation.
+It accepts one port from that window and the exact publisher origin. The
+page receives the resource label, then replies to its own requests.
+
+RoB approved this exception to the pitch's host-controlled CSP for preview
+request pages. The publisher controls assets, storage and onward sharing.
+Only modules use the bootstrap and network restrictions below. Preview
+application documents refuse framing to prevent a redirect into the
+dashboard. See the [framing evidence](logs/remote-panels.md#dash-33--framing-and-approval).
+
 ## Authority
 
 Keep the actual signal as the panel type. An optional strict `widget` block selects replacement
@@ -43,7 +59,7 @@ handoff. The host keeps identity, source, observation age, delayed updates and s
 Widget-owned evidence always carries a separate authority warning. Report bounded failure
 categories through the diagnostic sink, never exception text from foreign code.
 
-## Execution
+## Module execution
 
 Serve a versioned, environment-free bootstrap route from the dashboard server outside the
 immutable client path and bearer API. Require an opaque scripts-only sandbox, including on

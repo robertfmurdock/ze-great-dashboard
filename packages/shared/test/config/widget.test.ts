@@ -94,6 +94,51 @@ describe('widget configuration', () => {
 
 describe('request widget configuration', () => {
   const pin = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
+  const pages = new URL('../../../../examples/widgets/pages/', import.meta.url)
+  function pageBoard() {
+    return parse(
+      readFileSync(new URL('../../../../boards/publisher-page.yaml', import.meta.url), 'utf8'),
+    )
+  }
+  test(
+    'a board author cannot supply the server mount approval',
+    mint({
+      setup: () => {
+        const board = pageBoard()
+        board.boards.requests.panels[0].request_widget.pageApproved = true
+        return board
+      },
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result) =>
+        expect(result.error?.issues).toMatchObject([
+          {
+            path: ['boards', 'requests', 'panels', 0, 'request_widget'],
+            keys: ['pageApproved'],
+          },
+        ]),
+    }),
+  )
+  test(
+    'the page example pins the supplied HTML and author policy',
+    mint({
+      setup: () => {
+        return {
+          manifest: pageBoard().boards.requests.panels[0].request_widget.manifest,
+          html: readFileSync(new URL('v2.html', pages), 'utf8'),
+          policy: readFileSync(new URL('policy.txt', pages), 'utf8'),
+        }
+      },
+      exercise: ({ manifest }) => readWidgetManifest(manifest),
+      verify: (release, { html, policy }) => {
+        expect(release?.widget).toMatchObject({
+          mode: 'page',
+          integrity: pin(html),
+          security_policy: { integrity: pin(policy) },
+        })
+      },
+    }),
+  )
+
   const entryUrl = 'https://widgets.example.org/feed.js?k=b&k=a%2Fb'
   const runtime = {
     name: '@team/runtime/client',

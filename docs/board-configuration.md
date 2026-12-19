@@ -713,7 +713,9 @@ setting before turning off incubation.
 ### Approve a publisher page
 
 Use this preview option when you trust a team to run a separate web
-application with the entire API reply. Start with the
+application with the entire API reply. The administrator grants access and
+the board author selects the page. Opening the board can contact the
+publisher immediately, without asking each viewer for consent. Start with the
 [page board](../boards/publisher-page.yaml), [grant array](../examples/widgets/pages/grants.json)
 and [publisher instructions](widget-author.md#publish-a-page). The domains
 are placeholders. The [viewer and credential rules](#approve-a-widget-request)

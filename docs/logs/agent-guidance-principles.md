@@ -827,3 +827,24 @@ RoB scoped the risk addressed by fetching a page before framing it.
 
 Recorded for the experiment. The proposed check targets accidental release
 drift at a trusted publisher. No promotion to a production grant rule.
+
+## Publisher page opt-in — 2026-12-18
+
+Reviewing [DASH-33](../work/archived/DASH-33-federated-request-panel.md),
+RoB accepted publisher control of dependencies, storage, network access
+and onward sharing of the full response on these grounds.
+
+> 1. yep, on the grounds that its another opt in that board users are choosing to embrace.
+
+Asked whether this means the server administrator and board author opt in
+without a separate consent prompt for each viewer, RoB confirmed
+
+> yes that is.
+
+After discussion of the exact origin, release grant and framing decision,
+RoB concluded
+
+> ok good. all approved. time for refactors and testing improvmene ts and close out work yeah?
+
+Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for preview
+request pages. This does not choose a default extension model.

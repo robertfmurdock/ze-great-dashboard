@@ -103,3 +103,15 @@ distinguish a fresh built-in reading from stale data after an HTTP 503.
 The directory passed browser visibility assertions with white text on a white
 frame. Looking at the first laptop capture immediately exposed the missing
 background. Inspect one capture before repeating cases across sizes.
+
+## 2026-12-19 — [DASH-33](../work/archived/DASH-33-federated-request-panel.md)
+
+Waiting for three startup deadlines hid the distinction between blocking
+a document and ignoring a greeting. Observing the navigation directly and
+advancing browser time after the other greetings cut the 12 focused cases
+from 29.6 to 4.9 seconds locally. The same faults still failed. Use the
+event that proves the boundary before waiting for a timeout warning.
+
+The HTTPS fixture calculated pins from its inputs. A one-byte change could
+therefore leave the published example out of sync while the browser stayed
+green. Check the example's own pins separately when a fixture rewrites URLs.

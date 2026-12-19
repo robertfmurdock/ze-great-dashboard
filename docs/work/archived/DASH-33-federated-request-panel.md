@@ -37,19 +37,19 @@ the bearer. Share no viewer token, identity or host readings with the page.
    policy, both readable by the board via CORS. Serve identical HTML to
    verification and navigation. Publish a fresh URL and digest together
    on upgrade. Budget for two cold HTML transfers.
-2. Extend the [shared manifest](../../../packages/shared/src/widget-manifest.ts)
-   with an explicit page mode. Include the mode, URL, HTML SHA-256, pinned
-   policy and full-reply disclosure in the manifest digest. Preserve existing
-   module manifests and pins. Require independent server approval of the
-   publisher and matching release grant before mounting.
+2. The [shared manifest](../../../packages/shared/src/widget-manifest.ts)
+   includes `widget.mode: page`, URL, HTML SHA-256, pinned policy and
+   full-reply disclosure in the digest. The administrator grants this
+   release and its exact `page_origin`. The board author opts in by
+   selecting it. No separate viewer consent prompt appears.
 3. The viewer's browser verifies policy and HTML directly from the publisher
    without credentials or redirects on those fetches. It then navigates a
    referrer-suppressed iframe with only allow-scripts and allow-same-origin.
    The [HTML check](../../logs/remote-panels.md#dash-32-entrypoint-verification)
    catches drift in fetched bytes. It cannot authenticate the subsequent
    navigation or any dependencies. Never proxy or host publisher code.
-4. Adapt [session startup](../../../packages/client/src/widget-session.ts)
-   to accept one page handshake from the exact origin and frame window.
+4. [Session startup](../../../packages/client/src/widget-session.ts)
+   accepts one page handshake from the exact origin and frame window.
    Reuse the port, request IDs, failure reporting, timeouts and teardown.
    Close on navigation or replacement and discard late replies. Keep
    readiness separate from [exchange health](../../../packages/client/src/WidgetRequestPanel.tsx).
@@ -95,18 +95,16 @@ into release evidence against the packaged dashboard.
 ## Delivery
 
 `[minor]` behind [ENABLE_PRERELEASE_FEATURES](../../contributing.md#feature-incubation).
-Human review is required for allowlist changes. Flag them in the implementation
-summary and commit message. RoB must review the publisher trust boundary,
-mixed-board framing and packaged evidence before graduation. Keep
-[module promotion](DASH-24-graduate-request-widgets.md) independent.
+RoB approved the allowlist, publisher trust boundary, mixed-board framing
+and packaged evidence for incubation on 2026-12-18. Keep
+[module promotion](../active/DASH-24-graduate-request-widgets.md) independent.
 No migration, publisher tooling, new proxy endpoint or standing grant
 across releases.
 
 ## Plan
 
-Keep this in preview. Human review of the allowlist is required. RoB's
-publisher trust, mixed-board framing and release evidence review remains
-open before graduation.
+Closed in preview. Graduation and the primary extension choice are separate
+decisions. No change to the prerelease switch.
 
 ## Execution log
 
@@ -114,6 +112,9 @@ The packaged redirect control loaded a dashboard board in a publisher
 frame before destination protection. The browser and grant decisions,
 including the laptop layout correction, are in the
 [framing log](../../logs/remote-panels.md#dash-33--framing-and-approval).
+
+Commit `7222390` delivered the trial. The closeout separates permission
+checks from live exchange state and verifies the example's own pins.
 
 ## Closeout review
 
@@ -133,7 +134,10 @@ readiness distinct from failed or stale exchanges.
 
 ### Test walkthrough
 
-- [v1 and v2 displays the selected history](../../../e2e/widget-upgrades.spec.ts#L566)
+- [The page example pins the supplied HTML and author policy](../../../packages/shared/test/config/widget.test.ts#L122)
+  caught one extra byte in the HTML. [A board author cannot supply the server mount approval](../../../packages/shared/test/config/widget.test.ts#L104)
+  failed when the nested request binding accepted unknown fields.
+- [v1 displays the selected history and v2 displays the selected history](../../../e2e/widget-upgrades.spec.ts#L566)
   exercise a real click beside a working module. Only v2 retrieves the
   chart. The HTTPS upstream checks the bearer and GraphQL operation.
   [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades.spec.ts#L609)
@@ -142,17 +146,17 @@ readiness distinct from failed or stale exchanges.
   isolates the header from changed bytes.
 - [Redirect cannot render dashboard HTML beside a working module](../../../e2e/widget-upgrades.spec.ts#L656)
   observes document commits. Ignoring the sender checks lost the timeout in
-  [the different-origin redirect](../../../e2e/widget-upgrades.spec.ts#L691)
-  and [the approved-origin sibling](../../../e2e/widget-upgrades.spec.ts#L700).
-  [Navigation closes the page](../../../e2e/widget-upgrades.spec.ts#L721),
-  [denied request leaves readiness visible](../../../e2e/widget-upgrades.spec.ts#L732)
-  and [an old reply stays visible with a stale warning](../../../e2e/widget-upgrades.spec.ts#L744)
+  [the different-origin redirect](../../../e2e/widget-upgrades.spec.ts#L700)
+  and [the approved-origin sibling](../../../e2e/widget-upgrades.spec.ts#L709).
+  [Navigation closes the page](../../../e2e/widget-upgrades.spec.ts#L730),
+  [denied request leaves readiness visible](../../../e2e/widget-upgrades.spec.ts#L741)
+  and [an old reply stays visible with a stale warning](../../../e2e/widget-upgrades.spec.ts#L753)
   separate session failure from exchange evidence.
 - [Authorized viewer submits a custom body directly](../../../packages/server/test/widget-request.test.ts#L605)
-  anchors the [re-pinned changes](../../../packages/server/test/widget-request.test.ts#L623),
-  [grant and call substitutions](../../../packages/server/test/widget-request.test.ts#L649),
-  [withdrawal](../../../packages/server/test/widget-request.test.ts#L664) and
-  [anonymous viewer](../../../packages/server/test/widget-request.test.ts#L675).
+  anchors the [re-pinned changes](../../../packages/server/test/widget-request.test.ts#L630),
+  [grant and call substitutions](../../../packages/server/test/widget-request.test.ts#L657),
+  [withdrawal](../../../packages/server/test/widget-request.test.ts#L674) and
+  [anonymous viewer](../../../packages/server/test/widget-request.test.ts#L685).
   Each refusal checks zero upstream calls. Omitting the origin comparison
   changed missing and different origin refusals to 200.
 - [Packaged editor schemas](../../../scripts/published/client.test.mjs#L109),
@@ -167,7 +171,18 @@ readiness distinct from failed or stale exchanges.
 The publisher controls the application. The dashboard can verify one
 download and the sender origin, never the dependency graph or the actual
 navigation bytes. The matched permission serves both routes without a
-second credential policy. Retain the module bootstrap's own framing rule.
+second credential policy. The client checks permission before starting
+exchange timers. Page verification and module URL construction are separate
+from shared session lifecycle and port handling. Keep that shared path so
+navigation and late replies receive the same treatment in both modes.
+
+### Test review
+
+The redirect check now observes the document Chromium commits. The sender
+tests advance controlled time after observing the actual greeting. Allowing
+self framing or skipping sender checks broke the corresponding assertions.
+The direct-call test verifies the viewer's custom body at the upstream.
+Release substitutions use structured changes to the original fields.
 The layout review compared the mixed board at 1280×720 and 2560×1440.
 The revised example fits all three rows. The test review replaced a mocked
 missing-CORS response that also changed bytes with a real header omission.

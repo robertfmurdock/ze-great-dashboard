@@ -236,8 +236,14 @@ roll back via one server environment variable.
   that lets publishers evolve their builds and browsers resolve modules. Preserve existing
   executable and data grant checks unless a replacement trust model is explicitly approved.
 - Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
-- For request widgets trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
-- For request widgets block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
+- For request modules trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
+- For request modules block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
+- For publisher pages the server administrator approves the exact dedicated HTTPS
+  origin and pinned release. The board author opts in by selecting it. No per-viewer
+  prompt is required. Trust everyone deploying there with the full reply. The publisher
+  controls dependencies, images, storage and network access. The HTML digest checks
+  one download and cannot attest the navigation. Keep dashboard documents out of
+  publisher frames and check both the sender origin and frame window.
 - For widget-initiated requests the widget builds the entire request body. The dashboard
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream

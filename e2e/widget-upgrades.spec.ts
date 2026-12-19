@@ -657,27 +657,30 @@ test.describe('publisher pages', () => {
     mint({
       setup: async () => {
         const destination = new URL('/boards/preview', baseURL).href
-        const rendered: string[] = []
-        page.on('framenavigated', (frame) => rendered.push(frame.url()))
         await page.route('**/pages/v1.html', (route) =>
           route.request().isNavigationRequest()
             ? route.fulfill({ status: 302, headers: { location: destination } })
             : route.continue(),
         )
+        // Chromium commits an error document when the destination refuses framing.
         const redirected = page.waitForRequest(destination)
-        return { destination, rendered, redirected }
+        const committed = page.waitForEvent(
+          'framenavigated',
+          (frame) => frame.url() === destination || frame.url().startsWith('chrome-error:'),
+        )
+        return { destination, redirected, committed }
       },
       exercise: () => openBoard(page, 'v1'),
-      verify: async (moduleFrame, { destination, rendered, redirected }) => {
+      verify: async (moduleFrame, { destination, redirected, committed }) => {
         await redirected
-        await expect(page.getByText(/Widget timed out/)).toBeVisible({ timeout: 12000 })
-        expect(rendered).not.toContain(destination)
+        expect((await committed).url()).not.toBe(destination)
         await expect(
           moduleFrame.getByRole('button', { name: 'simple style local jsx client' }),
         ).toBeVisible()
       },
     }))
   async function observeGreeting(page: Page) {
+    await page.clock.install()
     await page.addInitScript(() =>
       window.addEventListener('message', (event) => {
         if (event.data === 'widget-page-v1') document.title = 'Greeting received'
@@ -686,7 +689,13 @@ test.describe('publisher pages', () => {
   }
   async function expectTimeout(page: Page) {
     await expect(page).toHaveTitle('Greeting received')
-    await expect(page.getByText(/Widget timed out/)).toBeVisible({ timeout: 12000 })
+    await expect(
+      page
+        .frameLocator('iframe[title="Widget for feed"]')
+        .getByRole('button', { name: 'simple style local jsx client' }),
+    ).toBeVisible()
+    await page.clock.fastForward(8000)
+    await expect(page.getByRole('alert').filter({ hasText: 'Widget timed out' })).toBeVisible()
   }
   test('ignores a greeting after a redirect to a different origin', ({ page }) =>
     mint({

@@ -251,13 +251,15 @@ request entry and dependency URLs in incubation. The manifest pin covers the com
 
 [DASH-28](work/archived/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)
 to incubating request modules. Reload open boards after grant changes.
+RoB approved the image origin allowlist for incubation on 2026-12-18.
 
-[DASH-33](work/active/DASH-33-federated-request-panel.md) adds [publisher pages](board-configuration.md#approve-a-publisher-page)
+[DASH-33](work/archived/DASH-33-federated-request-panel.md) adds [publisher pages](board-configuration.md#approve-a-publisher-page)
 to preview request panels. A server grant names the page origin and exact
 release. The publisher controls navigation, storage, dependencies and onward
-sharing. Preview application HTML refuses framing. Allowlist and publisher
-trust review remain open.
-RoB approved the image origin allowlist for incubation on 2026-12-18.
+sharing. Preview application HTML refuses framing. RoB approved the page
+allowlist, publisher trust model, framing policy and packaged evidence for
+incubation on 2026-12-18. The administrator and board author opt in.
+Individual viewers receive no consent prompt.
 
 ### The roadmap is execution-oriented here
 

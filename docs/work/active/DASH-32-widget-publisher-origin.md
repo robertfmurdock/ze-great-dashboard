@@ -10,9 +10,8 @@ review: design
 
 Pursue publisher-hosted applications as the first choice for independently
 deployed panels **where the operator trusts the publisher to change the app**.
-Trial a complete request panel with an explicit per-release server grant.
-Keep existing modules separate. No migration, production page mode or new
-authority is approved.
+The approved preview trial uses an explicit per-release grant. Keep
+existing modules separate. The default extension choice remains open.
 
 The deciding benefit is ownership. A team could change framework, split
 chunks or add lazy views without teaching the dashboard its build format.
@@ -75,7 +74,7 @@ operator decision. Leave artifact verification to publisher deployment
 where that trust is acceptable. Requiring a dashboard inventory of chunks
 would bring back the coupling this investigation aims to remove.
 
-## Decision required before expanding authority
+## Approved preview authority
 
 The [pitch](../../original-pitch.md) puts CSP under host control. A publisher
 page departs from that choice. A restricted board still controls viewers.
@@ -83,8 +82,8 @@ It cannot keep an approved publisher from forwarding received data, using
 available publisher storage or changing its own CSP. Even an unprivileged
 embed exposes a browser visit and may use an existing publisher session.
 
-**Can an operator approve a specific page release while trusting its
-publisher with onward disclosure of the full reply?** The proposal requires
+RoB approved trusting a publisher with the full reply when the administrator
+grants access and the board author selects the page. The contract requires
 fresh release approval and keeps the endpoint, resource and credential
 independently administered. There is no standing grant across releases.
 
@@ -109,9 +108,9 @@ route with synthetic credentials. It supports these choices for review.
   privileged frame on a mixed board while preserving legitimate embedding.
   A handshake check alone cannot prevent document loading.
 
-[DASH-33](DASH-33-federated-request-panel.md) implements the
-prerelease trial. Review its packaged evidence before choosing the primary
-extension model. Target browser cache behavior
+[DASH-33](../archived/DASH-33-federated-request-panel.md) completed the
+prerelease trial. RoB approved its packaged evidence. Decide separately
+whether to recommend pages as the primary extension model. Target browser cache behavior
 under normal certificate trust remains unverified.
 Keep [DASH-24](DASH-24-graduate-request-widgets.md) independent.
 
