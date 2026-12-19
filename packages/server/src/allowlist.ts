@@ -231,8 +231,25 @@ function readingScopeJson(scope: object) {
   })
 }
 
+function panelReadingScope(panel: Panel, source: Source | undefined) {
+  return {
+    type: panel.type,
+    source,
+    pipeline: panel.pipeline,
+    build_events: panel.build_events,
+    test_results: panel.test_results,
+    github_checks: panel.github_checks,
+    contributors: panel.contributors || undefined,
+    widget: panel.widget,
+    contributors_widget: panel.contributors_widget,
+    url: panel.url,
+    json_path: panel.json_path,
+    link: panel.link,
+  }
+}
+
 function readingBindings(config: BoardConfig | undefined, settings: WidgetSettings) {
-  const readings = z
+  const readingGrants = z
     .array(z.record(z.string(), z.unknown()))
     .parse(JSON.parse(settings.readings ?? '[]'))
   const bindings = new Map<Panel, string>()
@@ -240,25 +257,13 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
     for (const panel of board.panels) {
       if (!panel.widget && !panel.contributors_widget) continue
       const source = panel.source ? config?.sources[panel.source] : undefined
-      const scope = readingScopeJson({
-        type: panel.type,
-        source,
-        pipeline: panel.pipeline,
-        build_events: panel.build_events,
-        test_results: panel.test_results,
-        github_checks: panel.github_checks,
-        contributors: panel.contributors || undefined,
-        widget: panel.widget,
-        contributors_widget: panel.contributors_widget,
-        url: panel.url,
-        json_path: panel.json_path,
-        link: panel.link,
-      })
+      const scopeJson = readingScopeJson(panelReadingScope(panel, source))
       if (credentialed(source)) {
-        const binding = JSON.parse(scope)
-        if (!readings.some((grant) => isDeepStrictEqual(grant, binding))) continue
+        // Compare the same fields we pin, omitting absent optional properties.
+        const scope = JSON.parse(scopeJson)
+        if (!readingGrants.some((grant) => isDeepStrictEqual(grant, scope))) continue
       }
-      bindings.set(panel, contentPin(scope))
+      bindings.set(panel, contentPin(scopeJson))
     }
   }
   return bindings

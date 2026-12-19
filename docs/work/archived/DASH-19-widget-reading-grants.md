@@ -137,7 +137,7 @@ policy, slot minimization and private channel checks on approval.
   The packaged browser uses real app route decisions with controlled readings and
   publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L526) withdraws
   the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L546)
-  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L681)
+  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L669)
   completes the old request after the replacement reading.
 - [Denied slot layout](../../../e2e/contributors.spec.ts#L396) exercises narrow and
   wall displays with live timing, test totals and contributor detail. During review
@@ -175,3 +175,20 @@ One client decision avoids disagreeing disclosures. Moving raw envelopes into th
 Security dialog was unnecessary. Reusing the same app routes for browser fixtures
 catches changes in the binding format. Controlled observations isolate browser
 presentation from GitHub's live activity.
+
+### 2026-12-18 follow-up review after approval
+
+The [polling hook](../../../packages/client/src/usePanelSignals.ts) now delegates
+binding checks and display selection to [useWidgetReadings](../../../packages/client/src/useWidgetReadings.ts).
+Polling still schedules from the host estimate. The completion and late-response
+scenarios above cover the caller across this split. The allowlist now lists the
+scope fields in `panelReadingScope`. The grant comparison and poll binding still
+use the same serialized fields. This refactor requires human allowlist review
+separately from approval through `3657bb6`.
+
+[A failed poll without a binding withdraws widget access but keeps the last host reading](../../../packages/client/test/usePanelSignals.test.tsx#L703)
+starts with a successful delivery and follows it with an unreadable HTTP 503.
+Removing revocation made the access assertion fail. The packaged withdrawal
+scenario above separately proves that a successful poll updates the built-in
+display. Keeping both checks covers the different outcomes without adding
+another browser fixture.

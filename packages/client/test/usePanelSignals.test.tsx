@@ -629,19 +629,7 @@ describe('reading grants across board changes', () => {
       setup: () => {
         clock()
         const memory = new BrowserPanelMemory({ getItem: () => null, setItem: () => {} })
-        const readingBinding = 'current'
-        const panel = {
-          id: 'build',
-          type: 'pipeline-status',
-          source: 'ci',
-          pipeline: 'release',
-          readingBinding,
-          widget: {
-            url: 'https://example.org/current.js',
-            integrity: 'pin',
-            security_policy: { url: 'https://example.org/policy', integrity: 'policy' },
-          },
-        }
+        const panel = { ...widgetPanel('current'), source: 'ci', pipeline: 'release' }
         memory.recordCompletedRun(
           {
             board: env.board,
@@ -683,19 +671,9 @@ describe('reading grants across board changes', () => {
       setup: async () => {
         const diagnostics = recordingSink()
         const previous = pendingFetch()
-        const panel = (readingBinding: string) => ({
-          id: 'build',
-          type: 'pipeline-status',
-          readingBinding,
-          widget: {
-            url: `https://example.org/${readingBinding}.js`,
-            integrity: 'pin',
-            security_policy: { url: 'https://example.org/policy', integrity: 'policy' },
-          },
-        })
-        const replacement = panel('new')
+        const replacement = widgetPanel('new')
         const hook = renderHook((board: Board) => usePanelSignals({ board, env, diagnostics }), {
-          initialProps: { panels: [panel('old')] },
+          initialProps: { panels: [widgetPanel('old')] },
         })
         previous.fetcher.mockResolvedValueOnce(
           new Response(envelope('failed'), { headers: { 'x-dashboard-reading': 'new' } }),
@@ -719,3 +697,52 @@ describe('reading grants across board changes', () => {
     }),
   )
 })
+
+describe('widget reading withdrawal', () => {
+  it(
+    'a failed poll without a binding withdraws widget access but keeps the last host reading',
+    mint({
+      setup: async () => {
+        clock()
+        const panel = {
+          ...widgetPanel('current'),
+          refresh: '1s' as Board['panels'][number]['refresh'],
+        }
+        const body = envelope('failed')
+        const pending = pendingFetch()
+        const input = { env, diagnostics: recordingSink(), board: { panels: [panel] } }
+        const hook = renderHook(() => usePanelSignals(input))
+        await act(async () =>
+          pending.resolve(
+            new Response(body, { headers: { 'x-dashboard-reading': panel.readingBinding } }),
+          ),
+        )
+        const initiallyAllowed = hook.result.current.readingAllowed(panel)
+        pending.fetcher.mockResolvedValueOnce(new Response('Unavailable', { status: 503 }))
+        return { hook, panel, body, initiallyAllowed }
+      },
+      exercise: async () => {
+        await act(async () => vi.advanceTimersByTimeAsync(1000))
+      },
+      verify: (_, { hook, panel, body, initiallyAllowed }) => {
+        expect(initiallyAllowed).toBe(true)
+        expect(hook.result.current.readingAllowed(panel)).toBe(false)
+        expect(hook.result.current.signals.build).toEqual(JSON.parse(body))
+        expect(hook.result.current.updateHealth.build?.consecutiveFailures).toBe(1)
+      },
+    }),
+  )
+})
+
+function widgetPanel(readingBinding: string) {
+  return {
+    id: 'build',
+    type: 'pipeline-status',
+    readingBinding,
+    widget: {
+      url: `https://example.org/${readingBinding}.js`,
+      integrity: 'pin',
+      security_policy: { url: 'https://example.org/policy', integrity: 'policy' },
+    },
+  }
+}
