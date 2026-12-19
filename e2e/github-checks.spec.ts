@@ -72,6 +72,71 @@ test('opens check activity and source details on a pipeline panel', ({ page }) =
   }))
 
 test.describe('commit check progress', () => {
+  test('keeps runway timing separate from age after the first check registers', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: 1280, height: 900 })
+        const observedAt = new Date().toISOString()
+        const commit = 'a'.repeat(40)
+        const name = 'Gradle'
+        const panel = {
+          id: 'build',
+          type: 'pipeline-status',
+          running_animation: 'runway' as const,
+          position: { x: 0, y: 0, w: 4, h: 6 },
+          github_checks: { names: [name, 'Scan'], progress: [name], defer_missing: true },
+        }
+        await stubDashboard(page, { panels: [panel] }, 'ze-great-team', undefined, true)
+        const signal = {
+          type: 'pipeline-status',
+          status: 'running',
+          rawStatus: 'in_progress',
+          name: 'Build',
+          runStartedAt: new Date(Date.now() - 64000).toISOString(),
+          estimatedDurationMs: 160000,
+          githubChecks: {
+            state: 'ok',
+            observedAt,
+            commit,
+            checks: [
+              {
+                id: '1',
+                name,
+                commit,
+                status: 'queued',
+                conclusion: null,
+                provider: null,
+                title: null,
+                summary: null,
+                startedAt: null,
+                completedAt: null,
+                detailsLink: null,
+              },
+            ],
+            missingNames: ['Scan'],
+            moreRunsReported: false,
+            ambiguousWorkflowRuns: false,
+          },
+        }
+        await page.route('**/api/panel/ze-great-team/build', (route) =>
+          route.fulfill({
+            json: { panelId: panel.id, state: 'ok', observedAt, signal, link: null },
+          }),
+        )
+        return { name }
+      },
+      exercise: () => page.goto('/'),
+      verify: async (_, { name }) => {
+        const checks = page.getByRole('region', { name: 'GitHub checks' })
+        await expect(checks.getByText(new RegExp(name))).toBeVisible()
+        await expect(checks.getByText(/Check not found/)).toHaveCount(0)
+        const runway = page.locator('[data-running-progress="runway"]')
+        const age = page.getByText(/Started 1m ago/)
+        await expect(age).toBeInViewport()
+        await expect(runway.getByText(/~2:40/)).toBeInViewport()
+        expect(await runway.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+      },
+    }))
   const gradle =
     '### Running now\n- `:app:test` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- `:app:compileKotlin — from cache`'
   const browser = 'Running shard 3 of 8 · Firefox'

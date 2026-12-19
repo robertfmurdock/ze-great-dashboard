@@ -204,21 +204,29 @@ const widgetFields = {
 }
 const checkNames = z.array(z.string().min(1)).min(1)
 
-const githubChecksSchema = z
-  .strictObject({
-    names: checkNames,
-    progress: checkNames.optional(),
-  })
-  .superRefine(({ names, progress }, ctx) => {
-    progress?.forEach((name, index) => {
-      if (!names.includes(name))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['progress', index],
-          message: 'Choose an exact name from github_checks.names',
-        })
+const githubChecksSchema = (mode: DashboardMode) =>
+  z
+    .strictObject({
+      names: checkNames,
+      progress: checkNames.optional(),
+      defer_missing: (mode.name === 'prerelease'
+        ? z.boolean()
+        : z.never({
+            error:
+              'Remove defer_missing or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features',
+          })
+      ).optional(),
     })
-  })
+    .superRefine(({ names, progress }, ctx) => {
+      progress?.forEach((name, index) => {
+        if (!names.includes(name))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['progress', index],
+            message: 'Choose an exact name from github_checks.names',
+          })
+      })
+    })
 
 const createPanelSchema = (mode: DashboardMode) =>
   z
@@ -281,7 +289,7 @@ const createPanelSchema = (mode: DashboardMode) =>
       /** Workflow-run artifact carrying a test-count panel's summary. */
       test_results: testResultsArtifactSchema.optional(),
       /** Observe selected check names on the selected GitHub workflow commit. */
-      github_checks: githubChecksSchema.optional(),
+      github_checks: githubChecksSchema(mode).optional(),
     })
     .superRefine((panel, ctx) => {
       if (

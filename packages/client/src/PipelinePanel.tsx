@@ -79,6 +79,7 @@ export function PipelinePanel(props: PanelProps) {
     )
   return (
     <PipelineSignalPanel
+      prerelease={props.prerelease}
       slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
       panel={panel}
       envelope={envelope}
@@ -129,7 +130,21 @@ function RejectedPipelinePanel({
   )
 }
 
+function visibleChecks(signal: PipelineStatus, deferMissing: boolean) {
+  const evidence = signal.githubChecks
+  if (
+    !deferMissing ||
+    evidence?.state !== 'ok' ||
+    (signal.status !== 'queued' && signal.status !== 'running')
+  )
+    return evidence
+  if (!evidence.checks.length && !evidence.ambiguousWorkflowRuns && !evidence.moreRunsReported)
+    return undefined
+  return { ...evidence, missingNames: [] }
+}
+
 function PipelineSignalPanel({
+  prerelease,
   slot,
   panel,
   envelope,
@@ -141,6 +156,7 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
+  prerelease: PanelProps['prerelease']
   slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
@@ -160,7 +176,11 @@ function PipelineSignalPanel({
   }
   const animation = panel.running_animation ?? defaultAnimation ?? 'off'
   const progress = panel.github_checks?.progress
-  const compact = Boolean(progress?.length && signal.githubChecks)
+  const checks = visibleChecks(
+    signal,
+    Boolean(prerelease && panel.github_checks?.defer_missing && !updateHealth),
+  )
+  const compact = Boolean(progress?.length && checks)
   const activeRun = signal.status === 'running' && animation !== 'off'
   const timing = useRunningTiming(signal.runStartedAt, signal.estimatedDurationMs)
   const usesField = activeRun && isRunningFieldAnimation(animation)
@@ -176,7 +196,7 @@ function PipelineSignalPanel({
         )
       }
       layoutMotionKey={signal.status}
-      layout={usesField || usesLegacyProgress || signal.githubChecks ? undefined : 'status-band'}
+      layout={usesField || usesLegacyProgress || checks ? undefined : 'status-band'}
       field={
         usesField ? (
           <RunningField
@@ -218,7 +238,7 @@ function PipelineSignalPanel({
             />
           )}
         </PipelineFacts>
-        {signal.githubChecks && <GithubChecks evidence={signal.githubChecks} progress={progress} />}
+        {checks && <GithubChecks evidence={checks} progress={progress} />}
         <PipelineFacts compact={compact}>
           {signal.branch && (
             <PanelMetadata

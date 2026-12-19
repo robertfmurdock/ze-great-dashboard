@@ -1,8 +1,9 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen } from '@testing-library/react'
-import type { Envelope, Panel } from '@ze-great-dashboard/shared/browser'
+import type { Envelope, Panel, PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import { afterEach, describe, expect, it, test, vi } from 'vitest'
 import { PipelinePanel } from '../src/PipelinePanel.tsx'
+import type { PanelProps } from '../src/panel-props.ts'
 
 const panel: Panel = { id: 'build', type: 'pipeline-status' }
 
@@ -596,6 +597,177 @@ describe('Head commit detail', () => {
           expect(screen.getByText('Failed')).toBeTruthy()
           expect(screen.getByRole('button', { name: label })).toBeTruthy()
         },
+      }),
+    )
+  }
+})
+
+describe('deferred GitHub check warnings', () => {
+  function build(status: PipelineStatus['status'] = 'running') {
+    const observedAt = new Date().toISOString()
+    const githubChecks = {
+      state: 'ok' as const,
+      observedAt,
+      commit: 'a'.repeat(40),
+      missingNames: ['Gradle', 'Scan'],
+      checks: [],
+      moreRunsReported: false,
+      ambiguousWorkflowRuns: false,
+    }
+    return {
+      prerelease: true,
+      panel: {
+        ...panel,
+        running_animation: 'off',
+        github_checks: { names: githubChecks.missingNames, defer_missing: true },
+      },
+      envelope: {
+        panelId: panel.id,
+        state: 'ok',
+        observedAt,
+        link: null,
+        signal: { type: 'pipeline-status', name: 'Build', status, rawStatus: status, githubChecks },
+      },
+    } satisfies PanelProps
+  }
+
+  for (const [status, label] of [
+    ['running', 'Running'],
+    ['queued', 'Queued'],
+  ] as const) {
+    test(
+      `omits the empty checks region while ${status}`,
+      mint({
+        setup: () => build(status),
+        exercise: (props) => render(<PipelinePanel {...props} />),
+        verify: () => {
+          expect(screen.getByText(label)).toBeTruthy()
+          expect(screen.queryByRole('region', { name: 'GitHub checks' })).toBeNull()
+          expect(screen.queryByText(/Check not found/)).toBeNull()
+        },
+      }),
+    )
+  }
+  test(
+    'shows the first queued check without output and waits for the other name',
+    mint({
+      setup: () => {
+        const props = build()
+        const { signal } = props.envelope
+        const check = {
+          name: 'Gradle',
+          id: '1',
+          commit: signal.githubChecks.commit,
+          status: 'queued',
+          conclusion: null,
+          provider: null,
+          title: null,
+          summary: null,
+          startedAt: null,
+          completedAt: null,
+          detailsLink: null,
+        }
+        const next = {
+          ...props.envelope,
+          signal: {
+            ...signal,
+            githubChecks: { ...signal.githubChecks, checks: [check], missingNames: ['Scan'] },
+          },
+        }
+        const view = render(<PipelinePanel {...props} />)
+        return { props, view, next, check }
+      },
+      exercise: ({ props, view, next }) =>
+        view.rerender(<PipelinePanel {...props} envelope={next} />),
+      verify: (_, { check }) => {
+        expect(screen.getByText(new RegExp(`${check.name} · ${check.status}`))).toBeTruthy()
+        expect(screen.queryByText(/Check not found/)).toBeNull()
+      },
+    }),
+  )
+  test(
+    'keeps lookup errors visible before registration',
+    mint({
+      setup: () => {
+        const props = build()
+        const githubChecks = {
+          state: 'error',
+          observedAt: props.envelope.observedAt,
+          error: { kind: 'unreachable', message: 'offline' },
+        }
+        return {
+          ...props,
+          envelope: { ...props.envelope, signal: { ...props.envelope.signal, githubChecks } },
+        }
+      },
+      exercise: (props) => render(<PipelinePanel {...props} />),
+      verify: () => expect(screen.getByText(/Checks unavailable: offline/)).toBeTruthy(),
+    }),
+  )
+  for (const [status, label] of [
+    ['passed', 'Passed'],
+    ['failed', 'Failed'],
+    ['cancelled', 'Cancelled'],
+  ] as const) {
+    test(
+      `restores missing names when the workflow finishes as ${status}`,
+      mint({
+        setup: () => {
+          const props = build()
+          const view = render(<PipelinePanel {...props} />)
+          return { view, finished: build(status) }
+        },
+        exercise: ({ view, finished }) => view.rerender(<PipelinePanel {...finished} />),
+        verify: () => {
+          expect(screen.getByText(label)).toBeTruthy()
+          expect(screen.getByText(/Check not found: Gradle/)).toBeTruthy()
+        },
+      }),
+    )
+  }
+  for (const [field, warning] of [
+    ['ambiguousWorkflowRuns', /association is unclear/],
+    ['moreRunsReported', /this list is incomplete/],
+  ] as const) {
+    test(
+      `preserves ${field} before any selected check appears`,
+      mint({
+        setup: () => {
+          const props = build()
+          props.envelope.signal.githubChecks[field] = true
+          return props
+        },
+        exercise: (props) => render(<PipelinePanel {...props} />),
+        verify: () => {
+          expect(screen.getByText(warning)).toBeTruthy()
+          expect(screen.queryByText(/Check not found/)).toBeNull()
+        },
+      }),
+    )
+  }
+  for (const [reason, arrange] of [
+    ['without preview', () => ({ ...build(), prerelease: false })],
+    [
+      'without panel opt-in',
+      () => {
+        const props = build()
+        return {
+          ...props,
+          panel: { ...panel, github_checks: { names: props.panel.github_checks.names } },
+        }
+      },
+    ],
+    [
+      'when updates stall',
+      () => ({ ...build(), updateHealth: { consecutiveFailures: 1, message: 'offline' } }),
+    ],
+  ] as const) {
+    test(
+      `shows missing names ${reason}`,
+      mint({
+        setup: () => arrange(),
+        exercise: (props) => render(<PipelinePanel {...props} />),
+        verify: () => expect(screen.getByText(/Check not found: Gradle/)).toBeTruthy(),
       }),
     )
   }

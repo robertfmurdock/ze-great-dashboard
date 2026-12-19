@@ -102,3 +102,7 @@
 .facts > * {
   min-width: 0;
 }
+
+.facts > [data-running-progress="runway"] {
+  flex-basis: 100%;
+}

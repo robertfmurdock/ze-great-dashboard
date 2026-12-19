@@ -85,6 +85,7 @@ locally. The current implementation includes:
 - Opt-in named GitHub checks on a selected Actions run's commit, with bounded check reads and
   incomplete or unavailable evidence disclosed alongside the workflow result.
   [Selected running check previews](work/archived/DASH-16-github-check-progress.md#result) are supported and opt-in.
+  [Deferring missing check warnings](work/active/DASH-34-defer-missing-checks.md) is in preview.
 - GitLab CI `pipeline-status` panels with the same bounded server contract, including GitLab.com
   and configured self-managed instances.
 - Azure DevOps `pipeline-status` panels with the same bounded server contract.

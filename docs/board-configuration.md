@@ -349,10 +349,33 @@ viewers; producers should not put secrets in titles or summaries.
 The dashboard reads at most one page of 100 latest check runs per panel refresh. It indicates when
 GitHub reports more than that page, but GitHub's own listing limits can also omit checks. Separate
 panels and viewers make separate requests. Each refresh also reads the workflow, so configure polling
-with your GitHub rate limit in mind. If a check is absent or cannot be read, the panel says so;
-the workflow result remains visible. GitHub Apps and fine-grained tokens need repository
+with your GitHub rate limit in mind. By default, the panel flags missing or unreadable checks.
+The workflow result remains visible. GitHub Apps and fine-grained tokens need repository
 **Checks: read**, in addition to the permissions required for workflow reads. Public repositories
 may be readable without a token.
+
+#### Wait for checks to register (prerelease)
+
+If a job starts later in the build, you can delay **Check not found** warnings for
+that panel. Ask the operator to enable `ENABLE_PRERELEASE_FEATURES=true` and use
+`board-config.prerelease.schema.json` for the same release. Replace the build
+panel's check selection above with this block.
+
+```yaml
+github_checks:
+  names: [Gradle, Security scan]
+  defer_missing: true
+```
+
+While the workflow is queued or running, the checks section stays out of the way
+until a selected check or a warning appears. Even a queued check with no output
+appears immediately. Silence makes no promise that a check will run or pass.
+Missing names return when the workflow ends, including on success, failure or
+cancellation, or if dashboard updates stall. Lookup failures, incomplete listings
+and uncertain workflow associations remain visible.
+
+You can combine this with `progress` below. It adds no requests or permissions.
+Remove `defer_missing` to restore immediate warnings or before disabling prerelease features.
 
 #### Preview selected check summaries
 

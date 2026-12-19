@@ -674,7 +674,10 @@ describe('the panel route', () => {
           head_sha: selected.head_sha,
         }
         const missingName = 'Missing analysis'
-        const configuredPanel = { ...panel, github_checks: { names: [selected.name, missingName] } }
+        const configuredPanel = {
+          ...panel,
+          github_checks: { names: [selected.name, missingName], defer_missing: true },
+        }
         const fetcher = vi.fn(async (url: string) =>
           url.includes('/check-runs')
             ? Response.json(checks)
@@ -684,7 +687,10 @@ describe('the panel route', () => {
               ),
         )
         const app = createApp({
-          config: loadConfig({ ASSET_PATH: 'https://assets.example.com/1.0.0' }),
+          config: loadConfig({
+            ENABLE_PRERELEASE_FEATURES: 'true',
+            ASSET_PATH: 'https://assets.example.com/1.0.0',
+          }),
           boardConfig: {
             sources: { github: source },
             boards: { 'ze-great-team': { panels: [configuredPanel] } },
