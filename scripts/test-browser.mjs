@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url)
 const useDocker = process.env.PLAYWRIGHT_DOCKER !== '0'
 const noBuild = process.argv.includes('--no-build')
 const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== '--no-build')
+const runInstalledExample = playwrightArguments.length === 0
 const checkResultsDirectory = process.env.CHECK_RESULTS_DIR
 const playwrightVersion = require('@playwright/test/package.json').version
 const composeProject = `ze-great-dashboard-browser-${process.pid}`
@@ -139,6 +140,14 @@ try {
         PW_UPGRADE_ENDPOINT: await endpoint('widget-upgrades'),
       }
     }
+  }
+
+  if (exitCode === 0 && !interruptedBy && runInstalledExample) {
+    exitCode = (
+      await run(process.execPath, ['scripts/test-widget-install.mjs'], {
+        env: browserTestEnvironment(testEnvironment),
+      })
+    ).exitCode
   }
 
   if (exitCode === 0 && !interruptedBy) {

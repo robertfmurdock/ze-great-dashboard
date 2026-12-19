@@ -112,7 +112,7 @@ async function stagePackage(packageSpec, destinationDirectory) {
     delete manifest.dependencies
     delete manifest.devDependencies
     delete manifest.exports
-    manifest.files = ['client', 'widgets', 'README.md', 'LICENSE']
+    manifest.files = ['client', 'testing', 'widgets', 'README.md', 'LICENSE']
     await stageReleaseBoard(
       destinationDirectory,
       manifest,

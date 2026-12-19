@@ -232,6 +232,9 @@ See the [trust decisions](remote-panel-design.md).
 [request panel](board-configuration.md#approve-a-widget-request) with separate server
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
+[DASH-30](work/active/DASH-30-widget-test-harness.md) exercises the
+[installed test dashboard](../packages/client/README.md#test-a-request-module-in-chromium)
+from the client tarball. Public entry point and version pairing await owner review.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

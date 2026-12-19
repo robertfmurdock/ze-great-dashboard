@@ -23,9 +23,10 @@ expectations and cleanup of their upstream data.
 
 ## Feature flow
 
-Today the [packaged scenarios](../../../e2e/widget-requests.spec.ts) exercise
-the host inside this repository. Expose a public test helper and Playwright
-example that start and stop an isolated installation from a clean project.
+The [installed example](../../../examples/widget-test/queue.spec.mjs) imports
+the Node helper from the client release. Its child serves the matching assets
+and production proxy on separate loopback ports. Playwright supplies publisher
+responses. The example owns its HTTPS service and synthetic issuer.
 
 ```mermaid
 flowchart LR
@@ -58,10 +59,48 @@ While [DASH-24](DASH-24-graduate-request-widgets.md) is open, demonstrate
 rejection with preview off and the working example with
 `ENABLE_PRERELEASE_FEATURES=true`. No new proxy permissions.
 
-## Plan
+## Remaining plan
 
-1. Package the helper and clean-install example with a controlled upstream.
-   Prove authorization, integrity, polling, image independence and teardown
-   through public interfaces in the release gate.
-2. Document and exercise a caller-supplied HTTPS upstream with a disposable
-   local service and CA. Require no consumer stack or live credentials.
+RoB to review the public import
+`@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs`
+and pairing the host with assets in one release. The bundled server adds
+about 2.8 MiB unpacked to the npm install outside the deployed asset directory.
+No external stack, live credential or consumer adoption is required.
+
+## Closeout review
+
+### Component map
+
+[Packaging](../../../scripts/package-layout.mjs) keeps the built queue example
+and test host outside client/. [startDashboard](../../../examples/widget-test/dashboard.mjs)
+forks [the host](../../../packages/server/widget-test-host.mjs) with only the
+optional CA path in its environment. It passes settings over IPC and discards
+child output. Only the board read is synthetic. Production startup owns schema,
+viewer policy, grants and TLS. The widget owns polling and failure display.
+The [fixture](../../../examples/widget-test/fixture.mjs) owns keys and API
+state. Keeping that outside the helper lets authors substitute their own service.
+
+### Test walkthrough
+
+The [offline install](../../../scripts/test-widget-install.mjs) uses a temporary
+project and links only runner tools. The approved logo scenario checks the body,
+authorization and browser traffic. Changed static dependency, wrong grant and
+untrusted certificate each require visible failure and zero HTTP deliveries.
+Signed member and outsider exercise the same proxy call with distinct subjects.
+Preview off refuses startup. Withdrawing image approval requires the fallback
+and a current count. Polling replaces the reading and credential revocation
+clears it. A thrown scenario must leave its listener unreachable.
+[Downloaded diagnostics](../../../e2e/widget-requests.spec.ts) separately check
+the packaged incident panel. The browser example uses public access and the
+signed tests cover proxy admission without an interactive login.
+
+Injected a returned disposable bearer and a widget retaining the prior count
+into generated files. Only the leak and revocation scenarios failed, observing
+the token and stale `3 open` respectively. Rebuild removes both mutations.
+
+### Process retrospective
+
+The gate initially mistook its own reporter arguments for a focused run.
+[Checking the browser log](../../logs/remote-panels.md#2026-12-19--installed-request-widget-tests)
+exposed the missing scenarios. Decide whether a run is focused before adding
+reporters. No extra test runner or new production permission was needed.

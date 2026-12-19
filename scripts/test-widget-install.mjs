@@ -1,0 +1,28 @@
+import { execFileSync } from 'node:child_process'
+import { copyFile, mkdir, mkdtempDisposable, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { pack, version } from './published/fixtures.mjs'
+
+await using project = await mkdtempDisposable(join(tmpdir(), 'widget-install-'))
+const cwd = project.path
+const { client } = pack(cwd, version)
+await writeFile(join(cwd, 'package.json'), '{"private":true,"type":"module"}')
+execFileSync(
+  'npm',
+  ['install', '--cache', join(cwd, 'cache'), '--offline', '--ignore-scripts', '--no-audit', client],
+  { cwd, stdio: 'inherit' },
+)
+for (const name of ['@continuous-excellence/testmints-js', '@playwright/test']) {
+  await mkdir(join(cwd, 'node_modules', name.split('/')[0]), { recursive: true })
+  await symlink(resolve('node_modules', name), join(cwd, 'node_modules', name))
+}
+await copyFile(
+  join(cwd, 'node_modules/@continuous-excellence/ze-great-dashboard-client/testing/queue.spec.mjs'),
+  join(cwd, 'queue.spec.mjs'),
+)
+execFileSync(
+  process.execPath,
+  [resolve('node_modules/@playwright/test/cli.js'), 'test', '--workers=1', '--timeout=12000'],
+  { cwd, stdio: 'inherit', env: { ...process.env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
+)

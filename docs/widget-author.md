@@ -9,6 +9,9 @@ Start from the [release display](../examples/widgets/release.mjs) and its
 [source board](../boards/remote.yaml), which uses a placeholder host. To use a published
 copy, follow [Use the release widget](board-configuration.md#use-the-release-widget).
 
+For request modules, [test a built widget in Chromium](../packages/client/README.md#test-a-request-module-in-chromium)
+with the packaged dashboard, its frame policy and a disposable HTTPS service.
+
 ## Publish a page
 
 For a preview request panel with its own build and dependencies, compare

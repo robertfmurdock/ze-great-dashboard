@@ -55,18 +55,30 @@ execFileSync(
     stdio: 'inherit',
   },
 )
+const testing = join(root, 'packages/server/dist/testing')
+await rm(testing, { recursive: true, force: true })
 await build({
-  entryPoints: [join(root, 'packages/server/src/lambda.ts')],
-  bundle: true,
+  entryPoints: ['widget.mjs', 'format.mjs'].map((file) => join(root, 'examples/widget-test', file)),
   format: 'esm',
-  platform: 'node',
-  target: 'node22',
-  outfile: join(directories.aws, 'dist/lambda.mjs'),
-  banner: {
-    js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);",
-  },
+  outdir: testing,
+  outExtension: { '.js': '.mjs' },
 })
-
+for (const [entry, outfile] of [
+  ['widget-test-host.mjs', join(testing, 'host.mjs')],
+  ['src/lambda.ts', join(directories.aws, 'dist/lambda.mjs')],
+]) {
+  await build({
+    entryPoints: [join(root, 'packages/server', entry)],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    outfile,
+    banner: {
+      js: "import{createRequire}from'node:module';const require=createRequire(import.meta.url);",
+    },
+  })
+}
 for (const [entry, outfile] of [
   ['index.ts', 'index.js'],
   ['cli.ts', 'cli.js'],

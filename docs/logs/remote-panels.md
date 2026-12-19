@@ -1187,3 +1187,20 @@ the new release. Keep fresh URLs and budget for both downloads. The browser
 build, platform and launch mode also changed since the first run, so the
 difference in defaults cannot be attributed to certificate trust alone.
 These are synthetic browser observations, with no claim about fleet savings.
+
+## 2026-12-19 — Installed request widget tests
+
+DASH-30 pairs the Node test host and immutable assets in the client tarball.
+The bundled server adds about 2.8 MiB unpacked outside client/. A separate
+server install would require authors to coordinate two releases. Only the
+fixture board read is supplied in memory. Startup, discovery, key retrieval,
+authorization and upstream HTTPS still run through production code. A child
+process limits extra CA trust to the test dashboard and drops ambient credentials.
+
+The first full run skipped the example because the coordinator adds reporter
+arguments. Capture user filters before that mutation. The next Docker log
+showed all eleven installed scenarios, including changed static bytes,
+untrusted TLS, signed viewer denial and disposal during a thrown failure.
+The runner shares development tools through links after an offline npm install.
+Publisher responses are controlled in Chromium. This does not establish
+registry availability, interactive sign-in or publisher hosting behavior.
