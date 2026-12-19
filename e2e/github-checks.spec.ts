@@ -1,10 +1,14 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { createApp } from '../packages/server/src/app.ts'
 import { loadConfig } from '../packages/server/src/config.ts'
 import { publicFailureEvidence, runningFieldGeometry, stubDashboard } from './client-support'
 
 test.use(publicFailureEvidence)
+test.use({
+  launchOptions: async ({ launchOptions }, use) =>
+    use({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] }),
+})
 
 test('opens check activity and source details on a pipeline panel', ({ page }) =>
   mint({
@@ -144,7 +148,7 @@ test.describe('commit check progress', () => {
   for (const task of [':tools-tests:tagger:test', ':tools-tests:tagger:build']) {
     test(`shows the entire reported ${task} beside an overdue build's timing`, ({ page }) =>
       mint({
-        setup: () => stubCrowdedBuild(page, task),
+        setup: () => stubCrowdedBuild(page, gradleReport(task)),
         exercise: () => page.goto('/'),
         verify: async (_, { build }) => {
           const report = build.getByRole('note', { name: 'Last reported' })
@@ -160,6 +164,105 @@ test.describe('commit check progress', () => {
         },
       }))
   }
+  const task = ':tools-tests:tagger:test'
+  const path = `:tools:${'subproject'.repeat(14)}:build`
+  const last = 'Finished collecting task results'
+  async function crowdedReport(page: Page) {
+    const summary = [gradleReport(task), path, last].join('\n')
+    const { build } = await stubCrowdedBuild(page, summary)
+    await page.goto('/')
+    // The remote browser forces hidden scrollbars. Reserve the same width there.
+    await page.addStyleTag({
+      content:
+        process.env.PW_TEST_NATIVE_BROWSER === '1'
+          ? '::-webkit-scrollbar { width: 15px; height: 15px } ::-webkit-scrollbar-thumb { background: silver }'
+          : 'section[aria-label="GitHub checks"]:has(details[open]) { border-right: 15px solid transparent }',
+    })
+    const checks = build.getByRole('region', { name: 'GitHub checks' })
+    const disclosure = checks.locator('summary').filter({ hasText: 'Gradle' })
+    await disclosure.focus()
+    const report = checks.getByText(summary, { exact: true })
+    return { build, checks, disclosure, report, position: await build.boundingBox() }
+  }
+
+  function reportLines(report: Locator, value: string) {
+    return report.evaluate((p, value) => {
+      const region = p.closest('section')!
+      const bounds = region.getBoundingClientRect()
+      const start = p.textContent.indexOf(value)
+      const range = document.createRange()
+      range.setStart(p.firstChild!, start)
+      range.setEnd(p.firstChild!, start + value.length)
+      const lines = Array.from(range.getClientRects())
+      return {
+        count: lines.length,
+        fits: lines.every(
+          (r) => r.left >= bounds.left && r.right <= bounds.left + region.clientWidth,
+        ),
+        visible:
+          lines.length > 0 &&
+          lines.every((r) => r.top >= bounds.top && r.bottom <= bounds.top + region.clientHeight),
+      }
+    }, value)
+  }
+
+  test('opens Gradle with the first task in view and wraps the long path', ({ page }) =>
+    mint({
+      setup: () => crowdedReport(page),
+      exercise: ({ disclosure }) => disclosure.click(),
+      verify: async (_, context) => {
+        const { build, checks, position } = context
+        expect(
+          await checks.evaluate((el) => ({
+            gutter: el.offsetWidth - el.clientWidth,
+            overflow: el.scrollWidth - el.clientWidth,
+          })),
+        ).toEqual({ gutter: 15, overflow: 0 })
+        expect(await reportLines(context.report, task)).toMatchObject({ fits: true, visible: true })
+        const wrapped = await reportLines(context.report, path)
+        expect(wrapped.count).toBeGreaterThan(1)
+        expect(wrapped.fits).toBe(true)
+        expect(await build.boundingBox()).toEqual(position)
+      },
+    }))
+
+  async function openedReport(page: Page) {
+    const context = await crowdedReport(page)
+    await page.keyboard.press('Enter')
+    await context.report.waitFor()
+    return context
+  }
+
+  test('scrolls to the final Gradle line with End', ({ page }) =>
+    mint({
+      setup: () => openedReport(page),
+      exercise: () => page.keyboard.press('End'),
+      verify: async (_, context) => {
+        await expect
+          .poll(() => reportLines(context.report, last))
+          .toMatchObject({ visible: true, fits: true })
+        expect(await context.build.boundingBox()).toEqual(context.position)
+      },
+    }))
+
+  test('returns to the focused Gradle preview after reading the report', ({ page }) =>
+    mint({
+      setup: async () => {
+        const context = await openedReport(page)
+        await context.checks.evaluate((el) => {
+          el.scrollTop = el.scrollHeight
+        })
+        return context
+      },
+      exercise: () => page.keyboard.press('Enter'),
+      verify: async (_, { report, disclosure, build, position }) => {
+        await expect(report).toBeHidden()
+        await expect(disclosure).toBeFocused()
+        await expect(disclosure.getByText(task, { exact: true })).toBeInViewport({ ratio: 1 })
+        expect(await build.boundingBox()).toEqual(position)
+      },
+    }))
+
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 2560, height: 1440 },
@@ -556,7 +659,7 @@ function gradleReport(task: string) {
   return `### Running now\n- \`${task}\` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- \`:app:compileKotlin — from cache\``
 }
 
-async function stubCrowdedBuild(page: Page, task: string) {
+async function stubCrowdedBuild(page: Page, summary: string) {
   await page.setViewportSize({ width: 1700, height: 1440 })
   const now = Date.now()
   await page.clock.setFixedTime(now)
@@ -601,7 +704,7 @@ async function stubCrowdedBuild(page: Page, task: string) {
         observedAt,
         signal: { type: 'test-count', status: 'pending' },
       },
-      githubChecks: runningChecks(observedAt, commit, { [name]: gradleReport(task) }),
+      githubChecks: runningChecks(observedAt, commit, { [name]: summary }),
     },
     'ze-great-dashboard-build': {
       ...running,

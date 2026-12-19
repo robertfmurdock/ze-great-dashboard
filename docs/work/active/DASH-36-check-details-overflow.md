@@ -55,3 +55,34 @@ size, including motion and the overrun warning.
 
 Rob's expanded screenshot shows both scrollbars. The later folded view at
 8:37 shows the same check with the arrow pointing right and no scrollbars.
+
+At 405 × 407, native Chromium with a 15 px scrollbar measured 9 px of
+horizontal overflow and the first task below the visible region. Rotating
+the arrow extended its box past the right edge. Even setting its width and
+line height to 1em left 3 px of overflow. A downward glyph removed it.
+The open row now gives the preview's space to the report.
+
+## Closeout review
+
+### Component map
+
+[GithubChecks styles](../../../packages/client/src/GithubChecks.module.css)
+use the native disclosure state. Only the open row drops its duplicate
+preview. The checks region still owns scrolling. Provider, warnings, inert
+report text, timing and animation keep their existing owners.
+
+### Test walkthrough
+
+The [browser replay](../../../e2e/github-checks.spec.ts#L210) covers
+“opens Gradle with the first task in view and wraps the long path” using
+text ranges inside the scroll region. Native runs show scrollbars. The
+Docker runner forces them off, so the replay reserves the same width there.
+“scrolls to the final Gradle line with End” checks the last line's position.
+“returns to the focused Gradle preview after reading the report” closes
+from the bottom and checks focus, the task and panel position.
+
+### Whole-change review
+
+The small CSS change keeps the browser responsible for disclosure and
+wrapping. No new report parsing or scroll state is needed. Owner review
+of the moving open and folded views with the warning remains pending.
