@@ -183,8 +183,9 @@ binding checks and display selection to [useWidgetReadings](../../../packages/cl
 Polling still schedules from the host estimate. The completion and late-response
 scenarios above cover the caller across this split. The allowlist now lists the
 scope fields in `panelReadingScope`. The grant comparison and poll binding still
-use the same serialized fields. This refactor requires human allowlist review
-separately from approval through `3657bb6`.
+use the same serialized fields. On 2026-12-18, RoB reviewed and approved the
+allowlist refactor in `8f9916f` for incubation. The scope of the earlier
+approval through `3657bb6` remains unchanged.
 
 [A failed poll without a binding withdraws widget access but keeps the last host reading](../../../packages/client/test/usePanelSignals.test.tsx#L703)
 starts with a successful delivery and follows it with an unreadable HTTP 503.
