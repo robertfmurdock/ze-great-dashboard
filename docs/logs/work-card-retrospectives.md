@@ -91,3 +91,9 @@ a simpler question. Does the operator trust the publisher with the same
 data as the author? Once RoB answered yes, most of the custom loader could
 go. For redirect evidence, removing the origin policy showed why the target
 server's access log matters even when a browser reports a blocked load.
+
+## 2026-12-18 — [DASH-19](../work/archived/DASH-19-widget-reading-grants.md)
+
+A failed poll removed the widget frame just as grant withdrawal did. Changing
+the provider result from failed to passed during withdrawal let the test
+distinguish a fresh built-in reading from stale data after an HTTP 503.

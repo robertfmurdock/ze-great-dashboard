@@ -11,8 +11,9 @@ For direct OIDC authentication, see [OIDC authentication](oidc-authentication.md
 
 Upgrade the server and its immutable client together, even if you never enabled
 widgets. Set `ASSET_PATH` to the matching client release, restart every instance,
-then reload open displays. Check a credentialed pipeline or test count. No
-board field changes are needed for this protocol upgrade.
+then reload open displays. Check a credentialed pipeline or test count. The protocol
+uses the existing board fields. Check for [reserved credential names](#credentials)
+before upgrading.
 
 A tab opened before an operator disabled widgets can still run older code.
 In both modes, the panel endpoint returns HTTP 409 to versioned dashboard
@@ -992,13 +993,15 @@ sources:
 The deployment must provide `GITHUB_TOKEN` through a separate runtime secret/environment strategy.
 Anyone who can read the board file can see its contents.
 
-The server reserves `WIDGET_BEARERS` and `WIDGET_GRANTS` for widget settings, ignoring
-case, even with prerelease features off. If a source uses either name, rename its
+The server reserves `WIDGET_BEARERS`, `WIDGET_GRANTS` and `WIDGET_READING_GRANTS`
+for widget settings, ignoring case, even with prerelease features off.
+If a source uses any of these names, rename its
 environment variable or secret key and update the board reference before upgrading.
 This applies to tokens, GitHub App credentials and Entra token file references.
 
 In a representative copy of the [example board](../boards/example.yaml), the built
-validator rejected `token_env: WIDGET_BEARERS` at `sources["example-github"].token_env`
+validator rejected both `token_env: WIDGET_BEARERS` and
+`token_env: WIDGET_READING_GRANTS` at `sources["example-github"].token_env`
 with “Rename the source credential and update this reference.” The same board passed
 with `token_env: GITHUB_TOKEN`.
 

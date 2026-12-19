@@ -28,9 +28,11 @@ Independent [reading grants](board-configuration.md#approve-a-widget-reading) bi
   allowlist review is complete. [DASH-20](work/archived/DASH-20-credential-access-policy.md)
   blocks credential use after a viewer policy change in preview. RoB approved
   that boundary for incubation. Stable support still needs owner review.
-- [DASH-19](work/active/DASH-19-widget-reading-grants.md) protects existing
+- [DASH-19](work/archived/DASH-19-widget-reading-grants.md) protects existing
   credentialed readings delivered to whole panels and contributor slots using
   their current pins. A board update alone cannot transfer access to new code.
+  RoB approved the allowlist for incubation on 2026-12-18. Stable support
+  still needs owner review.
 
 [DASH-24](work/active/DASH-24-graduate-request-widgets.md) tracks moving
 request widgets to supported status.

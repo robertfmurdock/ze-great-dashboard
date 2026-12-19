@@ -13,7 +13,7 @@ or a contributor slot to receive names. A board editor who upgrades that rendere
 cannot transfer the permission, even when the new package passes every integrity
 and author policy check. Built-in panels remain useful without a widget grant.
 
-[DASH-18](../archived/DASH-18-widget-requests.md) now separates the request credential map
+[DASH-18](DASH-18-widget-requests.md) now separates the request credential map
 from adapter credentials. Reuse its server-owned approval and disclosure pattern
 in [allowlist.ts](../../../packages/server/src/allowlist.ts). Never interpret an
 HTTP request grant as permission to push a built-in reading. The push contract
@@ -79,18 +79,16 @@ the panel route directly. Fail closed if the host cannot establish authorization
 
 The grant change was a [patch]. The rollback correction is [minor] because
 older dashboard clients also need an [upgrade](../../board-configuration.md#upgrade-displays-that-use-source-credentials)
-for credentialed reads in supported mode. The board schema is unchanged.
+for credentialed reads in supported mode. Both modes reserve `WIDGET_READING_GRANTS`
+as a credential name and reject panel requests from opaque origins or marked as cross-site.
 Apply the [shared release checks](../../remote-panels-initiative.md#privileged-widget-access).
-Human allowlist review required. No dependency on DASH-18, a request API, a live
+No dependency on DASH-18, a request API, a live
 provider account or a new manifest format.
 
 ## Plan
 
-The implementation is ready for human allowlist review. Include the reading
-binding serialization in that review. Reload displays once when switching
-from the earlier order-sensitive build. Keep this card open
-until the administrator boundary and old-client migration have been reviewed.
-No deployment or provider account is required.
+Complete for incubation. Reload displays once when switching from the earlier
+order-sensitive build. Stable promotion requires separate owner review.
 
 ## Execution log
 
@@ -99,13 +97,19 @@ No deployment or provider account is required.
   Both refusal cases failed while their positive controls passed. Direct opaque
   requests reached the provider fixture before enforcement.
 - [Binding and restart boundary](../../logs/remote-panels.md#2026-12-18--bound-reading-delivery-dash-19).
+- 2026-12-18 — RoB approved the allowlist through `3657bb6` for incubation,
+  including the client upgrade and restrictions in both modes described above.
+  This covers grants (`a40bd43`), rollback (`a399716`), adaptive polling
+  (`c9493b5`) and field ordering (`3657bb6`).
 
 ## Result
 
 [Manual grants](../../board-configuration.md#approve-a-widget-reading) cover
 credentialed pipeline envelopes and names. An unchanged grant follows placement
 and credential value rotation. Revocation affects new responses after restart.
-A disconnected viewer can retain an earlier disclosure. Human review remains open.
+A disconnected viewer can retain an earlier disclosure. Approval covers the exact
+source, pinned recipient and disclosure scope. Object field order is ignored
+and array order is preserved. Administrators still grant access individually.
 
 ## Closeout review
 

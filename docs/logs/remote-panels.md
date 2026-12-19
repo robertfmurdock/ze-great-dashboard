@@ -791,3 +791,10 @@ the protocol on both current clients. This changes older client compatibility
 and requires a minor release before 1.0. No board schema migration applies.
 The packaged check switches a live tab's next poll to a second cold-started
 host without the grant, preserving the actual browser and server headers.
+
+## 2026-12-18 — Reading grant approval
+
+RoB approved [DASH-19](../work/archived/DASH-19-widget-reading-grants.md)
+through `3657bb6` for incubation. The decision includes the client upgrade in
+both modes because disabling preview cannot retire code in an open tab.
+Individual grants remain with the server administrator.
