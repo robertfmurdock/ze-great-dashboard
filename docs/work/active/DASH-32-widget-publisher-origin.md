@@ -10,10 +10,9 @@ review: design
 
 Pursue publisher-hosted applications as the first choice for independently
 deployed panels **where the operator trusts the publisher to change the app**.
-Start with a standalone panel receiving no dashboard readings, identity or
-proxy access. Keep the pinned contract for data-bearing integrations under
-today's rules. A page cannot satisfy an exact executable grant just by
-presenting the right URL. No migration or second production mode is approved.
+Trial a complete request panel with an explicit per-release server grant.
+Keep existing modules separate. No migration, production page mode or new
+authority is approved.
 
 The deciding benefit is ownership. A team could change framework, split
 chunks or add lazy views without teaching the dashboard its build format.
@@ -36,7 +35,8 @@ motivated the experiment. No consumer adoption is required.
    A ready signal means the page responded. It says nothing about the
    health or freshness of its data.
 3. The publisher deploys a new release. The host protocol stays fixed.
-   A changed bundle layout should need no dashboard change. A new request
+   A changed bundle layout needs no host code change. Approve the new
+   manifest digest before switching releases. A new request
    scope must always require a separate administrator decision.
 4. Removing approval should prevent new mounts. An already open document
    needs explicit teardown or a reload. Server checks must stop future
@@ -83,29 +83,37 @@ It cannot keep an approved publisher from forwarding received data, using
 available publisher storage or changing its own CSP. Even an unprivileged
 embed exposes a browser visit and may use an existing publisher session.
 
-**Would we ever authorize a dedicated publisher origin across releases to
-receive specified data?** This would supersede the exact-package rule for
-that mode and needs explicit owner review. Until then, never inherit a
-grant, including via host readings. Keep viewer checks, credentials and
-endpoint and resource enforcement server-side. A message cannot prove who
-submitted a direct request. Keep [DASH-24](DASH-24-graduate-request-widgets.md)
-independent.
+**Can an operator approve a specific page release while trusting its
+publisher with onward disclosure of the full reply?** The proposal requires
+fresh release approval and keeps the endpoint, resource and credential
+independently administered. There is no standing grant across releases.
 
 ## Evidence and remaining plan
 
-- [Reproduce the comparison](../../logs/remote-panels.md#dash-32--publisher-pages).
-  The delivery experiment uses the real frame and a synthetic parent.
-  Channel probes use a disposable grant. Neither certifies a production
-  integration. Normal certificate trust and target browser behavior remain
-  unverified.
-- Review the recommendation with RoB. If origin trust is unacceptable even
-  for a standalone panel, retain the module model. If accepted, scope a
-  separate prerelease card proving two ordinary application builds with
-  different dependencies against one unchanged host, visibly failed startup,
-  navigation teardown, withdrawal and zero access to dashboard data.
-- A future data proposal must separately address origin-wide release trust,
-  disclosures, open sessions, alternate access paths and revocation with
-  real server checks. Do not claim package-level guarantees for that mode.
+The [session and grant rehearsal](../../logs/remote-panels.md#dash-32-session-and-grant-rehearsal)
+used a temporary host adaptation and the existing authenticated request
+route with synthetic credentials. It supports these choices for review.
+
+- Reuse the session after an exact-origin, exact-window page handshake.
+  Keep policy verification, timeout, request correlation and navigation
+  failure. Let the app own rendering. Acknowledge readiness separately
+  from host-observed exchange success. Keep identity and reading grants
+  out of the request-only scope.
+- Include the execution mode, URL, HTML digest, pinned policy and disclosure
+  in one manifest digest. Bind that digest to the endpoint and resource
+  using the existing server grant. Reapprove the digest on upgrade.
+  An authorized viewer can submit arbitrary bodies directly.
+- Disclose publisher control over network destinations and storage.
+  Retain the sandbox, referrer suppression and independent publisher
+  approval. Prove redirects cannot place a dashboard application in a
+  privileged frame on a mixed board while preserving legitimate embedding.
+  A handshake check alone cannot prevent document loading.
+
+Review the trust decision with RoB before writing an implementation card.
+Require a packaged trial with two releases, stale tabs, withdrawal, visible
+startup and exchange failures and both prerelease settings. Target browser
+cache behavior under normal certificate trust remains unverified.
+Keep [DASH-24](DASH-24-graduate-request-widgets.md) independent.
 
 Delivery is a `[none]` investigation. No production sandbox, grant, schema
 or proxy changes.

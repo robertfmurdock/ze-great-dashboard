@@ -1055,3 +1055,85 @@ duplicate application asset downloads. Only navigation executes the HTML.
 
 These results use the loopback key exception above. They do not establish
 cache behavior on other browsers or a normally trusted deployment.
+
+### DASH-32 session and grant rehearsal
+
+Before scoping implementation we tried two independent HTML releases against
+one host. Request integration looks feasible without changing how a server
+matches credentials. The publisher must be trusted with the full reply and
+its onward disclosure. A release approval remains a separate choice.
+
+#### Reproduction outline
+
+This was a temporary experiment on loopback HTTPS with the same Chromium
+and key exception as [the page comparison](#dash-32--publisher-pages).
+The disposable Vite build adapted [startWidget](../../packages/client/src/widget-session.ts)
+in memory. After the unchanged policy check, replace the module frame URL
+construction with the [entrypoint fetch](../../experiments/widget-loader/entrypoint.mjs)
+and direct navigation. Attach the load and message listeners just before
+navigation. Accept a page-specific greeting with a transferred port from
+the expected window and exact publisher origin. Keep the existing session
+timer, push, reply and close paths. Use allow-scripts and allow-same-origin
+on the cross-origin iframe and suppress the referrer. Allow blob: in the
+fixture parent's connect-src for the existing policy integrity check.
+Without it the host reported policyIntegrity before mounting.
+
+Use a synthetic parent on board.one.test and two static pages on page.demo.test.
+The first page uses inline code. The second imports its label from an extra
+module absent from the host manifest. Each transfers a MessageChannel port,
+displays the initial signal, acknowledges with ready, displays the pushed
+update and acknowledges again. A button sends a numbered request with a
+string body. The host supplies the public binding and viewer authorization.
+Forward the browser POST and its headers to the real
+[createApp route](../../packages/server/src/app.ts) via app.request.
+Recreate the app between deployments while leaving the browser tabs open.
+
+Use the authenticated ops/feed fixture shape from the
+[request tests](../../packages/server/test/widget-request.test.ts), a synthetic
+viewer verifier and a recording upstream fetcher. For this comparison only,
+put the HTML URL and digest in the existing widget fields together with the
+pinned policy and full-json disclosure. Hash the serialized manifest for the
+grant. Run deriveValidatedAllowlist before mounting each configuration.
+This reused a permissive URL field for the experiment. Production needs an
+explicit page discriminator inside the hashed manifest so a module approval
+cannot be reinterpreted as authority to run a publisher page.
+
+#### Grant outcomes
+
+| Scenario                                                                               | Observed result                                                                |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| v1 with v1 approval, then v2 with v2 approval                                          | Each displayed both signals and the upstream reply. One server bearer per call |
+| v2 with v1 approval, then old v1 tab under v2 approval                                 | Both 403, no upstream calls                                                    |
+| Change URL path, HTML digest, publisher or policy digest separately under old approval | Each 403, no upstream calls                                                    |
+| Change endpoint or resource in the request                                             | Each 403, no upstream calls                                                    |
+| Omit viewer authorization                                                              | 401, no upstream call                                                          |
+| Authorized viewer directly submits a different body with the approved binding          | 200, body reached the upstream unchanged                                       |
+| Remove the grant and click again in the open v2 tab                                    | 403, no upstream call                                                          |
+| Navigate that tab's frame after startup                                                | Session reported navigation                                                    |
+
+The synthetic pushes exercised transport only. They confer no authority
+to send readings to a request panel. The prototype skipped React, production
+authentication, the packaged parent and real upstream permissions. A page
+can still receive an initial mount before its first call fails. Never put
+sensitive data in that mount on the strength of the request grant alone.
+
+#### Framing and network ownership
+
+With parent img-src none and connect-src excluding other.test, an unrestricted
+publisher frame still reached other.test by image and fetch. Adding img-src
+none and connect-src none to the publisher response stopped both requests.
+The port exchange still worked. In both runs publisher local storage worked,
+parent DOM access failed and a popup did not open. Publisher network policy
+can change independently of the HTML digest, including in response headers.
+
+Keep permission to frame a document separate from permission to exchange
+messages. After a successful HTML check, redirect only navigation to a third
+origin or the dashboard. A publisher-only parent frame-src blocked both
+destinations before they received requests. The host timed out. Allowing
+self as well, as a mixed board might for the existing bootstrap, let a
+dashboard landing page render in the frame. Giving that synthetic landing
+page frame-ancestors 'none' prevented rendering. This was a benign static
+page and did not attempt a handshake. It demonstrates a destination policy
+difference, not a demonstrated disclosure. Check existing dashboard
+embedding needs before applying any blanket framing change. Preserve the
+existing bootstrap's ability to be framed by the dashboard.
