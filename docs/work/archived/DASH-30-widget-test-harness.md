@@ -110,13 +110,13 @@ The [release scenarios](../../../scripts/widget-install/contracts.spec.mjs)
 stay outside the starter. [Selecting a resource](../../../scripts/widget-install/contracts.spec.mjs#L20) reads “Review orders”
 and the granted result. [A broken reply](../../../scripts/widget-install/contracts.spec.mjs#L30) verifies that Playwright gets
 the original exception after the widget handles the outage. The starter
-returns `Response.error()` for an intentional failure. [The approved logo scenario](../../../scripts/widget-install/contracts.spec.mjs#L223) checks the body,
-authorization and browser traffic. [Changed static dependency, wrong grant and untrusted certificate](../../../scripts/widget-install/contracts.spec.mjs#L279) each require visible failure and zero HTTP deliveries.
-[Signed member and outsider](../../../scripts/widget-install/contracts.spec.mjs#L325) exercise the same proxy call with distinct subjects.
-[Preview off](../../../scripts/widget-install/contracts.spec.mjs#L364) refuses startup. [Withdrawing image approval](../../../scripts/widget-install/contracts.spec.mjs#L311) requires the fallback
-and a current count. [Polling replaces the reading](../../../scripts/widget-install/contracts.spec.mjs#L249) and
-[credential revocation clears the last reading](../../../scripts/widget-install/contracts.spec.mjs#L264).
-[A failing scenario](../../../scripts/widget-install/contracts.spec.mjs#L342) must leave its listener unreachable.
+returns `Response.error()` for an intentional failure. [The approved logo scenario](../../../scripts/widget-install/contracts.spec.mjs#L277) checks the body,
+authorization and browser traffic. [Changed static dependency, wrong grant and untrusted certificate](../../../scripts/widget-install/contracts.spec.mjs#L315) each require visible failure and zero HTTP deliveries.
+[Signed member and outsider](../../../scripts/widget-install/contracts.spec.mjs#L360) exercise the same proxy call with distinct subjects.
+[Preview off](../../../scripts/widget-install/contracts.spec.mjs#L400) refuses startup. [Withdrawing image approval](../../../scripts/widget-install/contracts.spec.mjs#L347) requires the fallback
+and a current count. [Polling replaces the reading](../../../scripts/widget-install/contracts.spec.mjs#L295) and
+[credential revocation clears the last reading](../../../scripts/widget-install/contracts.spec.mjs#L305).
+[A failing scenario](../../../scripts/widget-install/contracts.spec.mjs#L378) must leave its listener unreachable.
 [Downloaded diagnostics](../../../e2e/widget-requests.spec.ts) separately check
 the packaged incident panel. The browser example uses public access and the
 signed tests cover proxy admission without an interactive login.
@@ -145,3 +145,16 @@ reporters. No extra test runner or new production permission was needed.
 The first example made authors adapt the entire release fixture. Keep one
 ordinary test easy to copy and check its rendered result. A text match alone
 missed a clipped frame and an unreadable foreground.
+
+### Follow-up review on 2026-12-19
+
+The [reply callback](../../../scripts/widget-install/contracts.spec.mjs#L69)
+now checks exact request text separately from [frame width](../../../scripts/widget-install/contracts.spec.mjs#L95).
+Reserializing JSON removed a space and failed the text comparison. Polling
+and revocation share a [visible starting reading](../../../scripts/widget-install/contracts.spec.mjs#L269).
+The [browser traffic check](../../../scripts/widget-install/contracts.spec.mjs#L244)
+now reads both sets of headers and requires readable API and navigation bodies.
+In separate temporary copies, adding the disposable bearer to a response
+header failed the leak assertion and making an API body unreadable failed
+verification. The test reports a boolean for exposure to keep the bearer
+out of assertion output.

@@ -66,6 +66,28 @@ test.describe('Widget preview', () => {
       },
     }))
 
+  test('passes the original request text to the reply function', ({ showWidget }) =>
+    mint({
+      setup: () => {
+        const bodies = []
+        return {
+          bodies,
+          options: {
+            widget: './queue.mjs',
+            respond: (body) => {
+              bodies.push(body)
+              return { count: 7 }
+            },
+          },
+        }
+      },
+      exercise: ({ options }) => showWidget(options),
+      verify: async (panel, { bodies }) => {
+        await expect(panel.getByRole('status')).toHaveText('7 open')
+        expect(bodies).toEqual(['{"queue": "open"}'])
+      },
+    }))
+
   for (const [size, minimum, maximum] of [
     [[3, 4], 0.19, 0.28],
     [[9, 6], 0.69, 0.78],
@@ -75,11 +97,11 @@ test.describe('Widget preview', () => {
         setup: () => ({
           widget: './queue.mjs',
           size,
-          respond: (body) => ({ count: { open: 7 }[JSON.parse(body).queue] }),
+          respond: () => ({ count: 7 }),
         }),
         exercise: (options) => showWidget(options),
         verify: async (panel) => {
-          await expect(panel.getByRole('status')).toHaveText('7 open')
+          await expect(panel.owner()).toBeVisible()
           const box = await panel.owner().boundingBox()
           const ratio = box.width / page.viewportSize().width
           expect(ratio).toBeGreaterThan(minimum)
@@ -219,23 +241,47 @@ async function queue(scope, page, configure = () => {}) {
   }
 }
 
+function observeBrowserTraffic(page) {
+  const messages = []
+  const requests = []
+  const responses = []
+  page.on('console', (message) => messages.push(message.text()))
+  page.on('request', (request) => requests.push(request))
+  page.on('response', (response) => responses.push(response))
+  return async (bearer) => {
+    const traffic = await Promise.all([
+      ...requests.map(async (request) => [
+        request.url(),
+        await request.allHeaders(),
+        request.postData(),
+      ]),
+      ...responses.map(async (response) => [
+        await response.allHeaders(),
+        response.url().includes('/api/') || response.request().isNavigationRequest()
+          ? await response.text()
+          : undefined,
+      ]),
+    ])
+    return JSON.stringify([messages, traffic]).includes(bearer)
+  }
+}
+
+async function loadedQueue(scope, page) {
+  const panel = await queue(scope, page)
+  await page.goto(panel.host.url)
+  await panel.output.getByText('3 open', { exact: true }).waitFor()
+  return panel
+}
+
 test.describe('Installed request widget', () => {
   test('shows the private reading and approved logo without exposing the bearer', ({ page }) =>
     mint({
       setup: async ({ scope }) => {
-        const traffic = []
-        page.on('console', (message) => traffic.push(message.text()))
-        page.on('request', (request) =>
-          traffic.push(JSON.stringify([request.url(), request.headers(), request.postData()])),
-        )
-        page.on('response', (response) => {
-          if (response.url().includes('/api/') || response.request().isNavigationRequest())
-            traffic.push(response.text().catch(() => ''))
-        })
-        return { ...(await queue(scope, page)), traffic }
+        const exposed = observeBrowserTraffic(page)
+        return { ...(await queue(scope, page)), exposed }
       },
       exercise: ({ host }) => page.goto(host.url),
-      verify: async (_, { api, output, frame, traffic, bearer }) => {
+      verify: async (_, { api, output, frame, exposed, bearer }) => {
         await expect(output).toHaveText('3 open')
         await expect(frame.getByRole('img', { name: 'Team logo' })).toBeVisible()
         expect(api.calls[0]).toEqual({
@@ -243,17 +289,12 @@ test.describe('Installed request widget', () => {
           body: '{"queue": "open"}',
           authorized: true,
         })
-        expect((await Promise.all(traffic)).join('').includes(bearer)).toBe(false)
+        expect(await exposed(bearer)).toBe(false)
       },
     }))
   test('polling replaces the reading', ({ page }) =>
     mint({
-      setup: async ({ scope }) => {
-        const panel = await queue(scope, page)
-        await page.goto(panel.host.url)
-        await panel.output.getByText('3 open').waitFor()
-        return panel
-      },
+      setup: ({ scope }) => loadedQueue(scope, page),
       exercise: ({ api }) => {
         api.count = 7
       },
@@ -263,12 +304,7 @@ test.describe('Installed request widget', () => {
     }))
   test('credential revocation clears the last reading', ({ page }) =>
     mint({
-      setup: async ({ scope }) => {
-        const panel = await queue(scope, page)
-        await page.goto(panel.host.url)
-        await panel.output.getByText('3 open').waitFor()
-        return panel
-      },
+      setup: ({ scope }) => loadedQueue(scope, page),
       exercise: ({ api }) => {
         api.revoked = true
       },

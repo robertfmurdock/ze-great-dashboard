@@ -8,7 +8,7 @@ export async function render({ container, request, config }) {
     'font-size:clamp(18px,24vmin,88px);color:white;font-variant-numeric:tabular-nums'
   container.replaceChildren(label, reading)
   try {
-    const { count } = await request('{"queue":"open"}')
+    const { count } = await request('{"queue": "open"}')
     reading.textContent = `${count} open`
   } catch {
     reading.textContent = '⚠ Unavailable'
