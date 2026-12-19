@@ -109,10 +109,10 @@ route with synthetic credentials. It supports these choices for review.
   privileged frame on a mixed board while preserving legitimate embedding.
   A handshake check alone cannot prevent document loading.
 
-Review the trust decision with RoB before writing an implementation card.
-Require a packaged trial with two releases, stale tabs, withdrawal, visible
-startup and exchange failures and both prerelease settings. Target browser
-cache behavior under normal certificate trust remains unverified.
+[DASH-33](DASH-33-federated-request-panel.md) carries the proposed
+prerelease implementation and packaged acceptance criteria. Revisit the
+primary extension choice after that trial. Target browser cache behavior
+under normal certificate trust remains unverified.
 Keep [DASH-24](DASH-24-graduate-request-widgets.md) independent.
 
 Delivery is a `[none]` investigation. No production sandbox, grant, schema
