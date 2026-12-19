@@ -26,7 +26,7 @@ expectations and cleanup of their upstream data.
 The [installed example](../../../examples/widget-test/queue.spec.mjs) imports
 the showWidget Playwright fixture from the client release. Give it a built
 module, a reply function and optionally a grid size. The fixture starts the
-matching dashboard and HTTPS service and supplies publisher responses.
+matching dashboard and supplies publisher responses and in-process API replies.
 Authors inspect the returned frame. The release suite owns the synthetic issuer.
 
 ```mermaid
@@ -34,7 +34,8 @@ flowchart LR
   Frame[Widget frame] -->|load pinned files| Publisher[Fixture artifact origin]
   Frame <-->|sandbox messages| Host[Dashboard client]
   Host -->|request body| Server[Dashboard proxy]
-  Server -->|approved call with test bearer| API[Controlled HTTPS service or local HTTPS API]
+  Server -->|approved preview request| Reply[Author reply function]
+  Server -->|separate release check| API[Local HTTPS service]
 ```
 
 ## Evidence
@@ -73,19 +74,21 @@ No external stack, live credential or consumer adoption is required.
 ### Component map
 
 [Packaging](../../../scripts/package-layout.mjs) keeps the built queue example
-and test host outside client/. [startDashboard](../../../examples/widget-test/dashboard.mjs)
-forks [the host](../../../packages/server/widget-test-host.mjs) with only the
-optional CA path in its environment. It passes settings over IPC and discards
-child output. Only the board read is synthetic. Production startup owns schema,
-viewer policy, grants and TLS. The widget owns polling and failure display.
-The [fixture](../../../examples/widget-test/fixture.mjs) owns keys, file pins
-and service setup. Playwright disposes those resources after the test.
-The lower-level startDashboard remains available for caller-owned HTTPS tests.
+and test host outside client/. [showWidget](../../../examples/widget-test/dashboard.mjs)
+runs [the host](../../../packages/server/widget-test-host.mjs) in the test process.
+The [fixture](../../../examples/widget-test/fixture.mjs) supplies pinned files.
+Production startup and proxy checks precede the synthetic service response.
+Playwright disposes both local listeners. The lower-level startDashboard
+forks the same host for caller-owned HTTPS tests with optional child-only CA
+trust. Only the release suite generates certificates.
 
 ### Test walkthrough
 
 The [offline install](../../../scripts/test-widget-install.mjs) uses a temporary
-project and links only runner tools. The starter checks the reading and full
+project and links only runner tools. Removing OpenSSL from PATH failed all three
+starter cases before moving the replies in process. The stalled fixture reply
+case requires an actual proxy error response because browser timeout alone
+also displayed Unavailable. The starter checks the reading and full
 visibility for compact, wide and unavailable cases. Ignoring size made both
 width checks measure 46% of the viewport. At 3×2 the text assertion passed
 but the viewport ratio was zero. The example uses 3×4 and 9×6.

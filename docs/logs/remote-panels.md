@@ -1218,3 +1218,17 @@ header. Chromium still matched its text. A full intersection assertion caught
 that failure. The wide frame also needed an explicit background for white text.
 Inspect both sizes when changing the sample. An intersection test cannot prove
 contrast.
+
+## 2026-12-19 — Keep certificate setup in release tests
+
+RoB agreed to drop the HTTPS prerequisite for widget previews. The existing
+fetch boundary lets the fixture answer only the synthetic endpoint after
+authorization. Running the dashboard in the Playwright process lets the
+callback use ordinary test state. Keep the isolated child for real HTTPS
+services that need their own CA trust.
+
+All three starter cases originally failed on missing OpenSSL. Run them with
+a restricted PATH in the offline install before running the separate TLS
+suite. A stalled callback exposed another risk. The browser showed Unavailable
+after its own timeout even though the proxy never replied. Require the actual
+proxy error response and honor the exchange abort signal in the fixture.

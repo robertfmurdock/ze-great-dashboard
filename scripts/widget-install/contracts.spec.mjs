@@ -1,4 +1,10 @@
-import { createHash, randomUUID, sign } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdtempDisposable, readFile, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:https'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import {
@@ -6,7 +12,6 @@ import {
   startDashboard,
 } from '@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs'
 import {
-  localApi,
   prepareWidget,
   publishFiles,
 } from '@continuous-excellence/ze-great-dashboard-client/testing/fixture.mjs'
@@ -15,6 +20,23 @@ import { test as base, expect } from '@playwright/test'
 const test = base.extend({ showWidget })
 
 test.describe('Widget preview', () => {
+  test('the proxy times out a stalled fixture reply', ({ showWidget, page }) =>
+    mint({
+      setup: () => {
+        const replies = []
+        page.on('response', (response) => {
+          if (response.url().endsWith('/api/widget/team/open')) replies.push(response)
+        })
+        return { replies, options: { widget: './queue.mjs', respond: () => new Promise(() => {}) } }
+      },
+      exercise: ({ options }) => showWidget(options),
+      verify: async (panel, { replies }) => {
+        await expect(panel.getByRole('status')).toHaveText('⚠ Unavailable', { timeout: 9500 })
+        expect(replies).toHaveLength(1)
+        expect(await replies[0].json()).toEqual({ state: 'error', reason: 'unavailable' })
+      },
+    }))
+
   for (const [size, minimum, maximum] of [
     [[3, 4], 0.19, 0.28],
     [[9, 6], 0.69, 0.78],
@@ -37,6 +59,49 @@ test.describe('Widget preview', () => {
       }))
   }
 })
+
+async function localApi(resources, handler) {
+  const directory = resources.use(await mkdtempDisposable(join(tmpdir(), 'widget-')))
+  const caFile = join(directory.path, 'ca.pem')
+  const config = join(directory.path, 'openssl.cnf')
+  await writeFile(
+    config,
+    `[req]
+prompt=no
+distinguished_name=dn
+x509_extensions=ext
+[dn]
+CN=127.0.0.1
+[ext]
+subjectAltName=IP:127.0.0.1
+basicConstraints=critical,CA:TRUE
+`,
+  )
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const key = privateKey.export({ type: 'pkcs8', format: 'pem' })
+  await writeFile(join(directory.path, 'key.pem'), key, { mode: 0o600 })
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-days',
+      '1',
+      '-config',
+      config,
+      '-key',
+      join(directory.path, 'key.pem'),
+      '-out',
+      caFile,
+    ],
+    { stdio: 'pipe' },
+  )
+  const server = createServer({ key, cert: await readFile(caFile) }, handler)
+  resources.use(server)
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  return { origin: `https://127.0.0.1:${server.address().port}`, caFile, privateKey, publicKey }
+}
 
 async function fixture(scope) {
   const resources = new AsyncDisposableStack()

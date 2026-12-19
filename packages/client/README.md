@@ -48,12 +48,13 @@ See the [widget guide](https://github.com/robertfmurdock/ze-great-dashboard/blob
 ## Test a request module in Chromium
 
 See how your built widget fits a real dashboard and what happens when its
-service fails. The Playwright fixture starts the matching dashboard and a
-local HTTPS service, pins your files and cleans up after the test.
+service fails. The Playwright fixture starts the matching dashboard,
+pins your files and cleans up after the test. You supply the replies in
+JavaScript. No API server, certificates or OpenSSL setup is needed.
 
 ### Try the example
 
-Use Node 26, npm 11 and OpenSSL on PATH. In an empty directory set
+Use Node 26 and npm 11. In an empty directory set
 `DASHBOARD_VERSION` to the exact release to test, then run
 
 ```sh
@@ -97,10 +98,10 @@ await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
   Return JSON data or throw to simulate an upstream failure.
 
 Use synthetic data only. The fixture enables prerelease features on a public
-loopback board. Other local processes can call the test service through the
-proxy. Only the dashboard child trusts the disposable certificate. Playwright
-supplies the module files, so this checks the frame and proxy without testing
-your deployment, login or hosting setup. External images are blocked.
+loopback board. Other local processes can trigger your reply function through
+the proxy. The dashboard checks the grant before calling your function in
+the test process. Playwright supplies the module files. This checks the frame
+and proxy without testing upstream TLS, login or hosting. External images are blocked.
 Deploy only `client/`. Keep `testing/` in your test project.
 
 For an existing HTTPS test service, the same module also exports
@@ -108,4 +109,4 @@ For an existing HTTPS test service, the same module also exports
 Supply the parsed board, exact grants, disposable token map, approved viewer
 policy string and optional CA path. Use `await using host = await startDashboard(settings)`
 and navigate to `host.url`. In this mode you supply the publisher, test data
-and service cleanup.
+and service cleanup. Only the dashboard child trusts the additional CA.

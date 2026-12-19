@@ -1,56 +1,9 @@
-import { execFileSync } from 'node:child_process'
-import { createHash, generateKeyPairSync } from 'node:crypto'
-import { once } from 'node:events'
-import { mkdtempDisposable, readFile, writeFile } from 'node:fs/promises'
-import { createServer } from 'node:https'
-import { tmpdir } from 'node:os'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
 const digest = (body) => createHash('sha256').update(body)
 const pin = (body) => `sha256-${digest(body).digest('base64')}`
-
-export async function localApi(resources, handler) {
-  const directory = resources.use(await mkdtempDisposable(join(tmpdir(), 'widget-')))
-  const caFile = join(directory.path, 'ca.pem')
-  const config = join(directory.path, 'openssl.cnf')
-  await writeFile(
-    config,
-    `[req]
-prompt=no
-distinguished_name=dn
-x509_extensions=ext
-[dn]
-CN=127.0.0.1
-[ext]
-subjectAltName=IP:127.0.0.1
-basicConstraints=critical,CA:TRUE
-`,
-  )
-  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const key = privateKey.export({ type: 'pkcs8', format: 'pem' })
-  await writeFile(join(directory.path, 'key.pem'), key, { mode: 0o600 })
-  execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-days',
-      '1',
-      '-config',
-      config,
-      '-key',
-      join(directory.path, 'key.pem'),
-      '-out',
-      caFile,
-    ],
-    { stdio: 'pipe' },
-  )
-  const server = createServer({ key, cert: await readFile(caFile) }, handler)
-  resources.use(server)
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  return { origin: `https://127.0.0.1:${server.address().port}`, caFile, privateKey, publicKey }
-}
 
 export async function prepareWidget({
   widget,

@@ -21,8 +21,20 @@ const testing = join(cwd, 'node_modules/@continuous-excellence/ze-great-dashboar
 for (const file of ['queue.spec.mjs', 'queue.mjs'])
   await copyFile(join(testing, file), join(cwd, file))
 await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
-execFileSync(
-  process.execPath,
-  [resolve('node_modules/@playwright/test/cli.js'), 'test', '--workers=1', '--timeout=12000'],
-  { cwd, stdio: 'inherit', env: { ...process.env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
-)
+function run(spec, env) {
+  execFileSync(
+    process.execPath,
+    [
+      resolve('node_modules/@playwright/test/cli.js'),
+      'test',
+      spec,
+      '--workers=1',
+      '--timeout=12000',
+    ],
+    { cwd, stdio: 'inherit', env: { ...env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
+  )
+}
+
+// Only the release scenarios need OpenSSL to exercise real upstream TLS.
+run('queue.spec.mjs', { ...process.env, PATH: cwd })
+run('contracts.spec.mjs', process.env)
