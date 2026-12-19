@@ -56,7 +56,7 @@ Rob accepted the tuned [full-panel motion](../../motion-design.md) and
 two-line preview. The [browser replay](../../../e2e/github-checks.spec.ts)
 shows both representative task endings in full with the row closed.
 The original screenshot's actual suffix remains unknown. Longer reports
-can still require opening the row. [DASH-36](../active/DASH-36-check-details-overflow.md)
+can still require opening the row. [DASH-36](DASH-36-check-details-overflow.md)
 covers reading the expanded report.
 
 ## Execution log

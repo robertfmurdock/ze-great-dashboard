@@ -187,12 +187,14 @@ test.describe('commit check progress', () => {
 
   function reportLines(report: Locator, value: string) {
     return report.evaluate((p, value) => {
-      const region = p.closest('section')!
+      const region = p.closest('section')
+      const text = p.firstChild
+      if (!region || !(text instanceof Text)) throw new Error('Missing check report text or region')
       const bounds = region.getBoundingClientRect()
       const start = p.textContent.indexOf(value)
       const range = document.createRange()
-      range.setStart(p.firstChild!, start)
-      range.setEnd(p.firstChild!, start + value.length)
+      range.setStart(text, start)
+      range.setEnd(text, start + value.length)
       const lines = Array.from(range.getClientRects())
       return {
         count: lines.length,
@@ -212,6 +214,9 @@ test.describe('commit check progress', () => {
       exercise: ({ disclosure }) => disclosure.click(),
       verify: async (_, context) => {
         const { build, checks, position } = context
+        expect(position?.width).toBeCloseTo(405, 0)
+        expect(position?.height).toBeCloseTo(407, 0)
+        await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveCount(0)
         expect(
           await checks.evaluate((el) => ({
             gutter: el.offsetWidth - el.clientWidth,
@@ -235,9 +240,13 @@ test.describe('commit check progress', () => {
 
   test('scrolls to the final Gradle line with End', ({ page }) =>
     mint({
-      setup: () => openedReport(page),
+      setup: async () => {
+        const context = await openedReport(page)
+        return { ...context, before: await reportLines(context.report, last) }
+      },
       exercise: () => page.keyboard.press('End'),
       verify: async (_, context) => {
+        expect(context.before.visible).toBe(false)
         await expect
           .poll(() => reportLines(context.report, last))
           .toMatchObject({ visible: true, fits: true })
@@ -258,7 +267,11 @@ test.describe('commit check progress', () => {
       verify: async (_, { report, disclosure, build, position }) => {
         await expect(report).toBeHidden()
         await expect(disclosure).toBeFocused()
-        await expect(disclosure.getByText(task, { exact: true })).toBeInViewport({ ratio: 1 })
+        const preview = disclosure.getByRole('note', { name: 'Last reported' })
+        await expect(preview).toHaveText(
+          `Running now · ${task} — 8s · 12 tasks finished · 30s since reporting started…`,
+        )
+        await expect(preview.getByText(task, { exact: true })).toBeInViewport({ ratio: 1 })
         expect(await build.boundingBox()).toEqual(position)
       },
     }))

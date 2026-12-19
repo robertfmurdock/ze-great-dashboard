@@ -140,9 +140,6 @@ describe('last reported check progress', () => {
       exercise: ({ user }) => user.click(screen.getByText(':app:test')),
       verify: (_, { check }) => {
         expect(screen.getByText(/More/).closest('details')?.open).toBe(true)
-        expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
-          'Running now · :app:test — 8s · 12 finished…',
-        )
         expect(screen.getByText(/More/).textContent).toBe(check.summary)
         expect(screen.getByText(check.provider.name)).toBeTruthy()
         expect(screen.getByText(check.startedAt)).toBeTruthy()

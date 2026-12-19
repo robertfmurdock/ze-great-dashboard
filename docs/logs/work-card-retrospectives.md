@@ -122,3 +122,10 @@ The first geometry check required the animation to sit beside the text.
 It passed when the field shrank from 403 px to 60 px. Checking full-panel
 dimensions and task overflow separately preserves both design goals.
 A task box can be entirely in view while its own ellipsis hides the suffix.
+
+## 2026-12-19 — [DASH-36](../work/archived/DASH-36-check-details-overflow.md)
+
+The component test could find a preview that CSS hid from viewers. Moving
+the visibility check into the existing browser replay also let us confirm
+the preview returned on close. Measuring the scrollbar gutter exposed
+Docker's hidden bars before we credited the run as native evidence.
