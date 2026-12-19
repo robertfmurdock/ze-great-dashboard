@@ -107,6 +107,25 @@ function server(
     app.request('/api/boards/ops/security', { headers: { authorization: 'Bearer viewer' } })
   return { send, post, fetcher, log, security, app }
 }
+describe('widget frame script origins', () => {
+  for (const [count, status] of [
+    [17, 200],
+    [18, 400],
+  ] as const)
+    test(
+      `isolated frame returns ${status} for ${count} script origins`,
+      mint({
+        setup: () => {
+          const params = new URLSearchParams({ isolated: '1', pin: digest('code') })
+          for (let i = 0; i < count; i++) params.append('origin', `https://m${i}.example.org`)
+          return { app: server().app, params }
+        },
+        exercise: ({ app, params }) => app.request(`/widget/v2?${params}`),
+        verify: (response) => expect(response.status).toBe(status),
+      }),
+    )
+})
+
 describe('request image permissions', () => {
   for (const [origin, enabled, accepted] of [
     [provider, true, true],

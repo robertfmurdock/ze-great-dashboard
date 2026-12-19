@@ -817,3 +817,37 @@ The existing import map already used complete URLs. Removing the extra
 query prohibition during review broke exactly the endpoint, policy and
 push-module controls after rebuilding the shared package. Server tests
 consume the build, so rerunning Vitest alone missed the first two faults.
+
+## 2026-12-18 — Larger module graphs
+
+[DASH-26](../work/archived/DASH-26-widget-module-count.md) removed the 15-dependency
+cap. The old reader rejected 16 on one HTTPS origin (2,006 bytes). The same
+frame rendered even the largest graph below. No observed cutoff justified
+another fixed file budget. The frame's 17-origin ceiling does matter because
+an admitted package could otherwise fail at mount.
+
+A temporary harness used the [Vite fixture](../../experiments/widget-loader/fixture.mjs)
+with tiny static relative imports added to the emitted entry, one lazy chart,
+and pins computed on final bytes. It called the reader separately and drove
+the actual isolated frame via MessageChannel from an HTTP loopback parent.
+Headless Chromium 156.0.8078.4, one self-signed HTTPS loopback publisher
+(test certificate errors ignored), uncompressed JS, strong ETags and
+no-cache. Each row starts in a fresh context, then navigates in that context
+with a new entry URL, label and pin. Dependency URLs and pins compared equal.
+One observation per load after the change, milliseconds from navigation to
+frame ready. Byte counts exclude headers, frame, policy text and dashboard
+assets. The frame CSP header value stayed at 272 bytes. Hash CSP is the
+additional in-document policy.
+
+| Dependencies | Manifest B | Hash CSP B | Cold / warm ms | Summary requests / body B | Expanded total requests / body B |
+| ------------ | ---------- | ---------- | -------------- | ------------------------- | -------------------------------- |
+| 2            | 518        | 172        | 93 / 10        | 2 / 825                   | 3 / 1080                         |
+| 16           | 2006       | 928        | 31 / 17        | 16 / 1295                 | 17 / 1550                        |
+| 25           | 2969       | 1414       | 32 / 17        | 25 / 1610                 | 26 / 1865                        |
+| 45           | 5109       | 2494       | 50 / 18        | 45 / 2310                 | 46 / 2565                        |
+| 603          | 65316      | 32626      | 145 / 113      | 603 / 22842               | 604 / 23097                      |
+
+Every chart waited for the click. Requests and body bytes matched on both
+loads. Every warm request transferred a body in this setup. The packaged
+revalidation scenario demonstrates a possible saving under other conditions.
+Neither loopback latency nor tiny modules predict display performance.

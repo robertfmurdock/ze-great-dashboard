@@ -143,6 +143,7 @@ export {
   viewerPolicyReport,
 } from './viewer-policy.ts'
 export {
+  maxWidgetScriptOrigins,
   publicWidgetBinding,
   requestPublishers,
   type SessionWidget,

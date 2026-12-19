@@ -1,5 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { widgetIntegritySchema, widgetOriginSchema } from '@ze-great-dashboard/shared'
+import {
+  maxWidgetScriptOrigins,
+  widgetIntegritySchema,
+  widgetOriginSchema,
+} from '@ze-great-dashboard/shared'
 import type { Context } from 'hono'
 import { bootstrap } from './widget-bootstrap.ts'
 
@@ -13,7 +17,7 @@ export function createWidgetFrame(
     if (
       !pin.success ||
       !origins.length ||
-      origins.length > 17 ||
+      origins.length > maxWidgetScriptOrigins ||
       origins.some((origin) => !widgetOriginSchema.safeParse(origin).success)
     )
       return c.text('Invalid widget policy', 400)

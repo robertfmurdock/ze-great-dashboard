@@ -105,8 +105,14 @@ segment and the scope must start with a lowercase ASCII letter and contain
 only lowercase ASCII letters, digits or hyphens. Omit trailing slashes.
 Changing a name requires a new manifest pin and administrator approval.
 
-The limit is 15 dependencies plus the entry. Review download and decoded
-sizes before publishing. The browser must support import map integrity
+Use at most 17 distinct HTTPS origins across the entry and all dependencies,
+including deferred imports. Files on the same origin count once. Policy and
+image URLs do not count toward this limit. There is no separate file limit
+within the 64 KiB manifest. Review request counts, download and decoded
+sizes and time to first render on your target displays. Budget for a full
+download even when only the entry changes.
+
+The browser must support import map integrity
 and CSP hashes for external modules. Test the actual target browsers.
 A rejected entry or static dependency shows “Widget module unavailable”.
 Serve JavaScript with a module MIME type such as `text/javascript` and

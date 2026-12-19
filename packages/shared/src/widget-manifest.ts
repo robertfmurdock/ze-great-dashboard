@@ -64,6 +64,8 @@ const importName = z
   .max(64)
   .regex(/^(?:@[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/)
 
+export const maxWidgetScriptOrigins = 17
+
 const manifestSchema = z.strictObject({
   widget: widgetSchema
     .pick({ integrity: true, security_policy: true })
@@ -77,7 +79,6 @@ const manifestSchema = z.strictObject({
             integrity: widgetIntegritySchema,
           }),
         )
-        .max(15)
         .optional(),
     })
     .refine(
@@ -87,7 +88,8 @@ const manifestSchema = z.strictObject({
           new Set([url, security_policy.url, ...imports.map((file) => file.url)]).size ===
             imports.length + 2),
       'Use distinct artifact URLs and import names',
-    ),
+    )
+    .refine((widget) => requestPublishers(widget).length <= maxWidgetScriptOrigins),
   images: z
     .strictObject({
       origins: z.array(widgetOriginSchema).min(1).max(16),
@@ -110,6 +112,9 @@ export type SessionWidget = z.infer<typeof widgetSchema> & { imageBinding?: Widg
     'imports'
   >
 
-export function requestPublishers(widget: SessionWidget) {
+export function requestPublishers(widget: {
+  url: string
+  imports?: { url: string }[] | undefined
+}) {
   return [...new Set([widget, ...(widget.imports ?? [])].map((file) => new URL(file.url).origin))]
 }

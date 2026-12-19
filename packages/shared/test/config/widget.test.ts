@@ -158,20 +158,41 @@ describe('request widget configuration', () => {
     }),
   )
 
-  for (const [label, count, accepted] of [
-    ['accepts 15 dependencies', 15, true],
-    ['refuses 16 dependencies', 16, false],
+  for (const [label, publishers, accepted] of [
+    ['accepts 45 dependencies on the entry origin', 0, true],
+    ['accepts 17 script origins including the entry', 16, true],
+    ['refuses an eighteenth script origin including the entry', 17, false],
   ] as const)
     test(
       label,
       mint({
         setup: () => {
-          const imports = Array.from({ length: count }, (_, i) => ({
-            name: `module-${i}`,
-            url: `https://widgets.example.org/module-${i}.js`,
+          const imports = Array.from({ length: 45 }, (_, i) => ({
+            url: `https://${i < publishers ? i : 'widgets'}.example.org/module-${i}.js`,
             integrity: pin(String(i)),
           }))
-          return JSON.stringify(manifest(imports))
+          const input = manifest(imports)
+          input.widget.security_policy.url = 'https://policy.example.org/feed.txt'
+          return requestBoard(input)
+        },
+        exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+        verify: (result) => expect(result.success).toBe(accepted),
+      }),
+    )
+
+  for (const [bytes, accepted] of [
+    [65536, true],
+    [65537, false],
+  ] as const)
+    test(
+      `manifest of ${bytes} UTF-8 bytes is ${accepted ? 'accepted' : 'refused'}`,
+      mint({
+        setup: () => {
+          const text = JSON.stringify({
+            ...manifest(),
+            images: { origins: ['https://images.example.org'], reason: 'Café photos' },
+          })
+          return text + ' '.repeat(bytes - Buffer.byteLength(text))
         },
         exercise: (text) => readWidgetManifest(text),
         verify: (result) => expect(Boolean(result)).toBe(accepted),
