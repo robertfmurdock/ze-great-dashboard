@@ -58,14 +58,21 @@ test.describe('pinned packages', () => {
   test('rejects an unmapped sibling without fetching it', ({ page }) =>
     mint({
       setup: async () => {
+        const entry = page.waitForRequest('**/names.js')
         const frame = await openBoard(page, 'names')
-        return { frame }
+        const publisher = new URL((await entry).url()).origin
+        const button = frame.getByRole('button', { name: 'simple style local jsx client' })
+        await button.waitFor()
+        const requests: string[] = []
+        page.on('request', (request) => {
+          if (new URL(request.url()).origin === publisher) requests.push(request.url())
+        })
+        return { frame, button, requests }
       },
-      exercise: ({ frame }) =>
-        frame.getByRole('button', { name: 'simple style local jsx client' }).click(),
-      verify: async (_, { frame }) => {
+      exercise: ({ button }) => button.click(),
+      verify: async (_, { frame, requests }) => {
         await expect(frame.getByRole('button', { name: 'unresolved' })).toBeVisible()
-        expect(transfers().map((t) => t.target)).not.toContain('/sibling.js')
+        expect(requests).toEqual([])
       },
     }))
   test('entry, static and deferred imports preserve exact public queries', ({ page }) =>

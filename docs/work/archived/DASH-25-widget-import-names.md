@@ -65,9 +65,11 @@ and checks file integrity. The administrator still approves the whole manifest.
 - [resolves exact package imports alongside simple and relative imports](../../../e2e/widget-upgrades.spec.ts#L48)
   checks five exports in the rendered button, including a dynamic scoped subpath.
   [rejects an unmapped sibling without fetching it](../../../e2e/widget-upgrades.spec.ts#L58)
-  checks rejection and the publisher log. Temporarily mapping the sibling broke
-  the rejection assertion.
-- [blocks substituted bytes at a mapped subpath before execution](../../../e2e/widget-upgrades.spec.ts#L89)
+  checks rejection and observes all browser requests to the publisher during the click.
+  In follow-up review, mapping the sibling to a missing `/sibling` URL still
+  produced rejection and passed the original file log check. The browser
+  assertion caught the attempted request even though the file was unknown.
+- [blocks substituted bytes at a mapped subpath before execution](../../../e2e/widget-upgrades.spec.ts#L96)
   requires a visible failure and no tampering marker.
 - [only prerelease boards accept package imports with exact public queries](../../../packages/shared/test/config/widget.test.ts#L129)
   failed on the previous parser because both modes rejected the board.
