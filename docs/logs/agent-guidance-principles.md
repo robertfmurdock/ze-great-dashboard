@@ -808,7 +808,7 @@ Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels).
 ## Federated application ownership — 2026-12-18
 
 Considering publisher autonomy and release controls on
-[DASH-32](../work/active/DASH-32-widget-publisher-origin.md), RoB said
+[DASH-32](../work/archived/DASH-32-widget-publisher-origin.md), RoB said
 
 > i mean, according to the principle of federated web apps / modularized web apps i dont have an intrinsic oroboem with them evolving their own apps, though i think its readonable to add hashing and whitelist rules to keep it a little under control in some way
 
@@ -820,7 +820,7 @@ Publisher-origin authority and release controls remain open.
 
 ## Immutable publisher entrypoints — 2026-12-18
 
-Discussing [DASH-32](../work/active/DASH-32-widget-publisher-origin.md),
+Discussing [DASH-32](../work/archived/DASH-32-widget-publisher-origin.md),
 RoB scoped the risk addressed by fetching a page before framing it.
 
 > yeah i think if the publisher is trusted and ssl is doing its thing that seems very reasonable to make the same request twice. i mean especially if it has immutable looking headers.impersonation of a trusted publisher seems really hard. and compromising a teusted publisher is a bigger deal than we can fix

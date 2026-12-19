@@ -913,7 +913,7 @@ retention on a specific wall display, other engines or ordinary public TLS.
 
 ## DASH-32 — Publisher pages
 
-On 2026-12-18 [DASH-32](../work/active/DASH-32-widget-publisher-origin.md)
+On 2026-12-18 [DASH-32](../work/archived/DASH-32-widget-publisher-origin.md)
 shifted from a delivery workaround to a question of application ownership.
 The [production frame](../../packages/server/src/widget-frame.ts) needs
 the approved entry and imports. A publisher page rendered the same summary
@@ -1161,3 +1161,29 @@ The first laptop capture showed only one chart row. Sizing the example
 against the frame and placing its control alongside the results kept all
 three rows visible at 1280×720 and 2560×1440. The host continues to report
 exchange age separately from page readiness.
+
+### DASH-32 — Trusted Chromium
+
+On 2026-12-19 the [investigation](../work/archived/DASH-32-widget-publisher-origin.md)
+repeated the delivery and entrypoint comparisons in full headless Chromium
+156.0.8078.80 in the Playwright v1.64.1 Noble container with external
+networking disabled. Temporary launchers used the same loopback names,
+a one-day CA and a leaf with the fixture DNS names. Without the CA the
+board failed with ERR_CERT_AUTHORITY_INVALID. Importing the CA into the
+container's NSS database allowed normal chain and hostname checks. No
+certificate exception or workstation trust change was needed.
+
+Both default and explicitly partitioned runs matched the partitioned
+columns in [Delivery](#delivery) and [entrypoint verification](#dash-32-entrypoint-verification).
+The publisher chart reused all three immutable assets on a repeat visit
+to board.one.test. The opaque module frame transferred all three again.
+Across 14 HTML cases on each board, immutable HTML cost two 82-byte bodies
+cold and no requests warm. With no-cache both repeat requests returned 304.
+With no-store both returned 200 again.
+
+In same-url-recheck the fetch verified changed HTML while the frame still
+showed the previous release. In versioned the new URL and digest displayed
+the new release. Keep fresh URLs and budget for both downloads. The browser
+build, platform and launch mode also changed since the first run, so the
+difference in defaults cannot be attributed to certificate trust alone.
+These are synthetic browser observations, with no claim about fleet savings.

@@ -261,6 +261,11 @@ allowlist, publisher trust model, framing policy and packaged evidence for
 incubation on 2026-12-18. The administrator and board author opt in.
 Individual viewers receive no consent prompt.
 
+[DASH-32](work/archived/DASH-32-widget-publisher-origin.md) recommends pages
+first for independently deployed request panels when every deployer on the
+dedicated origin can be trusted with the full reply. Choose modules when
+the host must enforce executable pins and network restrictions.
+
 ### The roadmap is execution-oriented here
 
 The original pitch's stages remain unchanged. This repository's practical sequence is:
