@@ -79,7 +79,6 @@ export function PipelinePanel(props: PanelProps) {
     )
   return (
     <PipelineSignalPanel
-      prerelease={props.prerelease}
       slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
       panel={panel}
       envelope={envelope}
@@ -144,7 +143,6 @@ function visibleChecks(signal: PipelineStatus, deferMissing: boolean) {
 }
 
 function PipelineSignalPanel({
-  prerelease,
   slot,
   panel,
   envelope,
@@ -156,7 +154,6 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
-  prerelease: PanelProps['prerelease']
   slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
@@ -178,7 +175,7 @@ function PipelineSignalPanel({
   const progress = panel.github_checks?.progress
   const checks = visibleChecks(
     signal,
-    Boolean(prerelease && panel.github_checks?.defer_missing && !updateHealth),
+    Boolean(panel.github_checks && panel.github_checks.defer_missing !== false && !updateHealth),
   )
   const compact = Boolean(progress?.length && checks)
   const activeRun = signal.status === 'running' && animation !== 'off'

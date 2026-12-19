@@ -126,34 +126,14 @@ describe('the board config schema', () => {
         }),
       }
     }
-    const deferredBoard = () => progressBoard('Gradle', { defer_missing: true })
-    test(
-      'retains deferred warnings in preview',
-      mint({
-        setup: deferredBoard,
-        exercise: (config) => prereleaseBoards.boardConfigSchema.safeParse(config),
-        verify: (result, config) => expect(result.data).toMatchObject(config),
-      }),
-    )
-    test(
-      'explains how to enable deferred warnings on supported boards',
-      mint({
-        setup: deferredBoard,
-        exercise: (config) => boardConfigSchema.safeParse(config),
-        verify: (result) =>
-          expect(result.error?.message).toContain(
-            'Remove defer_missing or set ENABLE_PRERELEASE_FEATURES=true',
-          ),
-      }),
-    )
     for (const [mode, schema] of [
       ['supported', boardConfigSchema],
       ['prerelease', prereleaseBoards.boardConfigSchema],
     ] as const) {
       test(
-        `retains selected progress on ${mode} boards`,
+        `retains immediate warnings alongside progress on ${mode} boards`,
         mint({
-          setup: () => progressBoard(),
+          setup: () => progressBoard('Gradle', { defer_missing: false }),
           exercise: (config) => schema.safeParse(config),
           verify: (result, config) => expect(result.data).toMatchObject(config),
         }),

@@ -688,7 +688,6 @@ describe('the panel route', () => {
         )
         const app = createApp({
           config: loadConfig({
-            ENABLE_PRERELEASE_FEATURES: 'true',
             ASSET_PATH: 'https://assets.example.com/1.0.0',
           }),
           boardConfig: {

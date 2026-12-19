@@ -86,7 +86,7 @@ test.describe('commit check progress', () => {
           position: { x: 0, y: 0, w: 4, h: 6 },
           github_checks: { names: [name, 'Scan'], progress: [name], defer_missing: true },
         }
-        await stubDashboard(page, { panels: [panel] }, 'ze-great-team', undefined, true)
+        await stubDashboard(page, { panels: [panel] })
         const signal = {
           type: 'pipeline-status',
           status: 'running',

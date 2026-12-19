@@ -349,33 +349,45 @@ viewers; producers should not put secrets in titles or summaries.
 The dashboard reads at most one page of 100 latest check runs per panel refresh. It indicates when
 GitHub reports more than that page, but GitHub's own listing limits can also omit checks. Separate
 panels and viewers make separate requests. Each refresh also reads the workflow, so configure polling
-with your GitHub rate limit in mind. By default, the panel flags missing or unreadable checks.
+with your GitHub rate limit in mind. The panel flags unreadable checks immediately.
 The workflow result remains visible. GitHub Apps and fine-grained tokens need repository
 **Checks: read**, in addition to the permissions required for workflow reads. Public repositories
 may be readable without a token.
 
-#### Wait for checks to register (prerelease)
+#### Choose when to warn about missing checks
 
-If a job starts later in the build, you can delay **Check not found** warnings for
-that panel. Ask the operator to enable `ENABLE_PRERELEASE_FEATURES=true` and use
-`board-config.prerelease.schema.json` for the same release. Replace the build
-panel's check selection above with this block.
+By default, the panel waits until the workflow ends to show **Check not found**
+for each missing name. This includes success, failure and cancellation. While the
+workflow is queued or running, a selected check appears as soon as GitHub reports
+it, even if it is queued with no output. An empty section disappears. Silence
+does not guarantee that a check will run or pass.
+
+If dashboard updates stall, the panel shows missing names from the last reading.
+Lookup failures, incomplete listings and uncertain workflow associations remain
+visible. Timing these warnings adds no requests or permissions.
+
+**Upgrading an existing board** changes when warnings appear. For example, this
+selection now waits for completion, just like `defer_missing: true`.
 
 ```yaml
 github_checks:
-  names: [Gradle, Security scan]
-  defer_missing: true
+  names: [Gradle]
+  progress: [Gradle]
 ```
 
-While the workflow is queued or running, the checks section stays out of the way
-until a selected check or a warning appears. Even a queued check with no output
-appears immediately. Silence makes no promise that a check will run or pass.
-Missing names return when the workflow ends, including on success, failure or
-cancellation, or if dashboard updates stall. Lookup failures, incomplete listings
-and uncertain workflow associations remain visible.
+To keep immediate warnings, upgrade the dashboard first, then set
+`defer_missing: false` on that panel. Earlier supported schemas reject the field.
 
-You can combine this with `progress` below. It adds no requests or permissions.
-Remove `defer_missing` to restore immediate warnings or before disabling prerelease features.
+```yaml
+github_checks:
+  names: [Gradle]
+  progress: [Gradle]
+  defer_missing: false
+```
+
+Both choices work with or without `progress`. Use the standard board schema.
+If you enabled prerelease features solely for this option, you can keep the
+setting and turn off `ENABLE_PRERELEASE_FEATURES` after upgrading.
 
 #### Preview selected check summaries
 

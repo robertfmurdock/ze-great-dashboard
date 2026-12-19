@@ -132,3 +132,11 @@ after reviewing the compact rows and disclosure tradeoffs. The supported validat
 rejected the board example and a direct browser replay with the switch omitted hid
 both selected reports. Removed both restrictions. The adapter uses the supported
 selection schema and still reads by name alone. Widget controls remain independent.
+
+### 2026-12-19 — Missing warnings wait for workflow completion
+
+After reviewing [DASH-34](../work/archived/DASH-34-defer-missing-checks.md#result),
+RoB chose delayed warnings as the supported default. The current Coupling board
+selects Gradle without a timing preference. It remains valid and will wait for
+completion. The panel applies the default so the board and reading scope need
+no added field. Explicit false restores the previous display after upgrade.

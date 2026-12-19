@@ -615,11 +615,10 @@ describe('deferred GitHub check warnings', () => {
       ambiguousWorkflowRuns: false,
     }
     return {
-      prerelease: true,
       panel: {
         ...panel,
         running_animation: 'off',
-        github_checks: { names: githubChecks.missingNames, defer_missing: true },
+        github_checks: { names: githubChecks.missingNames },
       },
       envelope: {
         panelId: panel.id,
@@ -746,14 +745,16 @@ describe('deferred GitHub check warnings', () => {
     )
   }
   for (const [reason, arrange] of [
-    ['without preview', () => ({ ...build(), prerelease: false })],
     [
-      'without panel opt-in',
+      'when deferral is disabled',
       () => {
         const props = build()
         return {
           ...props,
-          panel: { ...panel, github_checks: { names: props.panel.github_checks.names } },
+          panel: {
+            ...props.panel,
+            github_checks: { ...props.panel.github_checks, defer_missing: false },
+          },
         }
       },
     ],

@@ -10,7 +10,7 @@ import type {
 import {
   githubActionsBuildEventSchema,
   githubActionsSourceSchema,
-  prereleaseBoards,
+  panelSchema,
   pullRequestHealthPanelSchema,
   testCountPanelSchema,
   testResultsArtifactSchema,
@@ -40,8 +40,7 @@ import type { PermittedCall } from './types.ts'
 const pipelinePanelSchema = z.object({
   contributors: z.boolean().optional(),
   test_results: testResultsArtifactSchema.optional(),
-  // Board validation gates display options. Both modes read the same check evidence.
-  github_checks: prereleaseBoards.panelSchema.shape.github_checks,
+  github_checks: panelSchema.shape.github_checks,
   id: z.string().min(1),
   type: z.literal('pipeline-status'),
   source: z.string().min(1),
