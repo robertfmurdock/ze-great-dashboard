@@ -40,8 +40,14 @@ function RequestSession({
   const { panel } = props
   const widget = useMemo(() => {
     const manifest = readWidgetManifest(binding.manifest)
-    return manifest && { ...manifest.widget, config: { resource: binding.resource } }
-  }, [binding.manifest, binding.resource])
+    return (
+      manifest && {
+        ...manifest.widget,
+        imageBinding: manifest.images ? publicWidgetBinding(binding) : undefined,
+        config: { resource: binding.resource },
+      }
+    )
+  }, [binding])
   const [last, setLast] = useState<number>()
   const [failed, setFailed] = useState(false)
   const [now, setNow] = useState(Date.now)

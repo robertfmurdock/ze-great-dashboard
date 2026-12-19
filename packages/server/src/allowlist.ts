@@ -7,10 +7,12 @@ import {
   publicWidgetBinding,
   pullRequestHealthPanelSchema,
   readWidgetManifest,
+  requestPublishers,
   type Source,
   sameWidgetBinding,
   sourceCredentialNameSchema,
   widgetBindingSchema,
+  widgetIntegritySchema,
 } from '@ze-great-dashboard/shared'
 import { ZodError, z } from 'zod'
 import {
@@ -176,6 +178,7 @@ function unsupportedPanelOperation(
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const grantSchema = widgetBindingSchema.extend({
   credential: z.string().min(1),
+  images_integrity: widgetIntegritySchema.optional(),
 })
 const callSchema = widgetBindingSchema.extend({
   body: z.string(),
@@ -282,17 +285,36 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         contentPin(binding.manifest) !== binding.integrity
       )
         return []
-      if (!readWidgetManifest(binding.manifest)) return []
+      const manifest = readWidgetManifest(binding.manifest)
+      if (!manifest) return []
       const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
       if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
-      return [{ board, panel: panel.id, grant }]
+      const imageOrigins =
+        manifest.images &&
+        (grant.images_integrity === binding.integrity ? manifest.images.origins : [])
+      return [{ board, panel: panel.id, grant, imageOrigins, widget: manifest.widget }]
     }),
   )
   function disclose(board: string) {
     return permissions
       .filter((permission) => permission.board === board)
-      .map(({ panel, grant }) => ({ panel, ...publicWidgetBinding(grant) }))
+      .map(({ panel, grant, imageOrigins }) => ({
+        panel,
+        ...publicWidgetBinding(grant),
+        imageOrigins,
+      }))
+  }
+  function frameImages(binding: string | undefined, pin: string, origins: string[]) {
+    if (!binding) return []
+    const permission = permissions.find(
+      ({ grant }) => JSON.stringify(publicWidgetBinding(grant)) === binding,
+    )
+    if (!permission?.imageOrigins?.length) return []
+    const { widget } = permission
+    return widget.integrity === pin && isDeepStrictEqual(origins, requestPublishers(widget))
+      ? permission.imageOrigins
+      : []
   }
   function authorize(
     board: string,
@@ -313,7 +335,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     if (!token) return
     return { url: grant.endpoint, token, body: call.body }
   }
-  return { disclose, authorize, reading: (panel: Panel) => bindings.get(panel) }
+  return { disclose, frameImages, authorize, reading: (panel: Panel) => bindings.get(panel) }
 }
 
 function contentPin(text: string) {

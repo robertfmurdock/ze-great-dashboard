@@ -39,6 +39,31 @@ author statement before starting the frame. The browser loads modules
 directly from the listed publishers and checks their hashes. The frame
 blocks direct API connections, including to the module origin.
 
+### Display optional avatars
+
+In a request manifest, add an optional top-level `images` object alongside
+`widget` and `disclosure`. For example, this is the value of `images` for
+a directory that sends member IDs to one provider.
+
+```json
+{
+  "origins": ["https://avatars.example.org"],
+  "reason": "Show team avatars. Each image path contains a member ID."
+}
+```
+
+List 1–16 exact canonical HTTPS origins without paths, trailing slashes or
+wildcards. Describe the purpose and expected URL contents in 1–512 characters.
+Include shared hosting and possible redirect recipients in the author statement.
+Regenerate the manifest pin and request [administrator approval](board-configuration.md#approve-external-images).
+All images start blocked. Every approved origin can receive private data in
+URLs, even when decoding fails. This permission adds no fetch or script access.
+
+Keep names and status visible independently of images. The
+[directory example](../examples/widgets/directory.mjs) posts `{"directory":true}`
+and expects a JSON response with `name`, `status` and an HTTPS `avatar` URL.
+It replaces the initial only after the image loads.
+
 ### Reuse code across request panel releases
 
 Give stable modules their own content-addressed URLs. From a source checkout

@@ -38,6 +38,9 @@ export function WidgetPermissions({
     const manifest = request && readWidgetManifest(request.manifest)
     const widget = panel.widget ?? panel.contributors_widget ?? manifest?.widget
     if (!widget) return []
+    const grant =
+      request &&
+      widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
     const name = panel.label ?? panel.id
     const title = `${name} · ${panel.widget || request ? 'Whole panel' : 'Head commit contributors'}`
     return [
@@ -47,13 +50,9 @@ export function WidgetPermissions({
           name={name}
           widget={widget}
           request={request}
-          approved={
-            !request
-              ? readingAllowed?.(panel)
-              : widgetRequests?.some(
-                  (grant) => grant.panel === panel.id && sameWidgetBinding(grant, request),
-                )
-          }
+          approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
+          imageReason={manifest?.images?.reason}
+          imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
           slot={Boolean(panel.contributors_widget)}
           evidence={widgetEvidence?.get(panel)}
         />
@@ -72,6 +71,8 @@ export function WidgetPermissions({
 
 type WidgetEntry = {
   request?: Panel['request_widget']
+  imageReason?: string
+  imageOrigins?: string[]
   approved?: boolean
   slot: boolean
   name: string
@@ -83,7 +84,16 @@ function DisabledPermissions() {
   return <p>Widget disabled. This page does not run the module or send it readings.</p>
 }
 
-function EnabledPermissions({ name, widget, evidence, slot, request, approved }: WidgetEntry) {
+function EnabledPermissions({
+  name,
+  widget,
+  evidence,
+  slot,
+  request,
+  approved,
+  imageReason,
+  imageOrigins,
+}: WidgetEntry) {
   const failure = evidence?.failure
   return (
     <>
@@ -133,6 +143,21 @@ function EnabledPermissions({ name, widget, evidence, slot, request, approved }:
           </ul>
         </>
       )}
+      {imageReason && (
+        <div>
+          <p>
+            Running frame images:{' '}
+            {imageList(evidence?.state === 'ready' ? evidence.imageOrigins : undefined)}
+          </p>
+          <p>New frame images: {imageList(imageOrigins)}</p>
+          <p>Author’s reason: {imageReason}</p>
+          <p>
+            Image URLs can send the entire private response to each provider, even when an image
+            fails. Other tenants on shared hosts may receive it. Reload the board to apply grant
+            changes.
+          </p>
+        </div>
+      )}
       {evidence?.policy ? (
         <>
           <p>
@@ -159,4 +184,8 @@ function WidgetTrust() {
       readings. Only use widgets from authors you trust.
     </p>
   )
+}
+
+function imageList(origins?: string[]) {
+  return origins ? origins.join(', ') || 'blocked' : 'unavailable'
 }

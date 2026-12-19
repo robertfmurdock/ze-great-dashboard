@@ -828,6 +828,29 @@ if needed. In-flight calls and previously shared responses cannot be recalled.
 For full rollback remove the request panels and unset `WIDGET_GRANTS` before
 [disabling incubation](#enable-or-roll-back-widgets).
 
+### Approve external images
+
+Request widgets start with external images blocked. Review the
+[manifest declaration](widget-author.md#display-optional-avatars) and the author’s
+reason before approving the entire list. Any URL on any listed origin can
+carry the full private response, even on a redirect or failed decode. Trust
+every recipient, including other tenants sharing a host. The browser contacts
+providers directly and may send their cookies. The dashboard neither inspects
+URL contents nor adds credentials. Image approval adds no script or fetch access.
+
+To approve, copy the reviewed manifest’s `integrity` value into a second
+field named `images_integrity` on its matching `WIDGET_GRANTS` entry. Keep
+both pins equal. Never automate copying approval to a new release. A changed
+list changes the manifest pin. An absent or stale image pin leaves images
+blocked while the matching request grant still works.
+
+To withdraw, remove only `images_integrity`. Restart all replicas after either
+change. **Reload every open board** including wall displays. Existing frames
+retain their original permissions until replaced. On OIDC boards, open Security
+details and compare running and new frame images. On any board, inspect the
+fresh `/widget/v2` response’s Content-Security-Policy. Verify the exact
+`img-src` list or its absence under `default-src 'none'` after withdrawal.
+
 ### Enable or roll back widgets
 
 Only the operator can opt in. Set `ENABLE_PRERELEASE_FEATURES=true` for validation,

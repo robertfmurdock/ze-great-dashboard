@@ -14,6 +14,51 @@ afterEach(() => {
 })
 
 describe('Widget permissions', () => {
+  test(
+    'withdrawal distinguishes the running frame from a fresh load',
+    mint({
+      setup: () => {
+        const example = JSON.parse(
+          readFileSync(
+            resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
+            'utf8',
+          ),
+        )
+        const images = { origins: ['https://avatars.example.org'], reason: 'Send member IDs' }
+        const binding = {
+          endpoint: 'https://api.example.org/graphql',
+          resource: 'team',
+          integrity: example.widget.integrity,
+        }
+        const panel = {
+          id: 'Team',
+          type: 'widget-request',
+          request_widget: { ...binding, manifest: JSON.stringify({ ...example, images }) },
+        }
+        return { images, panel, grant: { panel: panel.id, ...binding, imageOrigins: [] } }
+      },
+      exercise: ({ panel, grant, images }) =>
+        render(
+          <WidgetPermissions
+            prerelease
+            board={{ panels: [panel] }}
+            widgetEvidence={
+              new Map([
+                [panel, { state: 'ready', policy: 'Directory', imageOrigins: images.origins }],
+              ])
+            }
+            widgetRequests={[grant]}
+          />,
+        ),
+      verify: (_, { images }) => {
+        const entry = screen.getByRole('region', { name: 'Team · Whole panel' })
+        expect(entry.textContent).toContain(`Running frame images: ${images.origins[0]}`)
+        expect(entry.textContent).toContain('New frame images: blocked')
+        expect(entry.textContent).toContain(images.reason)
+        expect(entry.textContent).toContain('private response')
+      },
+    }),
+  )
   for (const [scenario, change, decision] of [
     ['matching request binding', {}, 'Access approved.'],
     ['another panel', { panel: 'Other' }, 'Access denied.'],

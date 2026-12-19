@@ -13,6 +13,7 @@ import { incidentFixture } from './incident-fixture.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostnames = {
   public: 'public.dashboard.test',
+  avatars: 'avatars.dashboard.test',
   preview: 'preview.dashboard.test',
   ungranted: 'ungranted.dashboard.test',
   warning: 'warning.dashboard.test',
@@ -48,6 +49,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
       public: 'build',
+      avatars: 'build',
       preview: 'build',
       ungranted: 'build',
       warning: 'client-2.0.0',
@@ -62,9 +64,10 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
           Object.entries(deployments).map(([deployment, version]) => [
             hostnames[deployment],
             {
-              ...(['preview', 'ungranted'].includes(deployment)
+              ...(['preview', 'ungranted', 'avatars'].includes(deployment)
                 ? { ENABLE_PRERELEASE_FEATURES: 'true', APPROVED_VIEWER_POLICY: 'public' }
                 : {}),
+              ...(deployment === 'avatars' ? { WIDGET_GRANTS: incidents.avatarGrants } : {}),
               ...(deployment === 'preview'
                 ? {
                     WIDGET_GRANTS: incidents.grants,
@@ -181,6 +184,11 @@ function boardConfiguration(deployment, origin, incidents) {
   const sources = { ci: incidents.source }
   const readings = { panels: [{ ...incidents.pipeline, widget: incidents.widget }] }
   const configs = {
+    avatars: {
+      sources,
+      security: 'unsecured',
+      boards: { avatars: incidents.boards.team, team: incidents.boards.team },
+    },
     preview: {
       sources,
       security: 'unsecured',

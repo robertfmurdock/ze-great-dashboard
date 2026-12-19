@@ -342,3 +342,147 @@ test.describe('packaged reading grants', () => {
       },
     }))
 })
+
+test.describe('directory image access', () => {
+  test.beforeEach(async ({ page }) => {
+    writeFileSync(file('avatars'), '')
+    const headers = { 'access-control-allow-origin': '*' }
+    await page.route('https://directory.example.org/team.mjs', (route) =>
+      route.fulfill({
+        headers,
+        path: 'examples/widgets/directory.mjs',
+        contentType: 'text/javascript',
+      }),
+    )
+    await page.route('https://directory.example.org/team.txt', (route) =>
+      route.fulfill({ headers, body: 'Display an avatar using the member ID.' }),
+    )
+  })
+  function traffic() {
+    return readFileSync(file('avatars'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((row) => JSON.parse(row))
+  }
+  function approvedTeam(baseURL: string | undefined) {
+    return new URL('/boards/team', baseURL?.replace('preview.', 'avatars.')).href
+  }
+  async function expectDirectory(frame: ReturnType<Page['frameLocator']>) {
+    await expect(frame.getByText(/Ada Chen · ⚠ Build failed/)).toBeVisible()
+  }
+  const avatarRequest = { path: '/avatar/7', privateHeaders: [] }
+  for (const viewport of [
+    { width: 1366, height: 768 },
+    { width: 3840, height: 2160 },
+  ]) {
+    test.describe(`${viewport.width}px`, () => {
+      test.use({ viewport })
+      test('approved avatar loads without credentials or referrer', ({ page, baseURL }) =>
+        mint({
+          setup: () => approvedTeam(baseURL),
+          exercise: (target) => openBoardAt(page, target),
+          verify: async (frame) => {
+            await expectDirectory(frame)
+            await expect(frame.getByRole('img', { name: 'Avatar for Ada Chen' })).toBeVisible()
+            expect(traffic()).toEqual([avatarRequest])
+          },
+        }))
+      test('withdrawal restores the initial on a fresh board', ({ page, baseURL }) =>
+        mint({
+          setup: async () => {
+            const frame = await openBoardAt(page, approvedTeam(baseURL))
+            await frame.getByRole('img', { name: 'Avatar for Ada Chen' }).waitFor()
+          },
+          exercise: () => openBoardAt(page, '/boards/team'),
+          verify: async (frame) => {
+            await expectDirectory(frame)
+            await expect(frame.getByLabel('Initial for Ada Chen')).toHaveText('A')
+            expect(traffic()).toEqual([avatarRequest])
+          },
+        }))
+      test('redirect to an undeclared provider keeps the initial', ({ page, baseURL }) =>
+        mint({
+          setup: async () => {
+            await page.route('**/api/widget/team/feed', async (route) => {
+              const response = await route.fetch()
+              const json = await response.json()
+              json.result.avatar = json.result.avatar.replace('/7', '/redirect')
+              await route.fulfill({ response, json })
+            })
+            return approvedTeam(baseURL)
+          },
+          exercise: (target) => openBoardAt(page, target),
+          verify: async (frame) => {
+            await expectDirectory(frame)
+            await expect(frame.getByLabel('Initial for Ada Chen')).toHaveText('A')
+            expect(traffic()).toEqual([{ path: '/avatar/redirect', privateHeaders: [] }])
+          },
+        }))
+    })
+  }
+  test('an image grant cannot fetch, run scripts or load another host', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        const frame = await openBoardAt(page, approvedTeam(baseURL))
+        const avatar = frame.getByRole('img', { name: 'Avatar for Ada Chen' })
+        await avatar.waitFor()
+        const board = await page.evaluate(async () => (await fetch('/api/boards/team')).json())
+        return { avatar, other: new URL(board.panels[0].request_widget.endpoint).origin }
+      },
+      exercise: ({ avatar, other }) =>
+        avatar.evaluate(async (element, target) => {
+          const provider = new URL((element as HTMLImageElement).src).origin
+          const outcome = (node: HTMLImageElement | HTMLScriptElement, url: string) =>
+            new Promise<string>((resolve) => {
+              node.onload = () => resolve('loaded')
+              node.onerror = () => resolve('blocked')
+              node.src = url
+              document.body.append(node)
+            })
+          return Promise.all([
+            fetch(`${provider}/avatar/fetch`).then(
+              () => 'loaded',
+              () => 'blocked',
+            ),
+            outcome(document.createElement('script'), `${provider}/avatar/script`),
+            outcome(new Image(), `${target}/avatar/direct`),
+          ])
+        }, other),
+      verify: (results) => {
+        expect(results).toEqual(['blocked', 'blocked', 'blocked'])
+        expect(traffic()).toEqual([{ path: '/avatar/7', privateHeaders: [] }])
+      },
+    }))
+  test('a redirected image frame cannot start an exchange', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        const exchanges: string[] = []
+        page.on('request', (request) => {
+          if (request.url().includes('/api/widget/')) exchanges.push(request.url())
+        })
+        await page.route(
+          '**/widget/v2?**',
+          (route) =>
+            route.fulfill({
+              status: 302,
+              headers: { location: `${route.request().url()}&image=https://other.example.org` },
+            }),
+          { times: 1 },
+        )
+        return {
+          exchanges,
+          target: approvedTeam(baseURL),
+        }
+      },
+      exercise: ({ target }) => page.goto(target),
+      verify: async (_, { exchanges }) => {
+        await expect(page.getByText(/Widget navigated away/)).toBeVisible()
+        expect(exchanges).toEqual([])
+        expect(traffic()).toEqual([])
+      },
+    }))
+  async function openBoardAt(page: Page, target: string) {
+    await page.goto(target)
+    return page.frameLocator('iframe[title="Widget for feed"]')
+  }
+})

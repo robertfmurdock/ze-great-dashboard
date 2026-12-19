@@ -1,8 +1,9 @@
-import type {
-  ContributorNames,
-  Envelope,
-  Panel,
-  SessionWidget,
+import {
+  type ContributorNames,
+  type Envelope,
+  type Panel,
+  requestPublishers,
+  type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
 
 import { readPolicy } from './widget-policy.ts'
@@ -27,7 +28,7 @@ export const failures = {
 export type WidgetFailure = keyof typeof failures
 export type WidgetEvidence =
   | { state: 'loading'; policy?: string; failure?: never }
-  | { state: 'ready'; policy: string; failure?: never }
+  | { state: 'ready'; imageOrigins?: string[]; policy: string; failure?: never }
   | { state: 'failed'; policy: string | undefined; failure: WidgetFailure }
 
 export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
@@ -40,6 +41,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
+  let expectedSearch = ''
   let port: MessagePort | undefined
   let latest: T | null = null
   let sent: T | null = null
@@ -82,12 +84,16 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       !policy ||
       event.source !== frame.contentWindow ||
       event.origin !== 'null' ||
-      event.data !== 'widget-v2' ||
       !event.ports[0]
     )
       return
+    // An image-enabled frame must answer from the exact URL this session requested.
+    if (event.data !== 'widget-v2') {
+      if (!Array.isArray(event.data?.images)) return
+      if (!widget.imageBinding || event.data.search !== expectedSearch) return fail('navigation')
+    }
     window.removeEventListener('message', connect)
-    const ready: WidgetEvidence = { state: 'ready', policy }
+    const ready: WidgetEvidence = { state: 'ready', imageOrigins: event.data.images ?? [], policy }
     port = event.ports[0]
     port.onmessage = ({ data }) => {
       if (closed) return
@@ -135,13 +141,14 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       timer = window.setTimeout(() => fail('timeout'), 8000)
       const frameParams = new URLSearchParams({ pin: widget.integrity })
       if (exchange) frameParams.set('isolated', '1')
-      const origins = exchange
-        ? new Set([widget, ...(widget.imports ?? [])].map((file) => new URL(file.url).origin))
-        : widgetOrigins(widget)
+      if (exchange && widget.imageBinding)
+        frameParams.set('binding', JSON.stringify(widget.imageBinding))
+      const origins = exchange ? requestPublishers(widget) : widgetOrigins(widget)
       for (const origin of origins) frameParams.append('origin', origin)
       window.addEventListener('message', connect)
       frame.addEventListener('load', loadedDocument)
-      frame.src = `/widget/v2?${frameParams}`
+      expectedSearch = `?${frameParams}`
+      frame.src = `/widget/v2${expectedSearch}`
     },
     () => fail('policyDownload'),
   )

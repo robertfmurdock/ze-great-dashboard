@@ -20,7 +20,8 @@ function gate() {
   })
   return { promise, resolve }
 }
-function fixture() {
+const provider = 'https://avatars.example.org'
+function fixture(imageOrigin?: string) {
   const manifest = JSON.stringify({
     widget: {
       url: 'https://widgets.example.org/feed.js',
@@ -34,12 +35,14 @@ function fixture() {
       ],
       security_policy: { url: 'https://widgets.example.org/feed.txt', integrity: digest('policy') },
     },
+    images: imageOrigin ? { origins: [imageOrigin], reason: 'Show team avatars by ID' } : undefined,
     disclosure: 'full-json',
   })
   const binding = { integrity: digest(manifest), endpoint, resource: 'checkout' }
   const grant = {
     ...binding,
     credential: 'incidents',
+    images_integrity: undefined as string | undefined,
   }
   const panel = { id: 'feed', type: 'widget-request', request_widget: { ...binding, manifest } }
   const boardConfig = {
@@ -102,8 +105,62 @@ function server(
     post(route, body, headers)
   const security = () =>
     app.request('/api/boards/ops/security', { headers: { authorization: 'Bearer viewer' } })
-  return { send, post, fetcher, log, security }
+  return { send, post, fetcher, log, security, app }
 }
+describe('request image permissions', () => {
+  for (const [origin, enabled, accepted] of [
+    [provider, true, true],
+    [provider, false, false],
+    ['https://*.example.org', true, false],
+    [`${provider}/path`, true, false],
+  ] as const) {
+    test(
+      `image origin ${origin} with prerelease=${enabled} has acceptance ${accepted}`,
+      mint({
+        setup: () => fixture(origin),
+        exercise: ({ boardConfig }) =>
+          boardContractFor(enabled).boardConfigSchema.safeParse(boardConfig),
+        verify: (result) => expect(result.success).toBe(accepted),
+      }),
+    )
+  }
+  for (const [name, approval, allowed] of [
+    ['approved', fixture(provider).grant.integrity, true],
+    ['withheld', undefined, false],
+    ['repinned with old approval', fixture('https://old.example.org').grant.integrity, false],
+  ] as const) {
+    test(
+      `fresh frame and Security agree when ${name}`,
+      mint({
+        setup: () => {
+          const f = fixture(provider)
+          f.grant.images_integrity = approval
+          const { app, security } = server(f, undefined, { protectedBoard: true })
+          const { credential, images_integrity, ...binding } = f.grant
+          const params = new URLSearchParams({
+            isolated: '1',
+            origin: 'https://widgets.example.org',
+            pin: digest('code'),
+            binding: JSON.stringify(binding),
+            image: 'https://other.example.org',
+          })
+          return { app, security, params }
+        },
+        exercise: async ({ app, security, params }) => ({
+          frame: await app.request(`/widget/v2?${params}`),
+          details: await (await security()).json(),
+        }),
+        verify: ({ frame, details }) => {
+          expect(frame.status).toBe(200)
+          const policy = frame.headers.get('content-security-policy')
+          expect(policy?.includes(`img-src ${provider}`)).toBe(allowed)
+          expect(policy).not.toContain('other.example.org')
+          expect(details.widgetRequests[0].imageOrigins).toEqual(allowed ? [provider] : [])
+        },
+      }),
+    )
+  }
+})
 describe('widget request grant', () => {
   for (const [name, path, status, calls] of [
     ['another panel using the same binding', '/api/widget/ops/second', 200, 1],

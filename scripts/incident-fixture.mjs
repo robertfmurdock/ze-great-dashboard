@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
+import { appendFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { join } from 'node:path'
@@ -71,8 +72,34 @@ basicConstraints=critical,CA:TRUE
     throw new Error('Review the incident example bindings')
   const packages = upgrades(directory)
   const tls = { key: await readFile(key), cert: await readFile(cert) }
-  const alternate = createServer(tls, (req, res) => packages.serve(req, res))
+  const avatarLog = join(directory, 'avatars')
+  const record = (req) =>
+    appendFileSync(
+      avatarLog,
+      `${JSON.stringify({
+        path: req.url,
+        privateHeaders: ['authorization', 'cookie', 'referer', 'private-token'].filter(
+          (key) => req.headers[key],
+        ),
+      })}\n`,
+    )
+  const alternate = createServer(tls, (req, res) => {
+    if (!req.url.startsWith('/avatar')) return packages.serve(req, res)
+    record(req)
+    if (req.url === '/avatar/redirect')
+      return res.writeHead(302, { location: `${origin}/avatar/target` }).end()
+    res
+      .writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'no-store' })
+      .end(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#62548d"/><circle cx="32" cy="22" r="13" fill="white"/><circle cx="32" cy="62" r="24" fill="white"/></svg>',
+      )
+  })
   const server = createServer(tls, async (req, res) => {
+    if (req.url.startsWith('/avatar')) {
+      record(req)
+      res.writeHead(404).end()
+      return
+    }
     if (packages.serve(req, res, `https://host.docker.internal:${alternate.address().port}`)) return
     if (req.url === '/reading.mjs' || req.url === '/reading.txt') {
       const module = req.url.endsWith('.mjs')
@@ -107,6 +134,16 @@ basicConstraints=critical,CA:TRUE
       return
     }
     const body = await json(req).catch(() => null)
+    if (body?.directory && req.headers.authorization === `Bearer ${token}`) {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(
+        JSON.stringify({
+          name: 'Ada Chen',
+          status: '⚠ Build failed',
+          avatar: `${provider}/avatar/7`,
+        }),
+      )
+      return
+    }
     const { service, severity } = body?.variables ?? {}
     if (
       req.url === '/graphql' &&
@@ -174,6 +211,37 @@ basicConstraints=critical,CA:TRUE
     source: 'ci',
     position: { x: 0, y: 0, w: 6, h: 6 },
   }
+  const provider = `https://host.docker.internal:${alternate.address().port}`
+  const directoryCode = await readFile(
+    new URL('../examples/widgets/directory.mjs', import.meta.url),
+    'utf8',
+  )
+  const reason = 'Display an avatar using the member ID.'
+  const directoryManifest = JSON.stringify({
+    widget: {
+      ...artifact('https://directory.example.org', '/team.mjs', directoryCode),
+      security_policy: artifact('https://directory.example.org', '/team.txt', reason),
+    },
+    images: { origins: [provider], reason },
+    disclosure: 'full-json',
+  })
+  const integrity = artifact('', '', directoryManifest).integrity
+  const directoryGrant = { ...grant, endpoint, integrity }
+  const team = {
+    panels: [
+      {
+        id: 'feed',
+        type: 'widget-request',
+        position: { x: 0, y: 0, w: 6, h: 6 },
+        request_widget: {
+          manifest: directoryManifest,
+          integrity,
+          endpoint,
+          resource: grant.resource,
+        },
+      },
+    ],
+  }
   const checkout = { ...example, request_widget: { ...example.request_widget, endpoint } }
   const panels = [
     checkout,
@@ -184,6 +252,7 @@ basicConstraints=critical,CA:TRUE
     },
   ]
   const grants = [
+    directoryGrant,
     { ...grant, endpoint },
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
@@ -192,7 +261,8 @@ basicConstraints=critical,CA:TRUE
     pipeline,
     widget,
     readingGrants: JSON.stringify([{ type: pipeline.type, source, widget }]),
-    boards: packages.releases(endpoint, grant, grants),
+    boards: { ...packages.releases(endpoint, grant, grants), team },
+    avatarGrants: JSON.stringify([{ ...directoryGrant, images_integrity: integrity }]),
     panels,
     grants: JSON.stringify(grants),
     dockerArgs: [

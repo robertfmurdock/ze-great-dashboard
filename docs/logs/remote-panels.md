@@ -798,3 +798,12 @@ RoB approved [DASH-19](../work/archived/DASH-19-widget-reading-grants.md)
 through `3657bb6` for incubation. The decision includes the client upgrade in
 both modes because disabling preview cannot retire code in an open tab.
 Individual grants remain with the server administrator.
+
+## 2026-12-18 — Image grants and running frames
+
+DASH-28 uses an independent copy of the manifest pin for image approval.
+Changing the ordinary request grant alone must not approve new recipients.
+The server derives destinations from the pinned declaration. The host checks
+the image-enabled frame’s URL before sending the module or opening exchanges.
+A restarted server can refuse future requests but cannot rewrite a document’s
+CSP. Security details therefore separates the running frame from new grants.

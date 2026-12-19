@@ -48,7 +48,7 @@ import type { DeploymentSecurityState } from './security-posture.ts'
 import { type Fetcher, TemplateCache } from './template.ts'
 import { type AdapterResult, adapterRouteResponse } from './upstream.ts'
 import { boundedJson, widgetExchange } from './widget-exchange.ts'
-import { widgetFrame } from './widget-frame.ts'
+import { createWidgetFrame } from './widget-frame.ts'
 
 export type AppDependencies = {
   widgetSettings?: WidgetSettings
@@ -178,7 +178,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       ? widgetAuthorizer(deps.boardConfig, deps.widgetSettings)
       : undefined
   if (requests) {
-    app.get('/widget/v2', widgetFrame)
+    app.get('/widget/v2', createWidgetFrame(requests.frameImages))
     const exchange = widgetExchange(deps.fetcher ?? globalThis.fetch)
     app.post('/api/widget/:board/:panel', async (c) => {
       c.header('cache-control', 'no-store')

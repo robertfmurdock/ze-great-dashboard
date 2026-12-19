@@ -82,6 +82,12 @@ const manifestSchema = z.strictObject({
             imports.length + 2),
       'Use distinct artifact URLs and import names',
     ),
+  images: z
+    .strictObject({
+      origins: z.array(widgetOriginSchema).min(1).max(16),
+      reason: z.string().trim().min(1).max(512),
+    })
+    .optional(),
   disclosure: z.literal('full-json'),
 })
 export function readWidgetManifest(text: string) {
@@ -93,5 +99,11 @@ export function readWidgetManifest(text: string) {
   }
 }
 
-export type SessionWidget = z.infer<typeof widgetSchema> &
-  Pick<z.infer<typeof manifestSchema>['widget'], 'imports'>
+export type SessionWidget = z.infer<typeof widgetSchema> & { imageBinding?: WidgetBinding } & Pick<
+    z.infer<typeof manifestSchema>['widget'],
+    'imports'
+  >
+
+export function requestPublishers(widget: SessionWidget) {
+  return [...new Set([widget, ...(widget.imports ?? [])].map((file) => new URL(file.url).origin))]
+}

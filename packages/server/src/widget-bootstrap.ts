@@ -172,7 +172,12 @@ function connect(
       fail()
     }
   }
-  parent.postMessage('widget-v2', location.origin, [port2])
+  const images = container.dataset.images
+  parent.postMessage(
+    images ? { search: location.search, images: images.split(' ') } : 'widget-v2',
+    location.origin,
+    [port2],
+  )
 }
 
 // tsx injects a name helper for nested declarations. Only these functions travel to the frame.

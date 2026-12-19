@@ -144,6 +144,7 @@ export {
 } from './viewer-policy.ts'
 export {
   publicWidgetBinding,
+  requestPublishers,
   type SessionWidget,
   sameWidgetBinding,
   widgetBindingSchema,
