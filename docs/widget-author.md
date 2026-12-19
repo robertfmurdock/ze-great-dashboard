@@ -136,13 +136,17 @@ timeout behavior.
 ## Build a push widget
 
 Export `render({ container, config, data, onData })` from one self-contained ES module.
-Use the supplied frame-local element. Show something even if the first poll hasn't arrived.
+Use the supplied frame-local element. On the dashboard, the frame starts only after
+the host confirms delivery for the first reading. Credentialed sources require
+[administrator approval](board-configuration.md#approve-a-widget-reading) of
+your module, policy and reading scope.
 Render may return a promise. Resolve after mounting content, optionally returning a cleanup
 function. Cleanup runs on page hide when the browser delivers it. Never depend on cleanup
 for durable work.
 
 - `config` is the public map from the board, empty by default.
-- `data` is the latest envelope or `null` while awaiting the first reading.
+- `data` is the approved source envelope. Duration estimates derived from the
+  browser's previous observations stay in the built-in display.
 - Call `onData(callback)` during mount for subsequent envelopes. The host waits for async
   callbacks and keeps the newest pending reading while busy. A poll without new data may
   produce no callback. The host owns polling and retains the last confirmed source reading

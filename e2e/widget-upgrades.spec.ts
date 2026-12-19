@@ -296,3 +296,44 @@ test.describe('deferred history', () => {
         },
       }))
 })
+
+test.describe('packaged reading grants', () => {
+  test('a new deployment without the grant withdraws the frame on the next poll', ({
+    page,
+    request,
+  }) =>
+    mint({
+      setup: async () => {
+        await page.clock.install()
+        await page.goto('/boards/readings')
+        await page
+          .frameLocator('iframe[title="Widget for release"]')
+          .getByText('Private release')
+          .waitFor()
+        // Keep the same browser origin and open session across two independently booted configurations.
+        await page.route('**/api/panel/readings/release', async (route) => {
+          const response = await request.get(
+            `${process.env.PW_TEST_HTTP_ORIGIN}/api/panel/readings/release`,
+            {
+              headers: { ...route.request().headers(), host: 'ungranted.dashboard.test' },
+            },
+          )
+          await route.fulfill({ response })
+        })
+      },
+      exercise: () => page.clock.fastForward(60000),
+      verify: async () => {
+        await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
+        await expect(page.locator('iframe')).toHaveCount(0)
+        await expect(page.getByText('Failed', { exact: true })).toBeVisible()
+      },
+    }))
+  test('the current client can poll the private pipeline with incubation off', ({ page }) =>
+    mint({
+      setup: () => `${process.env.PW_TEST_ORIGIN}/boards/readings`,
+      exercise: (url) => page.goto(url),
+      verify: async () => {
+        await expect(page.getByText('Failed', { exact: true })).toBeVisible()
+      },
+    }))
+})

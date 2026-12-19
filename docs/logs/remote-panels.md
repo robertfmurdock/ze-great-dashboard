@@ -775,3 +775,19 @@ host polling continues. The viewer can still inspect the original response.
 The browser ties delivery to the panel object and accepted envelope, since
 both old and new board definitions can use the same ID. No revocation
 protocol can recover readings previously disclosed to approved code.
+
+### 2026-12-18 — Reading grants across rollback
+
+Review of a40bd43 exposed two boundaries. The browser's history key includes
+a source alias that can be reused. An approved running envelope acquired a
+prior 90-second estimate during reconciliation. Retain the source envelope
+for whole widgets and keep local estimates in the built-in presentation.
+
+A tab can survive changing the server's incubation flag. In supported mode
+the old server path returned 200 to both an obsolete client and an opaque
+frame. A pre-grant dashboard's version header does not identify which mode
+it loaded. Refuse obsolete credentialed polls in either mode and advertise
+the protocol on both current clients. This changes older client compatibility
+and requires a minor release before 1.0. No board schema migration applies.
+The packaged check switches a live tab's next poll to a second cold-started
+host without the grant, preserving the actual browser and server headers.

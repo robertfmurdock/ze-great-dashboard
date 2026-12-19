@@ -63,10 +63,13 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
             hostnames[deployment],
             {
               ...(['preview', 'ungranted'].includes(deployment)
-                ? { ENABLE_PRERELEASE_FEATURES: 'true' }
+                ? { ENABLE_PRERELEASE_FEATURES: 'true', APPROVED_VIEWER_POLICY: 'public' }
                 : {}),
               ...(deployment === 'preview'
-                ? { WIDGET_GRANTS: incidents.grants, APPROVED_VIEWER_POLICY: 'public' }
+                ? {
+                    WIDGET_GRANTS: incidents.grants,
+                    WIDGET_READING_GRANTS: incidents.readingGrants,
+                  }
                 : {}),
               ASSET_PATH: `${assets.dockerOrigin}/${version}`,
               BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
@@ -175,23 +178,30 @@ async function publishedOrigin(containerId, container, sensitiveValues, signal) 
 
 function boardConfiguration(deployment, origin, incidents) {
   const panel = { id: 'demo', type: 'pipeline-animation-demo', label: 'Demo' }
+  const sources = { ci: incidents.source }
+  const readings = { panels: [{ ...incidents.pipeline, widget: incidents.widget }] }
   const configs = {
     preview: {
+      sources,
       security: 'unsecured',
       boards: {
         ...incidents.boards,
+        readings,
         preview: { panels: [panel] },
         requests: { panels: incidents.panels },
       },
     },
     ungranted: {
+      sources,
       security: 'unsecured',
-      boards: { ungranted: { panels: [panel] }, requests: { panels: incidents.panels } },
+      boards: { readings, ungranted: { panels: [panel] }, requests: { panels: incidents.panels } },
     },
     public: {
+      sources,
       security: 'unsecured',
       boards: {
         public: { panels: [panel] },
+        readings: { panels: [incidents.pipeline] },
         release: {
           panels: [
             {

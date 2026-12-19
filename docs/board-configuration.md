@@ -7,6 +7,21 @@ refresh interval, concise wall label, and grid position.
 For direct OIDC authentication, see [OIDC authentication](oidc-authentication.md). The optional
 `auth` block requires an issuer, browser client ID, API audience, and an `authorization` declaration.
 
+## Upgrade displays that use source credentials
+
+Upgrade the server and its immutable client together, even if you never enabled
+widgets. Set `ASSET_PATH` to the matching client release, restart every instance,
+then reload open displays. Check a credentialed pipeline or test count. No
+board field changes are needed for this protocol upgrade.
+
+A tab opened before an operator disabled widgets can still run older code.
+In both modes, the panel endpoint returns HTTP 409 to versioned dashboard
+clients missing `X-Dashboard-Readings: 1` on credentialed reads. If that happens,
+check the deployed client version and that your proxy forwards dashboard headers.
+Never add the header at the proxy. Older clients cannot enforce grant withdrawal.
+For rollback, keep a client and server that support reading grants. Panel requests
+from opaque origins or marked cross-site also receive HTTP 403.
+
 ## OIDC authorization policy
 
 Every enabled OIDC configuration declares one of these policies:
@@ -684,7 +699,7 @@ panel. Public sources without credentials still work without a grant.
    entries never inherit process grants. Restart every replica with matching
    server and client versions and reload displays. Check the reading and
    **Security** on authenticated boards. A denied panel still polls normally.
-   Older clients may require an upgrade to resume credentialed polling.
+   Follow the [display upgrade steps](#upgrade-displays-that-use-source-credentials) for older clients.
 
 Rotate secret values independently. Review changes to source settings, pins
 or permissions before updating the grant. To revoke, remove the entry and

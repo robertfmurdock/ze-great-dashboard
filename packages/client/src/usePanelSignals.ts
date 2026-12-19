@@ -437,7 +437,8 @@ export function usePanelSignals({
             return
           }
           if (reconciliation.kind === 'accepted') {
-            envelope = reconciliation.envelope
+            // Only the built-in display may use estimates derived from browser history.
+            if (!(permitted && panel.widget)) envelope = reconciliation.envelope
             if (!cancelled && presentation.rejected === undefined)
               setRejectedPipelines((current) => {
                 if (!current[panel.id]) return current

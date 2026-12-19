@@ -77,8 +77,9 @@ the panel route directly. Fail closed if the host cannot establish authorization
 
 ## Delivery
 
-Expected [patch] for tightening incubating widget access. Document migration for
-existing prerelease widgets, including manual grants. Keep supported behavior intact.
+The grant change was a [patch]. The rollback correction is [minor] because
+older dashboard clients also need an [upgrade](../../board-configuration.md#upgrade-displays-that-use-source-credentials)
+for credentialed reads in supported mode. The board schema is unchanged.
 Apply the [shared release checks](../../remote-panels-initiative.md#privileged-widget-access).
 Human allowlist review required. No dependency on DASH-18, a request API, a live
 provider account or a new manifest format.
@@ -119,24 +120,40 @@ policy, slot minimization and private channel checks on approval.
 
 ### Test walkthrough
 
-- [example administrator grant admits the contributor showcase](../../../packages/server/test/widget-reading.test.ts#L178)
-  loads the real board and grant. [placement preserves Azure approval](../../../packages/server/test/widget-reading.test.ts#L83)
-  also covers GitHub. The [denial rows](../../../packages/server/test/widget-reading.test.ts#L69)
-  vary independent fields. [host polling survives token rotation with matching disclosure](../../../packages/server/test/widget-reading.test.ts#L100)
-  checks the credential on the upstream request. [opaque frame cannot read the panel directly](../../../packages/server/test/widget-reading.test.ts#L145)
+- [example administrator grant admits the contributor showcase](../../../packages/server/test/widget-reading.test.ts#L206)
+  loads the real board and grant. [placement preserves Azure approval](../../../packages/server/test/widget-reading.test.ts#L94)
+  also covers GitHub. The [denial rows](../../../packages/server/test/widget-reading.test.ts#L80)
+  vary independent fields. [token rotation preserves disclosure for the same recipient](../../../packages/server/test/widget-reading.test.ts#L106)
+  checks the credential on the upstream request. [rollback refuses an opaque frame before fetching](../../../packages/server/test/widget-reading.test.ts#L171)
   requires zero provider calls.
 - [whole and names replacement denied before startup](../../../e2e/contributors.spec.ts#L560)
   check no module requests and retained timing against [approved collectors](../../../e2e/contributors.spec.ts#L571).
   The packaged browser uses real app route decisions with controlled readings and
   publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L526) withdraws
   the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L546)
-  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L621)
+  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L668)
   completes the old request after the replacement reading.
 - [Denied slot layout](../../../e2e/contributors.spec.ts#L396) exercises narrow and
   wall displays with live timing, test totals and contributor detail. During review
   the timing check selected screen-reader text. Check the actual compact clock.
 
+- [An approved replacement receives the running reading without retained duration](../../../packages/client/test/usePanelSignals.test.tsx#L621)
+  catches browser history entering a delivery. The existing built-in test still
+  expects the previous duration.
+- [A new deployment without the grant withdraws the frame on the next poll](../../../e2e/widget-upgrades.spec.ts#L301)
+  uses a packaged client, two independently booted host configurations, a TLS
+  publisher and a GitLab fixture requiring its token. Only the destination of the
+  next poll changes. The browser keeps its original session. [The current client](../../../e2e/widget-upgrades.spec.ts#L331)
+  must still show the private pipeline with incubation off.
+
 ### Design and test review
+
+Review found that local estimates entered the approved envelope and rollback
+removed the old-client refusal. Both failed on the prior implementation. The
+browser now keeps the source envelope for whole widgets. The server rejects
+obsolete dashboard polls before calling the adapter in both modes. Enabling
+only the server check broke the packaged built-in test until the current client
+advertised the protocol in both modes.
 
 One client decision avoids disagreeing disclosures. Moving raw envelopes into the
 Security dialog was unnecessary. Reusing the same app routes for browser fixtures

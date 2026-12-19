@@ -119,7 +119,10 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
   })
   app.use('/api/*', async (c, next) => {
     // Sandboxed frames have opaque origins. Reject before any provider work.
-    if (config.prerelease && externalFrameRequest(c.req.raw.headers))
+    if (
+      (config.prerelease || c.req.path.startsWith('/api/panel/')) &&
+      externalFrameRequest(c.req.raw.headers)
+    )
       return c.json({ error: 'External request denied' }, 403)
     if (!deps.boardConfig?.auth) return next()
     // Direct construction is used in route tests, but must never accidentally turn an auth
@@ -333,7 +336,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     const adapter = readPanelAdapter(panel, source)
     if (adapter?.fetch) {
       // A running pre-grant client could still forward the built-in response.
-      if (requests && obsoleteReadingClient(source, c.req.raw.headers))
+      if (obsoleteReadingClient(source, c.req.raw.headers))
         return c.json({ error: 'Reload with a current dashboard client' }, 409)
       // Older clients persist full responses in diagnostics. Only send names to clients requesting them.
       const result = adapter.fetch({

@@ -618,6 +618,53 @@ describe('pull-request cleanup', () => {
 
 describe('reading grants across board changes', () => {
   it(
+    'an approved replacement receives the running reading without retained duration',
+    mint({
+      setup: () => {
+        const memory = new BrowserPanelMemory({ getItem: () => null, setItem: () => {} })
+        const readingBinding = 'current'
+        const panel = {
+          id: 'build',
+          type: 'pipeline-status',
+          source: 'ci',
+          pipeline: 'release',
+          readingBinding,
+          widget: {
+            url: 'https://example.org/current.js',
+            integrity: 'pin',
+            security_policy: { url: 'https://example.org/policy', integrity: 'policy' },
+          },
+        }
+        memory.recordCompletedRun(
+          {
+            board: env.board,
+            panelId: panel.id,
+            source: panel.source,
+            workflow: panel.pipeline,
+            branch: '',
+          },
+          { durationMs: 90000, sourceUpdatedAt: new Date().toISOString(), link: null },
+        )
+        const body = envelope('running')
+        vi.stubGlobal(
+          'fetch',
+          async () => new Response(body, { headers: { 'x-dashboard-reading': readingBinding } }),
+        )
+        return {
+          input: { memory, env, diagnostics: recordingSink(), board: { panels: [panel] } },
+          panel,
+          body,
+        }
+      },
+      exercise: ({ input }) => renderHook(() => usePanelSignals(input)),
+      verify: async (hook, { panel, body }) => {
+        await initialPoll(hook)
+        expect(hook.result.current.readingAllowed(panel)).toBe(true)
+        expect(hook.result.current.signals.build).toEqual(JSON.parse(body))
+      },
+    }),
+  )
+  it(
     'a late response cannot replace a new recipient’s accepted reading',
     mint({
       setup: async () => {

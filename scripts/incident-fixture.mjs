@@ -7,6 +7,19 @@ import { json } from 'node:stream/consumers'
 import { parse } from 'yaml'
 import { upgrades } from './widget-upgrades.mjs'
 
+const pipelineToken = 'fixture-pipeline-token'
+const readingModule = `export function render({container,data,onData}){
+  const show = reading => container.textContent = reading?.signal?.name ?? 'No reading'
+  show(data)
+  onData(show)
+}`
+const statement = 'Displays the private pipeline name.'
+function artifact(origin, path, body) {
+  return {
+    url: origin + path,
+    integrity: `sha256-${createHash('sha256').update(body).digest('base64')}`,
+  }
+}
 const token = 'fixture-incident-bearer'
 const ordersToken = 'fixture-orders-bearer'
 const query =
@@ -61,6 +74,32 @@ basicConstraints=critical,CA:TRUE
   const alternate = createServer(tls, (req, res) => packages.serve(req, res))
   const server = createServer(tls, async (req, res) => {
     if (packages.serve(req, res, `https://host.docker.internal:${alternate.address().port}`)) return
+    if (req.url === '/reading.mjs' || req.url === '/reading.txt') {
+      const module = req.url.endsWith('.mjs')
+      res
+        .writeHead(200, {
+          'access-control-allow-origin': '*',
+          'content-type': module ? 'text/javascript' : 'text/plain',
+        })
+        .end(module ? readingModule : statement)
+      return
+    }
+    if (
+      req.url?.startsWith('/api/v4/projects/team%2Fprivate/pipelines?') &&
+      req.headers['private-token'] === pipelineToken
+    ) {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(
+        JSON.stringify([
+          {
+            id: 7,
+            name: 'Private release',
+            status: 'failed',
+            web_url: 'https://gitlab.example.org/team/private/-/pipelines/7',
+          },
+        ]),
+      )
+      return
+    }
     if (req.url === '/redirect-target') {
       res
         .writeHead(200, { 'content-type': 'application/json' })
@@ -118,6 +157,23 @@ basicConstraints=critical,CA:TRUE
   await new Promise((resolve, reject) => server.listen(0, '::', resolve).once('error', reject))
   await new Promise((resolve, reject) => alternate.listen(0, '::', resolve).once('error', reject))
   const endpoint = `https://host.docker.internal:${server.address().port}/graphql`
+  const origin = new URL(endpoint).origin
+  const source = {
+    type: 'gitlab-ci',
+    project: 'team/private',
+    token_env: 'FIXTURE_PIPELINE_TOKEN',
+    url: origin,
+  }
+  const widget = {
+    ...artifact(origin, '/reading.mjs', readingModule),
+    security_policy: artifact(origin, '/reading.txt', statement),
+  }
+  const pipeline = {
+    id: 'release',
+    type: 'pipeline-status',
+    source: 'ci',
+    position: { x: 0, y: 0, w: 6, h: 6 },
+  }
   const checkout = { ...example, request_widget: { ...example.request_widget, endpoint } }
   const panels = [
     checkout,
@@ -132,10 +188,16 @@ basicConstraints=critical,CA:TRUE
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
   return {
+    source,
+    pipeline,
+    widget,
+    readingGrants: JSON.stringify([{ type: pipeline.type, source, widget }]),
     boards: packages.releases(endpoint, grant, grants),
     panels,
     grants: JSON.stringify(grants),
     dockerArgs: [
+      '--env',
+      `FIXTURE_PIPELINE_TOKEN=${pipelineToken}`,
       '--mount',
       `type=bind,source=${cert},target=/app/fixture.pem,readonly`,
       '--env',

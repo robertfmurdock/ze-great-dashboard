@@ -42,18 +42,29 @@ function fixture(change = '', slot = false, azure = false) {
       ],
     }),
   )
-  const widgetSettings = { readings: JSON.stringify(grants), grants: '[]' }
+  const rollback = change === 'rollback'
+  if (rollback) Object.assign(panel, { widget: undefined })
+  const widgetSettings = rollback ? undefined : { readings: JSON.stringify(grants), grants: '[]' }
+  const credentials = {
+    token: 'original',
+    get() {
+      return this.token
+    },
+  }
   const app = createApp({
-    config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
+    config: loadConfig({
+      ASSET_PATH: 'https://assets.test',
+      ENABLE_PRERELEASE_FEATURES: String(!rollback),
+    }),
     boardConfig: {
       sources: { ci: source },
       boards: { ops: { panels: [panel, { ...panel, id: 'moved' }] } },
     },
     widgetSettings,
     fetcher,
-    credentials: { get: () => 'rotated' },
+    credentials,
   })
-  return { app, fetcher }
+  return { app, fetcher, credentials }
 }
 describe('widget reading grants', () => {
   for (const slot of [true, false]) {
@@ -91,13 +102,33 @@ describe('widget reading grants', () => {
         },
       }),
     )
-  for (const [change, approved] of [
-    ['', true],
-    ['code', false],
-    ['public', true],
+  test(
+    'token rotation preserves disclosure for the same recipient',
+    mint({
+      setup: async () => {
+        const { app, fetcher, credentials } = fixture()
+        const original = await app.request('/api/panel/ops/build', { headers: protocol })
+        credentials.token = 'rotated'
+        return { app, fetcher, original }
+      },
+      exercise: ({ app }) => app.request('/api/panel/ops/build', { headers: protocol }),
+      verify: async (response, { fetcher, original }) => {
+        expect(
+          fetcher.mock.calls.map(([, init]) => new Headers(init?.headers).get('authorization')),
+        ).toEqual(['Bearer original', 'Bearer rotated'])
+        const binding = original.headers.get('x-dashboard-reading')
+        expect(binding).toEqual(expect.any(String))
+        expect(response.headers.get('x-dashboard-reading')).toBe(binding)
+        expect(await response.json()).toMatchObject({ state: 'ok', signal: { name: 'private' } })
+      },
+    }),
+  )
+  for (const [change, authorization, approved] of [
+    ['code', 'Bearer original', null],
+    ['public', null, expect.any(String)],
   ] as const)
     test(
-      `host polling survives ${change || 'token rotation'} with matching disclosure`,
+      `host polling after ${change} change matches board disclosure`,
       mint({
         setup: async () => {
           const { app, fetcher } = fixture(change)
@@ -109,12 +140,11 @@ describe('widget reading grants', () => {
           expect(response.status).toBe(200)
           expect(response.headers.get('cache-control')).toBe('no-store')
           expect(fetcher).toHaveBeenCalledTimes(1)
-          const auth = new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('authorization')
-          expect(auth).toBe(change === 'public' ? null : 'Bearer rotated')
-          expect(await response.json()).toMatchObject({ state: 'ok', signal: { name: 'private' } })
-          expect(response.headers.get('x-dashboard-reading')).toEqual(
-            approved ? expect.any(String) : null,
+          expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('authorization')).toBe(
+            authorization,
           )
+          expect(await response.json()).toMatchObject({ state: 'ok', signal: { name: 'private' } })
+          expect(response.headers.get('x-dashboard-reading')).toEqual(approved)
           expect(response.headers.get('x-dashboard-reading')).toEqual(binding)
         },
       }),
@@ -129,29 +159,27 @@ describe('widget reading grants', () => {
       },
     }),
   )
-  test(
-    'old dashboard cannot forward a new credentialed poll',
-    mint({
-      setup: () => fixture(),
-      exercise: ({ app }) =>
-        app.request('/api/panel/ops/build', { headers: { 'x-dashboard-client-version': 'old' } }),
-      verify: (response, { fetcher }) => {
-        expect(response.status).toBe(409)
-        expect(fetcher).not.toHaveBeenCalled()
-      },
-    }),
-  )
-  test(
-    'opaque frame cannot read the panel directly',
-    mint({
-      setup: () => fixture(),
-      exercise: ({ app }) => app.request('/api/panel/ops/build', { headers: { origin: 'null' } }),
-      verify: (response, { fetcher }) => {
-        expect(response.status).toBe(403)
-        expect(fetcher).not.toHaveBeenCalled()
-      },
-    }),
-  )
+  for (const [mode, change] of [
+    ['preview', ''],
+    ['rollback', 'rollback'],
+  ] as const) {
+    for (const [client, headers, status] of [
+      ['old dashboard', { 'x-dashboard-client-version': 'old' }, 409],
+      ['opaque frame', { origin: 'null' }, 403],
+    ] as const) {
+      test(
+        `${mode} refuses an ${client} before fetching`,
+        mint({
+          setup: () => fixture(change),
+          exercise: ({ app }) => app.request('/api/panel/ops/build', { headers }),
+          verify: (response, { fetcher }) => {
+            expect(response.status).toBe(status)
+            expect(fetcher).not.toHaveBeenCalled()
+          },
+        }),
+      )
+    }
+  }
 })
 
 describe('reading grants at startup', () => {
