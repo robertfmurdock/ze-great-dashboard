@@ -1,0 +1,1 @@
+Shows daily incident counts. Sends the selected service to the dashboard and keeps results in this page only.

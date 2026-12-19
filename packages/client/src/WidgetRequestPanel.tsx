@@ -94,6 +94,17 @@ function RequestSession({
         <strong role="alert">⚠ Invalid widget manifest</strong>
       </PanelFrame>
     )
+  if (
+    widget.mode === 'page' &&
+    (!('pageApproved' in binding) ||
+      binding.pageApproved !== true ||
+      new URL(widget.url).origin === window.location.origin)
+  )
+    return (
+      <PanelFrame panel={panel} busy={false} error>
+        <strong role="alert">⚠ Publisher page denied</strong>
+      </PanelFrame>
+    )
   return (
     <WidgetFrame
       {...props}

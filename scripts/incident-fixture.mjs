@@ -84,7 +84,7 @@ basicConstraints=critical,CA:TRUE
       })}\n`,
     )
   const alternate = createServer(tls, (req, res) => {
-    if (!req.url.startsWith('/avatar')) return packages.serve(req, res)
+    if (!req.url.startsWith('/avatar')) return packages.serve(req, res, origin)
     record(req)
     if (req.url === '/avatar/redirect')
       return res.writeHead(302, { location: `${origin}/avatar/target` }).end()
@@ -261,7 +261,7 @@ basicConstraints=critical,CA:TRUE
     pipeline,
     widget,
     readingGrants: JSON.stringify([{ type: pipeline.type, source, widget }]),
-    boards: { ...packages.releases(endpoint, grant, grants), team },
+    boards: { ...packages.releases(endpoint, grant, grants, provider), team },
     avatarGrants: JSON.stringify([{ ...directoryGrant, images_integrity: integrity }]),
     panels,
     grants: JSON.stringify(grants),

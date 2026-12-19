@@ -250,7 +250,13 @@ request entry and dependency URLs in incubation. The manifest pin covers the com
 [DASH-19](work/archived/DASH-19-widget-reading-grants.md) requires [server approval](board-configuration.md#approve-a-widget-reading) for credentialed push readings. The [display upgrade](board-configuration.md#upgrade-displays-that-use-source-credentials) applies in both modes. RoB approved the allowlist for incubation on 2026-12-18.
 
 [DASH-28](work/archived/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)
-to incubating request widgets. Reload open boards after grant changes.
+to incubating request modules. Reload open boards after grant changes.
+
+[DASH-33](work/active/DASH-33-federated-request-panel.md) adds [publisher pages](board-configuration.md#approve-a-publisher-page)
+to preview request panels. A server grant names the page origin and exact
+release. The publisher controls navigation, storage, dependencies and onward
+sharing. Preview application HTML refuses framing. Allowlist and publisher
+trust review remain open.
 RoB approved the image origin allowlist for incubation on 2026-12-18.
 
 ### The roadmap is execution-oriented here

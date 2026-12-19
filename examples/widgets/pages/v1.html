@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Incident history</title>
+<style>
+body {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  margin: 0;
+  padding-inline: .5em;
+  min-height: 100vh;
+  color: white;
+  background: #192438;
+  font: clamp(.875rem, min(4vw, 19vh), 2rem) system-ui;
+}
+button { font: inherit; padding: .3em .6em; }
+pre { margin: 0; line-height: 1.3; color: #addcff; }
+</style>
+<button type="button" disabled>Show history</button>
+<pre role="status"></pre>
+<script type="module">
+  const button = document.querySelector('button')
+  const output = document.querySelector('pre')
+  const {port1,port2} = new MessageChannel()
+  let id = 0
+  port1.onmessage = ({data:{resource}}) => {
+    button.onclick = () => {
+      button.disabled = true
+      const query = 'query History($service: String!) { incidentDays(service: $service) { date count } }'
+      const body = JSON.stringify({query, variables:{service:resource}})
+      port1.postMessage({type:'request', id:++id, body})
+    }
+    port1.onmessage = async ({data}) => {
+      if (data.reply !== id) return
+      try {
+        const days = data.result.data.incidentDays
+        output.textContent = days.map(day => day.count).join(' · ')
+      } catch {
+        output.textContent = '⚠ History unavailable'
+      }
+      button.disabled = false
+    }
+    button.disabled = false
+    port1.postMessage('ready')
+  }
+  parent.postMessage('widget-page-v1','*',[port2])
+</script>
+</html>

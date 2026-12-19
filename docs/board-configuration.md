@@ -710,6 +710,45 @@ to clear retained data and stop old code immediately. Already issued responses
 may still arrive, and previously shared data cannot be recalled. Remove the
 setting before turning off incubation.
 
+### Approve a publisher page
+
+Use this preview option when you trust a team to run a separate web
+application with the entire API reply. Start with the
+[page board](../boards/publisher-page.yaml), [grant array](../examples/widgets/pages/grants.json)
+and [publisher instructions](widget-author.md#publish-a-page). The domains
+are placeholders. The [viewer and credential rules](#approve-a-widget-request)
+and request limits below apply equally to pages.
+
+1. Review everyone who can deploy to a dedicated HTTPS origin. Keep it
+   separate from the dashboard and signed-in applications. The page can use
+   available publisher sessions, store results and send them anywhere.
+   Publishers control images, dependencies and network policy. The module
+   image and script restrictions do not protect this page.
+2. Review the HTML, author statement and public URLs. Check that the
+   manifest has `widget.mode` set to `page` and `disclosure` set to
+   `full-json`. Omit `imports` and `images`. Pin the exact manifest string
+   in both board and grant. The example uses YAML `>-` to omit the final
+   newline. Add the exact HTTPS origin without a trailing slash as
+   `page_origin` on that grant. Confirm the endpoint, resource, credential
+   and upstream permissions independently.
+3. Set `ENABLE_PRERELEASE_FEATURES=true`, [approve viewers](#approve-viewers-for-credentialed-access)
+   and configure `WIDGET_GRANTS` and `WIDGET_BEARERS` as below. Serve the
+   dashboard top-level. Preserve its response headers. Preview application
+   documents refuse framing, including by other dashboards. Allow the page
+   origin through any parent frame policy and allow verification downloads.
+4. Restart all instances, reload and select **Show history**. Check **Page
+   ready** and the response age separately. The browser verifies one HTML
+   download. The navigation may load different bytes, and dependencies and
+   response headers can change. Budget for two cold HTML transfers.
+
+To upgrade, review a fresh versioned URL, pins and grant together. Replace
+the old grant. To roll back, restore the previously reviewed board and
+matching grant after checking that the publisher still deserves access.
+To remove access, withdraw the grant and remove the panel. Restart all
+instances and reload open boards after each change. Old tabs lose future
+calls when the new settings take effect. Reload before disabling preview
+to remove running pages. Already delivered data cannot be recalled.
+
 ### Approve a widget request
 
 Use this incubating panel when a viewer needs to filter a result in place. The
@@ -818,7 +857,7 @@ automatic polling or retry. Each dashboard instance shares four concurrent
 calls and 60 starts per rolling minute across all grants. Replicas and cold
 starts have independent budgets. Requests allow 8 KiB from the browser,
 256 KiB of response JSON after decompression and five seconds upstream.
-The API exchange rejects redirects. The frame cannot call APIs directly.
+The API exchange rejects redirects. The module frame cannot call APIs directly.
 The browser loads pinned scripts from the approved code publishers.
 
 **Rotate** by replacing the bearer under the same key and restarting every
@@ -830,7 +869,7 @@ For full rollback remove the request panels and unset `WIDGET_GRANTS` before
 
 ### Approve external images
 
-Request widgets start with external images blocked. Review the
+Request modules start with external images blocked. Review the
 [manifest declaration](widget-author.md#display-optional-avatars) and the author’s
 reason before approving the entire list. Any URL on any listed origin can
 carry the full private response, even on a redirect or failed decode. Trust

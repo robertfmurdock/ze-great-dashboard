@@ -66,38 +66,44 @@ const importName = z
 
 export const maxWidgetScriptOrigins = 17
 
-const manifestSchema = z.strictObject({
-  widget: widgetSchema
-    .pick({ integrity: true, security_policy: true })
-    .extend({
-      url: moduleUrl,
-      imports: z
-        .array(
-          z.strictObject({
-            name: importName.optional(),
-            url: moduleUrl,
-            integrity: widgetIntegritySchema,
-          }),
-        )
-        .optional(),
-    })
-    .refine(
-      ({ url, security_policy, imports = [] }) =>
-        !imports.length ||
-        (new Set(imports.map((file) => file.name ?? file.url)).size === imports.length &&
-          new Set([url, security_policy.url, ...imports.map((file) => file.url)]).size ===
-            imports.length + 2),
-      'Use distinct artifact URLs and import names',
-    )
-    .refine((widget) => requestPublishers(widget).length <= maxWidgetScriptOrigins),
-  images: z
-    .strictObject({
-      origins: z.array(widgetOriginSchema).min(1).max(16),
-      reason: z.string().trim().min(1).max(512),
-    })
-    .optional(),
-  disclosure: z.literal('full-json'),
-})
+const manifestSchema = z
+  .strictObject({
+    widget: widgetSchema
+      .pick({ integrity: true, security_policy: true })
+      .extend({
+        mode: z.literal('page').optional(),
+        url: moduleUrl,
+        imports: z
+          .array(
+            z.strictObject({
+              name: importName.optional(),
+              url: moduleUrl,
+              integrity: widgetIntegritySchema,
+            }),
+          )
+          .optional(),
+      })
+      .refine(
+        ({ url, security_policy, imports = [] }) =>
+          !imports.length ||
+          (new Set(imports.map((file) => file.name ?? file.url)).size === imports.length &&
+            new Set([url, security_policy.url, ...imports.map((file) => file.url)]).size ===
+              imports.length + 2),
+        'Use distinct artifact URLs and import names',
+      )
+      .refine((widget) => requestPublishers(widget).length <= maxWidgetScriptOrigins),
+    images: z
+      .strictObject({
+        origins: z.array(widgetOriginSchema).min(1).max(16),
+        reason: z.string().trim().min(1).max(512),
+      })
+      .optional(),
+    disclosure: z.literal('full-json'),
+  })
+  .refine(
+    ({ widget, images }) => widget.mode !== 'page' || (!widget.imports && !images),
+    'Page publishers manage dependencies and images',
+  )
 export function readWidgetManifest(text: string) {
   try {
     if (new TextEncoder().encode(text).length > 65536) return
@@ -109,7 +115,7 @@ export function readWidgetManifest(text: string) {
 
 export type SessionWidget = z.infer<typeof widgetSchema> & { imageBinding?: WidgetBinding } & Pick<
     z.infer<typeof manifestSchema>['widget'],
-    'imports'
+    'imports' | 'mode'
   >
 
 export function requestPublishers(widget: {

@@ -84,10 +84,11 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
     failure ? null : (
       <>
         {state === 'loading' && <span>… Loading widget</span>}
+        {widget.mode === 'page' && state === 'ready' && <span>✓ Page ready</span>}
         <iframe
           ref={frame}
           title={title}
-          sandbox="allow-scripts"
+          sandbox={widget.mode === 'page' ? 'allow-scripts allow-same-origin' : 'allow-scripts'}
           referrerPolicy="no-referrer"
           className={styles.frame}
           style={{ visibility: state === 'ready' ? 'visible' : 'hidden' }}

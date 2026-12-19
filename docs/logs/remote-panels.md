@@ -1137,3 +1137,27 @@ page and did not attempt a handshake. It demonstrates a destination policy
 difference, not a demonstrated disclosure. Check existing dashboard
 embedding needs before applying any blanket framing change. Preserve the
 existing bootstrap's ability to be framed by the dashboard.
+
+### DASH-33 — Framing and approval
+
+The packaged dashboard accepted a publisher navigation redirect to
+`/boards/preview` inside an allow-scripts, allow-same-origin frame beside
+a working module. Chromium committed the dashboard URL in that frame.
+Checking messages alone would leave the document loaded. Restrict the
+destination with `frame-ancestors 'none'` on prerelease application HTML,
+including the root and other boards. A page on one board can target any
+other, including after grant withdrawal. No supported dashboard embedding
+use surfaced in the guides or tests. OIDC restoration uses the same tab.
+The module bootstrap retains its own sandbox and self framing policy.
+Operators should close old pages before disabling preview or rolling back.
+
+Keep the administrator's exact origin on each release grant. Derive both
+mount approval and POST authority from the same matched permission. An
+origin alone cannot approve a release. The client separately knows its
+actual browser origin and refuses a same-origin mount, including behind a
+reverse proxy. A credentialed API cannot identify which code made a call.
+
+The first laptop capture showed only one chart row. Sizing the example
+against the frame and placing its control alongside the results kept all
+three rows visible at 1280×720 and 2560×1440. The host continues to report
+exchange age separately from page readiness.

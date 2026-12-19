@@ -9,6 +9,55 @@ Start from the [release display](../examples/widgets/release.mjs) and its
 [source board](../boards/remote.yaml), which uses a placeholder host. To use a published
 copy, follow [Use the release widget](board-configuration.md#use-the-release-widget).
 
+## Publish a page
+
+For a preview request panel with its own build and dependencies, compare
+[the inline application](../examples/widgets/pages/v1.html) with
+[the second release](../examples/widgets/pages/v2.html). It imports
+[the chart](../examples/widgets/pages/chart.js) on demand. Serve each
+release in a fresh immutable HTTPS directory on a dedicated origin.
+Include the [policy](../examples/widgets/pages/policy.txt) and allow
+the dashboard origin to frame the HTML. Serve identical static HTML
+for navigation and verification. Allow credential-free CORS GETs for
+HTML and policy without redirects. The iframe suppresses the referrer
+and allows scripts and same-origin access. You own storage, CSP,
+dependencies and any onward sharing. Disclose these in the policy.
+
+Use the browser's MessageChannel as in the example.
+
+1. Transfer one port to the parent with the string `widget-page-v1`.
+   The example sends only this greeting and an unused port to any parent.
+   Specify your dashboard origin as the target if known. Treat parent
+   messages as untrusted input. Only the expected window and exact page
+   origin can connect to the dashboard.
+2. Receive `{ resource }` on your retained port. Send the string `ready`
+   there when the interface can be used. Verification of the policy has
+   eight seconds, then HTML verification and startup share eight seconds.
+3. Send `{ type: "request", id: 1, body: "{}" }` on that port. Choose a
+   distinct safe integer for each request and build the complete body
+   string yourself. Match `{ reply: 1, result }` or
+   `{ reply: 1, failed: true }` by ID. Handle application errors inside
+   successful JSON too. Keep interactions within the document. Navigation
+   ends the session.
+
+Use the [page board](../boards/publisher-page.yaml) as a template. Compute
+SHA-256 pins over the published HTML and policy bytes, then over the exact
+UTF-8 JSON manifest string. For example, from the repository root, with
+your single-line JSON saved as `manifest.json` without a trailing newline,
+
+```sh
+for file in examples/widgets/pages/v2.html examples/widgets/pages/policy.txt manifest.json
+do
+  printf '%s sha256-' "$file"
+  openssl dgst -sha256 -binary "$file" | openssl base64 -A
+  printf '\n'
+done
+```
+
+Give the operator the files and manifest for [independent approval](board-configuration.md#approve-a-publisher-page).
+A digest checks one download. It cannot guarantee what executes during
+navigation or what a later import returns.
+
 ## Request data on demand
 
 For an incubating `widget-request` panel, publish a module and statement as

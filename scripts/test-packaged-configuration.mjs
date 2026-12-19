@@ -68,6 +68,7 @@ async function testCoreCommands(artifactRoot) {
     )
     for (const [path, location] of [
       [example, /boards.releases.panels\[0\].widget/],
+      ['boards/publisher-page.yaml', /boards.requests.panels\[0\].request_widget/],
       ['boards/incidents.yaml', /boards.requests.panels\[0\].request_widget/],
     ]) {
       const result = JSON.parse(runCore(path, 'true', command))
@@ -191,6 +192,12 @@ const team = { path: '/api/boards/team' }
 
 async function testStartupRefusals(invoke) {
   for (const invalid of [
+    {
+      text: (await readFile('boards/publisher-page.yaml', 'utf8')).replace('requests:', 'team:'),
+      kind: 'schema',
+      location: /^boards\[0\]\.panels\[0\]\.request_widget$/,
+      constraint: /ENABLE_PRERELEASE_FEATURES=true/,
+    },
     {
       text: (await readFile('boards/remote.yaml', 'utf8')).replace('releases:', 'team:'),
       kind: 'schema',

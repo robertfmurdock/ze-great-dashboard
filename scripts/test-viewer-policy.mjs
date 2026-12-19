@@ -16,6 +16,9 @@ const auth = {
   allow: { subjects: ['team'] },
 }
 const board = parse(await readFile('boards/incidents.yaml', 'utf8'))
+const history = parse(await readFile('boards/publisher-page.yaml', 'utf8')).boards.requests
+  .panels[0]
+board.boards.requests.panels.push(history)
 board.auth = auth
 board.sources = { ci: { type: 'github-actions', repo: 'team/private', token_env: 'CI_TOKEN' } }
 board.boards.requests.panels.push({
@@ -74,7 +77,10 @@ Object.assign(process.env, {
   ENABLE_PRERELEASE_FEATURES: 'true',
   APPROVED_VIEWER_POLICY: review.approval,
   CI_TOKEN: 'synthetic-source',
-  WIDGET_GRANTS: await readFile('examples/widgets/incidents-grants.json', 'utf8'),
+  WIDGET_GRANTS: JSON.stringify([
+    ...JSON.parse(await readFile('examples/widgets/incidents-grants.json', 'utf8')),
+    ...JSON.parse(await readFile('examples/widgets/pages/grants.json', 'utf8')),
+  ]),
   WIDGET_BEARERS: JSON.stringify({ feed: 'synthetic-widget' }),
 })
 const [{ integrity, endpoint, resource }] = JSON.parse(process.env.WIDGET_GRANTS)
@@ -112,6 +118,18 @@ async function checkViewer(subject, status) {
     .sign(keys.privateKey)
   const { handler } = await import(`${pathToFileURL(join(dist, 'lambda.mjs'))}?boot=${++boot}`)
   for (const [method, path, body, reading, credential] of [
+    [
+      'POST',
+      '/api/widget/requests/history',
+      JSON.stringify({
+        integrity: history.request_widget.integrity,
+        endpoint,
+        resource,
+        body: '{}',
+      }),
+      'Internal incident',
+      'synthetic-widget',
+    ],
     ['GET', '/api/panel/requests/ci', undefined, 'Private Build', process.env.CI_TOKEN],
     [
       'POST',

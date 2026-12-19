@@ -196,7 +196,7 @@ export const widgetDisabled =
 export const slotDisabled =
   'Remove contributors_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 // Loose panels would otherwise accept an unrecognized widget as an extra field.
-const requestDisabled =
+export const requestDisabled =
   'Remove the widget-request panel or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 const widgetFields = {
   disabled: z.never({ error: widgetDisabled }),

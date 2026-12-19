@@ -119,6 +119,7 @@ describe('Packaged editor schemas', () => {
             path: join(contents, 'client', file),
             ajv: new Ajv({ strict: false, validateFormats: false }),
             builtin: parse(await readFile(join(root, 'boards/example.yaml'), 'utf8')),
+            page: parse(await readFile(join(root, 'boards/publisher-page.yaml'), 'utf8')),
             widgets: await Promise.all(
               ['release.yaml', 'contributors.yaml'].map(async (name) =>
                 parse(await readFile(join(contents, 'widgets', name), 'utf8')),
@@ -127,11 +128,11 @@ describe('Packaged editor schemas', () => {
           }
         },
         exercise: ({ path }) => readFile(path, 'utf8'),
-        verify: (bytes, { ajv, builtin, widgets }) => {
+        verify: (bytes, { ajv, builtin, widgets, page }) => {
           assert.equal(bytes, boardContractFor(prerelease).serialize())
           const validate = ajv.compile(JSON.parse(bytes))
           assert.equal(validate(builtin), true, JSON.stringify(validate.errors))
-          for (const widget of widgets)
+          for (const widget of [...widgets, page])
             assert.equal(validate(widget), prerelease, JSON.stringify(validate.errors))
         },
       }),

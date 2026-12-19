@@ -9,6 +9,7 @@ import {
 import { readPolicy } from './widget-policy.ts'
 
 export const failures = {
+  pageCheck: 'Page verification failed (HTML integrity, redirect, network or CORS)',
   missingPolicy: 'Widget policy missing. Update the board and server.',
   policyDownload: 'Widget policy download failed (network, redirect or CORS)',
   policySize: 'Widget policy exceeds 64 KiB',
@@ -41,6 +42,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
+  const pageOrigin = widget.mode === 'page' ? new URL(widget.url).origin : undefined
   let expectedSearch = ''
   let port: MessagePort | undefined
   let latest: T | null = null
@@ -83,13 +85,15 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     if (
       !policy ||
       event.source !== frame.contentWindow ||
-      event.origin !== 'null' ||
+      event.origin !== (pageOrigin ?? 'null') ||
       !event.ports[0]
     )
       return
-    // An image-enabled frame must answer from the exact URL this session requested.
-    if (event.data !== 'widget-v2') {
+    if (pageOrigin) {
+      if (event.data !== 'widget-page-v1') return
+    } else if (event.data !== 'widget-v2') {
       if (!Array.isArray(event.data?.images)) return
+      // An image-enabled frame must answer from the exact URL this session requested.
       if (!widget.imageBinding || event.data.search !== expectedSearch) return fail('navigation')
     }
     window.removeEventListener('message', connect)
@@ -124,6 +128,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       else push(latest)
     }
     sent = latest
+    if (pageOrigin) return port.postMessage({ resource: widget.config?.resource })
     port.postMessage({
       url: widget.url,
       imports: exchange ? (widget.imports ?? []) : undefined,
@@ -139,18 +144,38 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       change({ state: 'loading', policy: verified })
       window.clearTimeout(timer)
       timer = window.setTimeout(() => fail('timeout'), 8000)
+      if (pageOrigin) {
+        try {
+          const response = await fetch(widget.url, {
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            integrity: widget.integrity,
+            signal: controller.signal,
+          })
+          if (!response.ok) return fail('pageCheck')
+          await response.arrayBuffer()
+        } catch {
+          return fail('pageCheck')
+        }
+        if (!closed) navigate(widget.url)
+        return
+      }
       const frameParams = new URLSearchParams({ pin: widget.integrity })
       if (exchange) frameParams.set('isolated', '1')
       if (exchange && widget.imageBinding)
         frameParams.set('binding', JSON.stringify(widget.imageBinding))
       const origins = exchange ? requestPublishers(widget) : widgetOrigins(widget)
       for (const origin of origins) frameParams.append('origin', origin)
-      window.addEventListener('message', connect)
-      frame.addEventListener('load', loadedDocument)
       expectedSearch = `?${frameParams}`
-      frame.src = `/widget/v2${expectedSearch}`
+      navigate(`/widget/v2${expectedSearch}`)
     },
     () => fail('policyDownload'),
   )
+  function navigate(url: string) {
+    window.addEventListener('message', connect)
+    frame.addEventListener('load', loadedDocument)
+    frame.src = url
+  }
   return { close, push }
 }

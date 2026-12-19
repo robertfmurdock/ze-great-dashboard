@@ -83,7 +83,7 @@ export function upgrades(directory) {
   const mode = join(directory, 'mode')
   writeFileSync(mode, '')
   const files = new Map()
-  function releases(endpoint, grant, grants) {
+  function releases(endpoint, grant, grants, publisher) {
     const origin = new URL(endpoint).origin
     const boards = {}
     for (const [id, label, version] of [
@@ -145,6 +145,32 @@ export function upgrades(directory) {
         ],
       }
     }
+    const pageFile = (filename, name) => {
+      const body = readFileSync(
+        new URL(`../examples/widgets/pages/${filename}`, import.meta.url),
+        'utf8',
+      )
+      files.set(`/pages/${filename}`, { body, name })
+      return { url: `${publisher}/pages/${filename}`, integrity: pin(body) }
+    }
+    const security_policy = pageFile('policy.txt', 'policy')
+    pageFile('chart.js', 'pageChart')
+    for (const version of ['v1', 'v2']) {
+      const widget = { mode: 'page', ...pageFile(`${version}.html`, 'html'), security_policy }
+      const manifest = JSON.stringify({ widget, disclosure: 'full-json' })
+      const integrity = pin(manifest)
+      grants.push({ ...grant, endpoint, integrity, page_origin: publisher })
+      boards[version] = {
+        panels: [
+          {
+            id: 'page',
+            type: 'widget-request',
+            request_widget: { manifest, integrity, endpoint, resource: grant.resource },
+          },
+          ...boards.names.panels,
+        ],
+      }
+    }
     const binding = boards.second.panels[0].request_widget
     {
       const size = 1048577
@@ -190,6 +216,14 @@ export function upgrades(directory) {
     const file = files.get(req.url)
     if (!file) return false
     const fault = readFileSync(mode, 'utf8')
+    if (
+      fault === 'pageRedirect' &&
+      req.url === '/pages/v1.html' &&
+      req.headers['sec-fetch-mode'] === 'navigate'
+    ) {
+      res.writeHead(302, { location: `${alternate}/pages/v2.html` }).end()
+      return true
+    }
     const { name, etag } = file
     const tamper =
       (fault === 'replace-jsx' && name === 'jsx') ||
@@ -214,9 +248,10 @@ export function upgrades(directory) {
       ...(redirect && {
         location: fault === 'foreign' ? `${alternate}/alternate.js` : '/alternate.js',
       }),
-      'access-control-allow-origin': '*',
+      ...(fault === 'noPageCors' && name === 'html' ? {} : { 'access-control-allow-origin': '*' }),
       'cache-control': 'no-cache',
-      'content-type': name === 'policy' ? 'text/plain' : 'text/javascript',
+      'content-type':
+        name === 'html' ? 'text/html' : name === 'policy' ? 'text/plain' : 'text/javascript',
       'referrer-policy': 'no-referrer',
       ...(etag && { etag }),
       ...(file.encoding && { 'content-encoding': file.encoding }),

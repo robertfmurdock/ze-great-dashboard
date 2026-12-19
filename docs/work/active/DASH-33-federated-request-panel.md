@@ -104,11 +104,77 @@ across releases.
 
 ## Plan
 
-1. Establish the mixed-board framing baseline and capture failed controls
-   for release substitution and redirects. Resolve where framing policy
-   belongs before enabling a page to run. Keep probes with the feature
-   until the full gate passes.
-2. Ship one complete gated request flow with the two-release showcase,
-   refusal cases, visible states and operator and publisher guides. Document
-   approval, upgrade, rollback to a previously approved release and removal.
-   Review design and tests separately at [closeout](../closeout.md).
+Keep this in preview. Human review of the allowlist is required. RoB's
+publisher trust, mixed-board framing and release evidence review remains
+open before graduation.
+
+## Execution log
+
+The packaged redirect control loaded a dashboard board in a publisher
+frame before destination protection. The browser and grant decisions,
+including the laptop layout correction, are in the
+[framing log](../../logs/remote-panels.md#dash-33--framing-and-approval).
+
+## Closeout review
+
+### Component map
+
+[Publish a page](../../widget-author.md#publish-a-page) and give the operator
+[one manifest and grant](../../board-configuration.md#approve-a-publisher-page).
+The shared manifest adds `widget.mode: page`. The [allowlist](../../../packages/server/src/allowlist.ts)
+matches the pinned binding, credential and exact `page_origin` once.
+[The board route](../../../packages/server/src/app.ts) adds mount approval
+to the public binding and the existing POST handler checks current authority.
+The browser verifies its own origin separation, policy and entry bytes.
+[The session](../../../packages/client/src/widget-session.ts) gives the page
+only the resource label, accepts one port and reuses request handling.
+[The panel](../../../packages/client/src/WidgetRequestPanel.tsx) keeps
+readiness distinct from failed or stale exchanges.
+
+### Test walkthrough
+
+- [v1 and v2 displays the selected history](../../../e2e/widget-upgrades.spec.ts#L566)
+  exercise a real click beside a working module. Only v2 retrieves the
+  chart. The HTTPS upstream checks the bearer and GraphQL operation.
+  [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades.spec.ts#L609)
+  failed when the client skipped approval. Skipping integrity lost the
+  HTML mismatch alert. [Correct HTML without CORS cannot start](../../../e2e/widget-upgrades.spec.ts#L645)
+  isolates the header from changed bytes.
+- [Redirect cannot render dashboard HTML beside a working module](../../../e2e/widget-upgrades.spec.ts#L656)
+  observes document commits. Ignoring the sender checks lost the timeout in
+  [the different-origin redirect](../../../e2e/widget-upgrades.spec.ts#L691)
+  and [the approved-origin sibling](../../../e2e/widget-upgrades.spec.ts#L700).
+  [Navigation closes the page](../../../e2e/widget-upgrades.spec.ts#L721),
+  [denied request leaves readiness visible](../../../e2e/widget-upgrades.spec.ts#L732)
+  and [an old reply stays visible with a stale warning](../../../e2e/widget-upgrades.spec.ts#L744)
+  separate session failure from exchange evidence.
+- [Authorized viewer submits a custom body directly](../../../packages/server/test/widget-request.test.ts#L605)
+  anchors the [re-pinned changes](../../../packages/server/test/widget-request.test.ts#L623),
+  [grant and call substitutions](../../../packages/server/test/widget-request.test.ts#L649),
+  [withdrawal](../../../packages/server/test/widget-request.test.ts#L664) and
+  [anonymous viewer](../../../packages/server/test/widget-request.test.ts#L675).
+  Each refusal checks zero upstream calls. Omitting the origin comparison
+  changed missing and different origin refusals to 200.
+- [Packaged editor schemas](../../../scripts/published/client.test.mjs#L109),
+  [CLI](../../../scripts/test-packaged-configuration.mjs#L71),
+  [disabled startup](../../../scripts/test-packaged-configuration.mjs#L196)
+  and [Lambda viewer policy](../../../scripts/test-viewer-policy.mjs#L121)
+  cover both modes with the example. The [verified statement scenario](../../../packages/client/test/SecurityDetails.test.tsx#L19)
+  failed when page-specific disclosure was removed.
+
+### Whole-change review
+
+The publisher controls the application. The dashboard can verify one
+download and the sender origin, never the dependency graph or the actual
+navigation bytes. The matched permission serves both routes without a
+second credential policy. Retain the module bootstrap's own framing rule.
+The layout review compared the mixed board at 1280×720 and 2560×1440.
+The revised example fits all three rows. The test review replaced a mocked
+missing-CORS response that also changed bytes with a real header omission.
+
+## Result
+
+The gated release supports independently hosted pages. Browser evidence
+uses loopback HTTPS and a test certificate exception. Viewer refusals use
+the packaged Lambda and route fixtures. Old-tab checks replay a previous
+binding. No consumer rollout or target-display cache measurement.

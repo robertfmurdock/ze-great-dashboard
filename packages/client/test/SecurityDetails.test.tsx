@@ -4,6 +4,7 @@ import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { parse } from 'yaml'
 import { SecurityDetails } from '../src/SecurityDetails.tsx'
 import { WidgetPermissions } from '../src/widget-presentation.tsx'
 import { clientTestFixture, env } from './client-test-fixture.tsx'
@@ -14,6 +15,32 @@ afterEach(() => {
 })
 
 describe('Widget permissions', () => {
+  test(
+    'explains the limits of page verification alongside the verified statement',
+    mint({
+      setup: () => {
+        const panel = parse(
+          readFileSync(resolve(import.meta.dirname, '../../../boards/publisher-page.yaml'), 'utf8'),
+        ).boards.requests.panels[0]
+        return { panel, policy: 'Our history policy' }
+      },
+      exercise: ({ panel, policy }) =>
+        render(
+          <WidgetPermissions
+            prerelease
+            board={{ panels: [panel] }}
+            widgetEvidence={new Map([[panel, { state: 'ready', policy }]])}
+          />,
+        ),
+      verify: (_, { policy }) => {
+        const entry = screen.getByRole('region', { name: 'history · Whole panel' })
+        expect(entry.textContent).toContain(policy)
+        expect(entry.textContent).toContain('cannot verify the navigation or dependencies')
+        expect(entry.textContent).toContain('publisher sessions')
+        expect(entry.textContent).toContain('forward the full reply anywhere')
+      },
+    }),
+  )
   test(
     'withdrawal distinguishes the running frame from a fresh load',
     mint({

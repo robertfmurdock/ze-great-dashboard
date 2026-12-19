@@ -120,8 +120,11 @@ function EnabledPermissions({
               : 'Access denied.'}{' '}
           With access, the widget and every board viewer can send any POST body and inspect the
           complete JSON response, including errors and extra fields. Only the upstream service
-          limits what the credential can do. The frame can load pinned scripts from those
-          publishers. Trust the author to handle and share data appropriately.
+          limits what the credential can do.{' '}
+          {widget.mode === 'page'
+            ? 'The HTML check covers only a separate download. It cannot verify the navigation or dependencies. Everyone deploying to this origin controls code, storage and network access. The page can use publisher sessions and forward the full reply anywhere.'
+            : 'The frame can load pinned scripts from those publishers.'}{' '}
+          Trust the author to handle and share data appropriately.
         </p>
       ) : (
         <>

@@ -13,6 +13,7 @@ import {
   sourceCredentialNameSchema,
   widgetBindingSchema,
   widgetIntegritySchema,
+  widgetOriginSchema,
 } from '@ze-great-dashboard/shared'
 import { ZodError, z } from 'zod'
 import {
@@ -178,6 +179,7 @@ function unsupportedPanelOperation(
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const grantSchema = widgetBindingSchema.extend({
   credential: z.string().min(1),
+  page_origin: widgetOriginSchema.optional(),
   images_integrity: widgetIntegritySchema.optional(),
 })
 const callSchema = widgetBindingSchema.extend({
@@ -290,6 +292,9 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
       if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
+      const pageOrigin =
+        manifest.widget.mode === 'page' ? new URL(manifest.widget.url).origin : undefined
+      if (grant.page_origin !== pageOrigin) return []
       const imageOrigins =
         manifest.images &&
         (grant.images_integrity === binding.integrity ? manifest.images.origins : [])
@@ -335,7 +340,21 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     if (!token) return
     return { url: grant.endpoint, token, body: call.body }
   }
-  return { disclose, frameImages, authorize, reading: (panel: Panel) => bindings.get(panel) }
+  function pageApproved(board: string, panel: string) {
+    return permissions.some(
+      (permission) =>
+        permission.board === board &&
+        permission.panel === panel &&
+        permission.widget.mode === 'page',
+    )
+  }
+  return {
+    pageApproved,
+    disclose,
+    frameImages,
+    authorize,
+    reading: (panel: Panel) => bindings.get(panel),
+  }
 }
 
 function contentPin(text: string) {

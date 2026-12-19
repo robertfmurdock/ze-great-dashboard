@@ -47,6 +47,7 @@ export {
   type ReleaseBoardValidation,
   type RunningAnimation,
   readWidgetManifest,
+  requestDisabled,
   requestWidgetSchema,
   resolveRefreshMillis,
   runningAnimationSchema,

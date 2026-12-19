@@ -200,6 +200,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     return c.json({
       ...board,
       panels: board.panels.map((panel) => {
+        if (panel.request_widget && requests?.pageApproved(c.req.param('board'), panel.id))
+          return { ...panel, request_widget: { ...panel.request_widget, pageApproved: true } }
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined
         if (panel.widget || panel.contributors_widget) {
           const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
@@ -547,6 +549,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     return new Response(renderIndexHtml(template, env), {
       headers: {
         'content-type': 'text/html; charset=utf-8',
+        // A publisher can redirect its same-origin-capable frame to any board.
+        ...(requests && { 'content-security-policy': "frame-ancestors 'none'" }),
         // Configuration must be able to change on a dime, so the entrypoint is never cached.
         // The assets it references are immutable and cached hard; this document is not.
         'cache-control': 'no-store',

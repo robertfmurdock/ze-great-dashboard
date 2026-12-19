@@ -1,0 +1,9 @@
+[
+  {
+    "page_origin": "https://pages.example.org",
+    "integrity": "sha256-GFc0A7Qu8ZeHw17/5OuVWXGLPlLkG3mSGgkQ1fKsfbE=",
+    "endpoint": "https://incidents.example.org/graphql",
+    "resource": "checkout",
+    "credential": "feed"
+  }
+]

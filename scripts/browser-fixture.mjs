@@ -202,7 +202,12 @@ function boardConfiguration(deployment, origin, incidents) {
     ungranted: {
       sources,
       security: 'unsecured',
-      boards: { readings, ungranted: { panels: [panel] }, requests: { panels: incidents.panels } },
+      boards: {
+        v1: incidents.boards.v1,
+        readings,
+        ungranted: { panels: [panel] },
+        requests: { panels: incidents.panels },
+      },
     },
     public: {
       sources,

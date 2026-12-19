@@ -109,9 +109,9 @@ route with synthetic credentials. It supports these choices for review.
   privileged frame on a mixed board while preserving legitimate embedding.
   A handshake check alone cannot prevent document loading.
 
-[DASH-33](DASH-33-federated-request-panel.md) carries the proposed
-prerelease implementation and packaged acceptance criteria. Revisit the
-primary extension choice after that trial. Target browser cache behavior
+[DASH-33](DASH-33-federated-request-panel.md) implements the
+prerelease trial. Review its packaged evidence before choosing the primary
+extension model. Target browser cache behavior
 under normal certificate trust remains unverified.
 Keep [DASH-24](DASH-24-graduate-request-widgets.md) independent.
 

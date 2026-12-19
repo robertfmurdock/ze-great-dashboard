@@ -551,3 +551,208 @@ test.describe('directory image access', () => {
     return page.frameLocator('iframe[title="Widget for feed"]')
   }
 })
+
+test.describe('publisher pages', () => {
+  const history = (page: Page) => page.frameLocator('iframe[title="Widget for page"]')
+  const show = (page: Page) => history(page).getByRole('button', { name: 'Show history' })
+  test.beforeEach(() => {
+    writeFileSync(file('mode'), '')
+    writeFileSync(file('transfers'), '')
+  })
+  for (const [version, result, chart] of [
+    ['v1', '1 · 3 · 2', 0],
+    ['v2', '2026-12-17 ▮▮▮', 1],
+  ] as const) {
+    test(`${version} displays the selected history`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const moduleFrame = await openBoard(page, version)
+          await show(page).waitFor()
+          const before = transfers()
+          const call = page.waitForRequest(`**/api/widget/${version}/page`)
+          return { before, call, moduleFrame }
+        },
+        exercise: () => show(page).click(),
+        verify: async (_, { before, call, moduleFrame }) => {
+          await expect(history(page).getByRole('status')).toContainText(result)
+          await expect(
+            moduleFrame.getByRole('button', { name: 'simple style local jsx client' }),
+          ).toBeVisible()
+          expect(before.filter((t) => t.name === 'pageChart')).toHaveLength(0)
+          expect(transfers().filter((t) => t.name === 'pageChart')).toHaveLength(chart)
+          expect(
+            transfers()
+              .filter((t) => t.name === 'html')
+              .flatMap((t) => t.privateHeaders),
+          ).toEqual([])
+          expect(
+            await history(page)
+              .getByRole('status')
+              .evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
+          ).toBe(true)
+          const request = await call
+          expect(JSON.parse(request.postDataJSON().body)).toEqual({
+            query:
+              'query History($service: String!) { incidentDays(service: $service) { date count } }',
+            variables: { service: 'checkout' },
+          })
+          expect(
+            JSON.stringify([
+              request.headers(),
+              request.postDataJSON(),
+              await page.evaluate(() => window.env),
+            ]),
+          ).not.toContain('fixture-incident-bearer')
+        },
+      }))
+  }
+  test('unapproved page never contacts its publisher', ({ page, baseURL }) =>
+    mint({
+      setup: () => {
+        const contacts: string[] = []
+        page.on('request', (r) => {
+          if (r.url().includes('/pages/')) contacts.push(r.url())
+        })
+        return {
+          contacts,
+          url: new URL('/boards/v1', baseURL?.replace('preview.', 'ungranted.')).href,
+        }
+      },
+      exercise: ({ url }) => page.goto(url),
+      verify: async (_, { contacts }) => {
+        await expect(page.getByText('⚠ Publisher page denied')).toBeVisible()
+        expect(contacts).toEqual([])
+      },
+    }))
+  for (const [name, path, reason] of [
+    ['policy mismatch', 'policy.txt', 'Widget policy integrity check failed'],
+    ['HTML mismatch', 'v1.html', 'Page verification failed'],
+  ] as const)
+    test(name, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.route(`**/pages/${path}`, (r) =>
+            r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'changed' }),
+          )
+        },
+        exercise: () => openBoard(page, 'v1'),
+        verify: async () => {
+          await expect(page.getByRole('alert').filter({ hasText: reason })).toBeVisible()
+          await expect(page.getByTitle('Widget for page')).toHaveCount(0)
+        },
+      }),
+    )
+  test('correct HTML without CORS cannot start', ({ page }) =>
+    mint({
+      setup: () => writeFileSync(file('mode'), 'noPageCors'),
+      exercise: () => openBoard(page, 'v1'),
+      verify: async () => {
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Page verification failed' }),
+        ).toBeVisible()
+        await expect(page.getByTitle('Widget for page')).toHaveCount(0)
+      },
+    }))
+  test('redirect cannot render dashboard HTML beside a working module', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        const destination = new URL('/boards/preview', baseURL).href
+        const rendered: string[] = []
+        page.on('framenavigated', (frame) => rendered.push(frame.url()))
+        await page.route('**/pages/v1.html', (route) =>
+          route.request().isNavigationRequest()
+            ? route.fulfill({ status: 302, headers: { location: destination } })
+            : route.continue(),
+        )
+        const redirected = page.waitForRequest(destination)
+        return { destination, rendered, redirected }
+      },
+      exercise: () => openBoard(page, 'v1'),
+      verify: async (moduleFrame, { destination, rendered, redirected }) => {
+        await redirected
+        await expect(page.getByText(/Widget timed out/)).toBeVisible({ timeout: 12000 })
+        expect(rendered).not.toContain(destination)
+        await expect(
+          moduleFrame.getByRole('button', { name: 'simple style local jsx client' }),
+        ).toBeVisible()
+      },
+    }))
+  async function observeGreeting(page: Page) {
+    await page.addInitScript(() =>
+      window.addEventListener('message', (event) => {
+        if (event.data === 'widget-page-v1') document.title = 'Greeting received'
+      }),
+    )
+  }
+  async function expectTimeout(page: Page) {
+    await expect(page).toHaveTitle('Greeting received')
+    await expect(page.getByText(/Widget timed out/)).toBeVisible({ timeout: 12000 })
+  }
+  test('ignores a greeting after a redirect to a different origin', ({ page }) =>
+    mint({
+      setup: async () => {
+        await observeGreeting(page)
+        writeFileSync(file('mode'), 'pageRedirect')
+      },
+      exercise: () => openBoard(page, 'v1'),
+      verify: () => expectTimeout(page),
+    }))
+  test('ignores a greeting from a sibling on the approved origin', ({ page }) =>
+    mint({
+      setup: async () => {
+        await observeGreeting(page)
+        await page.route('**/pages/v1.html', (r) =>
+          r.request().isNavigationRequest()
+            ? r.fulfill({ contentType: 'text/html', body: 'Idle' })
+            : r.continue(),
+        )
+        await openBoard(page, 'v1')
+        await history(page).getByText('Idle').waitFor({ state: 'attached' })
+        return page.getByTitle('Widget for page')
+      },
+      exercise: (frame) =>
+        frame.evaluate((element) => {
+          const sibling = document.createElement('iframe')
+          sibling.src = new URL('v2.html', (element as HTMLIFrameElement).src).href
+          document.body.append(sibling)
+        }),
+      verify: () => expectTimeout(page),
+    }))
+  test('navigation closes the page', ({ page }) =>
+    mint({
+      setup: async () => {
+        await openBoard(page, 'v1')
+        await show(page).waitFor()
+      },
+      exercise: () => show(page).evaluate(() => location.assign('about:blank')),
+      verify: async () => {
+        await expect(page.getByText(/Widget navigated away/)).toBeVisible()
+      },
+    }))
+  test('denied request leaves readiness visible', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.route('**/api/widget/v1/page', (r) => r.fulfill({ status: 403 }))
+        await openBoard(page, 'v1')
+      },
+      exercise: () => show(page).click(),
+      verify: async () => {
+        await expect(page.getByText('⚠ Request failed')).toBeVisible()
+        await expect(page.getByText('✓ Page ready')).toBeVisible()
+      },
+    }))
+  test('an old reply stays visible with a stale warning', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.clock.install()
+        await openBoard(page, 'v1')
+        await show(page).click()
+        await history(page).getByText('1 · 3 · 2').waitFor()
+      },
+      exercise: () => page.clock.fastForward(130000),
+      verify: async () => {
+        await expect(page.getByText('⚠ Exchange stale')).toBeVisible()
+        await expect(history(page).getByText('1 · 3 · 2')).toBeVisible()
+      },
+    }))
+})

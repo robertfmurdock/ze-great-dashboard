@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://assets.example.org/dashboard/preview/board-config.prerelease.schema.json
+sources: {}
+boards:
+  requests:
+    panels:
+      - id: history
+        type: widget-request
+        request_widget:
+          endpoint: https://incidents.example.org/graphql
+          resource: checkout
+          integrity: sha256-GFc0A7Qu8ZeHw17/5OuVWXGLPlLkG3mSGgkQ1fKsfbE=
+          manifest: >-
+            {"widget":{"mode":"page","url":"https://pages.example.org/history/2/v2.html","integrity":"sha256-1q1Q3adgifgm5akrl9R5VlXZYAqu2UNMSE/MlIA0wq4=","security_policy":{"url":"https://pages.example.org/history/2/policy.txt","integrity":"sha256-HKbkfEU2FeKweXIdyyPLJ6TochWNTa6mW5dZ3/TWoCA="}},"disclosure":"full-json"}
