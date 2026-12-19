@@ -1232,3 +1232,16 @@ a restricted PATH in the offline install before running the separate TLS
 suite. A stalled callback exposed another risk. The browser showed Unavailable
 after its own timeout even though the proxy never replied. Require the actual
 proxy error response and honor the exchange abort signal in the fixture.
+
+## 2026-12-19 — Distinguish fixture mistakes from outages
+
+DASH-30 now uses one resource value for the widget binding and test grant.
+The original preview ignored the selected label. It also let a broken reply
+pass an outage test. Keep the normal proxy failure visible to the widget and
+surface the original callback error to Playwright during teardown. Authors
+return `Response.error()` for a deliberate outage.
+
+A fresh npm project installed the candidate tarball with Playwright 1.66.1
+and Testmints 0.0.11. Replacing the deliberate outage with an undefined
+variable identified the offending line in the copied spec even though the
+widget rendered its fallback. This was a headless run against the tarball.

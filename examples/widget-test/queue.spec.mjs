@@ -25,9 +25,7 @@ test.describe('Queue on the dashboard', () => {
     mint({
       setup: () => ({
         widget: './queue.mjs',
-        respond: () => {
-          throw Error('offline')
-        },
+        respond: () => Response.error(),
       }),
       exercise: (options) => showWidget(options),
       verify: async (panel) => {

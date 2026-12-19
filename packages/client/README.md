@@ -84,6 +84,7 @@ Inside a test that receives `{ showWidget }`, the entire setup is
 ```js
 const panel = await showWidget({
   widget: './dist/index.js',
+  resource: 'orders',
   size: [4, 5],
   respond: () => ({ count: 42 }),
 })
@@ -92,10 +93,14 @@ await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
 
 - Use a file path relative to the test process. For relative module imports,
   list their paths from the entry directory in `imports`, e.g. `['format.js']`.
+- `resource` sets the public label in `config.resource` and the matching test
+  grant. It defaults to `queue`. Try `orders` in the example to see “Review orders”.
 - `size` defaults to six columns by four rows on the desktop 12×12 grid.
   Change the Playwright viewport to exercise responsive layouts.
 - `respond` receives the original request body as text on every call.
-  Return JSON data or throw to simulate an upstream failure.
+  Return JSON data for success. Use `respond: () => Response.error()` to
+  simulate an outage. If the callback throws or rejects, Playwright reports
+  the original error at teardown, even if your widget shows its fallback.
 
 Use synthetic data only. The fixture enables prerelease features on a public
 loopback board. Other local processes can trigger your reply function through

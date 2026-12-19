@@ -20,6 +20,38 @@ import { test as base, expect } from '@playwright/test'
 const test = base.extend({ showWidget })
 
 test.describe('Widget preview', () => {
+  test('passes the selected resource to the widget and grants its request', ({ showWidget }) =>
+    mint({
+      setup: () => ({ widget: './queue.mjs', resource: 'orders', respond: () => ({ count: 4 }) }),
+      exercise: (options) => showWidget(options),
+      verify: async (panel, { resource }) => {
+        await expect(panel.getByText(`Review ${resource}`)).toBeVisible()
+        await expect(panel.getByRole('status')).toHaveText('4 open')
+      },
+    }))
+
+  test('a broken reply fails the fixture even when the widget handles the outage', ({ page }) =>
+    mint({
+      setup: () => new TypeError('invalid sample data'),
+      exercise: async (failure) => {
+        try {
+          await showWidget({ page }, async (preview) => {
+            const panel = await preview({
+              widget: './queue.mjs',
+              respond: async () => {
+                throw failure
+              },
+            })
+            await panel.getByText('⚠ Unavailable').waitFor()
+          })
+        } catch (error) {
+          return error
+        }
+        throw Error('The fixture swallowed the callback error')
+      },
+      verify: (error, failure) => expect(error).toBe(failure),
+    }))
+
   test('the proxy times out a stalled fixture reply', ({ showWidget, page }) =>
     mint({
       setup: () => {

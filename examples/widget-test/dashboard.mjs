@@ -32,10 +32,23 @@ export async function startDashboard({ caFile, ...settings }) {
 
 export async function showWidget({ page }, use) {
   await using resources = new AsyncDisposableStack()
-  await use(async ({ widget, imports, size, respond }) => {
+  // The proxy translates upstream exceptions into unavailable readings. Preserve
+  // the original fixture error for Playwright after all listeners have closed.
+  let failure
+  resources.defer(() => {
+    if (failure) throw failure.error
+  })
+  await use(async ({ widget, imports, size, resource, respond }) => {
     const bearer = randomUUID()
     const endpoint = 'https://service.invalid/queue'
-    const { settings, files } = await prepareWidget({ widget, imports, size, bearer, endpoint })
+    const { settings, files } = await prepareWidget({
+      widget,
+      imports,
+      size,
+      resource,
+      bearer,
+      endpoint,
+    })
     await publishFiles(page, files)
     const { serveDashboard } = await import('./host.mjs')
     const url = await serveDashboard(resources, settings, async (url, options) => {
@@ -43,9 +56,14 @@ export async function showWidget({ page }, use) {
       if (options?.method !== 'POST' || options.headers.authorization !== `Bearer ${bearer}`)
         return new Response(null, { status: 401 })
       const { signal, body } = options
-      const reply = await Promise.race([respond(body), once(signal, 'abort')])
-      signal.throwIfAborted()
-      return Response.json(reply)
+      try {
+        const reply = await Promise.race([respond(body), once(signal, 'abort')])
+        signal.throwIfAborted()
+        return reply instanceof Response ? reply : Response.json(reply)
+      } catch (error) {
+        if (!signal.aborted) failure ??= { error }
+        throw error
+      }
     })
     await page.goto(url)
     return page.frameLocator('iframe')

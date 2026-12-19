@@ -9,6 +9,7 @@ export async function prepareWidget({
   widget,
   imports = [],
   size = [6, 4],
+  resource = 'queue',
   images,
   endpoint,
   caFile,
@@ -31,7 +32,7 @@ export async function prepareWidget({
     disclosure: 'full-json',
     images,
   })
-  const binding = { integrity: pin(manifest), endpoint, resource: 'queue' }
+  const binding = { integrity: pin(manifest), endpoint, resource }
   const panel = {
     id: 'open',
     position: { x: 0, y: 0, w, h },

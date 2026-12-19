@@ -25,7 +25,7 @@ expectations and cleanup of their upstream data.
 
 The [installed example](../../../examples/widget-test/queue.spec.mjs) imports
 the showWidget Playwright fixture from the client release. Give it a built
-module, a reply function and optionally a grid size. The fixture starts the
+module and a reply function. Grid size and resource are optional. The fixture starts the
 matching dashboard and supplies publisher responses and in-process API replies.
 Authors inspect the returned frame. The release suite owns the synthetic issuer.
 
@@ -93,7 +93,11 @@ visibility for compact, wide and unavailable cases. Ignoring size made both
 width checks measure 46% of the viewport. At 3×2 the text assertion passed
 but the viewport ratio was zero. The example uses 3×4 and 9×6.
 The [release scenarios](../../../scripts/widget-install/contracts.spec.mjs)
-stay outside the starter. The approved logo scenario checks the body,
+stay outside the starter. The selected resource case reads “Review orders”
+and the granted result. The broken reply case verifies that Playwright gets
+the original exception after the widget handles the outage. The starter
+returns `Response.error()` for an intentional failure. The approved logo
+scenario checks the body,
 authorization and browser traffic. Changed static dependency, wrong grant and
 untrusted certificate each require visible failure and zero HTTP deliveries.
 Signed member and outsider exercise the same proxy call with distinct subjects.
