@@ -29,6 +29,13 @@ function transfers() {
     .split('\n')
     .map((line) => JSON.parse(line))
 }
+function watchForTampering(page: Page) {
+  return page.addInitScript(() =>
+    window.addEventListener('message', (e) => {
+      if (e.data === 'tampered') document.title = 'tampered'
+    }),
+  )
+}
 async function openBoard(page: Page, id: string) {
   await page.goto(`/boards/${id}`)
   return page.frameLocator('iframe[title="Widget for feed"]')
@@ -63,14 +70,9 @@ test.describe('pinned packages', () => {
       mint({
         setup: async () => {
           writeFileSync(file('mode'), mode)
-          await page.addInitScript(() =>
-            window.addEventListener('message', (e) => {
-              if (e.data === 'tampered') document.title = 'tampered'
-            }),
-          )
-          return { page }
+          await watchForTampering(page)
         },
-        exercise: ({ page }) => openBoard(page, id),
+        exercise: () => openBoard(page, id),
         verify: async () => {
           await expect(
             page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
@@ -179,11 +181,7 @@ test.describe('pinned packages', () => {
         setup: async () => {
           await warm(page)
           writeFileSync(file('mode'), mode)
-          await page.addInitScript(() =>
-            window.addEventListener('message', (e) => {
-              if (e.data === 'tampered') document.title = 'tampered'
-            }),
-          )
+          await watchForTampering(page)
         },
         exercise: () => openBoard(page, 'second'),
         verify: async () => {
@@ -313,11 +311,7 @@ test.describe('deferred history', () => {
     test(`${mode} leaves the summary and reports unavailable`, ({ page }) =>
       mint({
         setup: async () => {
-          await page.addInitScript(() =>
-            window.addEventListener('message', (e) => {
-              if (e.data === 'tampered') document.title = 'tampered'
-            }),
-          )
+          await watchForTampering(page)
           await warmChart(page)
           const frame = await summary(page, id)
           writeFileSync(file('mode'), mode)

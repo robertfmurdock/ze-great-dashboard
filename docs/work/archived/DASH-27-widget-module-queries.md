@@ -63,17 +63,17 @@ keys browser integrity by the full URL and independently restricts scripts by ha
 
 ### Test walkthrough
 
-- [entry, static and deferred imports preserve exact public queries](../../../e2e/widget-upgrades.spec.ts#L41)
+- [entry, static and deferred imports preserve exact public queries](../../../e2e/widget-upgrades.spec.ts#L48)
   clicks the static export and sees the deferred export. The [HTTPS fixture](../../../scripts/widget-upgrades.mjs#L9)
   records raw targets, exposing sorting, merging or re-encoding.
-  [blocks unlisted query before execution and blocks substituted bytes at a listed query before execution](../../../e2e/widget-upgrades.spec.ts#L58)
+  [blocks unlisted query before execution and blocks substituted bytes at a listed query before execution](../../../e2e/widget-upgrades.spec.ts#L66)
   require the module alert and no execution marker.
 - [startup refuses changed dependency query under the original pin](../../../packages/server/test/widget-request.test.ts#L323)
   checks the mismatch. [re-pinned dependency query](../../../packages/server/test/widget-request.test.ts#L351)
   checks 403 and zero upstream calls under the old grant.
-- [only prerelease boards accept a binding with exact entry and dependency queries](../../../packages/server/test/widget-request.test.ts#L503)
-  contrasts both switch settings. [Fragment, credentials and noncanonical path rows](../../../packages/server/test/widget-request.test.ts#L441)
-  isolate forbidden URL changes. [Endpoint and policy refusals](../../../packages/server/test/widget-request.test.ts#L473)
+- [only prerelease boards accept exact entry and dependency queries](../../../packages/shared/test/config/widget.test.ts#L125)
+  contrasts both switch settings. [Fragment, credentials and noncanonical path rows](../../../packages/shared/test/config/widget.test.ts#L178)
+  isolate forbidden URL changes. [Endpoint and policy refusals](../../../packages/shared/test/config/widget.test.ts#L136)
   and [prerelease rejects a push module query](../../../packages/shared/test/config/widget.test.ts#L59)
   catch accidental expansion.
 
@@ -83,3 +83,17 @@ The existing browser and grant paths preserve the string. A second parser
 would risk changing the publisher's selection. The controlled Chromium run
 exercises packaged code and cannot establish how an external CDN keys its cache.
 Separate endpoint and policy scenarios now check the specific rejection.
+
+### Follow-up test review
+
+The shared package now tests import rules at the manifest reader. Board
+tests retain the feature switch, endpoint and one malformed manifest
+(policy query) to catch a disconnected reader. The server owns pin and
+grant refusals. Relaxing the query rule now fails all three URL refusals
+in a single shared test run without a package build.
+
+Kept the two cold browser refusals. An unlisted variant tests missing
+integrity metadata on a known path. Substitution tests incorrect bytes
+with metadata present. The warm-cache cases also require revalidation,
+and deferred failures must preserve a working summary. All three groups
+share the execution marker.

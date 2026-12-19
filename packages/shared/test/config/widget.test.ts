@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, expect, test } from 'vitest'
 import { parse } from 'yaml'
-import { prereleaseBoards, supportedBoards } from '../../src/board-config.ts'
+import { prereleaseBoards, readWidgetManifest, supportedBoards } from '../../src/board-config.ts'
 
 function releaseBoard() {
   return parse(readFileSync(new URL('../../../../boards/remote.yaml', import.meta.url), 'utf8'))
@@ -89,6 +90,108 @@ describe('widget configuration', () => {
       }),
     )
   }
+})
+
+describe('request widget configuration', () => {
+  const pin = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
+  const entryUrl = 'https://widgets.example.org/feed.js?k=b&k=a%2Fb'
+  const runtime = {
+    name: 'runtime',
+    url: 'https://widgets.example.org/runtime.js',
+    integrity: pin('runtime'),
+  }
+  const dependency = { url: 'https://widgets.example.org/lib.js?v=1', integrity: pin('lib') }
+
+  function manifest(
+    imports: { url: string; integrity: string; name?: string }[] = [runtime, dependency],
+  ) {
+    return {
+      disclosure: 'full-json',
+      widget: {
+        url: entryUrl,
+        integrity: pin('entry'),
+        security_policy: { url: 'https://widgets.example.org/feed.txt', integrity: pin('policy') },
+        imports,
+      },
+    }
+  }
+  function requestBoard(input = manifest(), endpoint = 'https://api.example.org/graphql') {
+    const text = JSON.stringify(input)
+    const request_widget = { endpoint, resource: 'checkout', manifest: text, integrity: pin(text) }
+    return { boards: { ops: { panels: [{ id: 'feed', type: 'widget-request', request_widget }] } } }
+  }
+
+  test(
+    'only prerelease boards accept exact entry and dependency queries',
+    mint({
+      setup: () => requestBoard(),
+      exercise: (board) =>
+        [supportedBoards, prereleaseBoards].map(
+          ({ boardConfigSchema }) => boardConfigSchema.safeParse(board).success,
+        ),
+      verify: (outcomes) => expect(outcomes).toEqual([false, true]),
+    }),
+  )
+  test(
+    'refuses a query on the endpoint',
+    mint({
+      setup: () => requestBoard(manifest(), 'https://api.example.org/graphql?v=1'),
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result) => expect(result.error?.issues[0]?.path.at(-1)).toBe('endpoint'),
+    }),
+  )
+
+  test(
+    'refuses a query on the policy',
+    mint({
+      setup: () => {
+        const input = manifest()
+        input.widget.security_policy.url += '?v=1'
+        return requestBoard(input)
+      },
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result) => expect(result.error?.issues[0]?.path.at(-1)).toBe('manifest'),
+    }),
+  )
+
+  for (const [label, count, accepted] of [
+    ['accepts 15 dependencies', 15, true],
+    ['refuses 16 dependencies', 16, false],
+  ] as const)
+    test(
+      label,
+      mint({
+        setup: () => {
+          const imports = Array.from({ length: count }, (_, i) => ({
+            name: `module-${i}`,
+            url: `https://widgets.example.org/module-${i}.js`,
+            integrity: pin(String(i)),
+          }))
+          return JSON.stringify(manifest(imports))
+        },
+        exercise: (text) => readWidgetManifest(text),
+        verify: (result) => expect(Boolean(result)).toBe(accepted),
+      }),
+    )
+
+  for (const [name, extra] of [
+    ['fragment', { url: 'https://widgets.example.org/lib.js?v=1#part' }],
+    ['credentials', { url: 'https://user@widgets.example.org/lib.js?v=1' }],
+    ['noncanonical path', { url: 'https://widgets.example.org/a/../lib.js?v=1' }],
+    ['duplicate import name', { name: runtime.name }],
+    ['duplicate module URL', { url: runtime.url }],
+    ['entry alias', { url: entryUrl }],
+    ['obsolete lazy flag', { lazy: true }],
+    ['relative specifier', { name: './other' }],
+  ] as const)
+    test(
+      `refuses ${name}`,
+      mint({
+        setup: () => JSON.stringify(manifest([runtime, { ...dependency, ...extra }])),
+        exercise: (text) => readWidgetManifest(text),
+        verify: (result) => expect(result).toBeUndefined(),
+      }),
+    )
 })
 
 describe('head commit slot', () => {
