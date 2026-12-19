@@ -9,6 +9,22 @@ export const publicFailureEvidence = {
 
 export const assetPath = `${process.env.PW_TEST_ASSET_ORIGIN}/build`
 
+/** Reads a full-panel field's rendered bounds and the readable layer above it. */
+export async function runningFieldGeometry(field: Locator) {
+  return field.evaluate((element) => {
+    const panel = element.closest<HTMLElement>('[data-panel]')
+    if (!panel) throw new Error('Expected running field to be inside a panel')
+    const content = panel.querySelector<HTMLElement>('[data-panel-content]')
+    return {
+      fillsPanel:
+        element.clientWidth === panel.clientWidth && element.clientHeight === panel.clientHeight,
+      panel: panel.getBoundingClientRect().toJSON(),
+      field: element.getBoundingClientRect().toJSON(),
+      contentZIndex: content ? getComputedStyle(content).zIndex : 'auto',
+    }
+  })
+}
+
 /** Reads browser text geometry for visibility, size, and panel-boundary assertions. */
 export async function renderedTextGeometry(locator: Locator) {
   return locator.evaluate((text) => {

@@ -70,8 +70,11 @@ full size and adjusting contrast preserves the composition.
 
 ### Component map
 
-[PipelinePanel styles](../../../packages/client/src/PipelinePanel.module.css)
-soften full-panel motion behind compact facts and brighten muted text.
+[PipelinePanel](../../../packages/client/src/PipelinePanel.tsx) passes its
+compact check decision to RunningField. [RunningField styles](../../../packages/client/src/RunningField.module.css)
+brighten muted labels and set the field intensity. Telemetry bloom and
+release transit can show more of their diffuse backgrounds. Flight path
+gets a smaller increase because the runway crosses the timing text.
 [GithubChecks styles](../../../packages/client/src/GithubChecks.module.css)
 bound the preview and mark overflow. The existing check disclosure owns the
 producer text, native state, commit, observation age and warnings.
@@ -81,12 +84,15 @@ producer text, native state, commit, observation age and warnings.
 Both “shows the entire reported” cases in the [replay](../../../e2e/github-checks.spec.ts)
 check the full task and workflow step in the viewport, overdue timing, age
 and field dimensions against the panel interior. The prior preview failed both suffix checks.
-The narrow strip failed both full-size checks.
+The narrow strip failed both full-size checks. Limiting the task itself to
+6em still passed the viewport check. The new overflow assertion caught 85 px
+and 94 px of hidden text in the two readings.
 “Fits three check rows” covers the competing rows at laptop and wall sizes.
 
 ### Whole-change review
 
 Compared moving and reduced-motion views alongside a running build with
 1,248 tests and a failed deploy. The wider panel shows more of the report.
-The compact layout uses the existing grouping and disclosure, so no new
+Reviewed all six running fields with motion enabled and reduced. The
+compact layout uses the existing grouping and disclosure, so no new
 producer parsing or state is needed. At-a-glance recognition remains open.

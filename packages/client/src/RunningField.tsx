@@ -33,6 +33,7 @@ export function isRunningFieldAnimation(
 
 export function RunningField({
   animation,
+  compactChecks,
   progress,
   estimatedDurationMs,
   overdue,
@@ -40,6 +41,7 @@ export function RunningField({
   seed,
 }: {
   animation: RunningFieldAnimation
+  compactChecks?: boolean
   progress: number
   estimatedDurationMs?: number
   overdue: boolean
@@ -54,6 +56,7 @@ export function RunningField({
       className={`${styles.field} ${overdue ? styles.overdue : ''}`}
       data-animation={animation}
       data-running-field
+      data-compact-checks={compactChecks || undefined}
       data-overdue={overdue || undefined}
       data-indeterminate={indeterminate || undefined}
       aria-hidden="true"

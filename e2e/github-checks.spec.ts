@@ -2,7 +2,7 @@ import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { createApp } from '../packages/server/src/app.ts'
 import { loadConfig } from '../packages/server/src/config.ts'
-import { publicFailureEvidence, stubDashboard } from './client-support'
+import { publicFailureEvidence, runningFieldGeometry, stubDashboard } from './client-support'
 
 test.use(publicFailureEvidence)
 
@@ -137,121 +137,29 @@ test.describe('commit check progress', () => {
         expect(await runway.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
       },
     }))
-  const gradle =
-    '### Running now\n- `:app:test` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- `:app:compileKotlin — from cache`'
+  const gradle = gradleReport(':app:test')
   const browser = 'Running shard 3 of 8 · Firefox'
+  const scan = '<img src="/leak"> Scanning dependencies'
+
   for (const task of [':tools-tests:tagger:test', ':tools-tests:tagger:build']) {
     test(`shows the entire reported ${task} beside an overdue build's timing`, ({ page }) =>
       mint({
-        setup: async () => {
-          await page.setViewportSize({ width: 1700, height: 1440 })
-          const now = Date.now()
-          await page.clock.setFixedTime(now)
-          const observedAt = new Date(now).toISOString()
-          const commit = '60d68b8'.padEnd(40, '0')
-          const name = 'Gradle'
-          const panel = {
-            id: 'ze-great-tools-build',
-            label: 'ze-great-tools-build (main)',
-            type: 'pipeline-status',
-            running_animation: 'falling-shapes',
-            github_checks: { names: [name], progress: [name] },
-            position: { x: 0, y: 0, w: 3, h: 4 },
-          }
-          await stubDashboard(page, {
-            panels: [
-              panel,
-              {
-                id: 'ze-great-dashboard-build',
-                type: panel.type,
-                running_animation: 'telemetry-bloom',
-                position: { x: 3, y: 0, w: 3, h: 4 },
-              },
-              { id: 'deploy', type: panel.type, position: { x: 6, y: 0, w: 3, h: 4 } },
-            ],
-          })
-          const running = {
-            type: panel.type,
-            status: 'running',
-            rawStatus: 'in_progress',
-            name: 'Build',
-            branch: 'main',
-            activity: { kind: 'step', parent: 'Build', name: 'Build' },
-            runStartedAt: new Date(now - 517000).toISOString(),
-            estimatedDurationMs: 494000,
-          }
-          const signals = {
-            [panel.id]: {
-              ...running,
-              testResults: {
-                state: 'ok',
-                observedAt,
-                signal: { type: 'test-count', status: 'pending' },
-              },
-              githubChecks: {
-                state: 'ok',
-                observedAt,
-                commit,
-                missingNames: [],
-                moreRunsReported: false,
-                ambiguousWorkflowRuns: false,
-                checks: [
-                  {
-                    name,
-                    id: '1',
-                    commit,
-                    status: 'in_progress',
-                    conclusion: null,
-                    provider: null,
-                    title: name,
-                    summary: gradle.replace(':app:test', task),
-                    startedAt: observedAt,
-                    completedAt: null,
-                    detailsLink: null,
-                  },
-                ],
-              },
-            },
-            'ze-great-dashboard-build': {
-              ...running,
-              testResults: {
-                state: 'ok',
-                observedAt,
-                signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
-              },
-            },
-            deploy: { type: panel.type, status: 'failed', rawStatus: 'failure', name: 'Deploy' },
-          }
-          for (const [panelId, signal] of Object.entries(signals))
-            await page.route(`**/api/panel/ze-great-team/${panelId}`, (route) =>
-              route.fulfill({
-                json: {
-                  panelId,
-                  state: 'ok',
-                  observedAt,
-                  signal,
-                  link: 'https://example.com/build',
-                },
-              }),
-            )
-          return { panel }
-        },
+        setup: () => stubCrowdedBuild(page, task),
         exercise: () => page.goto('/'),
-        verify: async (_, { panel }) => {
-          const build = page.locator(`[data-panel-id="${panel.id}"]`)
+        verify: async (_, { build }) => {
           const report = build.getByRole('note', { name: 'Last reported' })
-          await expect(report.getByText(task, { exact: true })).toBeInViewport({ ratio: 1 })
+          const reportedTask = report.getByText(task, { exact: true })
+          await expect(reportedTask).toBeInViewport({ ratio: 1 })
+          expect(await reportedTask.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
           await expect(build.getByText('Build › Build')).toBeInViewport({ ratio: 1 })
           await expect(build.getByText(/8:37\/~8:14/)).toBeInViewport()
           await expect(build.getByText(/Started 8m ago/)).toBeInViewport()
           const field = build.locator('[data-running-field]')
           await expect(field).toBeInViewport()
-          const size = (element: Element) => [element.clientWidth, element.clientHeight]
-          expect(await field.evaluate(size)).toEqual(await build.evaluate(size))
+          expect((await runningFieldGeometry(field)).fillsPanel).toBe(true)
         },
       }))
   }
-  const scan = '<img src="/leak"> Scanning dependencies'
   for (const viewport of [
     { width: 1366, height: 768 },
     { width: 2560, height: 1440 },
@@ -262,22 +170,9 @@ test.describe('commit check progress', () => {
       mint({
         setup: async () => {
           await page.setViewportSize(viewport)
-          const names = ['Gradle', 'Browser tests', 'Security scan']
-          const commit = 'a'.repeat(40)
+          const reports = { Gradle: gradle, 'Browser tests': browser, 'Security scan': scan }
+          const names = Object.keys(reports)
           const observedAt = new Date().toISOString()
-          const checks = names.map((name, i) => ({
-            name,
-            id: String(i),
-            commit,
-            status: 'in_progress',
-            conclusion: null,
-            provider: { id: '1', name: 'Provider', slug: 'provider' },
-            title: name,
-            summary: [gradle, browser, scan][i],
-            startedAt: observedAt,
-            completedAt: null,
-            detailsLink: null,
-          }))
           await stubDashboard(page, {
             panels: [
               {
@@ -305,15 +200,7 @@ test.describe('commit check progress', () => {
                 observedAt,
                 signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
               },
-              githubChecks: {
-                state: 'ok',
-                observedAt,
-                commit,
-                checks,
-                missingNames: [],
-                moreRunsReported: false,
-                ambiguousWorkflowRuns: false,
-              },
+              githubChecks: runningChecks(observedAt, 'a'.repeat(40), reports),
             },
             tests: {
               type: 'test-count',
@@ -664,3 +551,103 @@ test.describe('same-name reports on a failed workflow', () => {
       },
     }))
 })
+
+function gradleReport(task: string) {
+  return `### Running now\n- \`${task}\` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- \`:app:compileKotlin — from cache\``
+}
+
+async function stubCrowdedBuild(page: Page, task: string) {
+  await page.setViewportSize({ width: 1700, height: 1440 })
+  const now = Date.now()
+  await page.clock.setFixedTime(now)
+  const observedAt = new Date(now).toISOString()
+  const commit = '60d68b8'.padEnd(40, '0')
+  const name = 'Gradle'
+  const panel = {
+    id: 'ze-great-tools-build',
+    label: 'ze-great-tools-build (main)',
+    type: 'pipeline-status',
+    running_animation: 'falling-shapes',
+    github_checks: { names: [name], progress: [name] },
+    position: { x: 0, y: 0, w: 3, h: 4 },
+  }
+  await stubDashboard(page, {
+    panels: [
+      panel,
+      {
+        id: 'ze-great-dashboard-build',
+        type: panel.type,
+        running_animation: 'telemetry-bloom',
+        position: { x: 3, y: 0, w: 3, h: 4 },
+      },
+      { id: 'deploy', type: panel.type, position: { x: 6, y: 0, w: 3, h: 4 } },
+    ],
+  })
+  const running = {
+    type: panel.type,
+    status: 'running',
+    rawStatus: 'in_progress',
+    name: 'Build',
+    branch: 'main',
+    activity: { kind: 'step', parent: 'Build', name: 'Build' },
+    runStartedAt: new Date(now - (8 * 60 + 37) * 1000).toISOString(),
+    estimatedDurationMs: (8 * 60 + 14) * 1000,
+  }
+  const signals = {
+    [panel.id]: {
+      ...running,
+      testResults: {
+        state: 'ok',
+        observedAt,
+        signal: { type: 'test-count', status: 'pending' },
+      },
+      githubChecks: runningChecks(observedAt, commit, { [name]: gradleReport(task) }),
+    },
+    'ze-great-dashboard-build': {
+      ...running,
+      testResults: {
+        state: 'ok',
+        observedAt,
+        signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
+      },
+    },
+    deploy: { type: panel.type, status: 'failed', rawStatus: 'failure', name: 'Deploy' },
+  }
+  for (const [panelId, signal] of Object.entries(signals))
+    await page.route(`**/api/panel/ze-great-team/${panelId}`, (route) =>
+      route.fulfill({
+        json: {
+          panelId,
+          state: 'ok',
+          observedAt,
+          signal,
+          link: 'https://example.com/build',
+        },
+      }),
+    )
+  return { build: page.locator(`[data-panel-id="${panel.id}"]`) }
+}
+
+function runningChecks(observedAt: string, commit: string, reports: Record<string, string>) {
+  return {
+    state: 'ok',
+    observedAt,
+    commit,
+    missingNames: [],
+    moreRunsReported: false,
+    ambiguousWorkflowRuns: false,
+    checks: Object.entries(reports).map(([name, summary], index) => ({
+      id: String(index + 1),
+      name,
+      commit,
+      status: 'in_progress',
+      conclusion: null,
+      provider: { id: '1', name: 'Provider', slug: 'provider' },
+      title: name,
+      summary,
+      startedAt: observedAt,
+      completedAt: null,
+      detailsLink: null,
+    })),
+  }
+}

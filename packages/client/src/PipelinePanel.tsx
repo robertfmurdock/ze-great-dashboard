@@ -197,6 +197,7 @@ function PipelineSignalPanel({
       field={
         usesField ? (
           <RunningField
+            compactChecks={compact}
             animation={animation}
             progress={timing.progress}
             estimatedDurationMs={timing.estimatedDurationMs}
