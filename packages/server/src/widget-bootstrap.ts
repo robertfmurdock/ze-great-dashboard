@@ -1,15 +1,15 @@
-import type { ContributorNames, Envelope, Panel, WidgetPackage } from '@ze-great-dashboard/shared'
+import type { ContributorNames, Envelope, Panel, SessionWidget } from '@ze-great-dashboard/shared'
 
 type Widget = NonNullable<Panel['widget']>
 type Reading = Envelope | ContributorNames
 type Subscription = (reading: Reading) => void | Promise<void>
-type Mount = Partial<WidgetPackage> & {
+type Mount = {
+  imports?: SessionWidget['imports']
   url: string
   config: NonNullable<Widget['config']>
   data: Reading | null
 }
 type Context = Pick<Mount, 'config' | 'data'> & {
-  importModule?: (name: string) => Promise<unknown>
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
@@ -17,24 +17,36 @@ type Context = Pick<Mount, 'config' | 'data'> & {
 type Cleanup = () => void
 type Module = { render(context: Context): undefined | Cleanup | Promise<undefined | Cleanup> }
 
-async function verifyModule(sources: string[], bytes: ArrayBuffer, pin: string | undefined) {
-  const source = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }))
-  sources.push(source)
-  const request = new Request(source, { integrity: pin })
-  if (!pin || request.integrity !== pin) throw Error('Invalid pin')
-  await fetch(request)
-  return source
-}
-
 async function mount(
-  verify: typeof verifyModule,
   container: HTMLElement,
   listeners: Set<Subscription>,
-  { url, config, data, moduleBytes, dependencies, optional }: Mount,
-  channel: ReturnType<typeof requestChannel>,
+  { url, config, data, imports }: Mount,
+  exchange: NonNullable<Context['request']>,
 ) {
-  let bytes = moduleBytes
-  if (!bytes) {
+  const pin = container.dataset.pin
+  if (!pin) return 'integrity'
+  let source = url
+  if (imports) {
+    const integrity: Record<string, string> = { [url]: pin }
+    const aliases: Record<string, string> = Object.create(null)
+    for (const file of imports) {
+      integrity[file.url] = file.integrity
+      if (file.name) aliases[file.name] = file.url
+    }
+    // Firefox needs the map before the first module, including the bootstrap.
+    const map = document.createElement('script')
+    map.type = 'importmap'
+    map.nonce = document.querySelector('script')?.nonce ?? ''
+    map.textContent = JSON.stringify({ imports: aliases, integrity })
+    document.head.append(map)
+    // Unmapped URLs have no integrity metadata. Require an approved hash independently.
+    const policy = document.createElement('meta')
+    policy.httpEquiv = 'Content-Security-Policy'
+    policy.content = `script-src ${Object.values(integrity)
+      .map((hash) => `'${hash}'`)
+      .join(' ')}`
+    document.head.append(policy)
+  } else {
     try {
       const response = await fetch(url, {
         credentials: 'omit',
@@ -42,58 +54,32 @@ async function mount(
         redirect: 'error',
       })
       if (!response.ok) return 'download'
-      bytes = await response.arrayBuffer()
+      source = URL.createObjectURL(
+        new Blob([await response.arrayBuffer()], { type: 'text/javascript' }),
+      )
     } catch {
       return 'download'
     }
   }
-  const sources: string[] = []
-  const modules = new Map<string, Promise<unknown>>()
-  const api = {
-    request(body: string) {
-      return channel.send('request', body)
-    },
-    async importModule(name: string) {
-      if (!optional?.includes(name)) throw Error('Unknown module')
-      const existing = modules.get(name)
-      if (existing) return existing
-      const pending = channel.send('module', name).then(async (result) => {
-        const file = result as { bytes: ArrayBuffer; integrity: string }
-        return import(await verify(sources, file.bytes, file.integrity))
-      })
-      modules.set(name, pending)
-      return pending
-    },
-  }
   try {
-    let source: string
-    const imports: Record<string, string> = Object.create(null)
+    if (!imports) {
+      try {
+        const request = new Request(source, { integrity: pin })
+        if (request.integrity !== pin) return 'integrity'
+        await fetch(request)
+      } catch {
+        return 'integrity'
+      }
+    }
+    let widget: Module
     try {
-      source = await verify(sources, bytes, container.dataset.pin)
-      for (const file of dependencies ?? []) {
-        imports[file.name] = await verify(sources, file.bytes, file.integrity)
-      }
+      widget = await import(source)
     } catch {
-      return 'integrity'
+      return imports ? 'module' : 'render'
     }
-    if (moduleBytes) {
-      if (dependencies?.length) {
-        const map = document.createElement('script')
-        map.type = 'importmap'
-        map.nonce = document.querySelector('script')?.nonce ?? ''
-        map.textContent = JSON.stringify({ imports })
-        document.head.append(map)
-      }
-      // The response already blocks network scripts. Retire inline permission before import.
-      const policy = document.createElement('meta')
-      policy.httpEquiv = 'Content-Security-Policy'
-      policy.content = 'script-src blob:'
-      document.head.append(policy)
-    }
-    const { render }: Module = await import(source)
-    const cleanup = await render({
+    const cleanup = await widget.render({
       container,
-      ...(moduleBytes ? api : {}),
+      ...(imports ? { request: exchange } : {}),
       config,
       data,
       onData(callback) {
@@ -102,16 +88,7 @@ async function mount(
     })
     if (typeof cleanup === 'function') addEventListener('pagehide', cleanup, { once: true })
   } finally {
-    // The import map must still resolve shared modules after render.
-    if (optional)
-      addEventListener(
-        'pagehide',
-        () => {
-          for (const source of sources) URL.revokeObjectURL(source)
-        },
-        { once: true },
-      )
-    else for (const source of sources) URL.revokeObjectURL(source)
+    if (!imports) URL.revokeObjectURL(source)
   }
 }
 
@@ -129,11 +106,11 @@ function requestChannel(port: MessagePort) {
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >()
   return {
-    send(type: 'request' | 'module', body: string) {
+    request(body: string) {
       return new Promise<unknown>((resolve, reject) => {
         if (typeof body !== 'string') throw new Error('Invalid request body')
         const id = ++sequence
-        port.postMessage({ type, id, body })
+        port.postMessage({ type: 'request', id, body })
         pending.set(id, { resolve, reject })
       })
     },
@@ -148,7 +125,6 @@ function requestChannel(port: MessagePort) {
 
 function connect(
   start: typeof mount,
-  verify: typeof verifyModule,
   measure: typeof checkOverflow,
   createRequests: typeof requestChannel,
 ) {
@@ -171,7 +147,7 @@ function connect(
       if ('url' in data) {
         if (mounted) return fail()
         mounted = true
-        const failure = await start(verify, container, listeners, data, requests)
+        const failure = await start(container, listeners, data, requests.request)
         if (failure) return port.postMessage(failure)
         if (data.data && 'author' in data.data) {
           const checkSize = measure.bind(null, port)
@@ -200,4 +176,4 @@ function connect(
 }
 
 // tsx injects a name helper for nested declarations. Only these functions travel to the frame.
-export const bootstrap = `(${connect})(${mount}, ${verifyModule}, ${checkOverflow}, ${requestChannel})`
+export const bootstrap = `(${connect})(${mount}, ${checkOverflow}, ${requestChannel})`

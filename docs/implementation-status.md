@@ -239,7 +239,7 @@ Graduation still requires owner review of the supported contract. Independent pu
 [DASH-22](work/archived/DASH-22-widget-upgrades.md) adds eager named imports to
 incubating request panels. [Controlled Chromium measurements](logs/remote-panels.md#2026-12-18--eager-upgrades)
 show conditional reuse across label changes. RoB accepted this preview.
-[DASH-23](work/archived/DASH-23-widget-lazy-loading.md) adds [on-demand named modules](widget-author.md#load-a-chart-on-demand)
+[DASH-23](work/archived/DASH-23-widget-lazy-loading.md) adds [native dynamic imports](widget-author.md#load-a-chart-on-demand)
 in incubation. The browser retrieves code directly from publishers.
 Existing push widgets still need [reading grants](work/active/DASH-19-widget-reading-grants.md).
 

@@ -26,8 +26,8 @@ The server forwards the body unchanged. The upstream service or gateway owns
 authorization for every action available to that credential. The public resource
 label selects the credential binding and is also available to the widget.
 
-The host downloads policy and module without credentials. The isolated frame
-can fetch blobs only. It verifies the module before import, assigns request IDs
+The host verifies the policy without credentials. The isolated request
+frame loads modules directly from approved publishers, assigns request IDs
 within one port and resolves replies independently of render acknowledgements.
 Host evidence describes exchanges. The widget interprets the entire result.
 [Design record](logs/remote-panels.md#2026-12-18--request-grants-and-disclosure).
@@ -49,21 +49,23 @@ Serve a versioned, environment-free bootstrap route from the dashboard server ou
 immutable client path and bearer API. Require an opaque scripts-only sandbox, including on
 the document response. Only a same-origin dashboard parent should frame it. Transfer a private
 MessageChannel once, then send only public config and the selected envelope. A new document
-cannot inherit the port. Restrict connections before import to the canonical HTTPS module
+cannot inherit the port. For push widgets restrict connections before import to the canonical HTTPS module
 origin and declared HTTPS origins plus local blob access for verification. Disable network
 script dependencies, workers, frames, forms and base changes. Fetch without credentials or
 redirects, verify the exact immutable blob with browser SRI, then import that same blob.
 Dynamic import alone has no digest argument. Push widgets require one self-contained reviewed bundle.
 For [request panels](widget-author.md#reuse-code-across-request-panel-releases),
-the host revalidates listed files. The isolated response enforces two policies
-together. The first requires a hash or nonce for inline scripts. The second
-limits external scripts to blob URLs even if the nonce is copied. The frame
-checks every blob before installing a nonce-authorized import map. It then
-restricts scripts to blobs before any author code runs, closing inline nonce
-reuse. Static imports resolve without rewriting the verified bytes.
+the response limits external scripts to approved HTTPS origins independently
+of the bootstrap nonce. The classic bootstrap installs an integrity map,
+then adds a hash-only script policy before importing any module. The browser
+resolves the graph, checks pins and applies publisher cache headers. A
+publisher can observe request URLs, even when execution fails. The frame
+blocks direct connections with `connect-src 'none'`.
 Mount once, push subsequent readings to subscribers and allow best-effort cleanup. Bound
-startup and update acknowledgements. Distinguish a rejected download, bad digest, render
-failure, empty mount and timeout.
+startup and update acknowledgements. For push widgets distinguish download and integrity failures.
+Native imports report a common module failure because the browser can
+reject resolution, transport or integrity with the same error. Keep render
+failure, empty mount and timeout distinct.
 
 This protects host DOM and storage. It cannot establish truth inside the widget, prevent
 approved code sharing data with its servers, or provide process isolation. CSP connection

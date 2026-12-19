@@ -144,7 +144,7 @@ export {
 } from './viewer-policy.ts'
 export {
   publicWidgetBinding,
+  type SessionWidget,
   sameWidgetBinding,
-  type WidgetPackage,
   widgetBindingSchema,
 } from './widget-manifest.ts'

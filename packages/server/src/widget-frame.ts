@@ -9,7 +9,7 @@ export function widgetFrame(c: Context) {
   const pin = widgetIntegritySchema.safeParse(c.req.query('pin'))
   if (
     !pin.success ||
-    (isolated ? origins.length !== 0 : !origins.length) ||
+    !origins.length ||
     origins.length > 17 ||
     origins.some((origin) => !widgetOriginSchema.safeParse(origin).success)
   )
@@ -26,17 +26,16 @@ export function widgetFrame(c: Context) {
     "form-action 'none'",
     "worker-src 'none'",
     "style-src 'unsafe-inline'",
-    `script-src 'sha256-${scriptHash}' blob:${nonce ? ` 'nonce-${nonce}'` : ''}`,
-    ['connect-src blob:', ...origins].join(' '),
+    isolated ? `script-src 'nonce-${nonce}' https:` : `script-src 'sha256-${scriptHash}' blob:`,
+    isolated ? "connect-src 'none'" : ['connect-src blob:', ...origins].join(' '),
   ].join('; ')
-  // CSP policies intersect. The first checks inline hashes and nonces. The second
-  // allows only blob URLs for external scripts, even with a valid nonce.
+  // Keep publisher restrictions independent of the bootstrap nonce and module hashes.
   c.header(
     'Content-Security-Policy',
-    isolated ? `${policy}, script-src blob: 'unsafe-inline'` : policy,
+    isolated ? `${policy}, script-src 'unsafe-inline' ${origins.join(' ')}` : policy,
   )
   return c.html(
-    `<!doctype html><html><head><meta charset="utf-8"><title>Remote view</title></head><body style="margin:0;color:white"><main data-pin="${pin.data}"></main><script type="module" nonce="${nonce}">${bootstrap}</script></body></html>`,
+    `<!doctype html><html><head><meta charset="utf-8"><title>Remote view</title></head><body style="margin:0;color:white"><main data-pin="${pin.data}"></main><script ${isolated ? '' : 'type="module"'} nonce="${nonce}">${bootstrap}</script></body></html>`,
   )
 }
 

@@ -95,7 +95,7 @@ across upgrades. A viewer who never opens a chart can avoid downloading it entir
   [follow-up](logs/remote-panels.md#2026-12-18--browser-enforcement-and-package-approval)
   demonstrated ordinary relative imports through a dashboard package directory.
 - [DASH-22](work/archived/DASH-22-widget-upgrades.md) proves reuse with an entirely eager build.
-- [DASH-23](work/archived/DASH-23-widget-lazy-loading.md) uses browser lookup by name.
+- [DASH-23](work/archived/DASH-23-widget-lazy-loading.md) uses native static and dynamic imports.
   RoB ruled out server proxying and hosting widget code.
 
 DASH-22 supplies the [eager package support](widget-author.md#reuse-code-across-request-panel-releases)
@@ -107,8 +107,7 @@ to both. Keep single-file widgets working unchanged. Image permissions in
 ### Package acceptance
 
 Generate one manifest from the final build. Include the entry, transitive files,
-exact HTTPS URLs, digests and pinned author declaration. Include import mappings
-for the current named-import preview. Keep the
+exact HTTPS URLs, digests and pinned author declaration. Include aliases for bare specifiers. Keep the
 [existing installation flow](board-configuration.md#approve-a-widget-request).
 Operators review one package regardless of file count. Show all destinations and
 permissions. Verify the inline manifest against its pin before using any URL.
@@ -116,10 +115,11 @@ Changing a mapping or digest must fail with the old pin and, after repinning,
 deny credential use under the old grant with zero upstream calls.
 
 Exercise the published API through the packaged dashboard and controlled origins.
-Reject ambiguous identities and undeclared imports before contacting their targets.
-Bound file count, bytes and fetch work. Keep the isolated frame policy. Retrieve
-only listed artifacts without credentials, referrers or redirects. Verify each
-file before executing those same bytes, including cache hits. Change a nested file
+Reject ambiguous identities. Bound file count. Restrict script origins
+and executable hashes independently. Test undeclared imports, changed
+bytes on approved origins, redirects to other publishers and cache hits.
+Review package sizes, publisher trust and caching before granting access.
+Change a nested file
 at its approved URL on a fresh fetch and prove its execution marker stays absent
 while the panel reports failure. Never retry through an unchecked import.
 

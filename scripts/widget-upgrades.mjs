@@ -28,15 +28,23 @@ export function upgrades(directory) {
       const release = version ? buildIncidents(origin, label, version) : buildHistory(origin, label)
       if (['trace', 'unknown', 'preload', 'repinned'].includes(id)) {
         const pkg = JSON.parse(release.manifest)
-        const chart = pkg.widget.imports.find((file) => file.name === 'chart')
+        const chart = pkg.widget.imports.find((file) => file.url.endsWith('/chart.js'))
         if (id === 'trace') {
-          const body = release.files.get(new URL(chart.url).pathname.slice(1))
-          const traced = `${body}\nconsole.debug("chart evaluated")`
-          release.files.set('chart-traced.mjs', traced)
-          chart.url = `${origin}/chart-traced.mjs`
+          const traced = `${release.files.get('chart.js')}\nconsole.debug("chart evaluated")`
+          files.set('/chart.js', {
+            name: 'chart',
+            body: release.files.get('chart.js'),
+            traced,
+            etag: '"chart.js"',
+          })
           chart.integrity = pin(traced)
-        } else if (id === 'preload') delete chart.lazy
-        else if (id === 'repinned') chart.integrity = pin('replacement')
+        } else if (id === 'preload') {
+          const entry = release.files.get(new URL(pkg.widget.url).pathname.slice(1))
+          const eager = `import './chart.js';\n${entry}`
+          release.files.set('entry-eager.mjs', eager)
+          pkg.widget.url = `${origin}/entry-eager.mjs`
+          pkg.widget.integrity = pin(eager)
+        } else if (id === 'repinned') chart.integrity = pin('replacement')
         else pkg.widget.imports = pkg.widget.imports.filter((file) => file !== chart)
         release.manifest = JSON.stringify(pkg)
         release.integrity = pin(release.manifest)
@@ -45,7 +53,7 @@ export function upgrades(directory) {
       for (const [filename, body] of release.files) {
         const path = `/${filename}`
         if (!files.has(path))
-          files.set(path, { name: filename.split('-')[0], body, etag: `"${filename}"` })
+          files.set(path, { name: filename.split(/[-.]/)[0], body, etag: `"${filename}"` })
       }
       grants.push({ ...grant, endpoint, integrity })
       boards[id] = {
@@ -59,10 +67,8 @@ export function upgrades(directory) {
       }
     }
     const binding = boards.second.panels[0].request_widget
-    for (const [id, size] of [
-      ['limit', 1048576],
-      ['oversize', 1048577],
-    ]) {
+    {
+      const size = 1048577
       const release = JSON.parse(binding.manifest)
       const summary = release.widget.imports.find((file) => file.name === 'summary')
       const original = files.get(new URL(summary.url).pathname).body
@@ -74,7 +80,7 @@ export function upgrades(directory) {
       const manifest = JSON.stringify(release)
       const integrity = pin(manifest)
       grants.push({ ...grant, endpoint, integrity })
-      boards[id] = {
+      boards.oversize = {
         panels: [
           { ...boards.second.panels[0], request_widget: { ...binding, manifest, integrity } },
         ],
@@ -92,10 +98,14 @@ export function upgrades(directory) {
     }
     return boards
   }
-  function serve(req, res) {
-    if (req.url === '/unlisted-runtime') {
-      appendFileSync(log, '{"name":"unlisted-runtime"}\n')
-      res.writeHead(404).end()
+  function serve(req, res, alternate) {
+    if (req.url === '/alternate.js') {
+      appendFileSync(log, '{"name":"alternate","status":200}\n')
+      res
+        .writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'text/javascript' })
+        .end(
+          'parent.postMessage("tampered","*");export const version="changed";export function chart(){return "changed"}',
+        )
       return true
     }
     const file = files.get(req.url)
@@ -107,16 +117,25 @@ export function upgrades(directory) {
     const unchanged = etag && !tamper && req.headers['if-none-match'] === etag
     const redirect =
       (fault === 'redirect' && name === 'runtime') ||
-      (fault === 'redirect-chart' && name === 'chart')
+      (['redirect-chart', 'foreign'].includes(fault) && name === 'chart')
     const status = redirect ? 302 : fault === name ? 404 : unchanged ? 304 : 200
-    const content = tamper ? `${file.body};parent.postMessage("tampered","*")` : file.body
+    const content =
+      fault === 'trace' && file.traced
+        ? file.traced
+        : tamper
+          ? `${file.body};parent.postMessage("tampered","*")`
+          : file.body
     const body = status === 200 ? content : ''
     const before = res.socket.bytesWritten
     const socket = res.socket
     res.writeHead(status, {
-      ...(redirect && { location: '/unlisted-runtime' }),
+      ...(redirect && {
+        location: fault === 'foreign' ? `${alternate}/alternate.js` : '/alternate.js',
+      }),
       'access-control-allow-origin': '*',
-      'cache-control': 'public, max-age=3600',
+      'cache-control': 'no-cache',
+      'content-type': name === 'policy' ? 'text/plain' : 'text/javascript',
+      'referrer-policy': 'no-referrer',
       ...(etag && { etag }),
       ...(file.encoding && { 'content-encoding': file.encoding }),
       'content-length': Buffer.byteLength(status === 304 ? file.body : body),

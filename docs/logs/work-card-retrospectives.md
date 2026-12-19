@@ -85,3 +85,9 @@ establish one conditional request on a known file before comparing builds.
 “Package directory” obscured who would serve the code. Naming the proxy
 explicitly changed the decision. Lead with who contacts whom before
 comparing delivery mechanisms or asking about authentication.
+
+Reopening [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md) exposed
+a simpler question. Does the operator trust the publisher with the same
+data as the author? Once RoB answered yes, most of the custom loader could
+go. For redirect evidence, removing the origin policy showed why the target
+server's access log matters even when a browser reports a blocked load.

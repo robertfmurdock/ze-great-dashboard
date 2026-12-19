@@ -3,7 +3,6 @@ import type {
   Envelope,
   Panel,
   SessionWidget,
-  WidgetPackage,
 } from '@ze-great-dashboard/shared/browser'
 
 import { readPolicy } from './widget-policy.ts'
@@ -17,6 +16,7 @@ export const failures = {
   policyTimeout: 'Widget policy timed out',
   download: 'Widget download failed (network or CORS)',
   integrity: 'Widget integrity check failed',
+  module: 'Widget module unavailable (network, browser support or integrity)',
   render: 'Widget crashed',
   unsubscribed: 'Widget cannot update',
   overflow: 'Widget exceeds its space',
@@ -40,7 +40,6 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
-  let code: WidgetPackage | undefined
   let port: MessagePort | undefined
   let latest: T | null = null
   let sent: T | null = null
@@ -90,28 +89,16 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     window.removeEventListener('message', connect)
     const ready: WidgetEvidence = { state: 'ready', policy }
     port = event.ports[0]
-    const optional = new Map(
-      widget.imports?.filter((file) => file.lazy).map((file) => [file.name, file]),
-    )
-    async function loadModule(name: string) {
-      const file = optional.get(name)
-      if (!file) throw Error('Unknown module')
-      optional.delete(name)
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(7500)])
-      return { integrity: file.integrity, bytes: await downloadModule(file.url, signal, true) }
-    }
     port.onmessage = ({ data }) => {
       if (closed) return
       if (
         exchange &&
-        (data?.type === 'request' || data?.type === 'module') &&
+        data?.type === 'request' &&
         Number.isSafeInteger(data.id) &&
         typeof data.body === 'string'
       ) {
         const { id, body } = data
-        const operation =
-          data.type === 'module' ? loadModule(body) : exchange(body, controller.signal)
-        void operation.then(
+        void exchange(body, controller.signal).then(
           (result) => {
             if (!closed) port?.postMessage({ reply: id, result })
           },
@@ -133,8 +120,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     sent = latest
     port.postMessage({
       url: widget.url,
-      ...code,
-      ...(optional.size ? { optional: [...optional.keys()] } : {}),
+      imports: exchange ? (widget.imports ?? []) : undefined,
       config: widget.config ?? {},
       data: sent,
     })
@@ -148,18 +134,11 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       window.clearTimeout(timer)
       timer = window.setTimeout(() => fail('timeout'), 8000)
       const frameParams = new URLSearchParams({ pin: widget.integrity })
-      if (exchange) {
-        // A frame allowed to download its own module could also send data to that origin.
-        try {
-          code = await downloadPackage(widget, controller.signal)
-          if (closed) return
-          frameParams.set('isolated', '1')
-        } catch {
-          return fail('download')
-        }
-      } else {
-        for (const origin of widgetOrigins(widget)) frameParams.append('origin', origin)
-      }
+      if (exchange) frameParams.set('isolated', '1')
+      const origins = exchange
+        ? new Set([widget, ...(widget.imports ?? [])].map((file) => new URL(file.url).origin))
+        : widgetOrigins(widget)
+      for (const origin of origins) frameParams.append('origin', origin)
       window.addEventListener('message', connect)
       frame.addEventListener('load', loadedDocument)
       frame.src = `/widget/v2?${frameParams}`
@@ -167,54 +146,4 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     () => fail('policyDownload'),
   )
   return { close, push }
-}
-
-async function downloadPackage(
-  { url, imports = [] }: SessionWidget,
-  signal: AbortSignal,
-): Promise<WidgetPackage> {
-  const hasImports = imports.length > 0
-  const download = (url: string) => downloadModule(url, signal, hasImports)
-  const [moduleBytes, dependencies] = await Promise.all([
-    download(url),
-    Promise.all(
-      imports
-        .filter((file) => !file.lazy)
-        .map(async ({ name, integrity, url }) => ({
-          name,
-          integrity,
-          bytes: await download(url),
-        })),
-    ),
-  ])
-  return { moduleBytes, dependencies }
-}
-
-async function downloadModule(url: string, signal: AbortSignal, hasImports: boolean) {
-  const response = await fetch(url, {
-    credentials: 'omit',
-    cache: hasImports ? 'no-cache' : 'no-store',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    signal,
-  })
-  if (!response.ok || !response.body) throw Error('Missing widget module')
-  if (!hasImports) return response.arrayBuffer()
-  return readBoundedModule(response.body)
-}
-
-async function readBoundedModule(body: ReadableStream<Uint8Array<ArrayBuffer>>) {
-  const reader = body.getReader()
-  const chunks: Uint8Array<ArrayBuffer>[] = []
-  let size = 0
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) return new Blob(chunks).arrayBuffer()
-    size += value.byteLength
-    if (size > 1024 * 1024) {
-      void reader.cancel().catch(() => {})
-      throw Error('Widget module exceeds 1 MiB')
-    }
-    chunks.push(value)
-  }
 }

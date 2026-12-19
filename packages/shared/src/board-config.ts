@@ -183,7 +183,7 @@ export const requestWidgetSchema = widgetBindingSchema.extend({
     .string()
     .refine(
       (text) => Boolean(readWidgetManifest(text)),
-      'Supply a valid JSON widget manifest of at most 64 KiB',
+      'Supply a valid JSON widget manifest of at most 64 KiB. For older packages, replace importModule with native import(), remove lazy and regenerate the manifest and grant.',
     ),
 })
 

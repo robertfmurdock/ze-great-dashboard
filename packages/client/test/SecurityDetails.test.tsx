@@ -32,8 +32,6 @@ describe('Widget permissions', () => {
             ),
           )
           const dependency = {
-            name: 'runtime',
-            lazy: true,
             url: 'https://cdn.example.org/runtime.mjs',
             integrity: example.widget.integrity,
           }
@@ -67,13 +65,13 @@ describe('Widget permissions', () => {
         verify: (_, { panel, dependency }) => {
           const entry = screen.getByRole('region', { name: 'Feed · Whole panel' })
           expect(entry.textContent).toContain(dependency.url)
-          expect(entry.textContent).toContain('Even cache checks can reveal')
+          expect(entry.textContent).toContain('Trust every listed code publisher')
           expect(entry.textContent).toContain(panel.request_widget.endpoint)
           expect(entry.textContent).toContain(panel.request_widget.resource)
           expect(entry.textContent).toContain('complete JSON response')
           expect(entry.textContent).toContain(decision)
           expect(entry.textContent).toContain('every board viewer can send any POST body')
-          expect(entry.textContent).toContain('cannot fetch external URLs directly')
+          expect(entry.textContent).toContain('including private readings')
         },
       }),
     )

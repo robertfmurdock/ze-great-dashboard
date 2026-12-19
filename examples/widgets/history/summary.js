@@ -1,6 +1,6 @@
-import { snapshot } from 'runtime'
+import { snapshot } from './runtime.js'
 
-export async function summary({ container, request, config, importModule }, label) {
+export async function summary({ container, request, config }, label) {
   const style = document.createElement('style')
   style.textContent = `
   html{color-scheme:dark;background:#1b1c1a}
@@ -46,7 +46,7 @@ export async function summary({ container, request, config, importModule }, labe
     if (detail.hidden) return
     detail.textContent = 'Loading chart…'
     try {
-      const { chart } = await importModule('chart')
+      const { chart } = await import('./chart.js')
       detail.replaceChildren(chart(snapshot))
     } catch {
       detail.textContent = '⚠ Chart unavailable'

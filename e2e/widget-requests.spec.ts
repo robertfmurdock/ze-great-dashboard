@@ -48,7 +48,9 @@ test.beforeAll(async () => {
 })
 
 async function session(page: Page, source = incidents, integrity = digest(source)) {
-  await page.route(url, (route) => route.fulfill({ headers: cors, body: source }))
+  await page.route(url, (route) =>
+    route.fulfill({ headers: cors, contentType: 'text/javascript', body: source }),
+  )
   await page.route(`${url}.txt`, (route) => route.fulfill({ headers: cors, body: policy }))
   await page.goto('/api/client')
   await page.setContent('<iframe sandbox="allow-scripts"></iframe>')
@@ -170,7 +172,7 @@ test.describe('private request session with packaged frame', () => {
       },
       exercise: ({ mount }) => mount(),
       verify: async (_, { calls }) => {
-        await expect(page.getByRole('status')).toHaveText('integrity')
+        await expect(page.getByRole('status')).toHaveText('module')
         expect(calls).toEqual([])
       },
     }))
@@ -228,7 +230,7 @@ test.describe('private request session with packaged frame', () => {
       },
     }))
 
-  test('the isolated document refuses external scripts before the host sends code', ({ page }) =>
+  test('the isolated document refuses other publishers even with the bootstrap nonce', ({ page }) =>
     mint({
       setup: async () => {
         const attempts: string[] = []
@@ -236,7 +238,9 @@ test.describe('private request session with packaged frame', () => {
           attempts.push(route.request().url())
           return route.fulfill({ contentType: 'text/javascript', body: 'void 0' })
         })
-        await page.goto(`/widget/v2?isolated=1&pin=${encodeURIComponent(digest(incidents))}`)
+        await page.goto(
+          `/widget/v2?isolated=1&origin=https://other.example.org&pin=${encodeURIComponent(digest(incidents))}`,
+        )
         return { attempts }
       },
       exercise: () =>
@@ -258,8 +262,8 @@ test.describe('private request session with packaged frame', () => {
       },
     }))
 
-  for (const [name, code] of [
-    ['undeclared import', "import 'https://widgets.example.org/unlisted.mjs'"],
+  for (const [name, code, failure] of [
+    ['undeclared import', "import 'https://widgets.example.org/unlisted.mjs'", 'module'],
     [
       'external script using the bootstrap nonce',
       `export async function render({container}){
@@ -269,6 +273,7 @@ test.describe('private request session with packaged frame', () => {
     await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=reject;document.head.append(script)})
     container.textContent='Loaded'
   }`,
+      'render',
     ],
   ] as const)
     test(`blocks ${name} before contact`, ({ page }) =>
@@ -283,7 +288,7 @@ test.describe('private request session with packaged frame', () => {
         },
         exercise: ({ mount }) => mount(),
         verify: async (_, { attempts }) => {
-          await expect(page.getByRole('status')).toHaveText('render')
+          await expect(page.getByRole('status')).toHaveText(failure)
           expect(attempts).toEqual([])
         },
       }))
@@ -376,7 +381,9 @@ test.describe('packaged incident service', () => {
           binding.integrity = digest(binding.manifest)
           await route.fulfill({ json: { panels: [checkout] } })
         })
-        await page.route(url, (route) => route.fulfill({ headers: cors, body: code }))
+        await page.route(url, (route) =>
+          route.fulfill({ headers: cors, contentType: 'text/javascript', body: code }),
+        )
         await page.route('https://widgets.example.org/incidents.txt', (route) =>
           route.fulfill({ headers: cors, path: 'examples/widgets/incidents.txt' }),
         )

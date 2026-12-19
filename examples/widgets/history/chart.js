@@ -1,4 +1,4 @@
-import { snapshot } from 'runtime'
+import { snapshot } from './runtime.js'
 
 export function chart(summary) {
   if (summary !== snapshot) throw Error('Different incident snapshot')

@@ -774,3 +774,16 @@ During DASH-23 directory review, RoB clarified who serves widget files.
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels). The dashboard
 server's widget bootstrap and credentialed API exchange remain separate.
+
+## Widget publisher trust — 2026-12-18
+
+Reviewing the DASH-23 browser loader, RoB said:
+
+> yeah i feel like if the approved oublisher is approved and weve even added a layer of protection from slippage weve done our duty
+
+After the direct import experiment, RoB accepted native resolution, publisher
+cache controls and package size review:
+
+> ok finally. i agree
+
+Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for request widgets.

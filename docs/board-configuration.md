@@ -674,24 +674,39 @@ that never echoes secrets. Viewers and widget code can inspect and share the
 entire successful JSON response, including application errors and extra fields.
 
 For a [multi-file release](widget-author.md#reuse-code-across-request-panel-releases),
-review the entry, each named import and its exact URL and digest, and the
+review the entry, each dependency and its exact URL and digest, and the
 author statement together. All dependencies run with the same access.
 Use one manifest pin for the package. A label, mapping or dependency change
 requires a fresh review and grant. Remove obsolete grants when replacing
 the board. To revoke service access, remove the grant and redeploy even if
 the publisher has withdrawn code. A cached file cannot authorize requests.
 
-**Before granting a package with [on-demand files](widget-author.md#load-a-chart-on-demand)**,
-review every `lazy: true` URL in the manifest with its publisher and the
-author's explanation of when the file loads. Your browser contacts the
-listed publishers directly. A widget can choose which optional files to
-load and when. Even cache checks can reveal your network address, actions
-or information derived from private readings. Trust the author and
-publishers with this signal. Removing a file cannot recall code already
-running in a tab. If this exposure is unacceptable, decline the grant.
-Changing loading mode also requires a new package pin and grant.
+**Trust every code publisher with the entire response.** Review the
+origins of the entry and every dependency, including
+[on-demand files](widget-author.md#load-a-chart-on-demand). The browser
+checks executable hashes, but script requests can send private readings
+in URLs to those origins. A publisher can observe viewer addresses and
+actions. A redirect can reach another path on an approved origin.
+Decline the grant if any of these recipients is unacceptable.
 
-**Upgrading an earlier preview?** Old grants containing `board`, `panel` or
+Review file sizes and cache headers before granting access. Native imports
+have no dashboard download cap. Require `Cache-Control: no-cache` for
+revalidation on a new load. A fresh cached copy can outlive withdrawal
+and running tabs retain loaded code. Revoke the grant to stop new API
+calls. Recheck these assumptions for existing installations too.
+
+**Upgrading an earlier preview?** For deferred modules, follow the
+[author migration](widget-author.md#load-a-chart-on-demand) and review
+the new pin before replacing the grant. No external board using the old
+format was available. Representative validation using the incident board
+and the two generated history manifests gave these results with incubation on.
+
+| History package                                                   | Built validator                                                                                                                  |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `importModule('chart')` and a dependency with `"lazy": true`      | Rejected at `request_widget.manifest` with instructions to replace the call, remove `lazy` and regenerate the manifest and grant |
+| `import('./chart.js')` with URL and integrity for each dependency | Accepted with the updated manifest and pin                                                                                       |
+
+Old grants containing `board`, `panel` or
 `operation` and manifests containing `operations` are rejected. Review the
 broader authority before replacing them. Update the module to build its own
 body and regenerate the pins using the example format.
@@ -746,7 +761,8 @@ automatic polling or retry. Each dashboard instance shares four concurrent
 calls and 60 starts per rolling minute across all grants. Replicas and cold
 starts have independent budgets. Requests allow 8 KiB from the browser,
 256 KiB of response JSON after decompression and five seconds upstream.
-Redirects fail. The frame has no direct external fetch permission.
+The API exchange rejects redirects. The frame cannot call APIs directly.
+The browser loads pinned scripts from the approved code publishers.
 
 **Rotate** by replacing the bearer under the same key and restarting every
 instance. **Revoke** by removing the grant and restarting every instance.

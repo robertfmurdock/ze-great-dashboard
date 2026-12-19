@@ -728,3 +728,38 @@ In the 640 × 420 packaged view the last row initially clipped and the
 summary left a white strip. Sizing against frame height as well as width
 and coloring the document background kept all three rows visible. Reviewed
 summary, open chart and unavailable detail again at that size.
+
+## 2026-12-18 — Native request modules
+
+RoB approved trusting each listed code publisher with widget data,
+reviewing package size before approval and relying on publisher cache
+headers. This supersedes the earlier exact request target, redirect,
+per-file byte limit and forced revalidation requirements for request
+widget code. API grants, bearer handling, author statement verification
+and push widgets retain their boundaries. No dashboard file server.
+
+The browser can now resolve the original graph. Two independent decisions
+matter. Only declared publisher origins may receive script requests. Only
+approved bytes may execute. An integrity map supplies the expected digest
+for each URL. A hash-only script policy rejects imports without metadata.
+Removing it let an undeclared chart render. Removing the origin policy
+allowed a request to reach a second HTTPS listener after a redirect.
+An intercepted target had missed that fault. The same-origin control
+allows contact and rejects the substituted module.
+
+In a direct browser probe the module bootstrap worked in Chromium 156
+but Firefox 157 rejected the entry without contacting the publisher.
+Installing the map from a classic script before the first import worked
+in both. Exercised the development frame with both engines using controlled
+responses for valid, changed and undeclared modules. Both reused a fresh
+hour-long cached file in the preliminary probe after publisher withdrawal.
+With `no-cache`, a new load saw the 404. A valid 1,048,577-byte module ran
+in both. Safari remains unverified.
+
+Packaged Chromium used a controlled HTTPS publisher. Run
+`npm run test:browser -- widget-upgrades widget-requests`.
+The native History example transferred 2,447 body bytes at summary readiness
+including 234 policy bytes. Opening added 593 chart bytes for 3,040 total.
+The static control prepends an import to the entry, so its total includes
+those extra source bytes. File sizes exclude HTTP headers, dashboard assets
+and the API response. See [DASH-23](../work/archived/DASH-23-widget-lazy-loading.md#closeout-review).

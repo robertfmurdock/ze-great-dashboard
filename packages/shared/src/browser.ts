@@ -78,5 +78,4 @@ export {
   readWidgetManifest,
   type SessionWidget,
   sameWidgetBinding,
-  type WidgetPackage,
 } from './widget-manifest.ts'

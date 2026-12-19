@@ -267,7 +267,7 @@ describe('widget grant refusals', () => {
     ['code', digest('code'), digest('replacement')],
     ['dependency', digest('dependency'), digest('replacement')],
     ['mapping', '"runtime"', '"library"'],
-    ['loading mode', '"name":"runtime"', '"name":"runtime","lazy":true'],
+    ['relative import', '"name":"runtime",', ''],
   ] as const) {
     test(
       `startup refuses changed ${part} under the original pin`,
@@ -367,7 +367,6 @@ describe('widget request admission', () => {
           const manifest = JSON.parse(binding.manifest)
           manifest.widget.imports = Array.from({ length: count }, (_, i) => ({
             name: `module-${i}`,
-            lazy: true,
             url: `https://widgets.example.org/module-${i}.js`,
             integrity: digest(String(i)),
           }))
@@ -384,6 +383,10 @@ describe('widget request admission', () => {
     ['duplicate import name', { name: 'runtime', url: 'https://widgets.example.org/other.js' }],
     ['duplicate module URL', { name: 'other', url: 'https://widgets.example.org/runtime.js' }],
     ['entry alias', { name: 'other', url: 'https://widgets.example.org/feed.js' }],
+    [
+      'obsolete lazy flag',
+      { name: 'other', lazy: true, url: 'https://widgets.example.org/other.js' },
+    ],
     ['relative specifier', { name: './other', url: 'https://widgets.example.org/other.js' }],
   ] as const)
     test(
@@ -406,13 +409,13 @@ describe('widget request admission', () => {
     )
 
   test(
-    'only prerelease boards accept a binding with deferred code',
+    'only prerelease boards accept a binding with a URL-only dependency',
     mint({
       setup: () => {
         const { panel, boardConfig } = fixture()
         const binding = panel.request_widget
         const manifest = JSON.parse(binding.manifest)
-        manifest.widget.imports[0].lazy = true
+        delete manifest.widget.imports[0].name
         binding.manifest = JSON.stringify(manifest)
         binding.integrity = digest(binding.manifest)
         return { boardConfig }

@@ -64,8 +64,10 @@ const manifestSchema = z.strictObject({
       imports: z
         .array(
           z.strictObject({
-            lazy: z.literal(true).optional(),
-            name: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
+            name: z
+              .string()
+              .regex(/^[a-z][a-z0-9-]{0,63}$/)
+              .optional(),
             ...artifactFields,
           }),
         )
@@ -75,7 +77,7 @@ const manifestSchema = z.strictObject({
     .refine(
       ({ url, security_policy, imports = [] }) =>
         !imports.length ||
-        (new Set(imports.map((file) => file.name)).size === imports.length &&
+        (new Set(imports.map((file) => file.name ?? file.url)).size === imports.length &&
           new Set([url, security_policy.url, ...imports.map((file) => file.url)]).size ===
             imports.length + 2),
       'Use distinct artifact URLs and import names',
@@ -93,10 +95,3 @@ export function readWidgetManifest(text: string) {
 
 export type SessionWidget = z.infer<typeof widgetSchema> &
   Pick<z.infer<typeof manifestSchema>['widget'], 'imports'>
-
-// Only request panels send code over the private frame port.
-export type WidgetPackage = {
-  optional?: string[]
-  moduleBytes: ArrayBuffer
-  dependencies: { name: string; integrity: string; bytes: ArrayBuffer }[]
-}

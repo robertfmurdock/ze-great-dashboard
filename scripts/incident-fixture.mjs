@@ -57,66 +57,66 @@ basicConstraints=critical,CA:TRUE
   )
     throw new Error('Review the incident example bindings')
   const packages = upgrades(directory)
-  const server = createServer(
-    { key: await readFile(key), cert: await readFile(cert) },
-    async (req, res) => {
-      if (packages.serve(req, res)) return
-      if (req.url === '/redirect-target') {
-        res
-          .writeHead(200, { 'content-type': 'application/json' })
-          .end(JSON.stringify({ data: { incidents: [{ title: 'Redirect followed' }] } }))
-        return
-      }
-      const body = await json(req).catch(() => null)
-      const { service, severity } = body?.variables ?? {}
-      if (
-        req.url === '/graphql' &&
-        req.method === 'POST' &&
-        req.headers.authorization === `Bearer ${token}` &&
-        service === 'checkout' &&
-        body?.query ===
-          'query History($service: String!) { incidentDays(service: $service) { date count } }'
-      ) {
-        res.writeHead(200, { 'content-type': 'application/json' }).end(
-          JSON.stringify({
-            data: {
-              incidentDays: [
-                { date: '2026-12-16', count: 1 },
-                { date: '2026-12-17', count: 3 },
-                { date: '2026-12-18', count: 2 },
-              ],
-            },
-          }),
-        )
-        return
-      }
-      if (
-        req.url !== '/graphql' ||
-        req.method !== 'POST' ||
-        req.headers.authorization !== `Bearer ${service === 'checkout' ? token : ordersToken}` ||
-        body?.query !== query ||
-        !['checkout', 'orders'].includes(service) ||
-        Object.keys(body.variables).length !== 2 ||
-        Object.keys(body).length !== 2
-      ) {
-        res.writeHead(403).end()
-        return
-      }
-      if (service === 'orders' && severity === 'warning') {
-        res.writeHead(307, { location: '/redirect-target' }).end()
-        return
-      }
-      const incidents = [{ title: `${service} stalled` }, { title: `${service} delayed` }]
-      const payload =
-        severity === 'warning'
-          ? { errors: [{ message: 'Incident feed incomplete' }] }
-          : { data: { incidents: severity === 'critical' ? incidents.slice(0, 1) : incidents } }
+  const tls = { key: await readFile(key), cert: await readFile(cert) }
+  const alternate = createServer(tls, (req, res) => packages.serve(req, res))
+  const server = createServer(tls, async (req, res) => {
+    if (packages.serve(req, res, `https://host.docker.internal:${alternate.address().port}`)) return
+    if (req.url === '/redirect-target') {
       res
         .writeHead(200, { 'content-type': 'application/json' })
-        .end(JSON.stringify({ ...payload, extensions: { trace: 'public fixture detail' } }))
-    },
-  )
+        .end(JSON.stringify({ data: { incidents: [{ title: 'Redirect followed' }] } }))
+      return
+    }
+    const body = await json(req).catch(() => null)
+    const { service, severity } = body?.variables ?? {}
+    if (
+      req.url === '/graphql' &&
+      req.method === 'POST' &&
+      req.headers.authorization === `Bearer ${token}` &&
+      service === 'checkout' &&
+      body?.query ===
+        'query History($service: String!) { incidentDays(service: $service) { date count } }'
+    ) {
+      res.writeHead(200, { 'content-type': 'application/json' }).end(
+        JSON.stringify({
+          data: {
+            incidentDays: [
+              { date: '2026-12-16', count: 1 },
+              { date: '2026-12-17', count: 3 },
+              { date: '2026-12-18', count: 2 },
+            ],
+          },
+        }),
+      )
+      return
+    }
+    if (
+      req.url !== '/graphql' ||
+      req.method !== 'POST' ||
+      req.headers.authorization !== `Bearer ${service === 'checkout' ? token : ordersToken}` ||
+      body?.query !== query ||
+      !['checkout', 'orders'].includes(service) ||
+      Object.keys(body.variables).length !== 2 ||
+      Object.keys(body).length !== 2
+    ) {
+      res.writeHead(403).end()
+      return
+    }
+    if (service === 'orders' && severity === 'warning') {
+      res.writeHead(307, { location: '/redirect-target' }).end()
+      return
+    }
+    const incidents = [{ title: `${service} stalled` }, { title: `${service} delayed` }]
+    const payload =
+      severity === 'warning'
+        ? { errors: [{ message: 'Incident feed incomplete' }] }
+        : { data: { incidents: severity === 'critical' ? incidents.slice(0, 1) : incidents } }
+    res
+      .writeHead(200, { 'content-type': 'application/json' })
+      .end(JSON.stringify({ ...payload, extensions: { trace: 'public fixture detail' } }))
+  })
   await new Promise((resolve, reject) => server.listen(0, '::', resolve).once('error', reject))
+  await new Promise((resolve, reject) => alternate.listen(0, '::', resolve).once('error', reject))
   const endpoint = `https://host.docker.internal:${server.address().port}/graphql`
   const checkout = { ...example, request_widget: { ...example.request_widget, endpoint } }
   const panels = [
@@ -143,6 +143,9 @@ basicConstraints=critical,CA:TRUE
       '--env',
       `WIDGET_BEARERS=${JSON.stringify({ feed: token, orders: ordersToken })}`,
     ],
-    close: () => new Promise((resolve) => server.close(resolve)),
+    close: () =>
+      Promise.all(
+        [server, alternate].map((listener) => new Promise((resolve) => listener.close(resolve))),
+      ),
   }
 }

@@ -91,25 +91,15 @@ test.describe('eager packages', () => {
         expect(transfers().map((t) => t.status)).toEqual([200, 200, 200, 200])
       },
     }))
-  test('renders a gzip dependency of exactly 1 MiB decoded', ({ page }) =>
+  test('publisher can serve a pinned module above the old 1 MiB limit', ({ page }) =>
     mint({
       setup: () => ({ page }),
-      exercise: ({ page }) => openBoard(page, 'limit'),
+      exercise: ({ page }) => openBoard(page, 'oversize'),
       verify: async (frame) => {
         await expect(frame.getByRole('status')).toContainText('checkout stalled')
       },
     }))
-  test('refuses a gzip dependency one byte over 1 MiB decoded', ({ page }) =>
-    mint({
-      setup: () => ({ page }),
-      exercise: ({ page }) => openBoard(page, 'oversize'),
-      verify: async () => {
-        await expect(
-          page.getByRole('alert').filter({ hasText: 'Widget download failed' }),
-        ).toBeVisible()
-      },
-    }))
-  test('warm runtime redirect fails without contacting the unlisted target', ({ page }) =>
+  test('a same-publisher redirect can be followed but cannot replace the runtime', ({ page }) =>
     mint({
       setup: async () => {
         const first = await warm(page)
@@ -119,11 +109,11 @@ test.describe('eager packages', () => {
       exercise: () => openBoard(page, 'second'),
       verify: async (_, first) => {
         await expect(
-          page.getByRole('alert').filter({ hasText: 'Widget download failed' }),
+          page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
         ).toBeVisible()
         const next = transfers().slice(first.length)
         expect(next).toContainEqual(expect.objectContaining({ name: 'runtime', status: 302 }))
-        expect(next.map((t) => t.name)).not.toContain('unlisted-runtime')
+        expect(next.map((t) => t.name)).toContain('alternate')
       },
     }))
   test('a revalidated runtime must still match the new manifest', ({ page }) =>
@@ -132,7 +122,7 @@ test.describe('eager packages', () => {
       exercise: () => openBoard(page, 'mismatch'),
       verify: async (_, first) => {
         await expect(
-          page.getByRole('alert').filter({ hasText: 'Widget integrity check failed' }),
+          page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
         ).toBeVisible()
         expect(transfers().slice(first.length)).toContainEqual(
           expect.objectContaining({ name: 'runtime', status: 304, bytes: 0 }),
@@ -140,9 +130,9 @@ test.describe('eager packages', () => {
       },
     }))
   for (const [mode, reason] of [
-    ['runtime', 'Widget download failed'],
+    ['runtime', 'Widget module unavailable'],
     ['policy', 'Widget policy download failed'],
-    ['tamper', 'Widget integrity check failed'],
+    ['tamper', 'Widget module unavailable'],
   ] as const)
     test(`warm cache rejects ${mode}`, ({ page }) =>
       mint({
@@ -173,7 +163,7 @@ test.describe('deferred history', () => {
     await frame.getByText(/2026-12-18 · 2 incidents/).waitFor({ timeout: 5000 })
     return frame
   }
-  test('the same chart listed eagerly transfers before readiness', ({ page }) =>
+  test('a static chart import transfers before readiness', ({ page }) =>
     mint({
       setup: () => ({ page }),
       exercise: ({ page }) => openBoard(page, 'preload'),
@@ -204,6 +194,7 @@ test.describe('deferred history', () => {
   test('open, close and reopen share the snapshot and one chart download', ({ page }) =>
     mint({
       setup: async () => {
+        writeFileSync(file('mode'), 'trace')
         const evaluations: string[] = []
         page.on('console', (message) => {
           if (message.text() === 'chart evaluated') evaluations.push(message.text())
@@ -265,8 +256,16 @@ test.describe('deferred history', () => {
       },
     }))
   for (const [id, mode, expected] of [
+    ['history', 'foreign', [['chart', 302]]],
     ['history', 'corrupt-chart', [['chart', 200]]],
-    ['history', 'redirect-chart', [['chart', 302]]],
+    [
+      'history',
+      'redirect-chart',
+      [
+        ['chart', 302],
+        ['alternate', 200],
+      ],
+    ],
     ['history', 'chart', [['chart', 404]]],
     ['unknown', 'undeclared', []],
     ['repinned', 'changed pin', [['chart', 304]]],

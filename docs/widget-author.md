@@ -34,9 +34,10 @@ The promise resolves to the complete parsed JSON from a successful HTTP response
 Handle application errors, including GraphQL errors, even when the promise
 resolves. Transport failures, invalid JSON, denial and limits reject the promise
 with a generic error. Replies belong to the live session that requested them.
-A replacement loses pending replies. Use local styles and assets. The host
-downloads the module and the frame verifies it before execution. Direct external
-fetches are blocked, including to the module origin.
+A replacement loses pending replies. Use local styles and assets. The dashboard checks the
+author statement before starting the frame. The browser loads modules
+directly from the listed publishers and checks their hashes. The frame
+blocks direct API connections, including to the module origin.
 
 ### Reuse code across request panel releases
 
@@ -55,14 +56,19 @@ second release upload only the new entry. Give the operator the new manifest
 and pin. Changing the last argument to `v2` builds a new runtime instead.
 
 For your own build, hash the final bytes. List every dependency, including
-nested imports, in the manifest's `widget.imports` array. Each object has
-`name`, `url` and `integrity`. Give each file a distinct canonical HTTPS URL.
-Use unique names of up to 64 lowercase ASCII letters, digits or hyphens,
-starting with a letter. Import by that exact name, as in
-`import {render} from 'runtime'`. By default the viewer’s browser downloads every listed file
-before execution. Use static imports and a browser with import maps.
-Relative paths and direct network imports are unsupported.
-The limit is 15 dependencies plus the entry, each at most 1 MiB decoded.
+static and dynamic imports, in the manifest's `widget.imports` array.
+Give each file a distinct canonical HTTPS `url` and SHA-256 `integrity`.
+Use ordinary relative imports. For a bare specifier such as
+`import {render} from 'runtime'`, add the optional `name` field to that
+file's entry. Names must be unique, start with a lowercase ASCII letter
+and use up to 64 lowercase ASCII letters, digits or hyphens.
+
+The limit is 15 dependencies plus the entry. Review download and decoded
+sizes before publishing. The browser must support import map integrity
+and CSP hashes for external modules. Test the actual target browsers.
+A rejected entry or static dependency shows “Widget module unavailable”.
+Serve JavaScript with a module MIME type such as `text/javascript` and
+`Referrer-Policy: no-referrer` on all code responses.
 
 Allow credential-free CORS on all responses, including 304. Serve code
 with a strong ETag for each representation and `Cache-Control: no-cache`.
@@ -70,8 +76,8 @@ Honor `If-None-Match` only while the file is available. A retained browser
 copy can then pass validation without another body transfer. Eviction or a
 missing validator can cause a full download. Serve the policy with
 `Cache-Control: no-store`. Purge intermediary caches on withdrawal and
-return 404 or 410 for the removed URL. This stops new mounts once the
-withdrawal reaches viewers. Running frames continue, and server grants
+return 404 or 410 for the removed URL. A fresh cached copy can still load until its freshness
+period expires. Running frames continue, and server grants
 remain under [operator control](board-configuration.md#approve-a-widget-request).
 
 ### Load a chart on demand
@@ -89,21 +95,24 @@ This example expects a GraphQL `incidentDays(service: $service)` query returning
 `date` and nonnegative integer `count` rows in chronological order. It shows
 the last row and charts the same snapshot without another API request.
 
-Mark optional dependencies with `"lazy": true` in `widget.imports`. The same
-15-file dependency limit covers eager and optional files together. In your
-request widget's `render`, take `importModule` alongside `request`. Call
-`await importModule('chart')` on expansion and handle rejection visibly.
-Use the exact declared name. The [chart](../examples/widgets/history/chart.js)
-imports the eager `runtime` by name so both modules share one object.
-Use `importModule` again for another optional module. Native relative
-`import()` and static imports of optional names cannot resolve here.
+The [summary](../examples/widgets/history/summary.js) and
+[chart](../examples/widgets/history/chart.js) both import `./runtime.js`.
+Keep these relative filenames together. Use a new release directory if
+their contents change so older manifests can still resolve their pins.
+The browser loads the chart on expansion and shares the same runtime.
 
-The viewer’s browser fetches the file directly from its publisher with a
-7.5 second download timeout and verifies the bytes before import. Each
-name shares one result per frame, including failure. Remount to retry.
-The publisher can observe selection and timing even on revalidation.
-Explain this in the author statement. Keep file selection independent of
-private response values.
+```js
+const { chart } = await import('./chart.js')
+```
+
+Catch failures and display an unavailable state. Explain when the chart
+loads in your author statement. Publishers can observe selection, timing
+and request URLs.
+
+**Migrating the deferred preview** — Replace `importModule('chart')`
+with the native import above, remove `lazy` from each manifest entry,
+rebuild the pins and submit the updated manifest for a new grant.
+Existing named static imports continue to work.
 
 ## Preview a release change
 

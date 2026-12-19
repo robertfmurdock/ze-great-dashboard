@@ -89,22 +89,16 @@ function EnabledPermissions({ name, widget, evidence, slot, request, approved }:
         <p>
           Code from <code>{widget.url}</code>
           {widget.imports?.map((file) => (
-            <span key={file.name}>
+            <span key={file.url}>
               {' '}
-              and <code>{file.url}</code> ({file.name}
-              {file.lazy && ', on demand'})
+              and <code>{file.url}</code>
+              {file.name && ` (${file.name})`}
             </span>
           ))}
-          .{' '}
-          {widget.imports?.some((file) => file.lazy) && (
-            <>
-              Your browser contacts the listed publishers directly. A widget can choose which
-              optional files to load and when. Even cache checks can reveal your network address,
-              actions or information derived from private readings. Trust the author and publishers
-              with this signal. Removing a file cannot recall code already running in a tab.{' '}
-            </>
-          )}
-          This widget uses <code>{request.endpoint}</code> with credential label{' '}
+          . Trust every listed code publisher with the full response, including private readings.
+          Script requests can carry data in URLs. Publishers control caching and can observe your
+          network address and actions. Removing a file may leave cached or running code. This widget
+          uses <code>{request.endpoint}</code> with credential label{' '}
           <strong>{request.resource}</strong>.{' '}
           {approved === undefined
             ? 'Current grants unavailable.'
@@ -113,8 +107,8 @@ function EnabledPermissions({ name, widget, evidence, slot, request, approved }:
               : 'Access denied.'}{' '}
           With access, the widget and every board viewer can send any POST body and inspect the
           complete JSON response, including errors and extra fields. Only the upstream service
-          limits what the credential can do. The frame cannot fetch external URLs directly. Trust
-          the author to handle and share data appropriately.
+          limits what the credential can do. The frame can load pinned scripts from those
+          publishers. Trust the author to handle and share data appropriately.
         </p>
       ) : (
         <>

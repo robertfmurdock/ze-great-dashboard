@@ -6,13 +6,14 @@ const hash = (body) => createHash('sha256').update(body).digest('base64')
 
 function build(origin, modules) {
   const files = new Map()
-  function artifact(name, body) {
+  function artifact(name, body, path) {
     const digest = hash(body)
     const filename =
+      path ??
       name +
-      '-' +
-      Buffer.from(digest, 'base64').toString('hex') +
-      (name === 'policy' ? '.txt' : '.mjs')
+        '-' +
+        Buffer.from(digest, 'base64').toString('hex') +
+        (name === 'policy' ? '.txt' : '.mjs')
     files.set(filename, body)
     return { url: new URL(filename, origin).href, integrity: `sha256-${digest}` }
   }
@@ -63,8 +64,8 @@ export function buildHistory(origin, label) {
     ),
     security_policy: artifact('policy', read('policy.txt')),
     imports: [
-      { name: 'runtime', ...artifact('runtime', read('runtime.js')) },
-      { name: 'chart', lazy: true, ...artifact('chart', read('chart.js')) },
+      artifact('runtime', read('runtime.js'), 'runtime.js'),
+      artifact('chart', read('chart.js'), 'chart.js'),
     ],
   }))
 }
