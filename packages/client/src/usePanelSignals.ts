@@ -393,6 +393,7 @@ export function usePanelSignals({
         }
         if (cancelled || cycle.signal.aborted) return
         const result = { status: response.status, cache: transport.cache }
+        let hostEnvelope = envelope
         if (panel.type === 'pipeline-status') {
           const identity = resolvePanelMemoryIdentity(env.board, panel)
           const accepted = memory.latest(identity)
@@ -437,8 +438,7 @@ export function usePanelSignals({
             return
           }
           if (reconciliation.kind === 'accepted') {
-            // Only the built-in display may use estimates derived from browser history.
-            if (!(permitted && panel.widget)) envelope = reconciliation.envelope
+            hostEnvelope = reconciliation.envelope
             if (!cancelled && presentation.rejected === undefined)
               setRejectedPipelines((current) => {
                 if (!current[panel.id]) return current
@@ -460,11 +460,14 @@ export function usePanelSignals({
             }
           }
         }
+        // Polling uses local estimates even when a whole widget may receive only the source reading.
+        lastEnvelope = hostEnvelope
+        if (panelFeature(panel.type)?.testHistory)
+          memory.observeTests(env.board, panel, hostEnvelope)
+        const displayed = permitted && panel.widget ? envelope : hostEnvelope
         if (permitted && (panel.widget || panel.contributors_widget))
-          setWidgetReadings((previous) => new Map(previous).set(panel, envelope))
-        lastEnvelope = envelope
-        if (panelFeature(panel.type)?.testHistory) memory.observeTests(env.board, panel, envelope)
-        publish(panel, envelope)
+          setWidgetReadings((previous) => new Map(previous).set(panel, displayed))
+        publish(panel, displayed)
       })
     }
 

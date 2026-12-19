@@ -93,7 +93,7 @@ basicConstraints=critical,CA:TRUE
           {
             id: 7,
             name: 'Private release',
-            status: 'failed',
+            status: await readFile(join(directory, 'pipeline-status'), 'utf8'),
             web_url: 'https://gitlab.example.org/team/private/-/pipelines/7',
           },
         ]),

@@ -50,7 +50,12 @@ const groupedHttpValueBoard: Board = {
 
 function envelope(
   status: PipelineStatus['status'] = 'passed',
-  options: { durationMs?: number; sourceUpdatedAt?: string; link?: string } = {},
+  options: {
+    durationMs?: number
+    sourceUpdatedAt?: string
+    runStartedAt?: string
+    link?: string
+  } = {},
 ) {
   return JSON.stringify({
     panelId: 'build',
@@ -61,6 +66,7 @@ function envelope(
       type: 'pipeline-status',
       status,
       rawStatus: status,
+      runStartedAt: options.runStartedAt,
       name: 'build',
       ...(options.durationMs === undefined ? {} : { durationMs: options.durationMs }),
       ...(options.sourceUpdatedAt ? { sourceUpdatedAt: options.sourceUpdatedAt } : {}),
@@ -618,9 +624,10 @@ describe('pull-request cleanup', () => {
 
 describe('reading grants across board changes', () => {
   it(
-    'an approved replacement receives the running reading without retained duration',
+    'an approved replacement keeps completion polling without receiving the retained duration',
     mint({
       setup: () => {
+        clock()
         const memory = new BrowserPanelMemory({ getItem: () => null, setItem: () => {} })
         const readingBinding = 'current'
         const panel = {
@@ -645,22 +652,28 @@ describe('reading grants across board changes', () => {
           },
           { durationMs: 90000, sourceUpdatedAt: new Date().toISOString(), link: null },
         )
-        const body = envelope('running')
-        vi.stubGlobal(
-          'fetch',
-          async () => new Response(body, { headers: { 'x-dashboard-reading': readingBinding } }),
-        )
-        return {
-          input: { memory, env, diagnostics: recordingSink(), board: { panels: [panel] } },
-          panel,
-          body,
-        }
+        const body = envelope('running', {
+          runStartedAt: new Date(Date.now() - 95000).toISOString(),
+        })
+        const pending = pendingFetch()
+        const input = { memory, env, diagnostics: recordingSink(), board: { panels: [panel] } }
+        const hook = renderHook(() => usePanelSignals(input))
+        return { pending, hook, panel, body }
       },
-      exercise: ({ input }) => renderHook(() => usePanelSignals(input)),
-      verify: async (hook, { panel, body }) => {
-        await initialPoll(hook)
+      exercise: async ({ pending, body, panel }) => {
+        await act(async () =>
+          pending.resolve(
+            new Response(body, { headers: { 'x-dashboard-reading': panel.readingBinding } }),
+          ),
+        )
+      },
+      verify: (_, { hook, panel, body }) => {
         expect(hook.result.current.readingAllowed(panel)).toBe(true)
         expect(hook.result.current.signals.build).toEqual(JSON.parse(body))
+        expect(hook.result.current.schedules[0]).toMatchObject({
+          cadence: 'completion-window',
+          nextDueAt: new Date(Date.now() + 5000).toISOString(),
+        })
       },
     }),
   )

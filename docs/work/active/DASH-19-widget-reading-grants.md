@@ -131,19 +131,23 @@ policy, slot minimization and private channel checks on approval.
   The packaged browser uses real app route decisions with controlled readings and
   publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L526) withdraws
   the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L546)
-  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L668)
+  must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L681)
   completes the old request after the replacement reading.
 - [Denied slot layout](../../../e2e/contributors.spec.ts#L396) exercises narrow and
   wall displays with live timing, test totals and contributor detail. During review
   the timing check selected screen-reader text. Check the actual compact clock.
 
-- [An approved replacement receives the running reading without retained duration](../../../packages/client/test/usePanelSignals.test.tsx#L621)
-  catches browser history entering a delivery. The existing built-in test still
-  expects the previous duration.
-- [A new deployment without the grant withdraws the frame on the next poll](../../../e2e/widget-upgrades.spec.ts#L301)
+- [An approved replacement keeps completion polling without receiving the retained duration](../../../packages/client/test/usePanelSignals.test.tsx#L627)
+  checks that the widget receives the original source envelope while the host
+  schedules a five-second poll using the local estimate. Sharing the source
+  envelope with the scheduler caused a fifteen-second delay.
+- [A new deployment without the grant withdraws the frame on the next poll](../../../e2e/widget-upgrades.spec.ts#L304)
   uses a packaged client, two independently booted host configurations, a TLS
-  publisher and a GitLab fixture requiring its token. Only the destination of the
-  next poll changes. The browser keeps its original session. [The current client](../../../e2e/widget-upgrades.spec.ts#L331)
+  publisher and a GitLab fixture requiring its token. The next poll reaches the
+  deployment without a grant after the provider changes from failed to passed.
+  A simulated HTTP 503 removed the frame but left the failed result visible,
+  so the new status assertion failed as intended. The browser keeps its original
+  session. [The current client](../../../e2e/widget-upgrades.spec.ts#L336)
   must still show the private pipeline with incubation off.
 
 ### Design and test review

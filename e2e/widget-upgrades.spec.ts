@@ -298,6 +298,9 @@ test.describe('deferred history', () => {
 })
 
 test.describe('packaged reading grants', () => {
+  test.beforeEach(() => {
+    writeFileSync(file('pipeline-status'), 'failed')
+  })
   test('a new deployment without the grant withdraws the frame on the next poll', ({
     page,
     request,
@@ -310,6 +313,8 @@ test.describe('packaged reading grants', () => {
           .frameLocator('iframe[title="Widget for release"]')
           .getByText('Private release')
           .waitFor()
+        await page.getByText('✕ Failed', { exact: true }).waitFor()
+        writeFileSync(file('pipeline-status'), 'success')
         // Keep the same browser origin and open session across two independently booted configurations.
         await page.route('**/api/panel/readings/release', async (route) => {
           const response = await request.get(
@@ -325,7 +330,7 @@ test.describe('packaged reading grants', () => {
       verify: async () => {
         await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
         await expect(page.locator('iframe')).toHaveCount(0)
-        await expect(page.getByText('Failed', { exact: true })).toBeVisible()
+        await expect(page.getByText('Passed', { exact: true })).toBeVisible()
       },
     }))
   test('the current client can poll the private pipeline with incubation off', ({ page }) =>
