@@ -140,6 +140,119 @@ test.describe('commit check progress', () => {
   const gradle =
     '### Running now\n- `:app:test` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- `:app:compileKotlin — from cache`'
   const browser = 'Running shard 3 of 8 · Firefox'
+  for (const task of [':tools-tests:tagger:test', ':tools-tests:tagger:build']) {
+    test(`shows the entire reported ${task} beside an overdue build's timing`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.setViewportSize({ width: 1700, height: 1440 })
+          const now = Date.now()
+          await page.clock.setFixedTime(now)
+          const observedAt = new Date(now).toISOString()
+          const commit = '60d68b8'.padEnd(40, '0')
+          const name = 'Gradle'
+          const panel = {
+            id: 'ze-great-tools-build',
+            label: 'ze-great-tools-build (main)',
+            type: 'pipeline-status',
+            running_animation: 'falling-shapes',
+            github_checks: { names: [name], progress: [name] },
+            position: { x: 0, y: 0, w: 3, h: 4 },
+          }
+          await stubDashboard(page, {
+            panels: [
+              panel,
+              {
+                id: 'ze-great-dashboard-build',
+                type: panel.type,
+                running_animation: 'telemetry-bloom',
+                position: { x: 3, y: 0, w: 3, h: 4 },
+              },
+              { id: 'deploy', type: panel.type, position: { x: 6, y: 0, w: 3, h: 4 } },
+            ],
+          })
+          const running = {
+            type: panel.type,
+            status: 'running',
+            rawStatus: 'in_progress',
+            name: 'Build',
+            branch: 'main',
+            activity: { kind: 'step', parent: 'Build', name: 'Build' },
+            runStartedAt: new Date(now - 517000).toISOString(),
+            estimatedDurationMs: 494000,
+          }
+          const signals = {
+            [panel.id]: {
+              ...running,
+              testResults: {
+                state: 'ok',
+                observedAt,
+                signal: { type: 'test-count', status: 'pending' },
+              },
+              githubChecks: {
+                state: 'ok',
+                observedAt,
+                commit,
+                missingNames: [],
+                moreRunsReported: false,
+                ambiguousWorkflowRuns: false,
+                checks: [
+                  {
+                    name,
+                    id: '1',
+                    commit,
+                    status: 'in_progress',
+                    conclusion: null,
+                    provider: null,
+                    title: name,
+                    summary: gradle.replace(':app:test', task),
+                    startedAt: observedAt,
+                    completedAt: null,
+                    detailsLink: null,
+                  },
+                ],
+              },
+            },
+            'ze-great-dashboard-build': {
+              ...running,
+              testResults: {
+                state: 'ok',
+                observedAt,
+                signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
+              },
+            },
+            deploy: { type: panel.type, status: 'failed', rawStatus: 'failure', name: 'Deploy' },
+          }
+          for (const [panelId, signal] of Object.entries(signals))
+            await page.route(`**/api/panel/ze-great-team/${panelId}`, (route) =>
+              route.fulfill({
+                json: {
+                  panelId,
+                  state: 'ok',
+                  observedAt,
+                  signal,
+                  link: 'https://example.com/build',
+                },
+              }),
+            )
+          return { panel }
+        },
+        exercise: () => page.goto('/'),
+        verify: async (_, { panel }) => {
+          const build = page.locator(`[data-panel-id="${panel.id}"]`)
+          const report = build.getByRole('note', { name: 'Last reported' })
+          await expect(report.getByText(task, { exact: true })).toBeInViewport({ ratio: 1 })
+          await expect(build.getByText('Build › Build')).toBeInViewport({ ratio: 1 })
+          await expect(build.getByText(/8:37\/~8:14/)).toBeInViewport()
+          await expect(build.getByText(/Started 8m ago/)).toBeInViewport()
+          const field = build.locator('[data-running-field]')
+          await expect(field).toBeInViewport()
+          const preview = await report.boundingBox()
+          const animation = await field.boundingBox()
+          if (!preview || !animation) throw new Error('Missing report or animation')
+          expect(preview.x + preview.width).toBeLessThanOrEqual(animation.x)
+        },
+      }))
+  }
   const scan = '<img src="/leak"> Scanning dependencies'
   for (const viewport of [
     { width: 1366, height: 768 },

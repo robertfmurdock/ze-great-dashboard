@@ -169,6 +169,16 @@ problem behind phase labels or native tests.
 
 ## Commands
 
+- Reuse existing command approvals. Run each approved command directly from the repository
+  root using the tool's working directory and elevated mode when needed. Keep environment
+  assignments, shell wrappers, pipes, redirects and chained commands out of the invocation.
+  Use tool output limits and session polling for long runs.
+- For focused browser tests use `npm run test:browser -- github-checks` with the relevant
+  spec filter. Add Playwright arguments after the filter. Use `npm run test:browser:no-build -- github-checks`
+  only when the packaged build is current. Prefer these scripts over assembling a custom
+  Playwright environment. If a new approval is necessary, request a narrow reusable command
+  prefix where supported and leave changing filters and paths out of it.
+
 - `npm run dev` runs Vite :5173 and server :3000 with HMR through real rendering.
 - `npm run test:watch` watches Vitest. `npm run format` applies Biome fixes.
 - `npm run build` builds the production client. `docker compose up` uses a published `ASSET_PATH`.

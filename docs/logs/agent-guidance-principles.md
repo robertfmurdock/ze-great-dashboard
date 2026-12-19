@@ -860,3 +860,18 @@ He clarified the purpose
 > yeah we can focus on simplicity of experience, encouraging the widget author to look at the panel in various configurations, and not overcooking it - we don't need to solve everything about hosting they could imagine, we just need to make it easy for them to see how it looks on a dashboard and find the things that might break
 
 Promoted to AGENTS.md under Signals and panels for widget test examples.
+
+## Reusing command approvals — 2026-12-19
+
+During DASH-35, custom Playwright invocations with environment assignments
+and output redirection prompted repeatedly despite existing npm script approvals.
+RoB asked
+
+> i'm tired of approving. how can we fix this
+
+After discussing direct invocations and reusable prefixes, he added
+
+> ok good. fix it on your side in such a way that future agents don't do this to me again
+
+Promoted to [AGENTS.md](../../AGENTS.md#commands) for repository commands
+and focused browser tests. The sandbox and its permission rules stay in place.

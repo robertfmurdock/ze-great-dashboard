@@ -93,6 +93,13 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+:global([data-running-field]) ~ :global([data-panel-content]):has(.facts) {
+  padding-inline-end: 2.25em;
+}
+:global([data-running-field]):has(~ :global([data-panel-content]) .facts) {
+  inset: 2.5em 0 0 auto;
+  width: 2.25em;
+}
 .facts {
   display: flex;
   align-items: center;

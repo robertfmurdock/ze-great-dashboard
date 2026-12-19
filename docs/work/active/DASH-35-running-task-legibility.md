@@ -22,10 +22,11 @@ task is still running. Keep the producer's words intact in details.
 
 ## Feature flow
 
-PipelinePanel places the workflow step, tests, GithubChecks and timing over
-the running animation. The compact check preview still uses one line with
-an ellipsis. Give the report room to wrap and keep motion clear of the text.
-Judge the result with the row closed and with other builds in view.
+PipelinePanel groups the workflow step and tests above GithubChecks and the
+timing below it. When compact check facts accompany a running field, the
+field occupies the right edge below the source action. The closed preview
+wraps to two lines and keeps inline code together when it fits. Opening the
+row reveals the original report.
 
 ## Evidence
 
@@ -47,12 +48,43 @@ Judge the result with the row closed and with other builds in view.
 
 ## Plan
 
-Capture the narrow baseline, prove clipping, then deliver the layout and regression
-test together. Compare before and after with Rob at the pictured size and on a
-wider panel. Follow [motion design](../../motion-design.md).
+Remaining owner review — ask Rob to identify the task and workflow step in
+each closed reading at 405 × 407 px and on the wider panel. Compare with the
+baseline and check [motion design](../../motion-design.md).
 
 ## Execution log
 
 Opened from Rob's running Gradle screenshot for commit `60d68b8`.
 The folded view at 8:37 against an 8:14 estimate still clips the task. Include
 that overrun beside the neighboring running dashboard build in the comparison.
+
+The 1700 × 1440 replay uses a representative two-line label including the
+branch. The packaged browser showed only 84% of the test task's width.
+With wrapping alone, the animation still began at x=17 while the report
+extended to x=346. Moving the field into the source margin keeps even
+settled blocks clear without changing the polling or motion lifecycle.
+
+## Closeout review
+
+### Component map
+
+[PipelinePanel styles](../../../packages/client/src/PipelinePanel.module.css)
+reserve the margin for compact facts with a running field.
+[GithubChecks styles](../../../packages/client/src/GithubChecks.module.css)
+bound the preview and mark overflow. The existing check disclosure owns the
+producer text, native state, commit, observation age and warnings.
+
+### Test walkthrough
+
+Both “shows the entire reported” cases in the [replay](../../../e2e/github-checks.spec.ts)
+check the full task and workflow step in the viewport, overdue timing, age
+and separation from the field. The prior preview failed both suffix checks.
+Restoring just the full-panel animation failed both separation checks.
+“Fits three check rows” covers the competing rows at laptop and wall sizes.
+
+### Whole-change review
+
+Compared moving and reduced-motion views alongside a running build with
+1,248 tests and a failed deploy. The wider panel shows more of the report.
+The compact layout uses the existing grouping and disclosure, so no new
+producer parsing or state is needed. At-a-glance recognition remains open.

@@ -48,6 +48,15 @@
 .progress {
   line-height: 1.35;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.progress strong {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
