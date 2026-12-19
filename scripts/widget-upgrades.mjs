@@ -6,12 +6,46 @@ import { buildHistory, buildIncidents } from '../examples/widgets/build-incident
 
 const pin = (content) => `sha256-${createHash('sha256').update(content).digest('base64')}`
 
-function queryRelease(origin, unlisted) {
+function fixtureRelease(origin, id) {
   const files = new Map()
   function publish(filename, body) {
     files.set(filename, body)
     return { url: `${origin}/${filename}`, integrity: pin(body) }
   }
+  if (id === 'names') {
+    const entry = publish(
+      'names.js',
+      `
+      import simple from 'runtime'
+      import scoped from '@emotion/css'
+      import relative from './local.js'
+      import subpath from 'react/jsx-runtime'
+      export async function render({container}) {
+        const client = await import('@team/ui/client')
+        const button = document.createElement('button')
+        button.textContent = [simple, scoped, relative, subpath, client.default].join(' ')
+        button.onclick = async () => {
+          try {
+            await import('@team/ui/sibling')
+            button.textContent = 'resolved'
+          } catch {
+            button.textContent = 'unresolved'
+          }
+        }
+        container.replaceChildren(button)
+      }`,
+    )
+    publish('sibling.js', 'export default "sibling"')
+    const imports = [
+      { ...publish('simple.js', 'export default "simple"'), name: 'runtime' },
+      { ...publish('style.js', 'export default "style"'), name: '@emotion/css' },
+      publish('local.js', 'export default "local"'),
+      { ...publish('jsx.js', 'export default "jsx"'), name: 'react/jsx-runtime' },
+      { ...publish('client.js', 'export default "client"'), name: '@team/ui/client' },
+    ]
+    return release(entry, imports)
+  }
+  const unlisted = id === 'unlisted'
   const first = publish('variant.js?k=b&k=a%2Fb', 'export default "static"')
   const second = publish('variant.js?k=a%2Fb&k=b', 'export default "deferred"')
   publish('variant.js?k=other', 'parent.postMessage("tampered","*");export default "other"')
@@ -29,15 +63,19 @@ function queryRelease(origin, unlisted) {
       container.replaceChildren(button)
     }`,
   )
-  const manifest = JSON.stringify({
-    disclosure: 'full-json',
-    widget: {
-      ...entry,
-      imports: [first, second],
-      security_policy: publish('policy-query.txt', 'Displays public labels.'),
-    },
-  })
-  return { files, manifest, integrity: pin(manifest) }
+  return release(entry, [first, second])
+
+  function release(entry, imports) {
+    const manifest = JSON.stringify({
+      disclosure: 'full-json',
+      widget: {
+        ...entry,
+        imports,
+        security_policy: publish('policy-query.txt', 'Displays public labels.'),
+      },
+    })
+    return { files, manifest, integrity: pin(manifest) }
+  }
 }
 
 export function upgrades(directory) {
@@ -49,6 +87,7 @@ export function upgrades(directory) {
     const origin = new URL(endpoint).origin
     const boards = {}
     for (const [id, label, version] of [
+      ['names', 'Names'],
       ['variants', 'Variants'],
       ['unlisted', 'Unlisted'],
       ['history', 'History'],
@@ -61,12 +100,11 @@ export function upgrades(directory) {
       ['second', 'Second', 'v1'],
       ['third', 'Second', 'v2'],
     ]) {
-      const release =
-        id === 'variants' || id === 'unlisted'
-          ? queryRelease(origin, id === 'unlisted')
-          : version
-            ? buildIncidents(origin, label, version)
-            : buildHistory(origin, label)
+      const release = ['names', 'variants', 'unlisted'].includes(id)
+        ? fixtureRelease(origin, id)
+        : version
+          ? buildIncidents(origin, label, version)
+          : buildHistory(origin, label)
       if (['trace', 'unknown', 'preload', 'repinned'].includes(id)) {
         const pkg = JSON.parse(release.manifest)
         const chart = pkg.widget.imports.find((file) => file.url.endsWith('/chart.js'))
@@ -154,6 +192,7 @@ export function upgrades(directory) {
     const fault = readFileSync(mode, 'utf8')
     const { name, etag } = file
     const tamper =
+      (fault === 'replace-jsx' && name === 'jsx') ||
       (fault === 'substitute' && name === 'variant') ||
       (fault === 'tamper' && name === 'runtime') ||
       (fault === 'corrupt-chart' && name === 'chart')

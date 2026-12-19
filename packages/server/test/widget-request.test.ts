@@ -324,7 +324,7 @@ describe('widget grant refusals', () => {
     ['policy', digest('policy'), digest('replacement')],
     ['code', digest('code'), digest('replacement')],
     ['dependency', digest('dependency'), digest('replacement')],
-    ['mapping', '"runtime"', '"library"'],
+    ['mapping', '"runtime"', '"@team/runtime/client"'],
     ['relative import', '"name":"runtime",', ''],
   ] as const) {
     test(

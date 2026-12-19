@@ -45,6 +45,29 @@ test.describe('pinned packages', () => {
     writeFileSync(file('mode'), '')
     writeFileSync(file('transfers'), '')
   })
+  test('resolves exact package imports alongside simple and relative imports', ({ page }) =>
+    mint({
+      setup: () => 'names',
+      exercise: (id) => openBoard(page, id),
+      verify: async (frame) => {
+        await expect(
+          frame.getByRole('button', { name: 'simple style local jsx client' }),
+        ).toBeVisible()
+      },
+    }))
+  test('rejects an unmapped sibling without fetching it', ({ page }) =>
+    mint({
+      setup: async () => {
+        const frame = await openBoard(page, 'names')
+        return { frame }
+      },
+      exercise: ({ frame }) =>
+        frame.getByRole('button', { name: 'simple style local jsx client' }).click(),
+      verify: async (_, { frame }) => {
+        await expect(frame.getByRole('button', { name: 'unresolved' })).toBeVisible()
+        expect(transfers().map((t) => t.target)).not.toContain('/sibling.js')
+      },
+    }))
   test('entry, static and deferred imports preserve exact public queries', ({ page }) =>
     mint({
       setup: async () => {
@@ -63,6 +86,7 @@ test.describe('pinned packages', () => {
       },
     }))
   for (const [id, mode, reason] of [
+    ['names', 'replace-jsx', 'substituted bytes at a mapped subpath'],
     ['unlisted', '', 'unlisted query'],
     ['variants', 'substitute', 'substituted bytes at a listed query'],
   ] as const)

@@ -96,11 +96,15 @@ describe('request widget configuration', () => {
   const pin = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
   const entryUrl = 'https://widgets.example.org/feed.js?k=b&k=a%2Fb'
   const runtime = {
-    name: 'runtime',
+    name: '@team/runtime/client',
     url: 'https://widgets.example.org/runtime.js',
     integrity: pin('runtime'),
   }
-  const dependency = { url: 'https://widgets.example.org/lib.js?v=1', integrity: pin('lib') }
+  const dependency = {
+    name: 'react/jsx-runtime',
+    url: 'https://widgets.example.org/lib.js?v=1',
+    integrity: pin('lib'),
+  }
 
   function manifest(
     imports: { url: string; integrity: string; name?: string }[] = [runtime, dependency],
@@ -122,7 +126,7 @@ describe('request widget configuration', () => {
   }
 
   test(
-    'only prerelease boards accept exact entry and dependency queries',
+    'only prerelease boards accept package imports with exact public queries',
     mint({
       setup: () => requestBoard(),
       exercise: (board) =>
@@ -182,6 +186,13 @@ describe('request widget configuration', () => {
     ['duplicate module URL', { url: runtime.url }],
     ['entry alias', { url: entryUrl }],
     ['obsolete lazy flag', { lazy: true }],
+    ['absolute URL', { name: 'https://widgets.example.org/lib.js' }],
+    ['URL scheme', { name: 'data:text/javascript,export' }],
+    ['absolute path', { name: '/other' }],
+    ['prefix mapping', { name: '@team/runtime/' }],
+    ['empty segment', { name: 'react//client' }],
+    ['parent segment', { name: 'react/../client' }],
+    ['scope alone', { name: '@team' }],
     ['relative specifier', { name: './other' }],
   ] as const)
     test(

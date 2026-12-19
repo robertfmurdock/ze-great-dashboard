@@ -91,10 +91,19 @@ with the digest of its bytes. Keep secrets out of URLs. A query change
 requires a new manifest pin and administrator approval even if the bytes
 stay the same. Leave queries off policy URLs, API endpoints and push modules.
 
-Use ordinary relative imports. For a bare specifier such as
-`import {render} from 'runtime'`, add the optional `name` field to that
-file's entry. Names must be unique, start with a lowercase ASCII letter
-and use up to 64 lowercase ASCII letters, digits or hyphens.
+Use relative imports as usual. For a bare import, set the file's optional
+`name` to the exact string your module imports. For example, give the
+reviewed JSX runtime file `"name": "react/jsx-runtime"` for
+`import { jsx } from 'react/jsx-runtime'`. Static and dynamic imports also
+accept simple names like `runtime`, scoped names like `@emotion/css` and
+scoped subpaths like `@team/ui/client`. List each dependency separately.
+Mapping `@team/ui/client` leaves `@team/ui/server` unresolved.
+
+Keep names unique and at most 64 characters including separators. After
+an optional `@scope/`, use one or more slash-separated segments. Each
+segment and the scope must start with a lowercase ASCII letter and contain
+only lowercase ASCII letters, digits or hyphens. Omit trailing slashes.
+Changing a name requires a new manifest pin and administrator approval.
 
 The limit is 15 dependencies plus the entry. Review download and decoded
 sizes before publishing. The browser must support import map integrity

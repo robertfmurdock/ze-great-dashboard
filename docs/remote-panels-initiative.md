@@ -134,7 +134,7 @@ while the panel reports failure. Never retry through an unchecked import.
 Each change can ship independently in incubation under the
 [shared grant and release checks](#shared-grant-and-release-checks).
 
-- [DASH-25](work/active/DASH-25-widget-import-names.md) accepts exact scoped and subpath names.
+- [DASH-25](work/archived/DASH-25-widget-import-names.md) accepts exact scoped and subpath names.
 - [DASH-26](work/active/DASH-26-widget-module-count.md) measures larger graphs to decide
   whether a separate file limit protects a real browser constraint.
 - [DASH-27](work/archived/DASH-27-widget-module-queries.md) preserves fixed public queries on executable URLs.

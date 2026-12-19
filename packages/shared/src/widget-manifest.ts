@@ -59,6 +59,11 @@ export const widgetSchema = z.strictObject({
   config: z.record(z.string(), z.union([z.string(), z.boolean(), z.number()])).optional(),
 })
 
+const importName = z
+  .string()
+  .max(64)
+  .regex(/^(?:@[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*(?:\/[a-z][a-z0-9-]*)*$/)
+
 const manifestSchema = z.strictObject({
   widget: widgetSchema
     .pick({ integrity: true, security_policy: true })
@@ -67,10 +72,7 @@ const manifestSchema = z.strictObject({
       imports: z
         .array(
           z.strictObject({
-            name: z
-              .string()
-              .regex(/^[a-z][a-z0-9-]{0,63}$/)
-              .optional(),
+            name: importName.optional(),
             url: moduleUrl,
             integrity: widgetIntegritySchema,
           }),
