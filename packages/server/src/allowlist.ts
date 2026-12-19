@@ -218,6 +218,19 @@ function credentialed(source: Source | undefined) {
   return Boolean(source?.token_env || source?.github_app || source?.entra_token_file_env)
 }
 
+// Keep the poll binding stable under the same object-key reordering that grant matching accepts.
+function readingScopeJson(scope: object) {
+  return JSON.stringify(scope, (_key, value: unknown) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+    const fields = value as Record<string, unknown>
+    return Object.fromEntries(
+      Object.keys(fields)
+        .sort()
+        .map((key) => [key, fields[key]]),
+    )
+  })
+}
+
 function readingBindings(config: BoardConfig | undefined, settings: WidgetSettings) {
   const readings = z
     .array(z.record(z.string(), z.unknown()))
@@ -227,7 +240,7 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
     for (const panel of board.panels) {
       if (!panel.widget && !panel.contributors_widget) continue
       const source = panel.source ? config?.sources[panel.source] : undefined
-      const scope = JSON.stringify({
+      const scope = readingScopeJson({
         type: panel.type,
         source,
         pipeline: panel.pipeline,

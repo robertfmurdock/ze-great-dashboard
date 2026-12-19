@@ -86,7 +86,9 @@ provider account or a new manifest format.
 
 ## Plan
 
-The implementation is ready for human allowlist review. Keep this card open
+The implementation is ready for human allowlist review. Include the reading
+binding serialization in that review. Reload displays once when switching
+from the earlier order-sensitive build. Keep this card open
 until the administrator boundary and old-client migration have been reviewed.
 No deployment or provider account is required.
 
@@ -120,11 +122,11 @@ policy, slot minimization and private channel checks on approval.
 
 ### Test walkthrough
 
-- [example administrator grant admits the contributor showcase](../../../packages/server/test/widget-reading.test.ts#L206)
-  loads the real board and grant. [placement preserves Azure approval](../../../packages/server/test/widget-reading.test.ts#L94)
-  also covers GitHub. The [denial rows](../../../packages/server/test/widget-reading.test.ts#L80)
-  vary independent fields. [token rotation preserves disclosure for the same recipient](../../../packages/server/test/widget-reading.test.ts#L106)
-  checks the credential on the upstream request. [rollback refuses an opaque frame before fetching](../../../packages/server/test/widget-reading.test.ts#L171)
+- [example administrator grant admits the contributor showcase](../../../packages/server/test/widget-reading.test.ts#L207)
+  loads the real board and grant. [placement preserves Azure approval](../../../packages/server/test/widget-reading.test.ts#L95)
+  also covers GitHub. The [denial rows](../../../packages/server/test/widget-reading.test.ts#L81)
+  vary independent fields. [token rotation preserves disclosure for the same recipient](../../../packages/server/test/widget-reading.test.ts#L107)
+  checks the credential on the upstream request. [rollback refuses an opaque frame before fetching](../../../packages/server/test/widget-reading.test.ts#L172)
   requires zero provider calls.
 - [whole and names replacement denied before startup](../../../e2e/contributors.spec.ts#L560)
   check no module requests and retained timing against [approved collectors](../../../e2e/contributors.spec.ts#L571).
@@ -149,6 +151,12 @@ policy, slot minimization and private channel checks on approval.
   so the new status assertion failed as intended. The browser keeps its original
   session. [The current client](../../../e2e/widget-upgrades.spec.ts#L336)
   must still show the private pipeline with incubation off.
+
+- [Reordering source keys or nested widget settings](../../../packages/server/test/widget-reading.test.ts#L304)
+  compares the original board approval with the next server's poll header. Both
+  previously changed after a formatting-only edit. [Reordering a connection list](../../../packages/server/test/widget-reading.test.ts#L319)
+  still requires an exact grant. Sorting arrays during serialization made this
+  refusal fail.
 
 ### Design and test review
 

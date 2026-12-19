@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
+import { boardContractFor } from '@ze-great-dashboard/shared'
 import { describe, expect, test, vi } from 'vitest'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
@@ -238,6 +239,96 @@ describe('reading grants at startup', () => {
         expect(error).toMatchObject({
           message: expect.stringContaining('WIDGET_READING_GRANTS requires'),
         }),
+    }),
+  )
+})
+
+describe('reading bindings across configuration reloads', () => {
+  async function openPage() {
+    const source = { type: 'github-actions', repo: 'team/app', branch: 'main', token_env: 'TOKEN' }
+    const widget = {
+      url: 'https://example.org/widget.js',
+      integrity: pin('code'),
+      security_policy: { url: 'https://example.org/policy', integrity: pin('policy') },
+      config: { title: 'Release', compact: true },
+      connect: ['https://one.test', 'https://two.test'],
+    }
+    const panel = {
+      id: 'build',
+      type: 'pipeline-status',
+      pipeline: 'release.yml',
+      source: 'ci',
+      widget,
+    }
+    const widgetSettings = {
+      readings: JSON.stringify([{ type: panel.type, pipeline: panel.pipeline, source, widget }]),
+    }
+    const sources = { ci: source }
+    const boot = () =>
+      createApp({
+        config: loadConfig({
+          ASSET_PATH: 'https://assets.test',
+          ENABLE_PRERELEASE_FEATURES: 'true',
+        }),
+        boardConfig: boardContractFor(true).boardConfigSchema.parse({
+          sources,
+          boards: { ops: { panels: [panel] } },
+        }),
+        widgetSettings,
+        credentials: { get: () => 'token' },
+        fetcher: async () => Response.json({ workflow_runs: [] }),
+        logger: { log: vi.fn() },
+      })
+    const response = await boot().request('/api/boards/ops', { headers: protocol })
+    const binding = (await response.json()).panels[0].readingBinding
+    return { sources, widget, boot, binding }
+  }
+
+  for (const [name, edit] of [
+    [
+      'source keys',
+      ({ sources }) => {
+        const { repo, branch, ...other } = sources.ci
+        sources.ci = { ...other, branch, repo }
+      },
+    ],
+    [
+      'nested widget settings',
+      ({ widget }) => {
+        const { title, compact } = widget.config
+        widget.config = { compact, title }
+      },
+    ],
+  ] satisfies [string, (page: Awaited<ReturnType<typeof openPage>>) => void][])
+    test(
+      `reordering ${name} preserves the open page's approval`,
+      mint({
+        setup: async () => {
+          const page = await openPage()
+          edit(page)
+          return { app: page.boot(), binding: page.binding }
+        },
+        exercise: ({ app }) => app.request('/api/panel/ops/build', { headers: protocol }),
+        verify: (response, { binding }) => {
+          expect(binding).toEqual(expect.any(String))
+          expect(response.headers.get('x-dashboard-reading')).toBe(binding)
+        },
+      }),
+    )
+  test(
+    'reordering a connection list still requires an exact grant',
+    mint({
+      setup: async () => {
+        const { widget, boot, binding } = await openPage()
+        widget.connect.reverse()
+        return { app: boot(), binding }
+      },
+      exercise: ({ app }) => app.request('/api/panel/ops/build', { headers: protocol }),
+      verify: (response, { binding }) => {
+        expect(binding).toEqual(expect.any(String))
+        expect(response.status).toBe(200)
+        expect(response.headers.get('x-dashboard-reading')).toBeNull()
+      },
     }),
   )
 })
