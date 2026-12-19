@@ -235,11 +235,11 @@ See the [trust decisions](remote-panel-design.md).
 [request panel](board-configuration.md#approve-a-widget-request) with separate server
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
-[DASH-30](work/active/DASH-30-widget-test-harness.md) exercises the
+[DASH-30](work/archived/DASH-30-widget-test-harness.md) exercises the
 [installed test dashboard](../packages/tools/README.md#test-a-request-module-in-chromium)
 from the tools tarball. It pins the matching static client and shares the
-AWS CLI's local board validation command. The new npm package needs trusted
-publishing configured before its first release.
+AWS CLI's local board validation command. A clean npm install of tools 0.43.0
+ran the compact, wide and unavailable examples in Chromium.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

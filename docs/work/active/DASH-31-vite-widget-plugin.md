@@ -56,6 +56,5 @@ package rejected with preview off and accepted with
 ## Plan
 
 1. Build and release-test the plugin with the two-entry fixture, independent
-   byte checks and a copyable author example. Use the existing packaged
-   dashboard to exercise the output. Reuse the
-   [test harness](DASH-30-widget-test-harness.md) if available.
+   byte checks and a copyable author example. Exercise the output on the packaged dashboard with
+   the [installed test harness](../archived/DASH-30-widget-test-harness.md).

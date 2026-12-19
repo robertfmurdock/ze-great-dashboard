@@ -57,15 +57,24 @@ flowchart LR
 
 `[minor]` for the optional npm test API. Keep test dependencies out of
 production. RoB approved a neutral tools package pinned to its client release.
-While [DASH-24](DASH-24-graduate-request-widgets.md) is open, demonstrate
+While [DASH-24](../active/DASH-24-graduate-request-widgets.md) is open, demonstrate
 rejection with preview off and the working example with
 `ENABLE_PRERELEASE_FEATURES=true`. No new proxy permissions.
 
-## Remaining plan
+## Result
 
-Before the first release, the npm owner needs to authorize trusted publishing
-for `@continuous-excellence/ze-great-dashboard-tools` from this repository's
-`main.yml`. Local installation requires no live credentials or consumer adoption.
+Published [tools 0.43.0](https://www.npmjs.com/package/@continuous-excellence/ze-great-dashboard-tools/v/0.43.0).
+The [npm provenance](https://registry.npmjs.org/-/npm/v1/attestations/@continuous-excellence%2fze-great-dashboard-tools@0.43.0)
+identifies [main.yml run 50508929877](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/50508929877/attempts/1)
+at commit `5a7c4e2`. This settles the first-release prerequisite.
+
+On 2026-12-19 a fresh npm project outside the checkout installed the matching
+client 0.43.0 through tools, Playwright 1.66.1 and Testmints 0.0.11.
+The published [compact and wide](../../../examples/widget-test/queue.spec.mjs#L8)
+cases showed fully visible counts of 0 and 12345 in Chromium.
+[Service unavailable](../../../examples/widget-test/queue.spec.mjs#L24)
+showed the full warning. These cases use synthetic replies. Widget authors
+still supply their own service expectations. Request widgets remain in preview.
 
 ## Closeout review
 
@@ -83,7 +92,7 @@ trust. Only the release suite generates certificates.
 
 ### Test walkthrough
 
-The [offline install](../../../scripts/test-widget-install.mjs) uses a temporary
+The [offline install](../../../scripts/test-widget-install.mjs#L10) uses a temporary
 project and links only runner tools. It checks the exact client dependency,
 validates the public reference board and inspects the incident viewer policy
 with preview enabled. With preview disabled the incident board must fail.
@@ -98,17 +107,16 @@ visibility for compact, wide and unavailable cases. Ignoring size made both
 width checks measure 46% of the viewport. At 3×2 the text assertion passed
 but the viewport ratio was zero. The example uses 3×4 and 9×6.
 The [release scenarios](../../../scripts/widget-install/contracts.spec.mjs)
-stay outside the starter. The selected resource case reads “Review orders”
-and the granted result. The broken reply case verifies that Playwright gets
+stay outside the starter. [Selecting a resource](../../../scripts/widget-install/contracts.spec.mjs#L20) reads “Review orders”
+and the granted result. [A broken reply](../../../scripts/widget-install/contracts.spec.mjs#L30) verifies that Playwright gets
 the original exception after the widget handles the outage. The starter
-returns `Response.error()` for an intentional failure. The approved logo
-scenario checks the body,
-authorization and browser traffic. Changed static dependency, wrong grant and
-untrusted certificate each require visible failure and zero HTTP deliveries.
-Signed member and outsider exercise the same proxy call with distinct subjects.
-Preview off refuses startup. Withdrawing image approval requires the fallback
-and a current count. Polling replaces the reading and credential revocation
-clears it. A thrown scenario must leave its listener unreachable.
+returns `Response.error()` for an intentional failure. [The approved logo scenario](../../../scripts/widget-install/contracts.spec.mjs#L223) checks the body,
+authorization and browser traffic. [Changed static dependency, wrong grant and untrusted certificate](../../../scripts/widget-install/contracts.spec.mjs#L279) each require visible failure and zero HTTP deliveries.
+[Signed member and outsider](../../../scripts/widget-install/contracts.spec.mjs#L325) exercise the same proxy call with distinct subjects.
+[Preview off](../../../scripts/widget-install/contracts.spec.mjs#L364) refuses startup. [Withdrawing image approval](../../../scripts/widget-install/contracts.spec.mjs#L311) requires the fallback
+and a current count. [Polling replaces the reading](../../../scripts/widget-install/contracts.spec.mjs#L249) and
+[credential revocation clears the last reading](../../../scripts/widget-install/contracts.spec.mjs#L264).
+[A failing scenario](../../../scripts/widget-install/contracts.spec.mjs#L342) must leave its listener unreachable.
 [Downloaded diagnostics](../../../e2e/widget-requests.spec.ts) separately check
 the packaged incident panel. The browser example uses public access and the
 signed tests cover proxy admission without an interactive login.
@@ -116,6 +124,16 @@ signed tests cover proxy admission without an interactive login.
 Injected a returned disposable bearer and a widget retaining the prior count
 into generated files. Only the leak and revocation scenarios failed, observing
 the token and stale `3 open` respectively. Rebuild removes both mutations.
+
+### Whole-change review
+
+Keep the two entry points. The starter exercises the production proxy with
+an author-supplied reply. The child process isolates CA trust for real HTTPS
+checks. Combining them would bring certificate setup back into the starter.
+The release tests establish a visible `3 open` before changing the reply or
+revoking access. That catches stale readings the starter's initial outage
+cannot expose. The public install confirms authors can run the starter
+without the checkout's linked test runners.
 
 ### Process retrospective
 
