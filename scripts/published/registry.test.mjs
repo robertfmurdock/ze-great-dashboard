@@ -48,7 +48,7 @@ describe('Immutable npm releases', () => {
       },
     }),
   )
-  for (const id of ['client', 'aws']) {
+  for (const id of ['client', 'aws', 'tools']) {
     test(
       `skips an identical ${id} tarball`,
       mint({

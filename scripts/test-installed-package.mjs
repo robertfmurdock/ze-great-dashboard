@@ -41,7 +41,7 @@ try {
     join(consumerRoot, 'package.json'),
     `${JSON.stringify({ name: 'dashboard-consumer-smoke', private: true }, null, 2)}\n`,
   )
-  await cp(join(repositoryRoot, 'boards/example.yaml'), join(consumerRoot, 'board.yaml'))
+  await cp(join(repositoryRoot, 'reference/board.yaml'), join(consumerRoot, 'board.yaml'))
 
   let installError
   const installAttempts = isTarball ? 1 : 12
@@ -113,15 +113,11 @@ try {
   assert.match(template, new RegExp(`AssetPath: \\{[^\\n]+Default: "${release.assetPath}"`))
   assert.ok(template.includes(`Default: "${release.artifactKey}"`))
   const releaseParameters = JSON.parse(await readFile(join(releaseRoot, 'parameters.json'), 'utf8'))
-  assert.equal(releaseParameters.length, 11)
-  assert.deepEqual(releaseParameters[1], {
-    ParameterKey: 'LambdaArtifactBucket',
-    ParameterValue: 'ze-great-dashboard-dogfood-artifacts',
-  })
-  assert.deepEqual(releaseParameters[2], {
-    ParameterKey: 'LambdaArtifactKey',
-    ParameterValue: release.artifactKey,
-  })
+  const parameter = (key) =>
+    releaseParameters.find((entry) => entry.ParameterKey === key)?.ParameterValue
+  assert.equal(parameter('LambdaArtifactBucket'), 'ze-great-dashboard-dogfood-artifacts')
+  assert.equal(parameter('LambdaArtifactKey'), release.artifactKey)
+  assert.equal(parameter('AssetPath'), release.assetPath)
   const deployment = JSON.parse(await readFile(join(releaseRoot, 'deployment.json'), 'utf8'))
   assert.equal(deployment.parameters, 'parameters.json')
   assert.ok(deployment.commands.deploy.includes('file://aws-dashboard-release/parameters.json'))

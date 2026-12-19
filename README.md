@@ -91,6 +91,7 @@ and connect a protected gateway.
 ## Documentation
 
 - [Feature tour](docs/feature-tour.md) — see the dashboard in use.
+- [Dashboard tools](packages/tools/README.md) — validate boards and preview built widgets in Chromium.
 - [Board configuration](docs/board-configuration.md) — define boards, panels, sources, and security.
 - [Widget migration](docs/board-configuration.md#enable-or-roll-back-widgets) — opt in or return to built-in panels.
 - [AWS deployment](docs/aws-setup.md) — deploy and operate a private dashboard.

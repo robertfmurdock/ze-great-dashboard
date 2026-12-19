@@ -24,7 +24,7 @@ expectations and cleanup of their upstream data.
 ## Feature flow
 
 The [installed example](../../../examples/widget-test/queue.spec.mjs) imports
-the showWidget Playwright fixture from the client release. Give it a built
+the showWidget Playwright fixture from the tools package. Give it a built
 module and a reply function. Grid size and resource are optional. The fixture starts the
 matching dashboard and supplies publisher responses and in-process API replies.
 Authors inspect the returned frame. The release suite owns the synthetic issuer.
@@ -56,25 +56,24 @@ flowchart LR
 ## Delivery
 
 `[minor]` for the optional npm test API. Keep test dependencies out of
-production. Have RoB review the public entry point and version pairing.
+production. RoB approved a neutral tools package pinned to its client release.
 While [DASH-24](DASH-24-graduate-request-widgets.md) is open, demonstrate
 rejection with preview off and the working example with
 `ENABLE_PRERELEASE_FEATURES=true`. No new proxy permissions.
 
 ## Remaining plan
 
-RoB to review showWidget from
-`@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs`
-and pairing the host with assets in one release. The bundled server adds
-about 2.8 MiB unpacked to the npm install outside the deployed asset directory.
-No external stack, live credential or consumer adoption is required.
+Before the first release, the npm owner needs to authorize trusted publishing
+for `@continuous-excellence/ze-great-dashboard-tools` from this repository's
+`main.yml`. Local installation requires no live credentials or consumer adoption.
 
 ## Closeout review
 
 ### Component map
 
 [Packaging](../../../scripts/package-layout.mjs) keeps the built queue example
-and test host outside client/. [showWidget](../../../examples/widget-test/dashboard.mjs)
+and test host in tools. The client supplies only static content.
+[Board validation](../../../packages/server/src/packaging.ts) is shared by the tools and AWS CLIs. [showWidget](../../../examples/widget-test/dashboard.mjs)
 runs [the host](../../../packages/server/widget-test-host.mjs) in the test process.
 The [fixture](../../../examples/widget-test/fixture.mjs) supplies pinned files.
 Production startup and proxy checks precede the synthetic service response.
@@ -85,7 +84,13 @@ trust. Only the release suite generates certificates.
 ### Test walkthrough
 
 The [offline install](../../../scripts/test-widget-install.mjs) uses a temporary
-project and links only runner tools. Removing OpenSSL from PATH failed all three
+project and links only runner tools. It checks the exact client dependency,
+validates the public reference board and inspects the incident viewer policy
+with preview enabled. With preview disabled the incident board must fail.
+Allowing a caret range failed the dependency check. The client contents
+scenario rejected the previous tarball containing a testing directory.
+
+Removing OpenSSL from PATH failed all three
 starter cases before moving the replies in process. The stalled fixture reply
 case requires an actual proxy error response because browser timeout alone
 also displayed Unavailable. The starter checks the reading and full

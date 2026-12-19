@@ -108,11 +108,14 @@ async function stagePackage(packageSpec, destinationDirectory) {
   const manifest = JSON.parse(await readFile(join(sourceDirectory, 'package.json'), 'utf8'))
   manifest.version = releaseVersion
   delete manifest.scripts
+  if (packageSpec.id === 'tools') {
+    manifest.dependencies = { '@continuous-excellence/ze-great-dashboard-client': releaseVersion }
+  }
   if (packageSpec.id === 'client') {
     delete manifest.dependencies
     delete manifest.devDependencies
     delete manifest.exports
-    manifest.files = ['client', 'testing', 'widgets', 'README.md', 'LICENSE']
+    manifest.files = ['client', 'widgets', 'README.md', 'LICENSE']
     await stageReleaseBoard(
       destinationDirectory,
       manifest,

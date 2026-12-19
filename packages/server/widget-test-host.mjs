@@ -29,7 +29,17 @@ export async function serveDashboard(
     await next()
     c.header('Access-Control-Allow-Origin', '*')
   })
-  assets.use('*', serveStatic({ root: fileURLToPath(new URL('../client/', import.meta.url)) }))
+  assets.use(
+    '*',
+    serveStatic({
+      root: fileURLToPath(
+        new URL(
+          './',
+          import.meta.resolve('@continuous-excellence/ze-great-dashboard-client/client/index.html'),
+        ),
+      ),
+    }),
+  )
   const origin = await listen(resources, assets)
   const location = 'https://board.invalid/test.yaml'
   const schema = boardContractFor(prerelease === true).schemaUrl(origin)

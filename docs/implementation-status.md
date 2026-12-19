@@ -108,9 +108,9 @@ locally. The current implementation includes:
 
 Verification covers the client production build, the core board validator, AWS adapter Lambda
 archives, publish staging, the checked-in reference consumer inputs, scoped reference IAM names, and
-the release ordering. The GitHub workflow builds exact-version client and AWS tarballs, publishes
+the release ordering. The GitHub workflow builds exact-version client, AWS and tools tarballs, publishes
 the client tarball's versioned files to S3 after rejecting immutable-key collisions, deploys the AWS
-tarball to the consumer reference, publishes both through npm trusted publishing, confirms registry
+tarball to the consumer reference, publishes all three through npm trusted publishing, confirms registry
 visibility, and only then creates the Git tag; core and shared remain internal workspace packages.
 
 Direct npm dependencies are refreshed daily by a manually dispatchable workflow that updates the
@@ -233,8 +233,10 @@ See the [trust decisions](remote-panel-design.md).
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
 [DASH-30](work/active/DASH-30-widget-test-harness.md) exercises the
-[installed test dashboard](../packages/client/README.md#test-a-request-module-in-chromium)
-from the client tarball. Public entry point and version pairing await owner review.
+[installed test dashboard](../packages/tools/README.md#test-a-request-module-in-chromium)
+from the tools tarball. It pins the matching static client and shares the
+AWS CLI's local board validation command. The new npm package needs trusted
+publishing configured before its first release.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

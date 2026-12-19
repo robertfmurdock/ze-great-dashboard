@@ -7,14 +7,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import {
-  showWidget,
-  startDashboard,
-} from '@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs'
+import { showWidget, startDashboard } from '@continuous-excellence/ze-great-dashboard-tools'
 import {
   prepareWidget,
   publishFiles,
-} from '@continuous-excellence/ze-great-dashboard-client/testing/fixture.mjs'
+} from '@continuous-excellence/ze-great-dashboard-tools/testing/fixture.mjs'
 import { test as base, expect } from '@playwright/test'
 
 const test = base.extend({ showWidget })
@@ -157,7 +154,7 @@ async function fixture(scope) {
     res.end(JSON.stringify({ count: api.count }))
   })
   const { settings, files, binding } = await prepareWidget({
-    widget: './node_modules/@continuous-excellence/ze-great-dashboard-client/testing/widget.mjs',
+    widget: './node_modules/@continuous-excellence/ze-great-dashboard-tools/testing/widget.mjs',
     imports: ['format.mjs'],
     images: { origins: ['https://images.example.org'], reason: 'Team logo' },
     endpoint: `${issuer}/queue`,

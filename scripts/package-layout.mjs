@@ -3,11 +3,6 @@ export const packageLayout = [
     id: 'client',
     directory: 'packages/client',
     publishFiles: [
-      { source: '../server/dist/testing', destination: 'testing' },
-      ...['dashboard.mjs', 'queue.mjs', 'queue.spec.mjs', 'fixture.mjs'].map((file) => ({
-        source: `../../examples/widget-test/${file}`,
-        destination: `testing/${file}`,
-      })),
       { source: 'dist', destination: 'client' },
       {
         source: '../../examples/widgets/contributors.txt',
@@ -25,6 +20,18 @@ export const packageLayout = [
     id: 'aws',
     directory: 'packages/aws',
     publishFiles: ['dist', 'bootstrap', 'template.yml', 'template-ecs.yml'],
+  },
+  {
+    id: 'tools',
+    directory: 'packages/tools',
+    publishFiles: [
+      'dist/cli.mjs',
+      { source: '../server/dist/testing', destination: 'testing' },
+      ...['dashboard.mjs', 'queue.mjs', 'queue.spec.mjs', 'fixture.mjs'].map((file) => ({
+        source: `../../examples/widget-test/${file}`,
+        destination: `testing/${file}`,
+      })),
+    ],
   },
 ]
 

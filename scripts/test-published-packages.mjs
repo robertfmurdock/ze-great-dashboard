@@ -28,17 +28,18 @@ const output = execFileSync(
 )
 assert.deepEqual(
   packageLayout.map(({ id }) => id),
-  ['client', 'aws'],
+  ['client', 'aws', 'tools'],
 )
 assert.ok(output.includes(`@continuous-excellence/ze-great-dashboard-client@${version}`))
 assert.ok(output.includes(`@continuous-excellence/ze-great-dashboard-aws@${version}`))
+assert.ok(output.includes(`@continuous-excellence/ze-great-dashboard-tools@${version}`))
 assert.doesNotMatch(
   output,
   /@continuous-excellence\/ze-great-dashboard@|@ze-great-dashboard\/(?:shared|core)/,
 )
 assert.doesNotMatch(output, /\.ts\s/)
 
-assert.deepEqual((await readdir(stagingRoot)).sort(), ['aws', 'client'])
+assert.deepEqual((await readdir(stagingRoot)).sort(), ['aws', 'client', 'tools'])
 
 const { client } = pack(run.path, version)
 execFileSync('tar', ['-xzf', client, '-C', run.path])

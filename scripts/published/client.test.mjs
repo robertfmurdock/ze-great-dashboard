@@ -30,7 +30,6 @@ describe('Client tarball', () => {
           'README.md',
           'client',
           'package.json',
-          'testing',
           'widgets',
         ])
         const widgets = join(contents, 'widgets')

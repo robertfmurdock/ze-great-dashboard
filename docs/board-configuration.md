@@ -608,18 +608,17 @@ viewer rule before using source credentials (including GitHub Apps and local Ent
 files), `SECRET_REFERENCE` or `WIDGET_GRANTS`. This applies to existing preview
 installations on upgrade, including localhost. All named boards share one rule.
 
-From a checkout with dependencies installed, inspect the local board in a private
-terminal. Replace the example path with the board you will deploy.
+Install [Dashboard tools](../packages/tools/README.md) and inspect the local
+board in a private terminal. Save the board you will deploy as `board.yaml`.
 
 ```sh
-npm run build:packages
-ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --viewer-policy --board-config boards/incidents.yaml
+ENABLE_PRERELEASE_FEATURES=true npx ze-great-dashboard-tools validate --viewer-policy --board-config board.yaml
 ```
 
 1. Review `viewerPolicy.policy`. Check the issuer, API audience and who qualifies.
    The report can contain subject IDs and claim values. Keep it out of public logs.
-   The identity provider controls actual membership. The example has no authentication.
-   Its approval value, `public`, allows anyone who can reach the dashboard to use
+   The identity provider controls actual membership.
+   For an unauthenticated board, approving `public` allows anyone who can reach the dashboard to use
    the granted operations. Even a direct widget POST can submit any request body.
 2. Only after review, copy `viewerPolicy.approval` (the complete `v1:sha256:…` value
    or `public`) into the server's `APPROVED_VIEWER_POLICY` environment variable,
@@ -646,18 +645,16 @@ record its fingerprint before changing the running server. No board edit is
 required for approval. If you keep prerelease features off, leave the server
 approval unset.
 
-From a checkout with dependencies installed, save the current and proposed
+After installing [Dashboard tools](../packages/tools/README.md), save the current and proposed
 boards as `current.yaml` and `next.yaml`. For an existing preview board, set
 `ENABLE_PRERELEASE_FEATURES=true` for its validation too.
 
 ```sh
-npm run build:packages
-node packages/core/dist/cli.js validate --board-config current.yaml
-ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-config next.yaml
+npx ze-great-dashboard-tools validate --board-config current.yaml
+ENABLE_PRERELEASE_FEATURES=true npx ze-great-dashboard-tools validate --board-config next.yaml
 ```
 
-1. Compare `viewerPolicy.approval` in the two reports. A different `boardSha256`
-   alone can reflect a layout change. A changed viewer fingerprint warrants a
+1. Compare `viewerPolicy.approval` in the two reports. A changed viewer fingerprint warrants a
    policy review. Stop if a restricted dashboard unexpectedly reports `public`.
 2. On first migration, even if both fingerprints match, follow the
    [private review steps](#approve-viewers-for-credentialed-access) for
@@ -1083,6 +1080,10 @@ available names.
 Set `BOARD` in the runtime environment when deploying a multi-board configuration.
 
 ## Validation
+
+Use [Dashboard tools](../packages/tools/README.md#validate-a-board) to check
+a board locally without a source checkout. The AWS CLI keeps its existing
+`validate` command and performs the same checks.
 
 The configuration is validated before it is loaded. Invalid files should report the schema error
 instead of starting the dashboard. Start every board file with a schema modeline:

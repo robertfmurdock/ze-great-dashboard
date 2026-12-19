@@ -15,16 +15,26 @@ export function environment() {
 export function pack(directory, releaseVersion) {
   const client = join(directory, 'client.tgz')
   const aws = join(directory, 'aws.tgz')
+  const tools = join(directory, 'tools.tgz')
   execFileSync(
     process.execPath,
-    ['scripts/publish-packages.mjs', '--pack', client, '--pack', aws, '--no-build'],
+    [
+      'scripts/publish-packages.mjs',
+      '--pack',
+      client,
+      '--pack',
+      aws,
+      '--pack',
+      tools,
+      '--no-build',
+    ],
     {
       cwd: root,
       env: { ...environment(), RELEASE_VERSION: releaseVersion },
       stdio: 'pipe',
     },
   )
-  return { client, aws }
+  return { client, aws, tools }
 }
 
 export function workspace(scope) {
@@ -43,5 +53,6 @@ export function releaseFixture() {
     extracted: join(directory, 'package'),
     client: join(directory, 'client.tgz'),
     aws: join(directory, 'aws.tgz'),
+    tools: join(directory, 'tools.tgz'),
   }
 }

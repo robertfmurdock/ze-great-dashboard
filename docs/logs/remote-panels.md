@@ -1245,3 +1245,16 @@ A fresh npm project installed the candidate tarball with Playwright 1.66.1
 and Testmints 0.0.11. Replacing the deliberate outage with an undefined
 variable identified the offending line in the copied spec even though the
 widget rendered its fallback. This was a headless run against the tarball.
+
+## 2026-12-19 — One install for board and widget authors
+
+RoB approved moving DASH-30 to a provider-neutral tools package. Authors
+can validate boards and preview widgets without installing deployment tools.
+The AWS CLI shares its existing validation path, including operation checks.
+The static client carries no test server. Tools depends on that exact client
+version so the preview uses the browser assets built alongside the host.
+
+A temporary registry served the packed 9.8.7 fixtures to an empty project.
+Installing only tools brought in client 9.8.7, exposed showWidget and validated
+the reference board. This verifies local packaging. The npm owner still needs
+to authorize the new package for trusted publishing before release.

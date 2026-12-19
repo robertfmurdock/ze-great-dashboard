@@ -1,0 +1,23 @@
+{
+  "name": "@continuous-excellence/ze-great-dashboard-tools",
+  "version": "0.0.0-dev",
+  "type": "module",
+  "description": "Validate Ze Great Dashboard boards and preview request widgets in Playwright.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/robertfmurdock/ze-great-dashboard.git"
+  },
+  "bin": {
+    "ze-great-dashboard-tools": "dist/cli.mjs"
+  },
+  "main": "./testing/dashboard.mjs",
+  "files": [
+    "dist",
+    "testing",
+    "LICENSE"
+  ]
+}

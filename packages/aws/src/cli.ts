@@ -1,13 +1,9 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
 import { promisify } from 'node:util'
-import {
-  deriveValidatedAllowlist,
-  loadBoardConfig,
-} from '@ze-great-dashboard/server/internal/configuration'
-import { boardContractFor, prereleaseFlag, viewerPolicyReport } from '@ze-great-dashboard/shared'
+import { validateCommand } from '@ze-great-dashboard/server/internal/configuration'
+import { prereleaseFlag } from '@ze-great-dashboard/shared'
 import { runDoctor } from './doctor.ts'
 import {
   type BootstrapConfig,
@@ -356,23 +352,7 @@ function copyableCommand(command: string[]): string {
 try {
   const packageVersion = await installedPackageVersion()
   if (args[0] === 'validate') {
-    const inspect = args.includes('--viewer-policy')
-    const prerelease = prereleaseFlag.parse(process.env.ENABLE_PRERELEASE_FEATURES)
-    if (inspect && !prerelease)
-      throw new Error('--viewer-policy requires ENABLE_PRERELEASE_FEATURES=true')
-    const board = await loadBoardConfig(
-      resolve(requiredOption('--board-config')),
-      undefined,
-      boardContractFor(prerelease),
-    )
-    deriveValidatedAllowlist(board)
-    console.log(
-      JSON.stringify(
-        { valid: true, viewerPolicy: viewerPolicyReport(board.auth, inspect) },
-        null,
-        inspect ? 2 : undefined,
-      ),
-    )
+    console.log(await validateCommand(args))
   } else if (args[0] === 'doctor') {
     const parametersPath =
       option('--parameters', 'aws-dashboard-parameters.json') ?? 'aws-dashboard-parameters.json'

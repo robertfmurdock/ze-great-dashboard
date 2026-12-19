@@ -14,6 +14,7 @@ import {
   test,
 } from '@playwright/test'
 import { parse } from 'yaml'
+import { pack, version } from '../scripts/published/fixtures.mjs'
 
 const dashboardOrigin = new URL(process.env.PW_TEST_HTTP_ORIGIN ?? 'http://127.0.0.1')
 const publicHost = new URL(process.env.PW_TEST_ORIGIN ?? 'http://public.dashboard.test').host
@@ -444,26 +445,7 @@ async function serveWidgetDashboard(page: Page, request: APIRequestContext) {
 }
 
 async function packagedRelease(directory: string, example = 'release') {
-  const client = join(directory, 'client.tgz')
-  execFileSync(
-    process.execPath,
-    [
-      'scripts/publish-packages.mjs',
-      '--no-build',
-      '--pack',
-      client,
-      '--pack',
-      join(directory, 'aws.tgz'),
-    ],
-    {
-      env: {
-        ...process.env,
-        RELEASE_VERSION: '9.8.7',
-        PUBLISH_STAGING_DIR: join(directory, 'stage'),
-      },
-      stdio: 'pipe',
-    },
-  )
+  const { client } = pack(directory, version)
   execFileSync('tar', ['-xzf', client, '-C', directory, 'package/widgets'])
   const file = (name: string) => join(directory, 'package/widgets', name)
   const config = parse(await readFile(file(`${example}.yaml`), 'utf8'))

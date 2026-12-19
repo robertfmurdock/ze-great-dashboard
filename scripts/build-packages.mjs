@@ -64,11 +64,12 @@ await build({
   outExtension: { '.js': '.mjs' },
 })
 for (const [entry, outfile] of [
-  ['widget-test-host.mjs', join(testing, 'host.mjs')],
-  ['src/lambda.ts', join(directories.aws, 'dist/lambda.mjs')],
+  ['tools/cli.mjs', join(root, 'packages/tools/dist/cli.mjs')],
+  ['server/widget-test-host.mjs', join(testing, 'host.mjs')],
+  ['server/src/lambda.ts', join(directories.aws, 'dist/lambda.mjs')],
 ]) {
   await build({
-    entryPoints: [join(root, 'packages/server', entry)],
+    entryPoints: [join(root, 'packages', entry)],
     bundle: true,
     format: 'esm',
     platform: 'node',

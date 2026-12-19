@@ -1,5 +1,5 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { showWidget } from '@continuous-excellence/ze-great-dashboard-client/testing/dashboard.mjs'
+import { showWidget } from '@continuous-excellence/ze-great-dashboard-tools'
 import { test as base, expect } from '@playwright/test'
 
 const test = base.extend({ showWidget })

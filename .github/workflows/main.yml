@@ -114,6 +114,7 @@ jobs:
         run: |
           for package in \
             @continuous-excellence/ze-great-dashboard-client \
+            @continuous-excellence/ze-great-dashboard-tools \
             @continuous-excellence/ze-great-dashboard-aws; do
             published_version="$(npm view "$package@$RELEASE_VERSION" version --prefer-online 2>/dev/null || true)"
             if [ -n "$published_version" ]; then
@@ -126,7 +127,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           RELEASE_VERSION: ${{ steps.version.outputs.version }}
-        run: node scripts/publish-packages.mjs --pack client-package.tgz --pack aws-package.tgz
+        run: node scripts/publish-packages.mjs --pack client-package.tgz --pack aws-package.tgz --pack tools-package.tgz
 
       - name: Log in to GHCR for candidate image
         if: github.ref == 'refs/heads/main' && endsWith(steps.version.outputs.version, '-SNAPSHOT') != true
@@ -328,6 +329,7 @@ jobs:
           path: |
             client-package.tgz
             aws-package.tgz
+            tools-package.tgz
           retention-days: 1
 
   consumer-bootstrap-validation:
@@ -490,11 +492,12 @@ jobs:
         with:
           name: verified-release-candidate
 
-      - name: Publish the same npm tarball
+      - name: Publish the same npm tarballs
         env:
           RELEASE_VERSION: ${{ needs.check.outputs.version }}
         run: |
           node scripts/publish-packages.mjs --publish-tarball client-package.tgz
+          node scripts/publish-packages.mjs --publish-tarball tools-package.tgz
           node scripts/publish-packages.mjs --publish-tarball aws-package.tgz
 
       - name: Confirm the published versions are visible
@@ -505,6 +508,7 @@ jobs:
         run: |
           pending=(
             "@continuous-excellence/ze-great-dashboard-client@$RELEASE_VERSION"
+            "@continuous-excellence/ze-great-dashboard-tools@$RELEASE_VERSION"
             "@continuous-excellence/ze-great-dashboard-aws@$RELEASE_VERSION"
           )
           delay=5
