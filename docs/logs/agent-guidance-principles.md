@@ -787,3 +787,11 @@ cache controls and package size review:
 > ok finally. i agree
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for request widgets.
+
+## Promotion card scope — 2026-12-18
+
+After DASH-24 specified which other widgets should remain in preview, RoB said:
+
+> cards for promoting things dont need to enumerate all the other things that dont get promoted... that might change by the time the card is picked up
+
+Promoted to [AGENTS.md](../../AGENTS.md#feature-incubation).

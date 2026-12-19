@@ -9,15 +9,7 @@ review: design
 ## Outcome
 
 An operator can validate, package and run a `widget-request` panel with
-`ENABLE_PRERELEASE_FEATURES` unset. Today the operator can
-[opt in](../../board-configuration.md#enable-or-roll-back-widgets) on the same
-artifacts, which enables every incubating feature and carries no compatibility
-promise. Graduation makes request widgets available independently. It grants
-no widget access by default.
-
-Keep push widgets and contributor slots in incubation. Their
-[reading grants](DASH-19-widget-reading-grants.md) are separate. Neither
-consumer adoption nor graduation of other widgets is a prerequisite.
+`ENABLE_PRERELEASE_FEATURES` unset. Access still requires an explicit grant.
 
 ## Trust boundary
 
@@ -47,11 +39,8 @@ interpretation. Removing the grant stops new authorized calls after restart.
    [native imports](../archived/DASH-23-widget-lazy-loading.md). Review
    browser requirements, disclosures, failure states and release evidence.
    Prior incubation approvals cover the preview only.
-2. Separate request availability from the shared widget gate. The
-   [viewer check](../../../packages/shared/src/viewer-policy.ts) currently
-   rejects approval outside preview. Require matching approval for supported
-   request grants without changing existing source-only deployments.
-   Preserve the preview checks for other credential uses.
+2. Require matching [viewer approval](../../../packages/shared/src/viewer-policy.ts)
+   for request grants in supported mode. Preserve existing access controls.
 3. Admit request panels to the supported editor schema, validator, packaging,
    startup and runtime. Update author and operator guides for installation,
    migration from preview, revocation and rollback. Follow the
@@ -61,9 +50,8 @@ interpretation. Removing the grant stops new authorized calls after restart.
 
 - Run the packaged incident example against controlled origins with the switch
   omitted, false and true. Verify the same grant, API result, shared runtime,
-  on-demand chart and Security details where available. Prove push panels
-  and slots still fail closed outside preview and existing supported boards
-  without widget grants still work.
+  on-demand chart and Security details where available. Verify that existing
+  supported boards without widget grants still work.
 - Start from a working installation. Change the viewer policy without approval
   and verify startup refusal. Replace the package under the old grant, then
   test revocation and direct POST denial with zero upstream calls. Check that
@@ -76,5 +64,4 @@ interpretation. Removing the grant stops new authorized calls after restart.
 
 Target `[minor]` for newly supported behavior. Require human review for any
 allowlist changes. Record the owner decision and supported scope before
-removing the request gate. Keep the broader [1.0 commitments](../../1.0-commitment.md)
-separate.
+removing the request gate.

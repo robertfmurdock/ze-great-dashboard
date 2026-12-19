@@ -33,7 +33,7 @@ The independent push-reading work still needs source-specific bindings.
   their current pins. A board update alone cannot transfer access to new code.
 
 [DASH-24](work/active/DASH-24-graduate-request-widgets.md) tracks moving
-request widgets to supported status independently of push widgets and slots.
+request widgets to supported status.
 
 ### Shared grant and release checks
 

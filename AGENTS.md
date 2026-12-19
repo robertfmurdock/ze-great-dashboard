@@ -78,6 +78,9 @@ contributor or architecture docs. Retain useful depth there.
 
 ## Feature incubation
 
+Scope promotion cards to the feature being promoted and its acceptance evidence.
+Avoid listing which other features will remain in preview. Their status can change.
+
 Identify unsettled new contracts on their work card. Start them behind the one operator switch
 `ENABLE_PRERELEASE_FEATURES=true`. Name the off/on evidence and owner review needed to graduate.
 Use one build, extend the shared schema, reject disabled input explicitly and guard execution.
