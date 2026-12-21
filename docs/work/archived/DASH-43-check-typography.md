@@ -57,10 +57,32 @@ give timestamps and supporting metadata less visual weight.
 Expect `[patch]` for check presentation only. Keep board configuration, polling,
 provider data, disclosure behavior and typography outside GitHub checks unchanged.
 
-## Plan
+## Result
 
-1. Use `npm run dev` to capture the baseline. Mark where a reader loses track
-   of a check or where secondary text competes with the build result.
-2. Adjust type size, weight, line spacing and gaps where the comparisons
-   show a problem. Bring matched board and detail views to design review
-   and ship the revision with its regression evidence.
+Plain and progress rows now emphasize the check identity and state. Smaller
+context and timing text leaves space for reports. Neighboring disclosures have
+a gap between them, with no gap between a narrow row's identity and preview.
+Expanded text preserves line breaks. The existing evidence and controls remain
+in place.
+
+## Closeout review
+
+After the initial dev capture, repeated the matched comparisons in packaged
+Chromium with immediate missing-check disclosure enabled in the fixture.
+At 405 × 407 (reduced motion) and 620 × 405 (animation enabled), moving the
+failure from Gateway to Tools left status, branch and age aligned. The plain
+summary previously stood out more than its owner. Now the check leads and
+both timestamps sit below the report. On Tools the Gradle task and Browser
+tests shard follow their respective labels. On Release the missing Browser
+tests warning stays above two Gradle providers. Long open reports still scroll.
+
+[Compact provider regression](../../../e2e/github-checks.spec.ts#L225)
+uses the crowded build with a wrapped label. The second provider's preview
+had zero viewport intersection before. The first spacing pass still clipped
+its last line. Moving padding between rows and tightening line height brought
+both previews fully into view. Kept that tighter spacing local to stacked
+rows after the wide three-row case gained two pixels of vertical overflow. The [long task cases](../../../e2e/github-checks.spec.ts#L207)
+check horizontal fit separately. [Opening and keyboard navigation](../../../e2e/github-checks.spec.ts#L283)
+cover the first task, long path wrapping, End and focus return. These checks
+protect geometry and access. The hierarchy assessment is visual and specific
+to the compared layouts.

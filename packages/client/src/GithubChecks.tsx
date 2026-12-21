@@ -36,7 +36,9 @@ export function GithubChecks({
         </details>
       )}
       {evidence.missingNames.map((name) => (
-        <PanelHint key={name}>⚠ Check not found: {name}</PanelHint>
+        <PanelHint key={name} className={styles.warning}>
+          ⚠ Check not found: {name}
+        </PanelHint>
       ))}
       {evidence.checks.map((check) => {
         const active = ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(
@@ -102,14 +104,14 @@ export function GithubChecks({
               {sharedStatus && <PanelHint>{check.status}</PanelHint>}
               {!duplicate && check.provider && <PanelHint>{check.provider.name}</PanelHint>}
               {check.title && check.title !== check.name && <PanelHint>{check.title}</PanelHint>}
-              {check.summary && <p>{check.summary}</p>}
+              {check.summary && <p className={styles.report}>{check.summary}</p>}
               {metadata}
             </details>
           )
         }
         return (
-          <div key={check.id}>
-            <PanelHint>
+          <div key={check.id} className={styles.plain}>
+            <PanelHint className={styles.identity}>
               {identity}
               {check.provider ? ` · ${check.provider.name}` : ''}
             </PanelHint>
@@ -117,7 +119,7 @@ export function GithubChecks({
             {check.summary && (
               <details>
                 <summary>Check summary</summary>
-                <p>{check.summary}</p>
+                <p className={styles.report}>{check.summary}</p>
               </details>
             )}
             {metadata}
@@ -125,7 +127,9 @@ export function GithubChecks({
         )
       })}
       {evidence.moreRunsReported && (
-        <PanelHint>⚠ More checks were reported; this list is incomplete.</PanelHint>
+        <PanelHint className={styles.warning}>
+          ⚠ More checks were reported; this list is incomplete.
+        </PanelHint>
       )}
     </section>
   )

@@ -222,6 +222,20 @@ test.describe('commit check progress', () => {
         },
       }))
   }
+  test('fits both provider reports below a missing check warning on a compact build', ({ page }) =>
+    mint({
+      setup: () =>
+        stubCrowdedBuild(page, gradleReport(':tools-tests:tagger:build'), 'Shard 3 of 8 · Firefox'),
+      exercise: () => page.goto('/'),
+      verify: async (_, { build }) => {
+        await expect(build.getByText(/Check not found: Browser tests/)).toBeInViewport({ ratio: 1 })
+        for (const provider of ['Provider', 'Build service']) {
+          const row = build.locator('summary').filter({ hasText: provider })
+          await expect(row.getByRole('note')).toBeInViewport({ ratio: 1 })
+        }
+      },
+    }))
+
   const task = ':tools-tests:tagger:test'
   const path = `:tools:${'subproject'.repeat(14)}:build`
   const last = 'Finished collecting task results'
@@ -730,19 +744,31 @@ function gradleReport(task: string) {
   return `### Running now\n- \`${task}\` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- \`:app:compileKotlin — from cache\``
 }
 
-async function stubCrowdedBuild(page: Page, summary: string) {
+async function stubCrowdedBuild(page: Page, summary: string, secondReport?: string) {
   await page.setViewportSize({ width: 1700, height: 1440 })
   const now = Date.now()
   await page.clock.setFixedTime(now)
   const observedAt = new Date(now).toISOString()
   const commit = '60d68b8'.padEnd(40, '0')
   const name = 'Gradle'
+  const checks = runningChecks(observedAt, commit, { [name]: summary })
+  const missingNames = secondReport ? ['Browser tests'] : []
+  if (secondReport) {
+    const [first] = checks.checks
+    if (!first) throw new Error('Expected a Gradle check')
+    checks.checks.push({
+      ...first,
+      id: '2',
+      provider: { id: '2', name: 'Build service', slug: 'build' },
+      summary: secondReport,
+    })
+  }
   const panel = {
     id: 'ze-great-tools-build',
     label: 'ze-great-tools-build (main)',
     type: 'pipeline-status',
     running_animation: 'falling-shapes',
-    github_checks: { names: [name], progress: [name] },
+    github_checks: { names: [name, ...missingNames], progress: [name], defer_missing: false },
     position: { x: 0, y: 0, w: 3, h: 4 },
   }
   await stubDashboard(page, {
@@ -775,7 +801,7 @@ async function stubCrowdedBuild(page: Page, summary: string) {
         observedAt,
         signal: { type: 'test-count', status: 'pending' },
       },
-      githubChecks: runningChecks(observedAt, commit, { [name]: summary }),
+      githubChecks: { ...checks, missingNames },
     },
     'ze-great-dashboard-build': {
       ...running,

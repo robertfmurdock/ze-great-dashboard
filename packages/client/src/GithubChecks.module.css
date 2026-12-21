@@ -6,7 +6,25 @@
 .checks details {
   font-size: 0.8em;
 }
+.checks .warning,
+.checks .identity {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+.plain {
+  padding-block: 0.2em;
+  font-size: 0.88em;
+}
+.plain .identity {
+  font-size: 0.82em;
+}
+.plain summary {
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
 .context {
+  font-size: 0.84em;
+  line-height: 1.15;
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.65em;
@@ -16,7 +34,7 @@
   align-items: baseline;
   gap: 0.55em;
   cursor: pointer;
-  padding-block: 0.15em;
+  padding-block: 0.12em;
   min-height: 24px;
 }
 .row > summary::-webkit-details-marker {
@@ -30,27 +48,28 @@
 .row[open] > summary::after {
   content: "⌄";
 }
-.row[open] .progress {
-  display: none;
-}
 .row > summary:hover,
 .row > summary:focus-visible {
   background: var(--edge);
   outline-offset: -2px;
 }
-.identity {
-  color: var(--ink-secondary);
-  font-size: 0.9em;
+.row .identity {
+  font-size: 0.88em;
   flex: 0 0 8em;
   max-width: 45%;
 }
 .progress {
-  line-height: 1.35;
+  font-size: 0.87em;
+  line-height: 1.15;
+  color: var(--ink-secondary);
   min-width: 0;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+.row[open] .progress {
+  display: none;
 }
 .progress strong {
   display: inline-block;
@@ -60,16 +79,26 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.row > p {
+.report {
+  line-height: 1.3;
   white-space: pre-wrap;
   margin: 0.25em 0;
 }
 @container panel (width < 25em) {
-  .row > summary {
-    flex-wrap: wrap;
-    gap: 0.1em;
+  .context,
+  .progress {
+    line-height: 1.1;
   }
-  .identity {
+  .row + .row {
+    margin-top: 0.2em;
+  }
+  .row > summary {
+    padding-block: 0;
+    line-height: 1.05;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+  .row .identity {
     flex-basis: auto;
     max-width: 90%;
   }
