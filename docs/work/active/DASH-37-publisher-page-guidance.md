@@ -23,9 +23,16 @@ problem. Keep private policy details out of the warning. Preserve the refusal.
 [WidgetRequestPanel](../../../packages/client/src/WidgetRequestPanel.tsx)
 currently combines both cases. Explain a shared origin first, since a grant
 cannot fix it. Otherwise say Dashboard couldn't confirm page approval.
-Direct viewers to Security → External widgets when available and to the
-board administrator otherwise. Keep a short warning with a glyph on the wall
-and make longer instructions accessible by keyboard and touch.
+Keep a short warning with a glyph and a pointer to Warnings on the panel.
+
+The [footer](../../../packages/client/src/App.tsx) currently shows
+[Layout warnings](../../../packages/client/src/LayoutWarning.tsx) only for
+layout issues. Let the same entry open board warnings for either kind of
+problem. Group widget warnings by affected panel and show the specific remedy
+there, including Security → External widgets when available or the board
+administrator otherwise. Keep layout explanations and downloads in their own
+section. Derive the panel and warning from the same public decision so they
+agree even when Security details is unavailable.
 
 ## Evidence
 
@@ -37,8 +44,14 @@ for that panel. Exercise a same-origin URL separately and check the remedy
 calls for a dedicated publisher origin. Neither case should expose credentials
 or claim the publisher refused the viewer.
 
+On a valid layout with one denied page, open Warnings by keyboard and touch.
+Find the panel and next step without layout repair advice. Add an overlap
+and check both sections, the count and layout downloads. Reload with page
+approval restored and verify only the layout issue remains. A clean board
+needs no warning control.
+
 ## Plan
 
-Compare current and proposed warnings in compact and wall layouts.
+Compare current and proposed panel and footer warnings in compact and wall layouts.
 Ship the panel fix and updated tests together under both preview settings,
 retaining rejection of disabled widget input. No permission changes.
