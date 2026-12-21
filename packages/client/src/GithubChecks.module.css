@@ -1,19 +1,15 @@
 .checks {
-  max-height: 10em;
   min-height: 2em;
   overflow: auto;
   overflow-wrap: anywhere;
 }
-.checks:has(.context) {
-  max-height: none;
+.checks details {
+  font-size: 0.8em;
 }
 .context {
   display: flex;
   flex-wrap: wrap;
   column-gap: 0.65em;
-}
-.row {
-  font-size: 0.8em;
 }
 .row > summary {
   display: flex;

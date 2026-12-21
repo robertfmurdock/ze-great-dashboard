@@ -737,7 +737,7 @@ async function arrangeBuildMotion(page: Page, reducedMotion: 'reduce' | 'no-pref
         refresh: '1s',
         running_refresh: '1s',
         running_animation: 'telemetry-bloom',
-        position: { x: 0, y: 0, w: 8, h: 5 },
+        position: { x: 0, y: 0, w: 2, h: 5 },
       },
     ],
   })

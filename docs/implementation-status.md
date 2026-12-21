@@ -82,6 +82,7 @@ locally. The current implementation includes:
 - A bounded panel endpoint; the browser supplies a board and panel id, never an arbitrary URL.
 - GitHub Actions `pipeline-status` panels with normalized status, source links, timestamps, cache
   validator forwarding, and explicit upstream error envelopes.
+  [Build panels](work/archived/DASH-42-build-panel-layout.md#result) group branch, timing and age above optional check reports.
 - Opt-in named GitHub checks on a selected Actions run's commit, with bounded check reads and
   incomplete or unavailable evidence disclosed alongside the workflow result.
   [Selected running check previews](work/archived/DASH-16-github-check-progress.md#result) are supported and opt-in.

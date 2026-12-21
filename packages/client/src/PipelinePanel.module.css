@@ -94,10 +94,20 @@
 }
 
 .facts {
-  display: flex;
+  display: var(--build-facts, contents);
   align-items: center;
   flex-wrap: wrap;
   column-gap: 0.65em;
+}
+.facts[data-compact] {
+  display: flex;
+}
+/* The size-contained signal field needs the panel column's remaining height. */
+.facts:has(> [data-running-progress="signal-field"]) {
+  display: contents;
+}
+.facts:empty {
+  display: none;
 }
 .facts > * {
   min-width: 0;
@@ -105,4 +115,35 @@
 
 .facts > [data-running-progress="runway"] {
   flex-basis: 100%;
+}
+
+@container panel (min-width: 22rem) and (min-height: 10rem) {
+  :global([data-panel-content]):has(> .buildStatus) {
+    --build-facts: flex;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.2em;
+    /* Let checks use the full width below the corner actions. */
+    padding-inline-end: 0;
+  }
+
+  :global([data-panel-content]) > :global([data-panel-anchor="identity"]):has(+ .buildStatus),
+  :global([data-panel-content]) > .buildStatus,
+  .facts:first-child {
+    padding-inline-end: 2.25em;
+  }
+
+  :global([data-panel-content]) > .buildStatus + .details {
+    display: contents;
+  }
+
+  :global([data-panel-content]) > .buildStatus[data-panel-anchor] {
+    display: block;
+    align-self: stretch;
+  }
+
+  .buildStatus :global(.screen-reader-only) {
+    all: unset;
+  }
 }

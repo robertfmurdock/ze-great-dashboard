@@ -43,3 +43,13 @@ The correction is intentionally an opt-in artifact rather than an automatic live
 normalized coordinates describe a legal approximation of the current visible composition, not a
 claim that the browser secretly moved panels. Panels without explicit positions remain untouched
 because CSS auto-placement does not expose a stable `{ x, y, w, h }` rectangle to serialize.
+
+## 2026-12-21 — Build panel anchors
+
+[DASH-42](../work/archived/DASH-42-build-panel-layout.md) found that the
+presence of checks selected a different layout for the whole build. Even
+running tiles could reserve 12ch vertically because the timing element's
+flex basis ran along the column. Use the panel's available size to group
+the core readings horizontally and let checks grow beneath them. Keep
+the legacy signal field in the outer column. Its size containment collapsed
+the visual to 2 px inside a content-sized row.

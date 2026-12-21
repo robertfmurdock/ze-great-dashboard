@@ -42,9 +42,11 @@ and access to check details as the panel fills.
 The board author selects evidence on a GitHub Actions `pipeline-status`
 panel in [board config](../../../packages/shared/src/board-config.ts).
 The server reads the configured evidence. [PipelinePanel](../../../packages/client/src/PipelinePanel.tsx)
-arranges it inside PanelFrame. Compare the settled layouts first. Decide which
-landmarks stay put, how groups expand and when space warrants reflow.
-Then check [layout motion](../../motion-design.md) within a configuration.
+arranges it inside PanelFrame. The [panel styles](../../../packages/client/src/PipelinePanel.module.css)
+group branch, timing and age directly after status. Activity and tests follow.
+[GithubChecks](../../../packages/client/src/GithubChecks.tsx) pairs commit and
+observation time above the scrollable reports. [Layout motion](../../motion-design.md)
+bridges shared elements that still move when status changes.
 
 ## Evidence
 
@@ -81,10 +83,54 @@ board configuration semantics and other panel layouts unchanged.
 
 ## Plan
 
-1. The implementer captures the configuration sequence and mixed board with
-   `npm run dev`. Mark where viewers have to relocate information or lose
-   sight of a failure. Use those observations to sketch and explain the
-   proposed visual rules before choosing a layout.
-2. Revise the build panel and bring before-and-after views of both the sequence
-   and the whole board to design review. Ship the revision and regression
-   check together.
+Closed with the presentation change and browser regression in one patch.
+
+## Execution log
+
+On 2026-12-21, adding a single check switched completed builds out of the
+centered status band. Progress then changed how timing wrapped. The running
+branch moved down 122 px on the first check. See the
+[layout log](../../logs/layout-resolution-log.md#2026-12-21--build-panel-anchors).
+
+## Closeout review
+
+### Test walkthrough
+
+[keeps completed status and timing aligned when one build adds a check](../../../e2e/github-checks.spec.ts#L78)
+renders two equal tiles with the same passed build. Only one adds Gradle.
+With that check visible, the old status tops differed by 100.3 px in packaged
+Chromium. The new status and duration tops match. Earlier tests checked
+individual readings in isolation and missed the change between neighbors.
+
+[The overdue task cases](../../../e2e/github-checks.spec.ts#L207) still require
+the task, activity, timing and age over a full field. The
+[glide and retargeting tests](../../../e2e/running-animations.spec.ts#L844)
+use two columns because the old eight-column example now stays still.
+The narrower case still exercises motion, interruption, focus and reduced motion.
+
+### Design review
+
+Reviewed schema-validated boards with controlled readings at 1700 × 1440
+and 2560 × 1440. In the eight configurations above, the revised status
+started 52 and 56 px from the tile top respectively. Branch started at
+101 and 107 px. Age wrapped under timing in the smaller tile. Contributors
+added a corner action. Checks grew below the reading, progress replaced
+the verbose report with its preview and tests occupied the activity row.
+On mixed boards the Failed glyph and word moved from Gateway to Billing
+on the same scan line. The long Tools task remained secondary. This is
+visual judgment without a timed user study.
+
+With the same configuration, checks disappeared, returned alongside 1,248
+tests, gained an association warning and finished in failure. Source focus
+and status and branch positions held with motion at the smaller size and
+reduced motion at the wider size. Review exposed a clipped task under the
+warning. Giving checks the full width below the actions kept both names
+and the long task visible. Longer reports still scroll.
+
+## Result
+
+Signal tiles with at least 22rem of inner width and 10rem of inner height
+show the status word alongside its glyph and align the core readings
+regardless of selected details. Smaller tiles keep their compact treatments.
+Titles and long values can still wrap. Polling, source data and board inputs
+are unchanged.

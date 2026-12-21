@@ -6,7 +6,7 @@ import {
   type RunningAnimation,
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
-import { type ReactNode, useId, useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { ContributorSlot } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
@@ -208,7 +208,7 @@ function PipelineSignalPanel({
         ) : undefined
       }
     >
-      <div data-panel-anchor="status">
+      <div className={styles.buildStatus} data-panel-anchor="status">
         <PanelStatus
           status={signal.status}
           glyph={presentation.glyph}
@@ -217,27 +217,7 @@ function PipelineSignalPanel({
         />
       </div>
       <PanelEvidence className={styles.details} anchor="evidence">
-        <PipelineFacts compact={compact}>
-          {signal.status === 'running' && (
-            <PanelMetadata
-              glyph="⚙"
-              label="Activity"
-              value={formatPipelineActivity(signal.activity)}
-              compact={{ kind: 'glyph-only' }}
-              title={`Activity: ${formatPipelineActivity(signal.activity)}`}
-              className={styles.activity}
-            />
-          )}
-          {signal.testResults && (
-            <RunTestResults
-              envelope={signal.testResults}
-              direction={testDirection}
-              motionId="tests"
-            />
-          )}
-        </PipelineFacts>
-        {checks && <GithubChecks evidence={checks} progress={progress} />}
-        <PipelineFacts compact={compact}>
+        <div className={styles.facts} data-compact={compact || undefined}>
           {signal.branch && (
             <PanelMetadata
               glyph="⎇"
@@ -276,16 +256,32 @@ function PipelineSignalPanel({
             runStartedAt={signal.runStartedAt}
             motionId="age"
           />
-        </PipelineFacts>
+        </div>
+        <div className={styles.facts} data-compact={compact || undefined}>
+          {signal.status === 'running' && (
+            <PanelMetadata
+              glyph="⚙"
+              label="Activity"
+              value={formatPipelineActivity(signal.activity)}
+              compact={{ kind: 'glyph-only' }}
+              title={`Activity: ${formatPipelineActivity(signal.activity)}`}
+              className={styles.activity}
+            />
+          )}
+          {signal.testResults && (
+            <RunTestResults
+              envelope={signal.testResults}
+              direction={testDirection}
+              motionId="tests"
+            />
+          )}
+        </div>
+        {checks && <GithubChecks evidence={checks} progress={progress} />}
         {updateHealth && <UpdateHealth health={updateHealth} />}
         {slot}
       </PanelEvidence>
     </PanelFrame>
   )
-}
-
-function PipelineFacts({ compact, children }: { compact: boolean; children: ReactNode }) {
-  return compact ? <div className={styles.facts}>{children}</div> : children
 }
 
 function selectDefaultRunningAnimation(previousAnimation?: RunningAnimation) {

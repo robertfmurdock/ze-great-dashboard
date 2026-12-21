@@ -22,18 +22,16 @@ export function GithubChecks({
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: The named scroll region must be keyboard scrollable.
     <section aria-label="GitHub checks" className={styles.checks} tabIndex={0}>
-      {compact ? (
-        <div className={styles.context}>
-          <PanelHint>Last reported · {commit}</PanelHint>
-          {sharedStatus && <PanelHint>◌ in_progress</PanelHint>}
-          {observed}
-        </div>
-      ) : (
-        <PanelHint>Checks for commit {commit}</PanelHint>
-      )}
+      <div className={styles.context}>
+        <PanelHint>
+          {compact ? 'Last reported ·' : 'Checks for commit'} {commit}
+        </PanelHint>
+        {sharedStatus && <PanelHint>◌ in_progress</PanelHint>}
+        {observed}
+      </div>
       {evidence.ambiguousWorkflowRuns && (
         <details>
-          <summary>⚠ Check-to-run association is unclear</summary>
+          <summary>⚠ Run association is unclear</summary>
           <p>Multiple workflow runs share this commit; checks may belong to another run.</p>
         </details>
       )}
@@ -129,7 +127,6 @@ export function GithubChecks({
       {evidence.moreRunsReported && (
         <PanelHint>⚠ More checks were reported; this list is incomplete.</PanelHint>
       )}
-      {!compact && observed}
     </section>
   )
 }

@@ -75,6 +75,64 @@ test('opens check activity and source details on a pipeline panel', ({ page }) =
     },
   }))
 
+test('keeps completed status and timing aligned when one build adds a check', ({ page }) =>
+  mint({
+    setup: async () => {
+      await page.setViewportSize({ width: 1700, height: 1440 })
+      const observedAt = new Date().toISOString()
+      const panels = ['basic', 'checked'].map((id, index) => ({
+        id,
+        type: 'pipeline-status',
+        position: { x: index * 3, y: 0, w: 3, h: 4 },
+      }))
+      const checks = runningChecks(observedAt, 'a'.repeat(40), { Gradle: 'Done' })
+      const githubChecks = {
+        ...checks,
+        checks: checks.checks.map((check) => ({
+          ...check,
+          status: 'completed',
+          conclusion: 'success',
+          completedAt: observedAt,
+        })),
+      }
+      const signal = {
+        type: 'pipeline-status',
+        status: 'passed',
+        rawStatus: 'success',
+        name: 'Build',
+        branch: 'main',
+        durationMs: 517000,
+      }
+      await stubDashboard(page, {
+        panels: [panels[0], { ...panels[1], github_checks: { names: ['Gradle'] } }],
+      })
+      await page.route('**/api/panel/**', (route) => {
+        const panelId = new URL(route.request().url()).pathname.split('/').at(-1)
+        return route.fulfill({
+          json: {
+            panelId,
+            state: 'ok',
+            observedAt,
+            link: 'https://example.com/build',
+            signal: panelId === 'basic' ? signal : { ...signal, githubChecks },
+          },
+        })
+      })
+    },
+    exercise: () => page.goto('/'),
+    verify: async () => {
+      const checks = page.getByRole('region', { name: 'GitHub checks' })
+      await expect(checks.getByText(/Gradle ·/)).toBeInViewport()
+      for (const reading of [page.locator('[data-panel-status]'), page.getByText('Took 8m 37s')]) {
+        await expect(reading).toHaveCount(2)
+        const [basic, checked] = await reading.evaluateAll((nodes) =>
+          nodes.map((node) => node.getBoundingClientRect().top),
+        )
+        expect(checked).toBeCloseTo(basic ?? NaN, 0)
+      }
+    },
+  }))
+
 test.describe('commit check progress', () => {
   test('keeps runway timing separate from age after the first check registers', ({ page }) =>
     mint({
