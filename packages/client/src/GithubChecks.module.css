@@ -12,20 +12,25 @@
   font-weight: 600;
 }
 .plain {
-  padding-block: 0.2em;
-  font-size: 0.88em;
+  font-size: 0.8em;
+  line-height: 1.2;
+  padding-block: 0.15em;
 }
-.plain .identity {
-  font-size: 0.82em;
+.plain > summary {
+  padding-inline: 0.3em;
+}
+.plain + .plain {
+  border-top: 1px solid var(--edge);
+}
+.title {
+  display: block;
+  font-size: 0.9em;
+  color: var(--ink-secondary);
 }
 .event time {
   display: inline-block;
   max-width: 100%;
   font-size: 0.83em;
-}
-.plain summary {
-  color: var(--ink-secondary);
-  cursor: pointer;
 }
 .context {
   font-size: 0.84em;
@@ -34,7 +39,7 @@
   flex-wrap: wrap;
   column-gap: 0.65em;
 }
-.row > summary {
+.disclosure > summary {
   display: flex;
   align-items: baseline;
   gap: 0.55em;
@@ -42,21 +47,16 @@
   padding-block: 0.12em;
   min-height: 24px;
 }
-.row > summary::-webkit-details-marker {
+.disclosure > summary::-webkit-details-marker {
   display: none;
 }
-.row > summary::after {
+.disclosure > summary::after {
   content: "›";
   margin-left: auto;
   color: var(--ink-secondary);
 }
-.row[open] > summary::after {
+.disclosure[open] > summary::after {
   content: "⌄";
-}
-.row > summary:hover,
-.row > summary:focus-visible {
-  background: var(--edge);
-  outline-offset: -2px;
 }
 .row .identity {
   font-size: 0.88em;
@@ -118,4 +118,9 @@
 .original > summary {
   color: var(--ink-secondary);
   cursor: pointer;
+}
+.disclosure > summary:hover,
+.disclosure > summary:focus-visible {
+  background: var(--edge);
+  outline-offset: -2px;
 }

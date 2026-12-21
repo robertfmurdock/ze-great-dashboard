@@ -62,10 +62,13 @@ test('opens check activity and source details on a pipeline panel', ({ page }) =
         }),
       )
       await page.goto('/')
-      return { check }
+      const disclosure = page.locator('summary').filter({ hasText: check.name })
+      await disclosure.focus()
+      return { check, disclosure }
     },
-    exercise: async () => page.getByText('Check summary').click(),
-    verify: async (_, { check }) => {
+    exercise: () => page.keyboard.press('Enter'),
+    verify: async (_, { check, disclosure }) => {
+      await expect(disclosure).toBeFocused()
       await expect(page.getByText(check.title)).toBeVisible()
       await expect(page.getByText(check.summary)).toBeVisible()
       await expect(page.getByRole('link', { name: `View ${check.name} details` })).toHaveAttribute(
@@ -236,6 +239,60 @@ test.describe('commit check progress', () => {
       },
     }))
 
+  test.describe('plain check details', () => {
+    test.use({ hasTouch: true })
+    test('taps the provider to open a long report below the warning', ({ page }) =>
+      mint({
+        setup: async () => {
+          const { build } = await stubCrowdedBuild(
+            page,
+            `First task\n${'long:'.repeat(45)}\nFinal task`,
+            'Second report',
+            'failure',
+          )
+          await page.goto('/')
+          return { build }
+        },
+        exercise: ({ build }) => build.getByText('✕ Gradle · failure · Provider').tap(),
+        verify: async (_, { build }) => {
+          await expect(build.getByText(/Check not found: Browser tests/)).toBeInViewport({
+            ratio: 1,
+          })
+          const report = build.getByText(/Final task/)
+          expect(await reportLines(report, 'First task')).toMatchObject({
+            visible: true,
+            fits: true,
+          })
+          await expect(build.getByText('Second report')).toBeHidden()
+        },
+      }))
+    for (const first of ['failure', 'success'] as const) {
+      test(`fits plain Gradle identities with ${first} first`, ({ page }) =>
+        mint({
+          setup: () => stubCrowdedBuild(page, gradle, 'Second report', first),
+          exercise: () => page.goto('/'),
+          verify: async (_, { build }) => {
+            await expect(build.getByText(/Check not found: Browser tests/)).toBeInViewport({
+              ratio: 1,
+            })
+            expect((await build.boundingBox())?.width).toBeCloseTo(405, 0)
+            expect((await build.boundingBox())?.height).toBeCloseTo(407, 0)
+            const identities =
+              first === 'failure'
+                ? [
+                    '✕ Gradle · failure · Provider',
+                    '✓ Gradle · success · Build service integration team',
+                  ]
+                : [
+                    '✓ Gradle · success · Provider',
+                    '✕ Gradle · failure · Build service integration team',
+                  ]
+            for (const identity of identities)
+              await expect(build.getByText(identity, { exact: true })).toBeInViewport({ ratio: 1 })
+          },
+        }))
+    }
+  })
   const task = ':tools-tests:tagger:test'
   const path = `:tools:${'subproject'.repeat(14)}:build`
   const last = 'Finished collecting task results'
@@ -748,7 +805,12 @@ function gradleReport(task: string) {
   return `### Running now\n- \`${task}\` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- \`:app:compileKotlin — from cache\``
 }
 
-async function stubCrowdedBuild(page: Page, summary: string, secondReport?: string) {
+async function stubCrowdedBuild(
+  page: Page,
+  summary: string,
+  secondReport?: string,
+  plainFirstResult?: 'failure' | 'success',
+) {
   await page.setViewportSize({ width: 1700, height: 1440 })
   const now = Date.now()
   await page.clock.setFixedTime(now)
@@ -763,7 +825,11 @@ async function stubCrowdedBuild(page: Page, summary: string, secondReport?: stri
     checks.checks.push({
       ...first,
       id: '2',
-      provider: { id: '2', name: 'Build service', slug: 'build' },
+      provider: {
+        id: '2',
+        name: plainFirstResult ? 'Build service integration team' : 'Build service',
+        slug: 'build',
+      },
       summary: secondReport,
     })
   }
@@ -772,7 +838,11 @@ async function stubCrowdedBuild(page: Page, summary: string, secondReport?: stri
     label: 'ze-great-tools-build (main)',
     type: 'pipeline-status',
     running_animation: 'falling-shapes',
-    github_checks: { names: [name, ...missingNames], progress: [name], defer_missing: false },
+    github_checks: {
+      names: [name, ...missingNames],
+      progress: plainFirstResult ? undefined : [name],
+      defer_missing: false,
+    },
     position: { x: 0, y: 0, w: 3, h: 4 },
   }
   await stubDashboard(page, {
@@ -805,7 +875,21 @@ async function stubCrowdedBuild(page: Page, summary: string, secondReport?: stri
         observedAt,
         signal: { type: 'test-count', status: 'pending' },
       },
-      githubChecks: { ...checks, missingNames },
+      githubChecks: {
+        ...checks,
+        missingNames,
+        checks: plainFirstResult
+          ? checks.checks.map((check, i) => ({
+              ...check,
+              status: 'completed',
+              conclusion:
+                i === 0 ? plainFirstResult : plainFirstResult === 'failure' ? 'success' : 'failure',
+              startedAt: new Date(now - 60000).toISOString(),
+              completedAt: observedAt,
+              detailsLink: `https://example.com/${check.id}`,
+            }))
+          : checks.checks,
+      },
     },
     'ze-great-dashboard-build': {
       ...running,

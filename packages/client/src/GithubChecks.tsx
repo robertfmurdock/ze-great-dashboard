@@ -66,9 +66,7 @@ export function GithubChecks({
             {!completed && check.conclusion && ` · ${check.conclusion}`}
           </>
         )
-        const title = check.title && check.title !== check.name && (
-          <PanelHint>{check.title}</PanelHint>
-        )
+        const title = check.title !== check.name && check.title
         const metadata = (
           <>
             {check.startedAt && <CheckEvent label="Check started" value={check.startedAt} />}
@@ -86,7 +84,7 @@ export function GithubChecks({
           )
 
           return (
-            <details key={check.id} className={styles.row}>
+            <details key={check.id} className={`${styles.disclosure} ${styles.row}`}>
               <summary>
                 <span className={styles.identity}>
                   {identity}
@@ -96,27 +94,35 @@ export function GithubChecks({
               </summary>
               {sharedStatus && <PanelHint>{check.status}</PanelHint>}
               {!duplicate && check.provider && <PanelHint>{check.provider.name}</PanelHint>}
-              {title}
+              {title && <PanelHint>{title}</PanelHint>}
               {check.summary && <CheckReport summary={check.summary} />}
               {metadata}
             </details>
           )
         }
-        return (
-          <div key={check.id} className={styles.plain}>
-            <PanelHint className={styles.identity}>
+        const label = (
+          <span>
+            <span className={styles.identity}>
               {identity}
-              {check.provider ? ` · ${check.provider.name}` : ''}
-            </PanelHint>
-            {title}
-            {check.summary && (
-              <details>
-                <summary>Check summary</summary>
-                <CheckReport summary={check.summary} />
-              </details>
-            )}
+              {check.provider && ` · ${check.provider.name}`}
+            </span>
+            {title && <span className={styles.title}>{title}</span>}
+          </span>
+        )
+        const report = check.summary?.trim() && <CheckReport summary={check.summary} />
+        if (!report && !check.startedAt && !check.completedAt && !check.detailsLink)
+          return (
+            <div key={check.id} className={styles.plain}>
+              {label}
+            </div>
+          )
+
+        return (
+          <details key={check.id} className={`${styles.disclosure} ${styles.plain}`}>
+            <summary>{label}</summary>
+            {report}
             {metadata}
-          </div>
+          </details>
         )
       })}
       {evidence.moreRunsReported && (

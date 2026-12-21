@@ -339,7 +339,8 @@ boards:
 ```
 
 The selected workflow run supplies the commit. The panel shows matching checks from any provider,
-including their status, conclusion, title, summary, timestamps, and source link when available.
+including their status, conclusion and distinct title. Open a check row to see its report,
+start and finish times and source link when available. Rows without details stay static.
 Names match exactly; choose external checks deliberately to avoid repeating Actions jobs already
 shown elsewhere. Checks remain evidence about the commit, not proof that the selected workflow
 produced them. A warning appears when the workflow response reveals another run for the same
@@ -392,7 +393,7 @@ setting and turn off `ENABLE_PRERELEASE_FEATURES` after upgrading.
 #### Preview selected check summaries
 
 Before putting summaries on a wall, review what each producer writes. Task names, paths and
-other project details normally behind **Check summary** will be visible to passersby.
+other project details normally inside a collapsed check row will be visible to passersby.
 Use the standard board schema. Replace the build panel's `github_checks` block above
 with this one.
 

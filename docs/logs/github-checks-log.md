@@ -140,3 +140,11 @@ RoB chose delayed warnings as the supported default. The current Coupling board
 selects Gradle without a timing preference. It remains valid and will wait for
 completion. The panel applies the default so the board and reading scope need
 no added field. Explicit false restores the previous display after upgrade.
+
+### 2026-12-21 — Plain checks on compact builds
+
+The compact progress test passed while plain rows with two timestamps
+pushed a second provider out of view. Progress already folded those events.
+[DASH-47](../work/archived/DASH-47-plain-check-details.md#closeout-review)
+exercises both result orders without progress. Opening the identity keeps
+both targets visible where a separate Details line lost the second target.

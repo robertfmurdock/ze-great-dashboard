@@ -51,7 +51,7 @@ One `[patch]` for GitHub checks presentation and the board guide.
 
 ## Plan
 
-Complete. [DASH-47](../active/DASH-47-plain-check-details.md) owns plain row placement.
+Complete. [DASH-47](DASH-47-plain-check-details.md) owns plain row placement.
 
 ## Execution log
 

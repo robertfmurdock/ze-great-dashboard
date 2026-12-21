@@ -36,7 +36,7 @@ test(
       render(<GithubChecks evidence={evidence} />)
       return { user, evidence }
     },
-    exercise: ({ user }) => user.click(screen.getByText('Check summary')),
+    exercise: ({ user }) => user.click(screen.getByText(/Analysis · in_progress/)),
     verify: (_, { evidence }) => {
       const check = evidence.checks[0]
       if (!check) throw new Error('Expected arranged check')
@@ -101,6 +101,7 @@ test(
     },
     exercise: ({ evidence }) => render(<GithubChecks evidence={evidence} />),
     verify: () => {
+      expect(screen.queryByRole('group')).toBeNull()
       expect(screen.queryByText('Gradle')).toBeNull()
       expect(screen.getByText('Gradle · integration failed')).toBeTruthy()
       expect(screen.getByText('✓ Gradle · success · Team CI')).toBeTruthy()
@@ -173,6 +174,44 @@ describe('last reported check progress', () => {
     }),
   )
   test(
+    'opens only the selected provider’s report, events and source',
+    mint({
+      setup: () => {
+        const first = {
+          ...run('1', null, 'success'),
+          summary: 'First report',
+          status: 'completed',
+          provider: { id: '1', name: 'Provider', slug: 'provider' },
+          startedAt: '2026-12-11T11:54:00.000Z',
+          completedAt: '2026-12-11T11:58:00.000Z',
+          detailsLink: 'https://example.com/1',
+        }
+        const second = {
+          ...first,
+          id: '2',
+          summary: 'Second report',
+          conclusion: 'failure',
+          provider: { id: '2', name: 'Build service', slug: 'build' },
+          startedAt: '2026-12-11T11:55:00.000Z',
+          completedAt: '2026-12-11T11:59:00.000Z',
+          detailsLink: 'https://example.com/2',
+        }
+        render(<GithubChecks evidence={reports(first, second)} />)
+        return { user: userEvent.setup(), first, second }
+      },
+      exercise: ({ user }) => user.click(screen.getByText(/failure · Build service/)),
+      verify: (_, { first, second }) => {
+        expect(screen.getByText(first.summary).closest('details')?.open).toBe(false)
+        const row = screen.getByText(/failure · Build service/).closest('details')
+        if (!row?.open) throw new Error('Expected Build service details to open')
+        expect(within(row).getByText(second.summary)).toBeTruthy()
+        expect(within(row).getByText(second.startedAt)).toBeTruthy()
+        expect(within(row).getByText(second.completedAt)).toBeTruthy()
+        expect(within(row).getByRole('link').getAttribute('href')).toBe(second.detailsLink)
+      },
+    }),
+  )
+  test(
     'shows only supplied check events for completed checks',
     mint({
       setup: () => {
@@ -185,10 +224,12 @@ describe('last reported check progress', () => {
           startedAt: '2026-12-11T11:54:00.000Z',
           completedAt: '2026-12-11T11:58:00.000Z',
         }
-        return { timed, evidence: reports(completed, timed) }
+        render(<GithubChecks evidence={reports(completed, timed)} />)
+        return { timed, user: userEvent.setup() }
       },
-      exercise: ({ evidence }) => render(<GithubChecks evidence={evidence} />),
+      exercise: ({ user }) => user.click(screen.getByText(/Lint · success/)),
       verify: (_, { timed }) => {
+        expect(screen.getByText(timed.startedAt).closest('details')?.open).toBe(true)
         expect(
           screen.getAllByText(/Check (started|finished)/).map((event) => event.textContent),
         ).toEqual([
@@ -202,13 +243,13 @@ describe('last reported check progress', () => {
   const literal =
     '### Running now\r\n- `:app:test` — 8s  \n\n--scan\n`unfinished\n<img src="/leak"> ![image](/leak)\n- `from cache`\n'
   test(
-    'keeps ambiguous text inert through the final task in Check summary',
+    'keeps ambiguous text inert through the final task in the plain report',
     mint({
       setup: () => {
         render(<GithubChecks evidence={reports(run('1', literal))} />)
         return userEvent.setup()
       },
-      exercise: (user) => user.click(screen.getByText('Check summary')),
+      exercise: (user) => user.click(screen.getByText(/Browser tests · in_progress/)),
       verify: () => {
         const report = screen.getByText('Running now').closest('p')
         expect(report?.textContent).toBe(
