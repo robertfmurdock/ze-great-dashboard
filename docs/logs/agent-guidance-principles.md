@@ -895,7 +895,7 @@ running fields. Inline progress indicators have their own layouts.
 ## Public displays and AWS composition — 2026-12-21
 
 While scoping [DASH-38](../work/archived/DASH-38-display-only-pages.md)
-and [DASH-39](../work/active/DASH-39-public-widget-requests.md), RoB said
+and [DASH-39](../work/archived/DASH-39-public-widget-requests.md), RoB said
 
 > i imagine a public widget would naturally not get any board data, but mayyyybe could be configured to allow it with an opt in. but like the classic kind of public widget might be a weather thing - its not really about status, just a thing they want to show there for aethetics or other reasons
 

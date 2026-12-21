@@ -35,7 +35,7 @@ details use the same permissions. Modules and pages retain their execution check
 
 ## Evidence
 
-- Use the [installed harness](../archived/DASH-30-widget-test-harness.md)
+- Use the [installed harness](DASH-30-widget-test-harness.md)
   with a controlled HTTPS endpoint. A pinned module submits the original POST
   body and renders a changed reply. Observe no Authorization, viewer cookies
   or added board context upstream. Compare a working credentialed grant.
@@ -50,13 +50,13 @@ details use the same permissions. Modules and pages retain their execution check
 ## Delivery
 
 `[minor]` preview only. Existing bearer grants keep their behavior.
-Human allowlist review required.
+RoB approved the allowlist in `7bf5e54` for incubation on 2026-12-21.
 
 ## Plan
 
 RoB approved the grant syntax and unchanged viewer policy on 2026-12-21.
-Review the allowlist diff with RoB before closing. Keep the preview gate until
-separate owner review for graduation.
+Complete for preview. [DASH-24](../active/DASH-24-graduate-request-widgets.md)
+tracks separate owner review for graduation.
 
 ## Execution log
 
@@ -83,3 +83,10 @@ guards and reran the focused tests.
   a revoked credential from silently activating a competing anonymous grant.
   Local HTTPS proves transport only. Operators still need to review what the
   server network can reach and what the service permits.
+
+## Result
+
+Closed on 2026-12-21 after RoB’s allowlist approval. The full check passed
+for `7bf5e54`, including the installed module and page cases above. Operators
+can now grant anonymous upstream access in preview. Existing deployments
+retain their viewer and credential requirements until explicitly reconfigured.
