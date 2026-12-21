@@ -54,7 +54,7 @@ test(
 )
 
 test(
-  'distinguishes completed success, failure and missing conclusions',
+  'pairs each provider with its result and distinguishes unknown from active checks',
   mint({
     setup: () => {
       const common = {
@@ -76,17 +76,37 @@ test(
           ambiguousWorkflowRuns: false,
           missingNames: [],
           checks: [
-            { ...common, id: '1', name: 'Tests', conclusion: 'success' },
-            { ...common, id: '2', name: 'Scan', conclusion: 'failure' },
+            {
+              ...common,
+              id: '1',
+              name: 'Gradle',
+              title: 'Gradle',
+              conclusion: 'success',
+              provider: { id: '4', slug: 'ci', name: 'Team CI' },
+            },
+            {
+              ...common,
+              id: '2',
+              name: 'Gradle',
+              title: 'Gradle · integration failed',
+              conclusion: 'failure',
+              provider: { id: '5', slug: 'build', name: 'Build service' },
+            },
             { ...common, id: '3', name: 'Review', conclusion: null },
+            { ...common, id: '4', name: 'Lint', status: 'queued', conclusion: null },
+            { ...common, id: '5', name: 'Scan', status: 'in_progress', conclusion: null },
           ],
         },
       }
     },
     exercise: ({ evidence }) => render(<GithubChecks evidence={evidence} />),
     verify: () => {
-      expect(screen.getByText(/Tests · completed · success/).textContent).toContain('✓')
-      expect(screen.getByText(/Scan · completed · failure/).textContent).toContain('✕')
+      expect(screen.queryByText('Gradle')).toBeNull()
+      expect(screen.getByText('Gradle · integration failed')).toBeTruthy()
+      expect(screen.getByText('✓ Gradle · success · Team CI')).toBeTruthy()
+      expect(screen.getByText('✕ Gradle · failure · Build service')).toBeTruthy()
+      expect(screen.getByText('◌ Lint · queued')).toBeTruthy()
+      expect(screen.getByText('◌ Scan · in_progress')).toBeTruthy()
       expect(screen.getByText(/Review · completed · unknown/).textContent).toContain('⚠')
     },
   }),
@@ -234,7 +254,7 @@ describe('last reported check progress', () => {
           'Uploading traces',
         )
         expect(screen.queryByText(first.summary ?? '')).toBeNull()
-        expect(screen.getByText(/completed · success/)).toBeTruthy()
+        expect(screen.getByText(/Browser tests · success/)).toBeTruthy()
         expect(screen.getByText('Collecting').closest('details')?.open).toBe(false)
       },
     }),

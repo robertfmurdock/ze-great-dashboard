@@ -44,13 +44,14 @@ export function GithubChecks({
         const active = ['queued', 'in_progress', 'waiting', 'pending', 'requested'].includes(
           check.status,
         )
-        const state = check.status === 'completed' ? (check.conclusion ?? 'unknown') : check.status
+        const completed = check.status === 'completed'
+        const result = completed ? check.conclusion || 'completed · unknown' : check.status
         const glyph = active
           ? '◌'
-          : check.status === 'completed' && state === 'success'
+          : completed && result === 'success'
             ? '✓'
-            : check.status === 'completed' &&
-                (state === 'failure' || state === 'timed_out' || state === 'action_required')
+            : completed &&
+                (result === 'failure' || result === 'timed_out' || result === 'action_required')
               ? '✕'
               : '⚠'
         const featured =
@@ -60,13 +61,12 @@ export function GithubChecks({
         const identity = (
           <>
             {glyph} {check.name}
-            {!sharedStatus && ` · ${check.status}`}
-            {check.conclusion
-              ? ` · ${check.conclusion}`
-              : check.status === 'completed'
-                ? ' · unknown'
-                : ''}
+            {!sharedStatus && ` · ${result}`}
+            {!completed && check.conclusion && ` · ${check.conclusion}`}
           </>
+        )
+        const title = check.title && check.title !== check.name && (
+          <PanelHint>{check.title}</PanelHint>
         )
         const metadata = (
           <>
@@ -103,7 +103,7 @@ export function GithubChecks({
               </summary>
               {sharedStatus && <PanelHint>{check.status}</PanelHint>}
               {!duplicate && check.provider && <PanelHint>{check.provider.name}</PanelHint>}
-              {check.title && check.title !== check.name && <PanelHint>{check.title}</PanelHint>}
+              {title}
               {check.summary && <CheckReport summary={check.summary} />}
               {metadata}
             </details>
@@ -115,7 +115,7 @@ export function GithubChecks({
               {identity}
               {check.provider ? ` · ${check.provider.name}` : ''}
             </PanelHint>
-            {check.title && <PanelHint>{check.title}</PanelHint>}
+            {title}
             {check.summary && (
               <details>
                 <summary>Check summary</summary>

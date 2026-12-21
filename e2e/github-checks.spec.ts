@@ -698,7 +698,7 @@ test.describe('same-name reports on a failed workflow', () => {
       },
       exercise: () => page.clock.fastForward(60000),
       verify: async (_, { disclosure, sibling }) => {
-        await expect(page.getByText(/completed · success/)).toBeInViewport()
+        await expect(disclosure.getByText(/Browser tests · success/)).toBeInViewport()
         await expect(disclosure).toBeFocused()
         await expect(page.getByRole('note', { name: 'Last reported' })).toHaveText([
           sibling.summary,
