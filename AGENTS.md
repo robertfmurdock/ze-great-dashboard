@@ -50,6 +50,14 @@
   exactly the verified tree including tests. The hook checks the working directory. Isolate
   unrelated changes and freeze inputs during checks. Verify accumulated changes together or
   each split independently. Fix failed hooks and retry as a new commit. Check status afterward.
+- Before each commit, including intermediate slices, ask “If this went live now, what
+  would change for existing users, and who authorized that change?”
+- Rehearsal authorizes simulation only. Trace subprocesses and destinations before
+  running delivery code. Exclude live credentials and independently block writes to
+  real registries, repositories and infrastructure. If either safeguard is missing,
+  limit work to inspection or isolated local steps and report the gap.
+  In [the publisher](scripts/publish-packages.mjs), `--publish-tarball` selects
+  simulation by the `-SNAPSHOT` version suffix. Adding `--dry-run` alone is unsafe.
 - Every commit must be immediately releasable regardless of branch, push or card status.
   When consumers must remain unaffected, enforce that in code. Start subjects with release impact
   (`[minor]` feature, `[patch]` user-facing fix, `[none]` no impact). Never defer markers.
@@ -101,6 +109,11 @@ cross-module ordering or surprising intentional behavior. Make test scenarios se
   failure modes under release conditions. Avoid coverage targets, source checks, structural
   duplication and mocks that repeat the implementation. Execute SQL on its engine. Exercise
   shell and deployment I/O. Check syntax alone only for syntax contracts.
+- Before changing a failing expectation or fixture, trace the first meaningful difference.
+  Preserve the behavior the assertion protects, including old inputs when compatibility matters.
+  When implementations share logic, check agreement against an independently worked example.
+- Confirm the intended workload ran during each measurement. Discard comparisons distorted
+  by defects. Repeat under equivalent conditions after an in-scope fix or leave the question open.
 - **Reproduce production and release test misses before fixing.** Add or adapt the smallest
   realistic regression test at the closest meaningful interface. Run red on the prior code
   before editing production, then green with the fix. If reproduction is impractical, record

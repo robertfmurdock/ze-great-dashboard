@@ -10,14 +10,12 @@ honestly. Never reconstruct a plan or a passing result from the archive location
 Gather the delivery commits, including work before the card had an ID. Compare the
 combined diff with the current callers, tests, examples and guides. Account for unrelated
 commits in the range and changes shared with neighboring cards. Start with one ordinary
-user task. Use the same names and order for the flow, component map and walkthrough so
+user task. Use the same names and order for the flow and walkthrough so
 a reader can follow the task without knowing the implementation.
 
-## Draft Closeout review on the card
+## Update Feature flow
 
-Use the following subheadings. Review production design and test clarity separately.
-
-### Component map
+Use the final Feature flow as the component map. Keep one account of the shipped design.
 
 Trace the shipped path from the caller. Link the meaningful components and say what
 changed, what was reused, who calls each one and what passes between them. Keep the
@@ -25,6 +23,10 @@ main handoffs in the diagram and explain branches in the map. Check that every a
 has a supported use. Who decides what can be fetched, what reaches the browser and what
 the viewer sees when the source is partial, stale or wrong? Reconcile the map with the
 owning design and any affected operator guidance.
+
+## Draft Closeout review on the card
+
+Use the following subheadings. Review production design and test clarity separately.
 
 ### Test walkthrough
 

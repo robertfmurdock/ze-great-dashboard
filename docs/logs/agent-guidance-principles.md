@@ -908,3 +908,15 @@ For [DASH-40](../work/active/DASH-40-aws-composition.md), RoB added
 > yeah we don't want the dashboard aws support to be a general management thing - better to provide puzzle pieces that fit into someone's existing cloud system than make them fit to ours
 
 Promoted to [AGENTS.md](../../AGENTS.md#aws-administration).
+
+## Guidance review with Coupling — 2026-12-21
+
+After the comparison with Coupling's CPL-132, RoB requested this sequence for DASH-41.
+
+> ok. adopt, commit, adapt, commit, edit, commit and edit again, commit. gogogogogogogo
+
+Promoted the immediate impact question, rehearsal isolation and evidence interpretation
+to AGENTS.md. The [publisher](../../scripts/publish-packages.mjs) has separate directory
+and tarball paths. Only the former forwards a caller's dry-run flag. A rehearsal must
+remain safe even if a nested command ignores the flag. The [closeout guide](../work/closeout.md)
+now uses the final flow as the map so design corrections have one home.
