@@ -36,6 +36,16 @@
   For norms reviews, read both files. Unpromoted guidance still applies. Propose guidance
   improvements for misses found in self-review.
 
+## Task guides
+
+Read the relevant guides before starting. Edit each convention in its owning guide.
+
+- [Writing and reviewing tests](docs/agents/testing.md) covers Testmints, React and browser runs.
+- [Documentation](docs/agents/documentation.md) covers READMEs and consumer guides.
+- [Delivery](docs/agents/delivery.md) covers AWS administration and immutable assets.
+- [Panels](docs/agents/panels.md) covers polling, history, diagnostics, rendering and motion.
+- [Widgets](docs/agents/widgets.md) covers publisher trust, loading, requests and examples.
+
 ## Checks and commits
 
 - Run **`npm run check` before declaring work done and for every commit**. Pre-commit and CI
@@ -72,20 +82,6 @@
 - Daily `Update npm dependencies` PRs cover direct dependencies in root and all workspaces.
   Rebase auto-merge relies solely on Build and normal branch protection. Review GitHub Actions,
   Docker base images and the npm pin separately (CI uses Node 26/npm 11.19.0).
-
-## Documentation
-
-Before editing READMEs or setup, deployment and configuration guides, name the audience and
-decision or task. Review as a first-time consumer. Explain purpose, supported scope, exclusions,
-next steps, ownership and security boundaries without internal vocabulary. Check every command,
-link, version, default and config example against the product. Prefer complete copyable examples.
-Recheck changed fences after `npm run format`, especially YAML nesting.
-
-Keep the root README short. Put package/version badges near the top. Preserve easy access to
-feature and status examples, screenshots or demos, security behavior, measured costs and supported
-versions. Remove contributor language on final review. Move useful history, rationale, compatibility
-contracts, roadmaps, implementation status, test, capture and release procedures to appropriate
-contributor or architecture docs. Retain useful depth there.
 
 ## Feature incubation
 
@@ -133,102 +129,15 @@ cross-module ordering or surprising intentional behavior. Make test scenarios se
   Start refusals from proven accepted inputs. Complete partial fixtures when schemas tighten
   so unrelated missing fields cannot explain rejection.
 
-## Testmints
-
-Use `$testmints` when installed for writing and reviewing Testmints tests
-([install](https://github.com/robertfmurdock/testmints/tree/master/skills/testmints) via
-`$skill-installer`). Every new or changed Vitest (including scripts) and Playwright scenario
-uses `mint` from `@continuous-excellence/testmints-js/vitest` or
-`@continuous-excellence/testmints-js/playwright` respectively. Keep runner suites, fixtures and
-hooks. No reporting or shared Testmints infrastructure.
-
-When designing an interface, sketch `exercise` before building the fixture.
-What should the caller supply and what should they learn from the result?
-
-Group by contract with `describe`. Name only what the scenario proves. Recheck after refactoring.
-Expose one feature owner from outside. Awkward phases, harvested observations, multiple turning
-points or incidental DOM checks signal a design problem. Reconsider ownership, narrow the
-production boundary, split distinct scenarios or merge redundant evidence. Never hide the
-problem behind phase labels or native tests.
-
-- **setup** creates isolated inputs, fresh mocks, clocks and resources once. Build enabling
-  apps, clients or stores here when the interaction is the subject. Return each value through
-  one owner without aliases. Snapshot prior state only when relevant. Only static context-free
-  defaults belong at file scope.
-- **exercise** visibly performs one subject action on those inputs. Split materially different
-  inputs, actions or contracts. Repeat only to test repetition (e.g. determinism). For multiple
-  requested formats, request each once and compare together where practical.
-- **verify** owns all observable assertions, collaborator checks and condition waits after
-  the action. Compare against the same arranged values, avoiding repeated literals. Group
-  assertions on one output together with named sections or invariant helpers as useful.
-  Until adapters support expected rejection, wrap the action locally, return the caught error
-  to verify and throw on resolution.
-- Keep bodies linear. Use typed, branch-free tables only for uniform mappings with explicit
-  scenarios and outcomes. Separate differing contracts into tests or named tables. Keep shared
-  branching in small helpers. Use fixtures, helpers and tables only for call-site clarity.
-  Inline or compose setup freely. Fixtures and assertion helpers never register tests or hide
-  the action.
-- Avoid repeated expensive setup. Restore shared mocks, globals and timers in runner hooks
-  such as Vitest `afterEach`. Reserve `scope.using()` and scoped cleanup for scenario-specific
-  resources such as temporary directories or servers. Client `packages/client/test/setup.ts`
-  already runs React cleanup. Never duplicate it.
-
-## Async, React and browser tests
-
-- Await actual completion when available, otherwise use bounded waits on live results.
-  Never retry subject actions or wait on stale snapshots. Control time for retries and polling.
-  Await unrelated I/O separately. Sleeps, ticks, microtask flushes, empty `act` and generic
-  `settle` pumps cannot prove completion.
-- Render presentational components directly and hooks via `renderHook`. Parents prove composition.
-  Assert accessible behavior and public state. Use `act` around actual updates when needed
-  (release responses, advance timers). Use bounded `waitFor` on live hook state or await
-  `findBy*` for UI. Synchronous `getBy*` throws on absence and `queryBy*` returns null.
-- Query by accessible role and name. Await async interactions explicitly. Default to Testing
-  Library `user-event` for clicks, typing, keyboard and focus. Reserve `fireEvent` for unsupported
-  low-level events or controlled time that interferes with interaction timers.
-- Reserve Playwright for browser-only behavior. Apply the same accessible queries, user actions
-  and observable outcomes. Measure only geometry, motion or navigation contracts. Synchronize
-  animations on frames or events. Scope scenarios by behavior and setup, never retry granularity.
-  Share one packaged dashboard process except when testing startup or distinct packaging.
-
 ## Commands
 
 - Reuse existing command approvals. Run each approved command directly from the repository
   root using the tool's working directory and elevated mode when needed. Keep environment
   assignments, shell wrappers, pipes, redirects and chained commands out of the invocation.
   Use tool output limits and session polling for long runs.
-- For focused browser tests use `npm run test:browser -- github-checks` with the relevant
-  spec filter. Add Playwright arguments after the filter. Use `npm run test:browser:no-build -- github-checks`
-  only when the packaged build is current. Prefer these scripts over assembling a custom
-  Playwright environment. If a new approval is necessary, request a narrow reusable command
-  prefix where supported and leave changing filters and paths out of it.
-
 - `npm run dev` runs Vite :5173 and server :3000 with HMR through real rendering.
 - `npm run test:watch` watches Vitest. `npm run format` applies Biome fixes.
 - `npm run build` builds the production client. `docker compose up` uses a published `ASSET_PATH`.
-
-## AWS administration
-
-Provide reusable deployment artifacts that fit operators’ existing infrastructure.
-Leave general cloud management and deployment decisions with the operator.
-
-Never wrap or run AWS CLI for consumers except clearly named and documented read-only diagnostics.
-Validate local inputs and emit stable files, template paths or structured arguments. Provide
-machine-readable output and copyable commands for admins and CI to invoke explicitly, keeping
-identity, approvals, logs and side effects visible.
-
-## Immutable Web Application
-
-Build once without environment values and publish to `{cdn}/dashboard/{version}/`. Promote or
-roll back via one server environment variable.
-
-- Always set `base: '/__ASSET_PATH__/'` in `vite.config.ts`. Vite serves that prefix in dev.
-  The server replaces only the sentinel with the real asset path in every environment.
-- Fetch deployable `{assetPath}/index.html` at runtime. Baking it into the image risks mismatched
-  hashed assets. Never use `<base href>` (it redirects even `/api` to the CDN).
-- Inject `window.env` first in `<head>` before module evaluation. Serve the entrypoint with
-  `cache-control: no-store` and cache immutable assets aggressively.
-- `e2e/hosted-deployments.spec.ts` exercises two differently hashed versions via the packaged server.
 
 ## Security and configuration
 
@@ -249,18 +158,6 @@ roll back via one server environment variable.
 
 ## Signals and panels
 
-- Stateless server, no database or persistent history. Cache immutable templates by asset path,
-  disposable on restart. Browser history caches bounded public readings. Current polling renders
-  first and remains authoritative. Opportunistically repair missing, expired or disconnected test history
-  on a sparse cadence
-  from a small source window without delaying polling. Disclose incomplete evidence.
-- Upstream failure returns HTTP 200 with `state: "error"`. Reserve 5xx for proxy failures.
-  Unreadable panels must disclose failure, never appear healthy or blank.
-- Keep credentials and server adapters server-only. Keep `App` compositional. Client lifecycle
-  emits public evidence via `DiagnosticSink` without accessing storage or Diagnostics UI.
-  Define compact public diagnostic projections alongside presentation. Register each symbol,
-  renderer, observation strategy and projection under one typed contract in
-  `packages/client/src/panel-registry.tsx`. Derive supported types solely there.
 - **Mind your own backyard.** Prove extension and integration APIs through real interfaces with
   fixture modules, origins and captured or controlled responses. Consumers may motivate examples.
   Never plan, track or build the consumer's side here. Completion never depends on adoption.
@@ -269,37 +166,3 @@ roll back via one server environment variable.
   and secret rotation. Require an explicit server-side grant for the exact pinned package,
   endpoint and scope, including for host-provided readings. A replacement or upgrade cannot
   inherit access. Check alternate paths to the same data for bypasses.
-- Keep widget tests easy to try with a built module, sample replies and different panel sizes.
-  Keep hosting setup and proxy enforcement checks out of the starter example.
-- Before adding widget loader features, reconsider ownership. Prefer a stable host protocol
-  that lets publishers evolve their builds and browsers resolve modules. Preserve existing
-  executable and data grant checks unless a replacement trust model is explicitly approved.
-- Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
-- For request modules trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
-- For request modules block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
-- For publisher pages the server administrator approves the exact dedicated HTTPS
-  origin and pinned release. The board author opts in by selecting it. No per-viewer
-  prompt is required. Trust everyone deploying there with the full reply. The publisher
-  controls dependencies, images, storage and network access. The HTML digest checks
-  one download and cannot attest the navigation. Keep dashboard documents out of
-  publisher frames and check both the sender origin and frame window.
-- For widget-initiated requests the widget builds the entire request body. The dashboard
-  verifies the configured package and attaches the credential only at the granted endpoint.
-  Any authorized viewer can submit a body directly. Leave API permissions to the upstream
-  service or gateway. Never treat a package pin as proof of who sent an HTTP request.
-- The dashboard owns identity disclosure policy, and the widget owns personalization.
-  Where Security details is available, disclose what each external widget can receive.
-  Explain why operators must trust its author. For the planned widget contract, pin both
-  the module and author policy and require both checks before execution.
-- Use each showcase as the contract's working-case release test module, written solely against
-  the published API. Dependency breakage must fail before merge. Keep hostile and failure
-  controls in tiny separate modules.
-- Review new panel evidence alongside competing content at realistic panel sizes. For pipelines,
-  include test results, age, duration and animation. Prefer tapping existing content for details.
-- Keep panel-scale running animations filling the panel. They can run behind readable
-  text. Adjust contrast or intensity when evidence competes with motion.
-- Iterate visually with `npm run dev`. Scale font size with viewport for laptops and wall TVs.
-  Every status needs a glyph and label. Reserve good/warning/serious/critical colors for status,
-  never categorical series. Computationally recheck CVD separation and dark-surface contrast
-  after status color changes in `styles.css`. Prefer symbols for panel evidence with detail on
-  hover, focus or tap. Follow [motion design](docs/motion-design.md) for layout and animation.

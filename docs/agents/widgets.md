@@ -1,0 +1,27 @@
+# Widgets
+
+- Keep widget tests easy to try with a built module, sample replies and different panel sizes.
+  Keep hosting setup and proxy enforcement checks out of the starter example.
+- Before adding widget loader features, reconsider ownership. Prefer a stable host protocol
+  that lets publishers evolve their builds and browsers resolve modules. Preserve existing
+  executable and data grant checks unless a replacement trust model is explicitly approved.
+- Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
+- For request modules trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
+- For request modules block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
+- For publisher pages the server administrator approves the exact dedicated HTTPS
+  origin and pinned release. The board author opts in by selecting it. No per-viewer
+  prompt is required. Trust everyone deploying there with the full reply. The publisher
+  controls dependencies, images, storage and network access. The HTML digest checks
+  one download and cannot attest the navigation. Keep dashboard documents out of
+  publisher frames and check both the sender origin and frame window.
+- For widget-initiated requests the widget builds the entire request body. The dashboard
+  verifies the configured package and attaches the credential only at the granted endpoint.
+  Any authorized viewer can submit a body directly. Leave API permissions to the upstream
+  service or gateway. Never treat a package pin as proof of who sent an HTTP request.
+- The dashboard owns identity disclosure policy, and the widget owns personalization.
+  Where Security details is available, disclose what each external widget can receive.
+  Explain why operators must trust its author. For the planned widget contract, pin both
+  the module and author policy and require both checks before execution.
+- Use each showcase as the contract's working-case release test module, written solely against
+  the published API. Dependency breakage must fail before merge. Keep hostile and failure
+  controls in tiny separate modules.

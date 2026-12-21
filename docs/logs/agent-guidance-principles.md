@@ -772,7 +772,7 @@ During DASH-23 directory review, RoB clarified who serves widget files.
 
 > no i do not approve proxying widget code
 
-Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels). The dashboard
+Promoted to [widget guidance](../agents/widgets.md). The dashboard
 server's widget bootstrap and credentialed API exchange remain separate.
 
 ## Widget publisher trust — 2026-12-18
@@ -786,7 +786,7 @@ cache controls and package size review:
 
 > ok finally. i agree
 
-Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for request widgets.
+Promoted to [widget guidance](../agents/widgets.md) for request widgets.
 
 ## Promotion card scope — 2026-12-18
 
@@ -802,7 +802,7 @@ Reviewing issue #109, RoB approved opt-in destinations for images:
 
 > well i feel strongly that we should allow an include list of servers trusted for images if that's possible. it feels like a very dumb thing to prevent, and adding a small amount of opt-in protection gives us basically everything important
 
-Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels).
+Promoted to [widget guidance](../agents/widgets.md).
 [DASH-28](../work/archived/DASH-28-widget-image-origins.md) owns implementation and browser evidence.
 
 ## Federated application ownership — 2026-12-18
@@ -815,7 +815,7 @@ Considering publisher autonomy and release controls on
 > yeah i really didnt like the module loading rabbithole from earlier. was a sign that somethign was wrong.
 
 RoB approved investigating federation as the primary extension model.
-Promoted the design review principle to [AGENTS.md](../../AGENTS.md#signals-and-panels).
+Promoted the design review principle to [widget guidance](../agents/widgets.md).
 Publisher-origin authority and release controls remain open.
 
 ## Immutable publisher entrypoints — 2026-12-18
@@ -846,7 +846,7 @@ RoB concluded
 
 > ok good. all approved. time for refactors and testing improvmene ts and close out work yeah?
 
-Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for preview
+Promoted to [widget guidance](../agents/widgets.md) for preview
 request pages. This does not choose a default extension model.
 
 ## Widget author testing — 2026-12-19
@@ -889,7 +889,7 @@ He clarified the intended scale
 
 > i thought it was pretty clear that those animations were designed for filling up the panel
 
-Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for panel-scale
+Promoted to [panel guidance](../agents/panels.md#visual-review) for panel-scale
 running fields. Inline progress indicators have their own layouts.
 
 ## Public displays and AWS composition — 2026-12-21
@@ -907,7 +907,7 @@ For [DASH-40](../work/active/DASH-40-aws-composition.md), RoB added
 
 > yeah we don't want the dashboard aws support to be a general management thing - better to provide puzzle pieces that fit into someone's existing cloud system than make them fit to ours
 
-Promoted to [AGENTS.md](../../AGENTS.md#aws-administration).
+Promoted to [delivery guidance](../agents/delivery.md#aws-administration).
 
 ## Guidance review with Coupling — 2026-12-21
 

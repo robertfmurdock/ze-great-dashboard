@@ -1,0 +1,28 @@
+# Panels
+
+## Readings and diagnostics
+
+- Stateless server, no database or persistent history. Cache immutable templates by asset path,
+  disposable on restart. Browser history caches bounded public readings. Current polling renders
+  first and remains authoritative. Opportunistically repair missing, expired or disconnected test history
+  on a sparse cadence
+  from a small source window without delaying polling. Disclose incomplete evidence.
+- Upstream failure returns HTTP 200 with `state: "error"`. Reserve 5xx for proxy failures.
+  Unreadable panels must disclose failure, never appear healthy or blank.
+- Keep credentials and server adapters server-only. Keep `App` compositional. Client lifecycle
+  emits public evidence via `DiagnosticSink` without accessing storage or Diagnostics UI.
+  Define compact public diagnostic projections alongside presentation. Register each symbol,
+  renderer, observation strategy and projection under one typed contract in
+  `packages/client/src/panel-registry.tsx`. Derive supported types solely there.
+
+## Visual review
+
+- Review new panel evidence alongside competing content at realistic panel sizes. For pipelines,
+  include test results, age, duration and animation. Prefer tapping existing content for details.
+- Keep panel-scale running animations filling the panel. They can run behind readable
+  text. Adjust contrast or intensity when evidence competes with motion.
+- Iterate visually with `npm run dev`. Scale font size with viewport for laptops and wall TVs.
+  Every status needs a glyph and label. Reserve good/warning/serious/critical colors for status,
+  never categorical series. Computationally recheck CVD separation and dark-surface contrast
+  after status color changes in `styles.css`. Prefer symbols for panel evidence with detail on
+  hover, focus or tap. Follow [motion design](../motion-design.md) for layout and animation.

@@ -31,8 +31,7 @@ Four guidance-only commits marked `[none]`. No deployment or product changes.
 
 ## Plan
 
-Separate task guides,
-then review the complete reading path for duplication.
+Review the complete reading path for duplication.
 
 ## Execution log
 
@@ -41,3 +40,6 @@ See the [decision record](../../logs/agent-guidance-principles.md#guidance-revie
 
 Adapted verification cost to the stage report, interface design to Testmints and
 last-use cleanup to the full delivery path.
+
+Moved specialist instructions behind one task index. Kept proxy authority, grants
+and release decisions visible at the entry point.
