@@ -253,17 +253,19 @@ test.describe('commit check progress', () => {
     const checks = build.getByRole('region', { name: 'GitHub checks' })
     const disclosure = checks.locator('summary').filter({ hasText: 'Gradle' })
     await disclosure.focus()
-    const report = checks.getByText(summary, { exact: true })
+    const report = checks.locator('details > p').filter({ hasText: last })
     return { build, checks, disclosure, report, position: await build.boundingBox() }
   }
 
   function reportLines(report: Locator, value: string) {
     return report.evaluate((p, value) => {
       const region = p.closest('section')
-      const text = p.firstChild
+      const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+      let text = walker.nextNode()
+      while (text && !text.textContent?.includes(value)) text = walker.nextNode()
       if (!region || !(text instanceof Text)) throw new Error('Missing check report text or region')
       const bounds = region.getBoundingClientRect()
-      const start = p.textContent.indexOf(value)
+      const start = text.data.indexOf(value)
       const range = document.createRange()
       range.setStart(text, start)
       range.setEnd(text, start + value.length)

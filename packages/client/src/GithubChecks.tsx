@@ -104,7 +104,7 @@ export function GithubChecks({
               {sharedStatus && <PanelHint>{check.status}</PanelHint>}
               {!duplicate && check.provider && <PanelHint>{check.provider.name}</PanelHint>}
               {check.title && check.title !== check.name && <PanelHint>{check.title}</PanelHint>}
-              {check.summary && <p className={styles.report}>{check.summary}</p>}
+              {check.summary && <CheckReport summary={check.summary} />}
               {metadata}
             </details>
           )
@@ -119,7 +119,7 @@ export function GithubChecks({
             {check.summary && (
               <details>
                 <summary>Check summary</summary>
-                <p className={styles.report}>{check.summary}</p>
+                <CheckReport summary={check.summary} />
               </details>
             )}
             {metadata}
@@ -135,6 +135,47 @@ export function GithubChecks({
   )
 }
 
+function checkLine(line: string, preview = false) {
+  const marker = line.match(/^(#{1,6}|[-*+]) (?=\S)/)
+  const text = line.slice(marker?.[0].length ?? 0)
+  const code = text.match(/^([^`]*)`([^`\s](?:[^`]*[^`\s])?)`([^`]*)$/)
+  if (!marker && !code) return line
+  const content = code ? (
+    <>
+      {code[1]}
+      <strong>{code[2]}</strong>
+      {code[3]}
+    </>
+  ) : (
+    text
+  )
+  if (!marker || preview) return content
+  return marker[1]?.startsWith('#') ? <strong>{content}</strong> : <>• {content}</>
+}
+
+function CheckReport({ summary }: { summary: string }) {
+  const lines = summary.split(/\r\n?|\n/).map((line) => checkLine(line))
+  if (lines.every((line) => typeof line === 'string'))
+    return <p className={styles.report}>{summary}</p>
+  return (
+    <>
+      <p className={styles.report}>
+        {lines.map((line, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Report lines can repeat and have no state.
+          <span key={index}>
+            {index > 0 && '\n'}
+            {line}
+          </span>
+        ))}
+      </p>
+      <details className={styles.original}>
+        <summary>Original text</summary>
+        <pre className={styles.report}>{summary}</pre>
+      </details>
+    </>
+  )
+}
+
 function CheckProgress({ summary }: { summary: string }) {
   const lines = summary
     .split(/\r\n?|\n/)
@@ -145,24 +186,11 @@ function CheckProgress({ summary }: { summary: string }) {
       {lines.slice(0, 3).map((line, index) => {
         const characters = Array.from(line)
         const omitted = characters.length > 80 || (index === 2 && lines.length > 3)
-        const text = characters
-          .slice(0, 80)
-          .join('')
-          .replace(/^(?:#{1,6}|[-*+]) (?=\S)/, '')
-        const code = text.match(/^([^`]*)`([^`\s](?:[^`]*[^`\s])?)`([^`]*)$/)
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: Fixed preview slots can contain identical text.
           <span key={index}>
             {index > 0 && ' · '}
-            {code ? (
-              <>
-                {code[1]}
-                <strong>{code[2]}</strong>
-                {code[3]}
-              </>
-            ) : (
-              text
-            )}
+            {checkLine(characters.slice(0, 80).join(''), true)}
             {omitted && '…'}
           </span>
         )

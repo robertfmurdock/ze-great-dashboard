@@ -1,5 +1,5 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import { describe, expect, test } from 'vitest'
@@ -137,13 +137,51 @@ describe('last reported check progress', () => {
         render(<GithubChecks evidence={reports(check)} progress={[check.name]} />)
         return { user: userEvent.setup(), check }
       },
-      exercise: ({ user }) => user.click(screen.getByText(':app:test')),
+      exercise: ({ user }) => user.click(within(screen.getByRole('note')).getByText(':app:test')),
       verify: (_, { check }) => {
-        expect(screen.getByText(/More/).closest('details')?.open).toBe(true)
-        expect(screen.getByText(/More/).textContent).toBe(check.summary)
+        expect(screen.getByText('More').closest('details')?.open).toBe(true)
+        expect(screen.getByText('More').closest('p')?.textContent).toBe(
+          'Running now\n• :app:test — 8s\n12 finished\nMore',
+        )
         expect(screen.getByText(check.provider.name)).toBeTruthy()
         expect(screen.getByText(check.startedAt)).toBeTruthy()
         expect(screen.getByRole('link').getAttribute('href')).toBe(check.detailsLink)
+      },
+    }),
+  )
+  const literal =
+    '### Running now\r\n- `:app:test` — 8s  \n\n--scan\n`unfinished\n<img src="/leak"> ![image](/leak)\n- `from cache`\n'
+  test(
+    'keeps ambiguous text inert through the final task in Check summary',
+    mint({
+      setup: () => {
+        render(<GithubChecks evidence={reports(run('1', literal))} />)
+        return userEvent.setup()
+      },
+      exercise: (user) => user.click(screen.getByText('Check summary')),
+      verify: () => {
+        const report = screen.getByText('Running now').closest('p')
+        expect(report?.textContent).toBe(
+          'Running now\n• :app:test — 8s  \n\n--scan\n`unfinished\n<img src="/leak"> ![image](/leak)\n• from cache\n',
+        )
+        expect(report?.querySelector('img,a,script')).toBeNull()
+      },
+    }),
+  )
+  test(
+    'reveals the complete original progress report for copying',
+    mint({
+      setup: async () => {
+        const user = userEvent.setup()
+        render(<GithubChecks evidence={reports(run('1', literal))} progress={['Browser tests']} />)
+        await user.click(screen.getByRole('note'))
+        return user
+      },
+      exercise: (user) => user.click(screen.getByText('Original text')),
+      verify: () => {
+        const original = screen.getByText(/### Running now/)
+        expect(original.closest('details')?.open).toBe(true)
+        expect(original.textContent).toBe(literal)
       },
     }),
   )
@@ -216,7 +254,7 @@ describe('last reported check progress', () => {
         expect(screen.getByRole('note', { name: 'Last reported' }).textContent).toBe(
           'Build · :app:test --scan · `unmatched ![image](/leak)',
         )
-        expect(screen.getByText(/unmatched/, { selector: 'details p' }).textContent).toBe(
+        expect(screen.getByText(/unmatched/, { selector: 'details pre' }).textContent).toBe(
           evidence.checks[0]?.summary,
         )
       },

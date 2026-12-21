@@ -107,3 +107,10 @@
     flex-basis: 100%;
   }
 }
+.checks .original {
+  font-size: 1em;
+}
+.original > summary {
+  color: var(--ink-secondary);
+  cursor: pointer;
+}

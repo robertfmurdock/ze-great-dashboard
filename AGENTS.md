@@ -101,6 +101,10 @@ only fragile facts such as cross-module ordering. Make scenarios self-explanator
 
 ## Commands
 
+- Don't request approval for one-off scripts. Use existing tools and approved
+  project commands. For temporary visual comparisons, run a focused Playwright
+  spec through the [browser test scripts](docs/agents/testing.md#focused-browser-runs)
+  and remove the temporary spec after review.
 - Reuse existing command approvals. Run each approved command directly from the repository
   root using the tool's working directory and elevated mode when needed. Keep environment
   assignments, shell wrappers, pipes, redirects and chained commands out of the invocation.

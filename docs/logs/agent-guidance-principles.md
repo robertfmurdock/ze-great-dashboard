@@ -948,3 +948,10 @@ Promoted to [widget guidance](../agents/widgets.md) for display-only pages.
 RoB confirmed the revised boundary for incubation.
 
 > Approve the revised allowlist
+
+During DASH-44, after a request to approve a temporary Chromium capture script,
+RoB said
+
+> girl you gotta stop asking me to approve these one off scripts. get it into repo guidance. you have all the tools and permission you need
+
+Promoted to [Commands](../../AGENTS.md#commands).

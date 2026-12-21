@@ -23,11 +23,11 @@ never create links, load images, execute markup or imply a check result.
 ## Feature flow
 
 [GithubChecks](../../../packages/client/src/GithubChecks.tsx) uses CheckProgress
-to present a few lines in a closed row. Both the plain Check summary and open
-progress row show the original string. Explore the same restrained emphasis
-for clear headings, list items and code in both open views. Keep preview limits
-out of the full report. Decide how to retain literal access before removing
-any visible characters.
+for the bounded preview. Check summary and the open progress row both pass
+the complete publisher string to CheckReport. Both presentations share
+checkLine for simple leading markers and one unambiguous backtick pair.
+React renders text and emphasis only. When formatting changes a report,
+Original text opens the untouched string below it.
 
 ## Evidence
 
@@ -47,8 +47,23 @@ any visible characters.
 Expect one `[patch]` for presentation. Keep GitHub requests, report selection
 and the existing source link unchanged. No publisher format requirement.
 
-## Plan
+## Result
 
-Capture both disclosures at 405 × 407 and wall size. Compare the literal
-baseline with a restrained treatment, test lossless access and review both
-sizes beside the collapsed preview before shipping.
+Both views retain blank lines and show the final cache result beyond the
+preview. GitHub requests, selection, status and source links are unchanged.
+
+## Closeout review
+
+Compared packaged Chromium before and after at 405 × 407 and 620 × 405.
+The open heading now matches the preview wording. The first task stays on
+one line beside its duration, even under the missing check warning. Scrolling
+reveals the finished count followed by the cache result and Original text.
+Putting that disclosure last preserves space for the current task. No image
+requests to the fixture's leak URL occurred.
+
+[Component scenarios](../../../packages/client/test/GithubChecks.test.tsx#L127)
+failed on the literal baseline. They check both reading orders, inert markup,
+ambiguous punctuation and exact original text including CRLF and trailing
+whitespace. Clipboard normalization by the OS is outside that evidence.
+[Browser scenarios](../../../e2e/github-checks.spec.ts#L285) now measure text
+inside emphasis too. They cover wrapping, End and focus on collapse.
