@@ -70,7 +70,7 @@ function server(
     enabled = true,
     protectedBoard = false,
     grants = [f.grant],
-  }: { enabled?: boolean; protectedBoard?: boolean; grants?: (typeof f.grant)[] } = {},
+  }: { enabled?: boolean; protectedBoard?: boolean; grants?: unknown[] } = {},
 ) {
   const log = vi.fn()
   const app = createApp({
@@ -112,6 +112,116 @@ function server(
     app.request('/api/boards/ops/security', { headers: { authorization: 'Bearer viewer' } })
   return { send, post, fetcher, log, security, app }
 }
+function anonymousGrant(f: ReturnType<typeof fixture>) {
+  const { credential, ...binding } = f.grant
+  return { ...binding, anonymous: true }
+}
+
+describe('anonymous widget request', () => {
+  test(
+    'forwards only the supplied body and JSON headers for an admitted viewer',
+    mint({
+      setup: () => {
+        const f = fixture()
+        return {
+          ...server(f, undefined, { protectedBoard: true, grants: [anonymousGrant(f)] }),
+          call: f.call,
+        }
+      },
+      exercise: ({ send, call }) =>
+        send(call, { authorization: 'Bearer viewer', cookie: 'session=private' }),
+      verify: async (response, { fetcher, call }) => {
+        expect(await response.json()).toEqual({ state: 'received', result })
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+          endpoint,
+          expect.objectContaining({
+            method: 'POST',
+            body: call.body,
+            redirect: 'error',
+            headers: { 'content-type': 'application/json', accept: 'application/json' },
+          }),
+        )
+      },
+    }),
+  )
+  test(
+    'Security identifies anonymous access',
+    mint({
+      setup: () => {
+        const f = fixture()
+        return server(f, undefined, { protectedBoard: true, grants: [anonymousGrant(f)] })
+      },
+      exercise: ({ security }) => security(),
+      verify: async (response) => {
+        expect((await response.json()).widgetRequests[0]).toMatchObject({
+          endpoint,
+          anonymous: true,
+        })
+      },
+    }),
+  )
+  for (const [name, change] of [
+    ['package', { integrity: digest('other') }],
+    ['destination', { endpoint: `${endpoint}/other` }],
+    ['resource', { resource: 'Checkout' }],
+    ['caller-selected access', { anonymous: true }],
+  ] as const)
+    test(
+      `refuses a direct change to ${name}`,
+      mint({
+        setup: () => {
+          const f = fixture()
+          return {
+            ...server(f, undefined, { grants: [anonymousGrant(f)] }),
+            call: { ...f.call, ...change },
+          }
+        },
+        exercise: ({ send, call }) => send(call),
+        verify: (response, { fetcher }) => {
+          expect(response.status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  for (const [name, grants] of [
+    ['missing bearer', [{ ...fixture().grant, credential: 'removed' }]],
+    ['conflicting approvals', [anonymousGrant(fixture()), fixture().grant]],
+    ['duplicate approvals', [anonymousGrant(fixture()), anonymousGrant(fixture())]],
+  ] as const)
+    test(
+      `denies ${name}`,
+      mint({
+        setup: () => server(fixture(), undefined, { grants: [...grants] }),
+        exercise: ({ send }) => send(),
+        verify: (response, { fetcher }) => {
+          expect(response.status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  for (const [name, change] of [
+    ['omitted access', { credential: undefined }],
+    ['empty credential', { credential: '' }],
+    ['mixed access', { anonymous: true }],
+    ['false anonymous flag', { credential: undefined, anonymous: false }],
+  ] as const)
+    test(
+      `rejects ${name}`,
+      mint({
+        setup: () => fixture(),
+        exercise: (f) => {
+          try {
+            server(f, undefined, { grants: [{ ...f.grant, ...change }] })
+          } catch (error) {
+            return error
+          }
+          throw Error('Accepted invalid grant')
+        },
+        verify: (error) => expect(error).toMatchObject({ name: 'ZodError' }),
+      }),
+    )
+})
+
 describe('widget frame script origins', () => {
   for (const [count, status] of [
     [17, 200],

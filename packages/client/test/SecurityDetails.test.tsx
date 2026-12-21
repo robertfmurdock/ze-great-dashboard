@@ -135,7 +135,8 @@ describe('Widget permissions', () => {
     }),
   )
   for (const [scenario, change, decision] of [
-    ['matching request binding', {}, 'Access approved.'],
+    ['matching request binding', {}, 'Access approved. Server bearer attached.'],
+    ['anonymous binding', { anonymous: true }, 'Access approved. No server bearer attached.'],
     ['another panel', { panel: 'Other' }, 'Access denied.'],
     ['another package', { integrity: `sha256-${'B'.repeat(42)}A=` }, 'Access denied.'],
     ['another endpoint', { endpoint: 'https://api.example.org/other' }, 'Access denied.'],

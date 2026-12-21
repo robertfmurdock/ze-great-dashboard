@@ -179,11 +179,14 @@ function unsupportedPanelOperation(
 }
 
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
-const grantSchema = widgetBindingSchema.extend({
-  credential: z.string().min(1),
+const requestGrant = widgetBindingSchema.extend({
   page_origin: widgetOriginSchema.optional(),
   images_integrity: widgetIntegritySchema.optional(),
 })
+const grantSchema = z.union([
+  requestGrant.extend({ credential: z.string().min(1) }),
+  requestGrant.extend({ anonymous: z.literal(true) }),
+])
 const callSchema = widgetBindingSchema.extend({
   body: z.string(),
 })
@@ -206,7 +209,7 @@ function widgetBearers(value: string | undefined) {
   }
 }
 
-export type AuthorizedWidgetCall = { url: string; token: string; body: string }
+export type AuthorizedWidgetCall = { url: string; token: string | null; body: string }
 
 export function externalFrameRequest(headers: Headers) {
   return headers.get('origin') === 'null' || headers.get('sec-fetch-site') === 'cross-site'
@@ -281,7 +284,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
   const approvals = z
     .array(z.union([grantSchema, displayGrantSchema]))
     .parse(JSON.parse(settings.grants ?? '[]'))
-  const grants = approvals.filter((grant) => 'credential' in grant)
+  const grants = approvals.filter((grant) => 'endpoint' in grant)
   const displays = approvals.filter((grant) => 'display_only' in grant)
   function displayApproval(panel: Panel) {
     if (panel.type !== 'publisher-page' || !panel.page) return
@@ -302,7 +305,8 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       if (!manifest) return []
       const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
-      if (!grant || matches.length !== 1 || !Object.hasOwn(bearers, grant.credential)) return []
+      if (!grant || matches.length !== 1) return []
+      if ('credential' in grant && !Object.hasOwn(bearers, grant.credential)) return []
       const pageOrigin =
         manifest.widget.mode === 'page' ? new URL(manifest.widget.url).origin : undefined
       if (grant.page_origin !== pageOrigin) return []
@@ -318,6 +322,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       .map(({ panel, grant, imageOrigins }) => ({
         panel,
         ...publicWidgetBinding(grant),
+        anonymous: 'anonymous' in grant ? grant.anonymous : undefined,
         imageOrigins,
       }))
   }
@@ -347,6 +352,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     )
     if (!match) return
     const { grant } = match
+    if ('anonymous' in grant) return { url: grant.endpoint, token: null, body: call.body }
     const token = bearers[grant.credential]
     if (!token) return
     return { url: grant.endpoint, token, body: call.body }

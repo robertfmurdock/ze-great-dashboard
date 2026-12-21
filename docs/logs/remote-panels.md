@@ -1280,3 +1280,11 @@ query. The server keeps the check independent of board edits. A conflicting
 unpinned entry blocks approval. The policy link is public and unverified.
 This supersedes only the display preview. Request pages still receive data
 and retain all existing checks.
+
+## 2026-12-21 — Explicit anonymous upstream access (DASH-39)
+
+RoB chose `anonymous: true` instead of a credential field and retained viewer
+approval for every request grant. A server's network location can itself confer
+access. Resolving a unique binding before checking the bearer prevents removal
+of a secret from selecting a second, anonymous grant. The viewer cannot choose
+the mode. Page origin approval remains independent.

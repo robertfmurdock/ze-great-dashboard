@@ -102,7 +102,8 @@ download and mount together.
 The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and declares
 `disclosure: "full-json"`. Keep request text in the module. Pass one string to
 `request(body)`. The server forwards the text unchanged as an `application/json`
-POST with a server-selected destination and bearer. The 8 KiB browser limit
+POST to the granted destination. The administrator chooses bearer or
+[anonymous access](board-configuration.md#approve-a-widget-request). The 8 KiB browser limit
 includes the escaped body and binding fields. Any viewer can submit a different
 body. Filters and resource labels provide no access control. The service or
 gateway must enforce API permissions.

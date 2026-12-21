@@ -40,7 +40,7 @@ export function widgetExchange(fetcher: Fetcher) {
         signal: controller.signal,
         body,
         headers: {
-          authorization: `Bearer ${token}`,
+          ...(token === null ? {} : { authorization: `Bearer ${token}` }),
           'content-type': 'application/json',
           accept: 'application/json',
         },

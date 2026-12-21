@@ -235,6 +235,8 @@ See the [trust decisions](remote-panel-design.md).
 [request panel](board-configuration.md#approve-a-widget-request) with separate server
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
+[DASH-39](work/active/DASH-39-public-widget-requests.md) adds explicit anonymous
+upstream grants in preview. Human allowlist review remains open.
 [DASH-30](work/archived/DASH-30-widget-test-harness.md) exercises the
 [installed test dashboard](../packages/tools/README.md#test-a-request-module-in-chromium)
 from the tools tarball. It pins the matching static client and shares the

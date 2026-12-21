@@ -53,6 +53,7 @@ export function WidgetPermissions({
             widget={widget}
             request={request}
             approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
+            anonymous={grant?.anonymous}
             imageReason={manifest?.images?.reason}
             imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
             slot={Boolean(panel.contributors_widget)}
@@ -80,6 +81,7 @@ type WidgetEntry = {
   request?: Panel['request_widget']
   imageReason?: string
   imageOrigins?: string[]
+  anonymous?: boolean
   approved?: boolean
   slot: boolean
   name: string
@@ -134,6 +136,7 @@ function EnabledPermissions({
   slot,
   request,
   approved,
+  anonymous,
   imageReason,
   imageOrigins,
 }: WidgetEntry) {
@@ -154,16 +157,18 @@ function EnabledPermissions({
           . Trust every listed code publisher with the full response, including private readings.
           Script requests can carry data in URLs. Publishers control caching and can observe your
           network address and actions. Removing a file may leave cached or running code. This widget
-          uses <code>{request.endpoint}</code> with credential label{' '}
+          uses <code>{request.endpoint}</code> with resource label{' '}
           <strong>{request.resource}</strong>.{' '}
           {approved === undefined
             ? 'Current grants unavailable.'
             : approved
-              ? 'Access approved.'
+              ? anonymous
+                ? 'Access approved. No server bearer attached.'
+                : 'Access approved. Server bearer attached.'
               : 'Access denied.'}{' '}
           With access, the widget and every board viewer can send any POST body and inspect the
           complete JSON response, including errors and extra fields. Only the upstream service
-          limits what the credential can do.{' '}
+          limits what these requests can do.{' '}
           {widget.mode === 'page'
             ? 'The HTML check covers only a separate download. It cannot verify the navigation or dependencies. Everyone deploying to this origin controls code, storage and network access. The page can use publisher sessions and forward the full reply anywhere.'
             : 'The frame can load pinned scripts from those publishers.'}{' '}

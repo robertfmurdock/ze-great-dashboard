@@ -23,12 +23,15 @@ does. This grant conveys no additional board readings or viewer identity.
 
 ## Feature flow
 
-Today the [allowlist](../../../packages/server/src/allowlist.ts) requires
-a bearer. Agree an explicit anonymous grant form. Omission, an invalid
-credential or conflicting grants must never select anonymous access.
-Keep authorization there, then let the proxy omit Authorization for the
-approved anonymous call. Preserve existing module and page execution checks.
-Disclose effective destination and access in Security details.
+The administrator chooses exactly one of `anonymous: true` or `credential` in
+[WIDGET_GRANTS](../../board-configuration.md#approve-a-widget-request).
+[Startup](../../../packages/server/src/startup.ts) requires preview and viewer
+approval for either. The [allowlist](../../../packages/server/src/allowlist.ts)
+matches the configured pin, endpoint and resource exactly once before checking
+bearer availability and page origin. Board access precedes direct calls.
+Only an explicit anonymous match supplies a null token to the
+[exchange](../../../packages/server/src/widget-exchange.ts). OIDC Security
+details use the same permissions. Modules and pages retain their execution checks.
 
 ## Evidence
 
@@ -44,11 +47,39 @@ Disclose effective destination and access in Security details.
   Withhold page approval and verify anonymous access cannot authorize framing.
   Check a failed exchange remains visible and cannot imply healthy data.
 
+## Delivery
+
+`[minor]` preview only. Existing bearer grants keep their behavior.
+Human allowlist review required.
+
 ## Plan
 
-Use the existing module path for the first end-to-end example. Cover pages
-under the prevailing approval contract without requiring a display-only mode.
-Review grant syntax and applicable viewer policy with RoB. Require human
-allowlist review. Keep the change behind `ENABLE_PRERELEASE_FEATURES=true`,
-reject disabled input and guard execution. Publish the minimal public example
-with the on/off release checks and operator guidance.
+RoB approved the grant syntax and unchanged viewer policy on 2026-12-21.
+Review the allowlist diff with RoB before closing. Keep the preview gate until
+separate owner review for graduation.
+
+## Execution log
+
+2026-12-21 — Added strict grant alternatives, transport and disclosure,
+[operator example](../../board-configuration.md#approve-a-widget-request)
+and installed HTTPS scenarios. Prior presentation failed to distinguish access.
+Temporarily emitting `Bearer null` broke the exact headers assertion. Taking the
+first matching grant returned 200 for duplicates and conflicts. Restored both
+guards and reran the focused tests.
+
+## Closeout review
+
+- [Installed contracts](../../../scripts/widget-install/contracts.spec.mjs#L347)
+  change the queue count after the first render and inspect the original POST
+  and absent headers. The adjacent redirect case checks both failure displays
+  and the actual paths reached. The page pair holds the API constant and
+  removes only origin approval. Signed member and outsider cases cover both
+  access modes. Startup rejects both with preview off.
+- [Route cases](../../../packages/server/test/widget-request.test.ts#L120)
+  isolate binding changes, conflicting grants and missing secrets. The
+  [disclosure cases](../../../packages/client/test/SecurityDetails.test.tsx#L138)
+  distinguish bearer, anonymous and stale bindings at the rendered interface.
+- The browser cannot select the mode. Matching before secret lookup prevents
+  a revoked credential from silently activating a competing anonymous grant.
+  Local HTTPS proves transport only. Operators still need to review what the
+  server network can reach and what the service permits.

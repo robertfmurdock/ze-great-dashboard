@@ -171,7 +171,15 @@ async function fixture(scope) {
     if (req.url === '/keys')
       return res.end(JSON.stringify({ keys: [publicKey.export({ format: 'jwk' })] }))
     const authorized = req.headers.authorization === `Bearer ${bearer}`
-    api.calls.push({ path: req.url, authorized, body: await text(req) })
+    api.calls.push({
+      path: req.url,
+      authorized,
+      body: await text(req),
+      authorization: req.headers.authorization,
+      cookie: req.headers.cookie,
+    })
+    if (api.redirect) return res.writeHead(307, { location: `${issuer}/other` }).end()
+    if (api.public) return res.end(JSON.stringify({ count: api.count }))
     if (!authorized || api.revoked) return res.writeHead(401).end()
     res.end(JSON.stringify({ count: api.count }))
   })
@@ -237,8 +245,51 @@ async function queue(scope, page, configure = () => {}) {
     images,
     frame,
     output: frame.getByRole('status'),
-    bearer: settings.bearers.queue,
+    bearer: settings.bearers?.queue,
   }
+}
+
+function publicQueue({ settings, api }) {
+  api.public = true
+  const { credential, ...grant } = settings.grants[0]
+  settings.grants = [{ ...grant, anonymous: true }]
+  delete settings.bearers
+}
+
+async function publicPage(scope, page, approved) {
+  const html = `<output></output><script>
+    const {port1, port2} = new MessageChannel()
+    port1.onmessage = () => {
+      port1.onmessage = ({data}) => document.querySelector('output').textContent = data.result.count
+      port1.postMessage('ready')
+      port1.postMessage({type:'request', id:1, body:'{"queue": "open"}'})
+    }
+    parent.postMessage('widget-page-v1','*',[port2])
+  </script>`
+  const url = 'https://pages.example.org/queue.html'
+  const pin = (text) => `sha256-${createHash('sha256').update(text).digest('base64')}`
+  await page.route(url, (route) =>
+    route.fulfill({
+      body: html,
+      contentType: 'text/html',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  )
+  return queue(scope, page, (inputs) => {
+    publicQueue(inputs)
+    const { settings } = inputs
+    const request = settings.board.boards.team.panels[0].request_widget
+    const { security_policy } = JSON.parse(request.manifest).widget
+    request.manifest = JSON.stringify({
+      widget: { mode: 'page', url, integrity: pin(html), security_policy },
+      disclosure: 'full-json',
+    })
+    request.integrity = pin(request.manifest)
+    const grant = settings.grants[0]
+    grant.integrity = request.integrity
+    delete grant.images_integrity
+    if (approved) grant.page_origin = new URL(url).origin
+  })
 }
 
 function observeBrowserTraffic(page) {
@@ -288,8 +339,71 @@ test.describe('Installed request widget', () => {
           path: '/queue',
           body: '{"queue": "open"}',
           authorized: true,
+          authorization: `Bearer ${bearer}`,
         })
         expect(await exposed(bearer)).toBe(false)
+      },
+    }))
+  test('anonymous module renders a changed reply without forwarding viewer credentials', ({
+    page,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const panel = await queue(scope, page, publicQueue)
+        await page.context().addCookies([{ url: panel.host.url, name: 'viewer', value: 'private' }])
+        await page.goto(panel.host.url)
+        await expect(panel.output).toHaveText('3 open')
+        return panel
+      },
+      exercise: ({ api }) => {
+        api.count = 9
+      },
+      verify: async (_, { api, output }) => {
+        await expect(output).toHaveText('9 open')
+        expect(api.calls.length).toBeGreaterThanOrEqual(2)
+        for (const call of api.calls)
+          expect(call).toStrictEqual({
+            path: '/queue',
+            body: '{"queue": "open"}',
+            authorized: false,
+            authorization: undefined,
+            cookie: undefined,
+          })
+      },
+    }))
+  test('anonymous redirect fails visibly without following it', ({ page }) =>
+    mint({
+      setup: ({ scope }) =>
+        queue(scope, page, (inputs) => {
+          publicQueue(inputs)
+          inputs.api.redirect = true
+        }),
+      exercise: ({ host }) => page.goto(host.url),
+      verify: async (_, { api, output }) => {
+        await expect(page.getByText('⚠ Request failed')).toBeVisible()
+        await expect(output).toHaveText('Queue unavailable')
+        expect(new Set(api.calls.map((call) => call.path))).toEqual(new Set(['/queue']))
+      },
+    }))
+  test('approved publisher page reads the public queue', ({ page }) =>
+    mint({
+      setup: ({ scope }) => publicPage(scope, page, true),
+      exercise: ({ host }) => page.goto(host.url),
+      verify: async (_, { api, output }) => {
+        await expect(output).toHaveText('3')
+        expect(api.calls).toEqual([
+          { path: '/queue', body: '{"queue": "open"}', authorized: false },
+        ])
+      },
+    }))
+  test('anonymous access alone cannot frame a publisher page', ({ page }) =>
+    mint({
+      setup: ({ scope }) => publicPage(scope, page, false),
+      exercise: ({ host }) => page.goto(host.url),
+      verify: async (_, { api }) => {
+        await expect(page.getByText(/Page approval unconfirmed/).first()).toBeVisible()
+        await expect(page.locator('iframe')).toHaveCount(0)
+        expect(api.calls).toHaveLength(0)
       },
     }))
   test('polling replaces the reading', ({ page }) =>
@@ -318,6 +432,13 @@ test.describe('Installed request widget', () => {
       ({ files }) =>
         files.set('https://widgets.example.org/format.mjs', 'export const format = String'),
       'Widget module unavailable',
+    ],
+    [
+      'removed bearer',
+      ({ settings }) => {
+        delete settings.bearers
+      },
+      'Request failed',
     ],
     [
       'wrong grant',
@@ -357,24 +478,30 @@ test.describe('Installed request widget', () => {
         expect(images).toEqual([])
       },
     }))
-  for (const [subject, status, calls] of [
-    ['member', 200, 1],
-    ['outsider', 403, 0],
-  ]) {
-    test(`proxy checks signed viewer ${subject}`, () =>
-      mint({
-        setup: async ({ scope }) => {
-          const { settings, api, requireViewer } = await fixture(scope)
-          const request = requireViewer()
-          return { host: await dashboard(scope, settings), request, api }
-        },
-        exercise: ({ request, host }) => request(host.url, subject),
-        verify: (response, { api }) => {
-          expect(response.status).toBe(status)
-          expect(api.calls).toHaveLength(calls)
-        },
-      }))
-  }
+  for (const [access, configure] of [
+    ['bearer', () => {}],
+    ['anonymous', publicQueue],
+  ])
+    for (const [subject, status, calls] of [
+      ['member', 200, 1],
+      ['outsider', 403, 0],
+    ]) {
+      test(`${access} proxy checks signed viewer ${subject}`, () =>
+        mint({
+          setup: async ({ scope }) => {
+            const inputs = await fixture(scope)
+            configure(inputs)
+            const { settings, api, requireViewer } = inputs
+            const request = requireViewer()
+            return { host: await dashboard(scope, settings), request, api }
+          },
+          exercise: ({ request, host }) => request(host.url, subject),
+          verify: (response, { api }) => {
+            expect(response.status).toBe(status)
+            expect(api.calls).toHaveLength(calls)
+          },
+        }))
+    }
   test('a failing scenario releases its dashboard listener', () =>
     mint({
       setup: async ({ scope }) => ({
@@ -397,18 +524,26 @@ test.describe('Installed request widget', () => {
         await expect(fetch(url)).rejects.toMatchObject({ cause: { code: 'ECONNREFUSED' } })
       },
     }))
-  test('preview off refuses widget grants', () =>
-    mint({
-      setup: async ({ scope }) => (await fixture(scope)).settings,
-      exercise: async (settings) => {
-        try {
-          const host = await startDashboard({ ...settings, prerelease: false })
-          await host.close()
-        } catch (error) {
-          return error
-        }
-        throw Error('Started with preview off')
-      },
-      verify: (error) => expect(error.message).toContain('(configuration)'),
-    }))
+  for (const [access, configure] of [
+    ['bearer', () => {}],
+    ['anonymous', publicQueue],
+  ])
+    test(`preview off refuses ${access} widget grants`, () =>
+      mint({
+        setup: async ({ scope }) => {
+          const inputs = await fixture(scope)
+          configure(inputs)
+          return inputs.settings
+        },
+        exercise: async (settings) => {
+          try {
+            const host = await startDashboard({ ...settings, prerelease: false })
+            await host.close()
+          } catch (error) {
+            return error
+          }
+          throw Error('Started with preview off')
+        },
+        verify: (error) => expect(error.message).toContain('(configuration)'),
+      }))
 })

@@ -814,10 +814,10 @@ and request limits below apply equally to pages.
    `full-json`. Omit `imports` and `images`. Pin the exact manifest string
    in both board and grant. The example uses YAML `>-` to omit the final
    newline. Add the exact HTTPS origin without a trailing slash as
-   `page_origin` on that grant. Confirm the endpoint, resource, credential
+   `page_origin` on that grant. Confirm the endpoint, resource, access mode
    and upstream permissions independently.
 3. Set `ENABLE_PRERELEASE_FEATURES=true`, [approve viewers](#approve-viewers-for-credentialed-access)
-   and configure `WIDGET_GRANTS` and `WIDGET_BEARERS` as below. Serve the
+   and configure `WIDGET_GRANTS` and, for bearer access, `WIDGET_BEARERS`. Serve the
    dashboard top-level. Preserve its response headers. Preview application
    documents refuse framing, including by other dashboards. Allow the page
    origin through any parent frame policy and allow verification downloads.
@@ -846,7 +846,7 @@ The example domains are placeholders. Supply your own HTTPS service and file hos
 **Grant only the authority every viewer may exercise.** Any viewer can call
 the dashboard directly with an arbitrary POST body, even without loading the
 widget. On a public board that includes anonymous visitors. The server checks
-the configured package and attaches the bearer at the approved endpoint.
+the configured package and attaches a bearer only for a credentialed grant.
 It cannot tell whether the widget composed the body. The upstream API or
 gateway must enforce scope. A `checkout` resource label selects a grant but
 cannot prevent a query for orders or a write. Check the credential's full
@@ -921,7 +921,7 @@ ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-
    Supply the grant array as the JSON string
    `WIDGET_GRANTS` in its environment, or in the individual hostname entry of
    `DASHBOARD_HOSTS_FILE` for hosted deployments. Hosted entries do not inherit
-   process grants. Inject `WIDGET_BEARERS` separately as a server environment
+   process grants. For bearer access, inject `WIDGET_BEARERS` separately as a server environment
    secret, a JSON object such as `{"feed":"REPLACE_WITH_SECRET"}`. The grant's
    `credential` selects that key. These names are reserved from source adapters.
    Never put a bearer on the board, in the manifest or in a hosts file. Avoid
@@ -930,8 +930,34 @@ ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-
 5. Restart the server and reload the board. Forward POST requests to
    `/api/widget/:board/:panel` and preserve the frame route and headers.
    Inspect the source and response age outside the frame. On OIDC boards,
-   **Security** shows whether the current binding has a grant. Verify the
-   selected credential's permissions at the upstream service.
+   **Security** shows the endpoint, grant decision and whether the server
+   attaches a bearer. Verify effective permissions at the upstream service.
+
+**Use an anonymous upstream request** when a public API needs to be reached
+through Dashboard. A publisher page contacting its own service directly needs
+no proxy grant. For the incident board above, if your service accepts anonymous
+POSTs, replace the credentialed grant with this `WIDGET_GRANTS` array.
+
+```json
+[
+  {
+    "integrity": "sha256-BNj32HYyS5H3kCvyOUj8bSoNRG5vH2E01Vu0RuDzP50=",
+    "endpoint": "https://incidents.example.org/graphql",
+    "resource": "checkout",
+    "anonymous": true
+  }
+]
+```
+
+Keep `ENABLE_PRERELEASE_FEATURES=true` and the same viewer approval, including
+explicit public approval on a public board. A page still requires `page_origin`.
+Omit `WIDGET_BEARERS` if no grant uses it. Choose exactly one of `anonymous: true`
+and `credential`. Missing secrets and duplicate matches deny access.
+
+Dashboard sends the original body without a bearer, viewer cookies or added
+board data. The service sees the server's network address and may trust it.
+Check what any viewer could read or change from that network with an arbitrary
+body before granting access.
 
 The host reports transport separately from the widget's interpretation. An HTTP
 200 response can still contain application errors. A missing response, failed

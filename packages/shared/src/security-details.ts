@@ -8,6 +8,7 @@ export const securityDetailsResponseSchema = z.strictObject({
     .array(
       widgetBindingSchema.extend({
         panel: z.string(),
+        anonymous: z.literal(true).optional(),
         imageOrigins: z.array(widgetOriginSchema).optional(),
       }),
     )
