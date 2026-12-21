@@ -159,6 +159,10 @@ Protect the parameter file and deployment workflow from changes by board editors
 On mismatch, restore the approved rule or review the new one and redeploy. Remove
 the parameter before turning off prerelease features, which disables this protection.
 
+For additional Lambda settings, follow the [operator composition example](../examples/aws/README.md)
+before upload. It keeps widget bearers separate from source credentials and produces
+a separate template and execution role policy for review.
+
 ## 5. Upload and deploy
 
 Set the reviewed values for this shell. The Region and application stack name come from the manifest.

@@ -41,6 +41,9 @@ routine package option.
 Follow the [AWS bootstrap guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/aws-bootstrap.md),
 then the [Lambda deployment guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/aws-setup.md).
 
+To carry operator settings across upgrades, see the [Lambda composition example](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/examples/aws/README.md).
+It uses the packaged artifacts with a separate widget secret and an operator-owned stack.
+
 ## Package a deployment
 
 Pin the reviewed package version in the repository that owns the deployment:

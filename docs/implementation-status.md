@@ -109,6 +109,10 @@ locally. The current implementation includes:
 - Docker, Lambda bundling, publishable local consumer/AWS packages, fixture-driven tests, and the
   repository-wide `npm run check` gate.
 
+[DASH-40](work/archived/DASH-40-aws-composition.md) verifies an operator-owned
+[Lambda composition example](../examples/aws/README.md) locally across AWS packages
+0.44.1 and 0.44.2. CloudFormation resolution and effective IAM remain operator checks.
+
 Verification covers the client production build, the core board validator, AWS adapter Lambda
 archives, publish staging, the checked-in reference consumer inputs, scoped reference IAM names, and
 the release ordering. The GitHub workflow builds exact-version client, AWS and tools tarballs, publishes

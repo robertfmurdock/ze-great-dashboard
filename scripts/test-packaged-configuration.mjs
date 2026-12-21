@@ -460,6 +460,12 @@ export async function testPackagedConfiguration(stagingRoot, artifactRoot) {
     ['scripts/test-viewer-policy.mjs', join(stagingRoot, 'aws/dist'), artifactRoot],
     { env: {}, stdio: 'pipe' },
   )
+  const { stdout, stderr } = await execute(
+    process.execPath,
+    ['scripts/test-aws-composition.mjs', cli, artifactRoot],
+    { env: {} },
+  )
+  assert.doesNotMatch(stdout + stderr, /dash40-private-sentinel/)
   for (const deployment of deployments) {
     const { mode } = deployment
     const directory = await mkdtemp(join(artifactRoot, mode))

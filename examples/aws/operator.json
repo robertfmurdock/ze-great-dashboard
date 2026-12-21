@@ -1,0 +1,4 @@
+{
+  "bearerSecretArn": "arn:aws:secretsmanager:us-east-1:123456789012:secret:dashboard/widgets-AbCd12",
+  "settings": { "TEMPLATE_WAIT_MS": "500" }
+}

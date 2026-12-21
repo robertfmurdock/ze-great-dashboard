@@ -903,7 +903,7 @@ Recorded in the [initiative](../remote-panels-initiative.md#publisher-applicatio
 The proposed display starts without board data. An opt-in remains open and
 unpromoted pending a use case and review.
 
-For [DASH-40](../work/active/DASH-40-aws-composition.md), RoB added
+For [DASH-40](../work/archived/DASH-40-aws-composition.md), RoB added
 
 > yeah we don't want the dashboard aws support to be a general management thing - better to provide puzzle pieces that fit into someone's existing cloud system than make them fit to ours
 

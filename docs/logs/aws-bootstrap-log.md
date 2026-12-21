@@ -264,3 +264,12 @@ remain the provenance hash, so a formatting change still produces a distinct rev
 The CLI and doctor use the same document inspection, and focused contract tests now exercise
 multiline double-quoted metadata plus parsed policy values. Several exact-source-spelling policy
 assertions exposed by the same formatting change were converted to parsed-template assertions.
+
+## 2026-12-21 — Lambda composition
+
+For [DASH-40](../work/archived/DASH-40-aws-composition.md), RoB approved
+deployment-time resolution in an operator-owned example. Keeping the reviewed
+policy delta on the CloudFormation execution role preserves the packaged runtime
+and avoids another credential loader. The tradeoff is access through decrypted
+function configuration and a function update after rotation. Keep this decision
+local to operators who accept both. ECS has a separate task execution role.
