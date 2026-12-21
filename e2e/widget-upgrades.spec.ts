@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 test.use({
   ...(process.env.PW_UPGRADE_ENDPOINT
@@ -606,21 +606,84 @@ test.describe('publisher pages', () => {
         },
       }))
   }
+  const warnings = (page: Page) => page.getByRole('button', { name: 'Warnings (1)' })
+  const dialog = (page: Page) => page.getByRole('dialog', { name: 'Warnings' })
+  function deniedUrl(baseURL: string | undefined) {
+    return new URL('/boards/v1', baseURL?.replace('preview.', 'ungranted.')).href
+  }
+  async function watchPage(page: Page) {
+    await openBoard(page, 'v1')
+    await show(page).waitFor()
+    const contacts: string[] = []
+    page.on('request', (r) => {
+      if (r.url().includes('/pages/') || r.url().endsWith('/api/widget/v1/page'))
+        contacts.push(r.url())
+    })
+    return contacts
+  }
+  test('approved board needs no warnings', ({ page }) =>
+    mint({
+      setup: () => 'v1',
+      exercise: (id) => openBoard(page, id),
+      verify: async () => {
+        await expect(show(page)).toBeVisible()
+        await expect(page.getByRole('button', { name: /Warnings/ })).toHaveCount(0)
+      },
+    }))
+  test.describe('warning access', () => {
+    test.use({ hasTouch: true })
+    for (const [input, open] of [
+      ['keyboard', (button: Locator) => button.press('Enter')],
+      ['touch', (button: Locator) => button.tap()],
+    ] as const) {
+      test(input, ({ page, baseURL }) =>
+        mint({
+          setup: async () => {
+            await page.goto(deniedUrl(baseURL))
+            return warnings(page)
+          },
+          exercise: open,
+          verify: async () => {
+            const details = dialog(page)
+            await expect(details).toContainText('page — Page approval unconfirmed')
+            await expect(details).toContainText('Ask the board administrator')
+            await expect(details).not.toContainText(/layout|Security|fixture-incident-bearer/i)
+          },
+        }),
+      )
+    }
+  })
+  test('restoring approval leaves only the overlap after reload', ({ page }) =>
+    mint({
+      setup: async () => {
+        await openBoard(page, 'v1')
+        await show(page).waitFor()
+        const board = await page.evaluate(async () => (await fetch('/api/boards/v1')).json())
+        for (const panel of board.panels) panel.position = { x: 0, y: 0, w: 6, h: 6 }
+        const binding = board.panels[0].request_widget
+        const approval = binding.pageApproved
+        delete binding.pageApproved
+        await page.route('**/api/boards/v1', (route) => route.fulfill({ json: board }))
+        await openBoard(page, 'v1')
+        await page.getByRole('button', { name: 'Warnings (2)' }).waitFor()
+        binding.pageApproved = approval
+      },
+      exercise: () => page.reload(),
+      verify: async () => {
+        await expect(show(page)).toBeVisible()
+        await expect(warnings(page)).toBeVisible()
+        await expect(page.getByRole('alert')).toHaveCount(0)
+      },
+    }))
   test('unapproved page never contacts its publisher', ({ page, baseURL }) =>
     mint({
-      setup: () => {
-        const contacts: string[] = []
-        page.on('request', (r) => {
-          if (r.url().includes('/pages/')) contacts.push(r.url())
-        })
-        return {
-          contacts,
-          url: new URL('/boards/v1', baseURL?.replace('preview.', 'ungranted.')).href,
-        }
-      },
+      setup: async () => ({ contacts: await watchPage(page), url: deniedUrl(baseURL) }),
       exercise: ({ url }) => page.goto(url),
       verify: async (_, { contacts }) => {
-        await expect(page.getByText('⚠ Publisher page denied')).toBeVisible()
+        await expect(page.getByRole('alert')).toHaveText(
+          '⚠ Page approval unconfirmed. See Warnings',
+        )
+        await expect(page.getByTitle('Widget for page')).toHaveCount(0)
         expect(contacts).toEqual([])
       },
     }))

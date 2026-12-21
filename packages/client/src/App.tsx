@@ -6,10 +6,10 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import styles from './App.module.css'
 import { projectAttention } from './attention.ts'
+import { BoardWarnings } from './BoardWarnings.tsx'
 import { Diagnostics } from './Diagnostics.tsx'
 import type { DashboardAuth } from './dashboard-fetch.ts'
 import { BrowserDiagnosticStore } from './diagnostics.ts'
-import { LayoutWarning } from './LayoutWarning.tsx'
 import { MotionPaused } from './motion-preference.ts'
 import { OidcGate } from './OidcGate.tsx'
 import { PanelPlaceholder } from './PanelPlaceholder.tsx'
@@ -176,8 +176,8 @@ function Dashboard({
               widgetEvidence={evidence}
             />
           )}
-          {layout && layout.issues.length > 0 && (
-            <LayoutWarning board={env.board} layout={layout} env={env} auth={auth} />
+          {layout && board && (
+            <BoardWarnings panels={board.panels} layout={layout} env={env} auth={auth} />
           )}
           <Diagnostics
             log={diagnostics}

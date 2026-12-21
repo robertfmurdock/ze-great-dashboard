@@ -15,6 +15,23 @@ import { ObservedAt } from './TimeAge.tsx'
 type Binding = NonNullable<PanelProps['panel']['request_widget']>
 type Context = NonNullable<PanelProps['requestContext']>
 
+export function publisherPageWarning(
+  binding: Binding,
+  widget = readWidgetManifest(binding.manifest)?.widget,
+) {
+  if (widget?.mode !== 'page') return
+  if (new URL(widget.url).origin === window.location.origin)
+    return {
+      summary: 'Page shares Dashboard’s origin',
+      remedy: 'Ask the board administrator to use a dedicated publisher origin.',
+    }
+  if (!('pageApproved' in binding) || binding.pageApproved !== true)
+    return {
+      summary: 'Page approval unconfirmed',
+      remedy: 'Ask the board administrator to check whether Dashboard approved this page release.',
+    }
+}
+
 export function WidgetRequestPanel(props: PanelProps) {
   const binding =
     dashboardMode(props.prerelease).widgets === 'enabled' ? props.panel.request_widget : undefined
@@ -41,15 +58,11 @@ export function WidgetRequestPanel(props: PanelProps) {
         <strong role="alert">⚠ Invalid widget manifest</strong>
       </PanelFrame>
     )
-  if (
-    widget.mode === 'page' &&
-    (!('pageApproved' in binding) ||
-      binding.pageApproved !== true ||
-      new URL(widget.url).origin === window.location.origin)
-  )
+  const warning = publisherPageWarning(binding, widget)
+  if (warning)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
-        <strong role="alert">⚠ Publisher page denied</strong>
+        <strong role="alert">⚠ {warning.summary}. See Warnings</strong>
       </PanelFrame>
     )
   return (

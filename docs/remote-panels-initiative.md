@@ -148,7 +148,7 @@ Each change can ship independently in incubation under the
 [The page trial](work/archived/DASH-33-federated-request-panel.md) lets
 trusted publishers run an application on a dedicated origin.
 [DASH-31](work/active/DASH-31-vite-widget-plugin.md) starts with packaging
-that application. [DASH-37](work/active/DASH-37-publisher-page-guidance.md)
+that application. [DASH-37](work/archived/DASH-37-publisher-page-guidance.md)
 makes a refusal understandable under today's policy.
 
 A weather display illustrates two different needs. A publisher can supply

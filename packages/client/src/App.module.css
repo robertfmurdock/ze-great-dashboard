@@ -110,7 +110,7 @@
   min-width: 2em;
   min-height: 2em;
   border: 1px solid var(--status-warning);
-  border-radius: 50%;
+  border-radius: 0.25rem;
   color: var(--status-warning);
   background: var(--surface-raised);
   font: inherit;
@@ -125,6 +125,9 @@
   z-index: 10;
   right: 0;
   bottom: calc(100% + 0.75rem);
+  max-height: 75dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
   width: min(32rem, calc(100vw - 2 * var(--gap)));
   padding: 0.8rem;
   border: 1px solid var(--status-warning);
@@ -228,6 +231,12 @@
 
 /* Narrow reading layout: one content-sized card per row. */
 @media (width < 48rem) {
+  .footer {
+    grid-template-columns: 1fr;
+  }
+  .footerTools {
+    flex-wrap: wrap;
+  }
   .grid {
     grid-template-columns: 1fr;
     grid-auto-rows: auto;
