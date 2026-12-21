@@ -143,6 +143,22 @@ Each change can ship independently in incubation under the
 - [DASH-29](work/archived/DASH-29-widget-cache-reuse.md) identified the Chromium test certificate
   setting behind different transfer costs. Authors can [measure updates](widget-author.md#measure-an-entry-only-update) on target displays.
 
+### Publisher applications and independent permissions
+
+[The page trial](work/archived/DASH-33-federated-request-panel.md) lets
+trusted publishers run an application on a dedicated origin.
+[DASH-31](work/active/DASH-31-vite-widget-plugin.md) starts with packaging
+that application. [DASH-37](work/active/DASH-37-publisher-page-guidance.md)
+makes a refusal understandable under today's policy.
+
+A weather display illustrates two different needs. A publisher can supply
+its own content with [no board data](work/active/DASH-38-display-only-pages.md).
+An operator may separately want to authorize a
+[public API call](work/active/DASH-39-public-widget-requests.md) from the
+dashboard server. Neither grants access to other board readings. These
+proposals can ship independently. The graduation review covers only the
+combinations explicitly accepted by the owner.
+
 ## Original outcome
 
 Let a board use independently hosted frontend code (a micro frontend) without forking or rebuilding

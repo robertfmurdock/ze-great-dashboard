@@ -185,6 +185,9 @@ problem behind phase labels or native tests.
 
 ## AWS administration
 
+Provide reusable deployment artifacts that fit operators’ existing infrastructure.
+Leave general cloud management and deployment decisions with the operator.
+
 Never wrap or run AWS CLI for consumers except clearly named and documented read-only diagnostics.
 Validate local inputs and emit stable files, template paths or structured arguments. Provide
 machine-readable output and copyable commands for admins and CI to invoke explicitly, keeping

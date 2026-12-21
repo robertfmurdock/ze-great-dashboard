@@ -4,7 +4,7 @@ area: remote-panels
 review: design
 ---
 
-# DASH-31 — Build a pinned request widget from a Vite application
+# DASH-31 — Package a publisher page or pinned module from a Vite application
 
 ## Outcome
 
@@ -18,6 +18,9 @@ shows where hand-maintained lists can drift from the shipped code.
 A pin identifies bytes. It cannot establish whether a publisher should
 receive private readings. The author supplies the security statement and
 optional image disclosure. Publishers own hosting and cache policy.
+For [publisher pages](../archived/DASH-33-federated-request-panel.md),
+the HTML digest checks one download. The dedicated origin controls navigation
+and subsequent code. Choose a module when the host must enforce script pins.
 Administrators independently approve the package, destinations and grants.
 The plugin needs no dashboard credentials or deployment authority.
 
@@ -31,7 +34,22 @@ and exact external mappings. Hash final module and policy bytes, emit the
 manifest and hash its exact text. Check it with the
 [dashboard reader](../../../packages/shared/src/widget-manifest.ts).
 
+For page output, take the author's bootstrap and security statement.
+Emit the HTML import map with imports and integrity for reachable scripts,
+allowing a separate CDN. Pin the final HTML and policy in a page manifest.
+For module output, preserve the host-enforced executable graph. Both outputs
+use the same final-byte validation.
+
 ## Evidence
+
+- Resolve an external differently for the application and widget. Keep the
+  application's CDN map intact and derive widget bindings from installed
+  packages. Include CommonJS named exports and `react-dom/client` to catch
+  bindings lost through wildcard re-exports.
+- Serve page and policy on a dedicated fixture origin with scripts on a
+  second origin. Complete the real MessageChannel handshake and render a
+  controlled reply. A bootstrap-only edit changes HTML and manifest pins
+  while preserving unchanged script URLs and hashes.
 
 - Install the packed plugin in a fixture with a page and widget sharing
   components. Load each separately. The page keeps its external configuration
@@ -55,6 +73,9 @@ package rejected with preview off and accepted with
 
 ## Plan
 
-1. Build and release-test the plugin with the two-entry fixture, independent
-   byte checks and a copyable author example. Exercise the output on the packaged dashboard with
-   the [installed test harness](../archived/DASH-30-widget-test-harness.md).
+1. Start with page output for trusted deployments following
+   [DASH-32](../archived/DASH-32-widget-publisher-origin.md). Ship a copyable
+   two-entry example, independent byte checks and a packaged Dashboard run.
+2. Add module output for restricted execution. Exercise its import graph
+   with the [installed test harness](../archived/DASH-30-widget-test-harness.md).
+   Keep each output usable independently of the other.

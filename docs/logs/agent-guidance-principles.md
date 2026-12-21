@@ -891,3 +891,20 @@ He clarified the intended scale
 
 Promoted to [AGENTS.md](../../AGENTS.md#signals-and-panels) for panel-scale
 running fields. Inline progress indicators have their own layouts.
+
+## Public displays and AWS composition — 2026-12-21
+
+While scoping [DASH-38](../work/active/DASH-38-display-only-pages.md)
+and [DASH-39](../work/active/DASH-39-public-widget-requests.md), RoB said
+
+> i imagine a public widget would naturally not get any board data, but mayyyybe could be configured to allow it with an opt in. but like the classic kind of public widget might be a weather thing - its not really about status, just a thing they want to show there for aethetics or other reasons
+
+Recorded in the [initiative](../remote-panels-initiative.md#publisher-applications-and-independent-permissions).
+The proposed display starts without board data. An opt-in remains open and
+unpromoted pending a use case and review.
+
+For [DASH-40](../work/active/DASH-40-aws-composition.md), RoB added
+
+> yeah we don't want the dashboard aws support to be a general management thing - better to provide puzzle pieces that fit into someone's existing cloud system than make them fit to ours
+
+Promoted to [AGENTS.md](../../AGENTS.md#aws-administration).
