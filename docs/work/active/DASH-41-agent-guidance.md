@@ -31,10 +31,13 @@ Four guidance-only commits marked `[none]`. No deployment or product changes.
 
 ## Plan
 
-Adapt test cost, interface design and retirement guidance. Separate task guides,
+Separate task guides,
 then review the complete reading path for duplication.
 
 ## Execution log
 
 Adopted release and evidence rules and merged the two accounts of the shipped design.
 See the [decision record](../../logs/agent-guidance-principles.md#guidance-review-with-coupling--2026-12-21).
+
+Adapted verification cost to the stage report, interface design to Testmints and
+last-use cleanup to the full delivery path.

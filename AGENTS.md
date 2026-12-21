@@ -43,6 +43,9 @@
   checks and monitor full cost via the stage report.
 - Justify each new dependency's benefit and cost in the same change. Prefer existing tools
   (Hono `app.request()`, Git `core.hooksPath`, Biome for lint and formatting).
+- When retiring the last supported use of a dependency, tool or service, check local
+  development, tests, CI and release paths. Remove obsolete wiring, declarations and
+  documentation in the same slice.
 - Reviews and proposals stay read-only. Locally commit requested implementation once reviewed
   and green unless asked otherwise. Push only with explicit permission. Never bypass hooks
   or amend without explicit request.
@@ -109,6 +112,11 @@ cross-module ordering or surprising intentional behavior. Make test scenarios se
   failure modes under release conditions. Avoid coverage targets, source checks, structural
   duplication and mocks that repeat the implementation. Execute SQL on its engine. Exercise
   shell and deployment I/O. Check syntax alone only for syntax contracts.
+- For costly changes to tests, shared fixtures or build tasks, save stage timings before
+  editing. Count repeated setup across callers and compare equivalent runs locally and
+  in CI where available. Keep a representative integration check and cover variations
+  at the cheapest layer that exposes each fault. Explain any substantial remaining
+  slowdown, the evidence it buys and the alternatives.
 - Before changing a failing expectation or fixture, trace the first meaningful difference.
   Preserve the behavior the assertion protects, including old inputs when compatibility matters.
   When implementations share logic, check agreement against an independently worked example.
@@ -133,6 +141,9 @@ Use `$testmints` when installed for writing and reviewing Testmints tests
 uses `mint` from `@continuous-excellence/testmints-js/vitest` or
 `@continuous-excellence/testmints-js/playwright` respectively. Keep runner suites, fixtures and
 hooks. No reporting or shared Testmints infrastructure.
+
+When designing an interface, sketch `exercise` before building the fixture.
+What should the caller supply and what should they learn from the result?
 
 Group by contract with `describe`. Name only what the scenario proves. Recheck after refactoring.
 Expose one feature owner from outside. Awkward phases, harvested observations, multiple turning
