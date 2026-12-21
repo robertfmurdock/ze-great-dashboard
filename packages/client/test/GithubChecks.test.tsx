@@ -2,7 +2,7 @@ import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { GithubChecks } from '../src/GithubChecks.tsx'
 
 test(
@@ -113,6 +113,9 @@ test(
 )
 
 describe('last reported check progress', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
   function run(
     id: string,
     summary: string | null,
@@ -166,6 +169,33 @@ describe('last reported check progress', () => {
         expect(screen.getByText(check.provider.name)).toBeTruthy()
         expect(screen.getByText(check.startedAt)).toBeTruthy()
         expect(screen.getByRole('link').getAttribute('href')).toBe(check.detailsLink)
+      },
+    }),
+  )
+  test(
+    'shows only supplied check events for completed checks',
+    mint({
+      setup: () => {
+        vi.setSystemTime(new Date('2026-12-11T12:00:00.000Z'))
+        const completed = { ...run('1', null, 'success'), status: 'completed' }
+        const timed = {
+          ...completed,
+          id: '2',
+          name: 'Lint',
+          startedAt: '2026-12-11T11:54:00.000Z',
+          completedAt: '2026-12-11T11:58:00.000Z',
+        }
+        return { timed, evidence: reports(completed, timed) }
+      },
+      exercise: ({ evidence }) => render(<GithubChecks evidence={evidence} />),
+      verify: (_, { timed }) => {
+        expect(
+          screen.getAllByText(/Check (started|finished)/).map((event) => event.textContent),
+        ).toEqual([
+          `Check started 6m ago · ${timed.startedAt}`,
+          `Check finished 2m ago · ${timed.completedAt}`,
+        ])
+        expect(screen.queryByText('Report time unknown')).toBeNull()
       },
     }),
   )

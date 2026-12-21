@@ -18,6 +18,11 @@
 .plain .identity {
   font-size: 0.82em;
 }
+.event time {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 0.83em;
+}
 .plain summary {
   color: var(--ink-secondary);
   cursor: pointer;

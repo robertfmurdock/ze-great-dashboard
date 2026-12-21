@@ -1,7 +1,7 @@
 import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import styles from './GithubChecks.module.css'
 import { PanelHint } from './PanelFrame.tsx'
-import { ObservedAt } from './TimeAge.tsx'
+import { formatAge, ObservedAt } from './TimeAge.tsx'
 
 export function GithubChecks({
   evidence,
@@ -18,16 +18,17 @@ export function GithubChecks({
     evidence.checks.length > 1 &&
     evidence.checks.every((check) => check.status === 'in_progress' && !check.conclusion)
   const commit = evidence.commit.slice(0, 7)
-  const observed = <ObservedAt value={evidence.observedAt} label="Checks observed" />
+
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: The named scroll region must be keyboard scrollable.
     <section aria-label="GitHub checks" className={styles.checks} tabIndex={0}>
       <div className={styles.context}>
-        <PanelHint>
-          {compact ? 'Last reported ·' : 'Checks for commit'} {commit}
-        </PanelHint>
+        <PanelHint>Commit {commit}</PanelHint>
         {sharedStatus && <PanelHint>◌ in_progress</PanelHint>}
-        {observed}
+        <ObservedAt value={evidence.observedAt} label="Checks read" />
+        {evidence.checks.some((check) => check.summary?.trim()) && (
+          <PanelHint>Report time unknown</PanelHint>
+        )}
       </div>
       {evidence.ambiguousWorkflowRuns && (
         <details>
@@ -70,16 +71,8 @@ export function GithubChecks({
         )
         const metadata = (
           <>
-            {check.startedAt && (
-              <PanelHint>
-                Started: <time dateTime={check.startedAt}>{check.startedAt}</time>
-              </PanelHint>
-            )}
-            {check.completedAt && (
-              <PanelHint>
-                Completed: <time dateTime={check.completedAt}>{check.completedAt}</time>
-              </PanelHint>
-            )}
+            {check.startedAt && <CheckEvent label="Check started" value={check.startedAt} />}
+            {check.completedAt && <CheckEvent label="Check finished" value={check.completedAt} />}
             {check.detailsLink && (
               <a href={check.detailsLink} target="_blank" rel="noopener noreferrer">
                 View {check.name} details
@@ -132,6 +125,16 @@ export function GithubChecks({
         </PanelHint>
       )}
     </section>
+  )
+}
+
+function CheckEvent({ label, value }: { label: string; value: string }) {
+  const elapsed = Date.now() - Date.parse(value)
+  return (
+    <PanelHint className={styles.event}>
+      {label}
+      {elapsed >= 0 && ` ${formatAge(elapsed)}`} · <time dateTime={value}>{value}</time>
+    </PanelHint>
   )
 }
 

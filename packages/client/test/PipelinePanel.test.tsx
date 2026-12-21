@@ -147,6 +147,68 @@ describe('pipeline running treatment composition', () => {
       estimatedDurationMs: 300_000,
     },
   })
+  test(
+    'refreshes the check read without dating the report or moving either start',
+    mint({
+      setup: () => {
+        const build = envelope()
+        vi.setSystemTime(new Date(build.observedAt))
+        const commit = 'a'.repeat(40)
+        const check = {
+          id: '1',
+          name: 'Gradle',
+          commit,
+          status: 'in_progress',
+          conclusion: null,
+          provider: null,
+          title: null,
+          summary: 'Compiling',
+          detailsLink: null,
+          startedAt: '2026-08-24T13:54:00.000Z',
+          completedAt: null,
+        }
+        const reading = (observedAt: string) => (
+          <PipelinePanel
+            panel={{ ...panel, github_checks: { names: [check.name], progress: [check.name] } }}
+            envelope={{
+              ...build,
+              signal: {
+                ...build.signal,
+                runStartedAt: '2026-08-24T13:52:00.000Z',
+                githubChecks: {
+                  state: 'ok',
+                  observedAt,
+                  commit,
+                  checks: [check],
+                  missingNames: [],
+                  ambiguousWorkflowRuns: false,
+                  moreRunsReported: false,
+                },
+              },
+            }}
+          />
+        )
+        const view = render(reading('2026-08-24T13:58:00.000Z'))
+        return {
+          view,
+          initial: view.container.textContent,
+          refreshed: reading(build.observedAt),
+          check,
+        }
+      },
+      exercise: ({ view, refreshed }) => view.rerender(refreshed),
+      verify: (_, { initial, check }) => {
+        expect(initial).toContain('Checks read 2m ago')
+        expect(screen.getByText('Checks read just now')).toBeTruthy()
+        expect(initial).toContain('Check started 6m ago')
+        expect(initial).toContain('Started 8m ago')
+        expect(screen.getByText('Started 8m ago')).toBeTruthy()
+        expect(screen.getByText(/Check started 6m ago/)).toBeTruthy()
+        expect(screen.getByText('Report time unknown')).toBeTruthy()
+        expect(screen.getByRole('note').textContent).toBe(check.summary)
+      },
+    }),
+  )
   it(
     'renders a completed warning with its label, duration, and source link',
     mint({

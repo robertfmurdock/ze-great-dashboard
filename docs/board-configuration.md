@@ -403,7 +403,9 @@ github_checks:
 ```
 
 List one or more exact names from `names` in `progress`. In this example Gradle and Browser
-tests show a single line of **Last reported** activity while `in_progress`. Security scan
+tests preview the publisher’s report while `in_progress`. **Checks read** tells you when the
+dashboard read the checks. **Report time unknown** means that a fresh read can still show
+an older task. Open a check to see its start and finish times when available. Security scan
 shows its status only. When all checks are running, they share one `◌ in_progress` label.
 
 The preview joins up to three nonblank lines of 80 characters each, leaving out simple

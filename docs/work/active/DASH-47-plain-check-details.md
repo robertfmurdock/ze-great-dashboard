@@ -19,7 +19,7 @@ and make it easy to tell where to open each report.
 **Evidence over assertion.** GitHub supplies each provider’s result and event
 times. Keep names, providers, glyphs, result text and distinct titles visible
 when collapsed. Keep the commit, check observation and warnings in view so a
-partial or stale reading cannot pass for a complete one. [DASH-46](DASH-46-check-freshness.md)
+partial or stale reading cannot pass for a complete one. [DASH-46](../archived/DASH-46-check-freshness.md)
 owns what each clock means. This card owns placement in plain rows.
 
 ## Feature flow

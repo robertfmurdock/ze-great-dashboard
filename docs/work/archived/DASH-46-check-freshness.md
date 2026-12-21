@@ -28,8 +28,10 @@ timing to [PipelineAge](../../../packages/client/src/TimeAge.tsx), which selects
 start, source update or observation according to available evidence.
 [GithubChecks](../../../packages/client/src/GithubChecks.tsx) groups the commit
 and check observation above the rows and labels individual event times below.
-Clarify the scope of those labels where the clocks meet. Preserve the build
-landmarks and existing fallback meanings.
+It labels the read independently of the commit and discloses unknown report
+time when a summary is present. CheckEvent pairs each supplied timestamp with
+its age when the time parses and is in the past. Build landmarks and fallbacks
+stay unchanged.
 
 ## Evidence
 
@@ -45,11 +47,38 @@ landmarks and existing fallback meanings.
 
 ## Delivery
 
-Expect one `[patch]` for labels and grouping in GitHub checks. Leave polling,
-caching, timestamps, failure policy and unrelated panels unchanged.
+One `[patch]` for GitHub checks presentation and the board guide.
 
 ## Plan
 
-Capture the controlled clocks at 405 × 407 and wall size before editing.
-Compare the proposed labels through refresh and failure, verify accessible
-meaning and recheck space for the second report and missing-check warning.
+Complete. [DASH-47](../active/DASH-47-plain-check-details.md) owns plain row placement.
+
+## Execution log
+
+The baseline placed “Last reported” against the SHA. The first pass separated
+the clocks but wrapped the ISO value mid-date and pushed the second plain
+provider below the fold. Keeping the exact value together in smaller type
+restored that provider’s name at 405 × 407.
+
+## Closeout review
+
+[Refreshes the check read](../../../packages/client/test/PipelinePanel.test.tsx#L151)
+rerenders with only the observation changed. The old display lacked the read
+label. Both starts stay fixed and the preview carries only the publisher text.
+[Supplied events](../../../packages/client/test/GithubChecks.test.tsx#L176)
+compares a completed pair against an undated sibling. The former generic labels
+failed to identify check events. [Delayed refresh](../../../e2e/github-checks.spec.ts#L709)
+aborts the next poll and keeps a three-minute-old check read beside the delay
+warning even though the build was confirmed one minute ago.
+
+Compared packaged Chromium at 405 × 407 and 620 × 406 with progress on and
+off. “Checks read just now” alongside “Report time unknown” makes the limit
+visible even when the publisher writes “Running now”. The [missing warning
+and both previews](../../../e2e/github-checks.spec.ts#L225) still fit. A long
+expanded report or the second plain summary can require scrolling.
+
+## Result
+
+The build, check events and dashboard read have distinct labels. Polling,
+cache and failure handling are unchanged. This visual judgment cannot establish
+how every viewer interprets publisher text or when it was written.

@@ -424,8 +424,8 @@ test.describe('commit check progress', () => {
           await expect(build.locator('[data-running-field]')).toBeInViewport()
           await expect(build.getByText(/~5:00/)).toBeInViewport()
           await expect(build.getByText(/Started 1m ago/)).toBeInViewport()
-          await expect(checks.getByText(/Last reported · aaaaaaa/)).toBeInViewport()
-          await expect(checks.getByText(/Checks observed just now/)).toBeInViewport()
+          await expect(checks.getByText(/Commit aaaaaaa/)).toBeInViewport()
+          await expect(checks.getByText(/Checks read just now/)).toBeInViewport()
           expect(await checks.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
           await expect(checks.getByText('◌ in_progress')).toBeInViewport()
           const reports = checks.getByRole('note', { name: 'Last reported' })
@@ -599,7 +599,8 @@ test.describe('same-name reports on a failed workflow', () => {
     }
   }
   async function arrange(page: Page) {
-    await page.clock.install()
+    const now = new Date()
+    await page.clock.install({ time: now })
     await stubDashboard(page, {
       panels: [
         {
@@ -612,10 +613,9 @@ test.describe('same-name reports on a failed workflow', () => {
     })
     const first = run('1', 'Starting')
     const sibling = run('2', 'Collecting')
-    const observedAt = new Date().toISOString()
     const reports = {
       state: 'ok',
-      observedAt,
+      observedAt: new Date(now.getTime() - 120_000).toISOString(),
       commit,
       checks: [first, sibling],
       missingNames: ['Security scan'],
@@ -628,7 +628,7 @@ test.describe('same-name reports on a failed workflow', () => {
           json: {
             state: 'ok',
             panelId: 'build',
-            observedAt,
+            observedAt: now.toISOString(),
             link: null,
             signal: {
               type: 'pipeline-status',
@@ -716,6 +716,8 @@ test.describe('same-name reports on a failed workflow', () => {
       exercise: () => page.clock.fastForward(60000),
       verify: async (_, { disclosure }) => {
         await expect(page.getByText(/Updates delayed/).last()).toBeInViewport()
+        await expect(page.getByText('Checks read 3m ago')).toBeInViewport()
+        await expect(page.getByText('Report time unknown')).toBeInViewport()
         await expect(disclosure).toBeFocused()
         await expect(page.getByRole('note', { name: 'Last reported' })).toHaveCount(2)
         await retainedEvidence(page)
