@@ -1,5 +1,22 @@
 # Delivery
 
+## Release rehearsals
+
+Follow the [simulation safeguards](../../AGENTS.md#checks-and-commits).
+In [the publisher](../../scripts/publish-packages.mjs), `--publish-tarball` selects
+simulation by the `-SNAPSHOT` version suffix. Adding `--dry-run` alone is unsafe.
+
+## Dependencies
+
+- Justify each new dependency's benefit and cost in the same change. Prefer existing tools
+  (Hono `app.request()`, Git `core.hooksPath`, Biome for lint and formatting).
+- When retiring the last supported use of a dependency, tool or service, check local
+  development, tests, CI and release paths. Remove obsolete wiring, declarations and
+  documentation in the same slice.
+- Daily `Update npm dependencies` PRs cover direct dependencies in root and all workspaces.
+  Rebase auto-merge relies solely on Build and normal branch protection. Review GitHub Actions,
+  Docker base images and the npm pin separately (CI uses Node 26/npm 11.19.0).
+
 ## AWS administration
 
 Provide reusable deployment artifacts that fit operators’ existing infrastructure.

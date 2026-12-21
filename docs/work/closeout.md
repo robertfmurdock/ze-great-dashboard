@@ -1,42 +1,33 @@
 # Review the whole change
 
-Use this pass before archiving a [work card](README.md). Start the write-up as soon
-as the feature works across slices, even when a release observation is still pending.
-A one-slice review can be brief. Mark retrospective observations and missing evidence
-honestly. Never reconstruct a plan or a passing result from the archive location.
+Start on the [card](README.md) when the feature works across slices, even if release
+observation is pending. Keep a single-slice review brief. Label retrospective observations
+and gaps. Archive location proves neither a plan nor a passing result.
 
 ## Find the delivered scope
 
-Gather the delivery commits, including work before the card had an ID. Compare the
-combined diff with the current callers, tests, examples and guides. Account for unrelated
-commits in the range and changes shared with neighboring cards. Start with one ordinary
-user task. Use the same names and order for the flow and walkthrough so
-a reader can follow the task without knowing the implementation.
+Compare the combined delivery diff with current callers, tests, examples and guides.
+Include work before the card ID, exclude unrelated commits and account for shared changes.
 
 ## Update Feature flow
 
-Use the final Feature flow as the component map. Keep one account of the shipped design.
-
-Trace the shipped path from the caller. Link the meaningful components and say what
-changed, what was reused, who calls each one and what passes between them. Keep the
-main handoffs in the diagram and explain branches in the map. Check that every addition
-has a supported use. Who decides what can be fetched, what reaches the browser and what
-the viewer sees when the source is partial, stale or wrong? Reconcile the map with the
-owning design and any affected operator guidance.
+Use the final flow as the component map. Trace one ordinary task from the caller.
+Link changed and reused components, identify callers and show what crosses each boundary.
+Diagram the main handoffs when useful and explain branches alongside them. Check every
+addition has a supported use. Who decides what can be fetched, what reaches the browser
+and what viewers see when readings are partial, stale or wrong? Reconcile design and
+operator guidance.
 
 ## Draft Closeout review on the card
 
-Use the following subheadings. Review production design and test clarity separately.
+Review tests and design separately, using the flow's names and order.
 
 ### Test walkthrough
 
-Start with what someone can accomplish. Follow the outermost ordinary-use scenario
-inward, adding consequential failures where they affect that same task. For each
-important handoff, link the specific scenario using its exact name and a source line
-anchor. For generated cases identify the row too. For scripts link the check itself.
-Read setup, action and assertions with Testmints where applicable. Explain what the
-assertion distinguishes, the fault that would break it and the limits of the evidence.
-Reuse existing proof. A list of files or suite results leaves the reader to infer the claim.
+Follow the ordinary-use scenario inward, including consequential failures at each handoff.
+Link exact scenario names and source lines, generated rows or script checks. Review setup,
+action and assertions with Testmints where applicable. Explain what each assertion
+distinguishes, which fault breaks it and what remains unproven. Reuse existing evidence.
 
 For a release, follow the artifact from producer to consumer and separate simulated
 delivery from public readback. For an investigation use **Evidence walkthrough** to
@@ -53,9 +44,8 @@ For UI, compare the rendered page with the baseline, including compact and wall
 layouts, accessible meaning and failure states. Distinguish earlier captures from new
 observations.
 
-If a handoff is hard to explain, trace it again. Correct the account if it overclaims.
-Simplify unclear ownership or strengthen the existing scenario if the difficulty is in
-the code. Reproduce a product gap before fixing it under the [release rules](../../AGENTS.md#release-evidence).
+Trace unclear handoffs again. Correct overclaims, simplify ownership or strengthen
+the scenario as needed. Reproduce a product gap before fixing it under the [release rules](../../AGENTS.md#release-evidence).
 Fix in-scope findings and recheck the integrated result. Keep separate outcomes on
 their own cards. Record what each review changed or why the design held, deliberate
 departures and remaining gaps. A clean review needs no invented refactor or extra sign-off.

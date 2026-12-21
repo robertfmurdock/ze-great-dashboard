@@ -1,5 +1,13 @@
 # Writing and reviewing tests
 
+## Verification cost
+
+- For costly changes to tests, shared fixtures or build tasks, save stage timings before
+  editing. Count repeated setup across callers and compare equivalent runs locally and
+  in CI where available. Keep a representative integration check and cover variations
+  at the cheapest layer that exposes each fault. Explain any substantial remaining
+  slowdown, the evidence it buys and the alternatives.
+
 ## Testmints
 
 Use `$testmints` when installed for writing and reviewing Testmints tests

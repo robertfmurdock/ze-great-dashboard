@@ -5,8 +5,7 @@
 - Stateless server, no database or persistent history. Cache immutable templates by asset path,
   disposable on restart. Browser history caches bounded public readings. Current polling renders
   first and remains authoritative. Opportunistically repair missing, expired or disconnected test history
-  on a sparse cadence
-  from a small source window without delaying polling. Disclose incomplete evidence.
+  on a sparse cadence from a small source window without delaying polling. Disclose incomplete evidence.
 - Upstream failure returns HTTP 200 with `state: "error"`. Reserve 5xx for proxy failures.
   Unreadable panels must disclose failure, never appear healthy or blank.
 - Keep credentials and server adapters server-only. Keep `App` compositional. Client lifecycle

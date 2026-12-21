@@ -129,3 +129,10 @@ The component test could find a preview that CSS hid from viewers. Moving
 the visibility check into the existing browser replay also let us confirm
 the preview returned on close. Measuring the scrollbar gutter exposed
 Docker's hidden bars before we credited the run as native evidence.
+
+## 2026-12-21 — [DASH-41](../work/archived/DASH-41-agent-guidance.md)
+
+Moving whole sections first made it easy to compare the specialist rules line by line.
+Reading the entry point alongside closeout then exposed duplicate planning instructions.
+The smaller entry point measures less mandatory reading. It says little about whether
+someone finds the right guide on their next task.
