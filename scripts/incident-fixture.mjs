@@ -133,6 +133,7 @@ basicConstraints=critical,CA:TRUE
         .end(JSON.stringify({ data: { incidents: [{ title: 'Redirect followed' }] } }))
       return
     }
+    if (req.url === '/graphql') appendFileSync(join(directory, 'display-upstream'), 'POST\n')
     const body = await json(req).catch(() => null)
     if (body?.directory && req.headers.authorization === `Bearer ${token}`) {
       res.writeHead(200, { 'content-type': 'application/json' }).end(

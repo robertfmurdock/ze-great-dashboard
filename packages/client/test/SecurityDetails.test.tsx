@@ -16,6 +16,24 @@ afterEach(() => {
 
 describe('Widget permissions', () => {
   test(
+    'display explains publisher control without a data grant',
+    mint({
+      setup: () =>
+        parse(readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'))
+          .boards.lobby,
+      exercise: (board) =>
+        render(<WidgetPermissions prerelease board={board} widgetEvidence={undefined} />),
+      verify: () => {
+        const entry = screen.getByRole('region', { name: 'weather · Whole panel' })
+        expect(entry.textContent).toContain(
+          'No Dashboard readings, board configuration, viewer identity or proxy access',
+        )
+        expect(entry.textContent).toContain('controls dependencies, storage, sessions and network')
+        expect(entry.textContent).toContain('https://weather.example.org/weather.html')
+      },
+    }),
+  )
+  test(
     'explains the limits of page verification alongside the verified statement',
     mint({
       setup: () => {

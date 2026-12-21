@@ -2,6 +2,7 @@ import {
   type Board,
   dashboardMode,
   type Panel,
+  readDisplayManifest,
   readWidgetManifest,
   type SecurityDetailsResponse,
   type SessionWidget,
@@ -36,19 +37,21 @@ export function WidgetPermissions({
   const entries = board.panels.flatMap((panel) => {
     const request = panel.request_widget
     const manifest = request && readWidgetManifest(request.manifest)
-    const widget = panel.widget ?? panel.contributors_widget ?? manifest?.widget
+    const display = panel.page && readDisplayManifest(panel.page.manifest)
+    const widget = display?.widget ?? panel.widget ?? panel.contributors_widget ?? manifest?.widget
     if (!widget) return []
     const grant =
       request &&
       widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
     const name = panel.label ?? panel.id
-    const title = `${name} · ${panel.widget || request ? 'Whole panel' : 'Head commit contributors'}`
+    const title = `${name} · ${panel.widget || request || display ? 'Whole panel' : 'Head commit contributors'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
         <Permissions
           name={name}
           widget={widget}
+          display={Boolean(display)}
           request={request}
           approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
           imageReason={manifest?.images?.reason}
@@ -74,6 +77,7 @@ type WidgetEntry = {
   imageReason?: string
   imageOrigins?: string[]
   approved?: boolean
+  display: boolean
   slot: boolean
   name: string
   widget: SessionWidget
@@ -88,6 +92,7 @@ function EnabledPermissions({
   name,
   widget,
   evidence,
+  display,
   slot,
   request,
   approved,
@@ -98,7 +103,14 @@ function EnabledPermissions({
   return (
     <>
       {failure && <strong>⚠ {failures[failure]}</strong>}
-      {request ? (
+      {display ? (
+        <p>
+          Display only · <code>{widget.url}</code>. No Dashboard readings, board configuration,
+          viewer identity or proxy access are granted. The publisher sees your visit and controls
+          dependencies, storage, sessions and network access. Dashboard verifies a separate HTML
+          download and cannot verify the navigation or dependencies.
+        </p>
+      ) : request ? (
         <p>
           Code from <code>{widget.url}</code>
           {widget.imports?.map((file) => (

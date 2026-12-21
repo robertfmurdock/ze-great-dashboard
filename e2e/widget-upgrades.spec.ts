@@ -828,3 +828,122 @@ test.describe('publisher pages', () => {
       },
     }))
 })
+
+test.describe('display-only publisher', () => {
+  test.beforeEach(() => {
+    writeFileSync(file('mode'), '')
+    writeFileSync(file('transfers'), '')
+    writeFileSync(file('pipeline-status'), 'failed')
+  })
+  const display = 'iframe[title="Display for weather"]'
+  for (const width of [1280, 3840])
+    test(`weather beside a failed pipeline at ${width}`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.setViewportSize({ width, height: (width * 9) / 16 })
+          await page.addInitScript(() => {
+            window.addEventListener('message', () => (document.title = 'Unexpected message'))
+          })
+          await page.context().addCookies([
+            {
+              name: 'viewer',
+              value: 'viewer-3841',
+              url: new URL('/', process.env.PW_TEST_ORIGIN?.replace('public.', 'preview.')).href,
+            },
+          ])
+          return '/boards/lobby'
+        },
+        exercise: (url) => page.goto(url),
+        verify: async () => {
+          const weather = page.frameLocator(display)
+          await expect(weather.getByText(/Sample forecast/)).toBeVisible()
+          await expect(page.getByText('Failed', { exact: true })).toBeVisible()
+          await expect(page.getByText('External display · Content unverified')).toBeVisible()
+          expect(
+            await weather
+              .locator('html')
+              .evaluate((el) => [
+                el.ownerDocument.title,
+                el.ownerDocument.referrer,
+                el.scrollHeight <= el.clientHeight,
+              ]),
+          ).toEqual(['Weather sample', '', true])
+          expect(transfers().map((t) => [t.target, t.privateHeaders])).toEqual([
+            ['/pages/weather.txt', []],
+            ['/pages/weather.html', []],
+            ['/pages/weather.html', []],
+          ])
+        },
+      }))
+  test('withdrawal blocks publisher contact on reload', ({ page, request }) =>
+    mint({
+      setup: async () => {
+        await page.goto('/boards/lobby')
+        await page
+          .frameLocator(display)
+          .getByText(/Sample forecast/)
+          .waitFor()
+        await page.route('**/api/boards/lobby', async (route) => {
+          const response = await request.get(
+            `${process.env.PW_TEST_HTTP_ORIGIN}/api/boards/lobby`,
+            { headers: { ...route.request().headers(), host: 'ungranted.dashboard.test' } },
+          )
+          await route.fulfill({ response })
+        })
+        writeFileSync(file('transfers'), '')
+      },
+      exercise: () => page.reload(),
+      verify: async () => {
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Page approval unconfirmed' }),
+        ).toBeVisible()
+        await expect(page.locator(display)).toHaveCount(0)
+        expect(readFileSync(file('transfers'), 'utf8')).toBe('')
+      },
+    }))
+  test('publisher cannot post to the proxy', ({ page, request }) =>
+    mint({
+      setup: async () => {
+        await page.goto('/boards/lobby')
+        const weather = page.frameLocator(display).getByText(/Sample forecast/)
+        await weather.waitFor()
+        writeFileSync(file('display-upstream'), '')
+        const path = '/api/widget/lobby/weather'
+        const url = `https://preview.dashboard.test${path}`
+        // Terminate HTTPS at the test boundary, preserving the browser's cross-site headers.
+        await page.route(url, async (route) => {
+          const response = await request.post(process.env.PW_TEST_HTTP_ORIGIN + path, {
+            headers: { ...(await route.request().allHeaders()), host: 'preview.dashboard.test' },
+            data: route.request().postData() ?? '',
+          })
+          await route.fulfill({ response })
+        })
+        return { weather, url, response: page.waitForResponse(url, { timeout: 4000 }) }
+      },
+      exercise: ({ weather, url }) =>
+        weather.evaluate(async (_, url) => {
+          await fetch(url, { method: 'POST', mode: 'no-cors', body: '{}' })
+        }, url),
+      verify: async (_, { response }) => {
+        // A simple cross-origin POST cannot carry the proxy's application/json content type.
+        expect((await response).status()).toBe(415)
+        expect(readFileSync(file('display-upstream'), 'utf8')).toBe('')
+      },
+    }))
+  for (const [mode, reason] of [
+    ['weatherPolicy', 'Widget policy integrity check failed'],
+    ['weatherHtml', 'Page verification failed'],
+    ['html', 'Page verification failed'],
+  ] as const)
+    test(`blocks ${mode} before navigation`, ({ page }) =>
+      mint({
+        setup: () => writeFileSync(file('mode'), mode),
+        exercise: () => page.goto('/boards/lobby'),
+        verify: async () => {
+          await expect(page.getByRole('alert').filter({ hasText: reason })).toBeVisible()
+          expect(transfers().filter((t) => t.name === 'html')).toHaveLength(
+            mode === 'weatherPolicy' ? 0 : 1,
+          )
+        },
+      }))
+})

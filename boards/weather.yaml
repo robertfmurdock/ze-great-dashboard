@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://assets.example.org/dashboard/preview/board-config.prerelease.schema.json
+sources: {}
+boards:
+  lobby:
+    panels:
+      - id: weather
+        type: publisher-page
+        page:
+          integrity: sha256-BJj5IDlnCX3kzx1KOYftNiLQacvA2cVXqWp/664ddQE=
+          manifest: >-
+            {"widget":{"mode":"page","url":"https://weather.example.org/weather.html","integrity":"sha256-5JH+w46aFJ2yAT3NmYfLleDTpXdcq/4j0BZsd5TZF0Q=","security_policy":{"url":"https://weather.example.org/weather.txt","integrity":"sha256-xwsEz0jsXRtkLdRTorJhYPoosP1weif2sxEC1+hvZlc="}},"disclosure":"none"}

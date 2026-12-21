@@ -194,6 +194,7 @@ function boardConfiguration(deployment, origin, incidents) {
       security: 'unsecured',
       boards: {
         ...incidents.boards,
+        lobby: { panels: [incidents.pipeline, ...incidents.boards.lobby.panels] },
         readings,
         preview: { panels: [panel] },
         requests: { panels: incidents.panels },
@@ -203,6 +204,7 @@ function boardConfiguration(deployment, origin, incidents) {
       sources,
       security: 'unsecured',
       boards: {
+        lobby: { panels: [incidents.pipeline, ...incidents.boards.lobby.panels] },
         v1: incidents.boards.v1,
         readings,
         ungranted: { panels: [panel] },

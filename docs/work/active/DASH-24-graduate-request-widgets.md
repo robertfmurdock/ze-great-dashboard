@@ -37,8 +37,8 @@ interpretation. Removing the grant stops new authorized calls after restart.
 
 1. Record which execution modes and data permissions are proposed for
    support. Review [page trust](../archived/DASH-33-federated-request-panel.md)
-   alongside module enforcement. Recheck the actual contracts when
-   [display-only pages](DASH-38-display-only-pages.md) or
+   alongside module enforcement. Keep [display-only pages](../archived/DASH-38-display-only-pages.md)
+   separate from request permissions. Recheck the contract when
    [anonymous requests](DASH-39-public-widget-requests.md) land. Approval
    of one combination must never enable another implicitly.
 2. Obtain RoB’s explicit review of the supported contract, including

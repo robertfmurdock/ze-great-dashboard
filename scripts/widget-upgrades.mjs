@@ -171,6 +171,26 @@ export function upgrades(directory) {
         ],
       }
     }
+    {
+      const weather = {
+        mode: 'page',
+        ...pageFile('weather.html', 'html'),
+        security_policy: pageFile('weather.txt', 'policy'),
+      }
+      const manifest = JSON.stringify({ widget: weather, disclosure: 'none' })
+      const integrity = pin(manifest)
+      grants.push({ display_only: true, page_origin: publisher, integrity })
+      boards.lobby = {
+        panels: [
+          {
+            id: 'weather',
+            type: 'publisher-page',
+            page: { manifest, integrity },
+            position: { x: 6, y: 0, w: 6, h: 6 },
+          },
+        ],
+      }
+    }
     const binding = boards.second.panels[0].request_widget
     {
       const size = 1048577
@@ -226,6 +246,8 @@ export function upgrades(directory) {
     }
     const { name, etag } = file
     const tamper =
+      (fault === 'weatherPolicy' && req.url === '/pages/weather.txt') ||
+      (fault === 'weatherHtml' && req.url === '/pages/weather.html') ||
       (fault === 'replace-jsx' && name === 'jsx') ||
       (fault === 'substitute' && name === 'variant') ||
       (fault === 'tamper' && name === 'runtime') ||

@@ -1,6 +1,7 @@
 import {
   dashboardMode,
   publicWidgetBinding,
+  readDisplayManifest,
   readWidgetManifest,
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
@@ -16,8 +17,10 @@ type Binding = NonNullable<PanelProps['panel']['request_widget']>
 type Context = NonNullable<PanelProps['requestContext']>
 
 export function publisherPageWarning(
-  binding: Binding,
-  widget = readWidgetManifest(binding.manifest)?.widget,
+  binding: Binding | NonNullable<PanelProps['panel']['page']>,
+  widget = ('resource' in binding ? readWidgetManifest : readDisplayManifest)(
+    binding.manifest,
+  )?.widget,
 ) {
   if (widget?.mode !== 'page') return
   if (new URL(widget.url).origin === window.location.origin)
@@ -30,6 +33,41 @@ export function publisherPageWarning(
       summary: 'Page approval unconfirmed',
       remedy: 'Ask the board administrator to check whether Dashboard approved this page release.',
     }
+}
+
+export function PublisherPagePanel(props: PanelProps) {
+  const { panel } = props
+  const binding = dashboardMode(props.prerelease).widgets === 'enabled' ? panel.page : undefined
+  const widget = useMemo(() => binding && readDisplayManifest(binding.manifest)?.widget, [binding])
+  const warning = binding && publisherPageWarning(binding, widget)
+  if (!binding || !widget || warning)
+    return (
+      <PanelFrame panel={panel} busy={false} error>
+        <strong role="alert">
+          ⚠{' '}
+          {warning
+            ? `${warning.summary}. See Warnings`
+            : binding
+              ? 'Invalid display manifest'
+              : 'Widget disabled'}
+        </strong>
+      </PanelFrame>
+    )
+  return (
+    <WidgetFrame
+      {...props}
+      key={binding.integrity}
+      widget={widget}
+      data={null}
+      title={`Display for ${panel.label ?? panel.id}`}
+    >
+      {(frame, failure) => (
+        <PanelFrame panel={panel} busy={false} error={Boolean(failure)}>
+          {failure ? <strong role="alert">⚠ {failure}</strong> : frame}
+        </PanelFrame>
+      )}
+    </WidgetFrame>
+  )
 }
 
 export function WidgetRequestPanel(props: PanelProps) {

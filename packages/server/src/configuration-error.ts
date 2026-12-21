@@ -57,6 +57,7 @@ export function schemaDiagnostics(
 function correctiveConstraint(issue: ZodError['issues'][number]): string {
   switch (issue.code) {
     case 'invalid_type':
+      if (issue.expected === 'never' && issue.path.at(-1) === 'page') return issue.message
       if (issue.expected === 'never' && issue.path.at(-1) === 'widget') return widgetDisabled
       if (issue.expected === 'never' && issue.path.at(-1) === 'contributors_widget')
         return slotDisabled

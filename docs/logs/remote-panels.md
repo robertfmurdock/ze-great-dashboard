@@ -1258,3 +1258,14 @@ A temporary registry served the packed 9.8.7 fixtures to an empty project.
 Installing only tools brought in client 9.8.7, exposed showWidget and validated
 the reference board. This verifies local packaging. The npm owner still needs
 to authorize the new package for trusted publishing before release.
+
+### 2026-12-21 — Display-only publisher approval
+
+RoB approved the [DASH-38](../work/archived/DASH-38-display-only-pages.md)
+contract and allowlist for incubation. The administrator uses the existing
+viewer-reviewed grant array, but the server separates display entries before
+building request permissions. A distinct panel and disclosure keep missing
+credentials from changing the meaning of a request. An ordinary page needs no
+Dashboard code. Without a handshake the host can verify downloads, but a frame
+load event cannot distinguish a working application from a browser error page.
+Label content unverified and let the publisher explain its data and failures.

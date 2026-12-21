@@ -894,7 +894,7 @@ running fields. Inline progress indicators have their own layouts.
 
 ## Public displays and AWS composition — 2026-12-21
 
-While scoping [DASH-38](../work/active/DASH-38-display-only-pages.md)
+While scoping [DASH-38](../work/archived/DASH-38-display-only-pages.md)
 and [DASH-39](../work/active/DASH-39-public-widget-requests.md), RoB said
 
 > i imagine a public widget would naturally not get any board data, but mayyyybe could be configured to allow it with an opt in. but like the classic kind of public widget might be a weather thing - its not really about status, just a thing they want to show there for aethetics or other reasons
@@ -920,3 +920,16 @@ to AGENTS.md. The [publisher](../../scripts/publish-packages.mjs) has separate d
 and tarball paths. Only the former forwards a caller's dry-run flag. A rehearsal must
 remain safe even if a nested command ignores the flag. The [closeout guide](../work/closeout.md)
 now uses the final flow as the map so design corrections have one home.
+
+### 2026-12-21 — Display-only pages
+
+For [DASH-38](../work/archived/DASH-38-display-only-pages.md), RoB selected
+
+> Approve this contract for implementation
+
+and after review of the separate display and proxy permissions,
+
+> Approve the allowlist for incubation
+
+Promoted the display boundary to [widget guidance](../agents/widgets.md).
+Support beyond incubation still needs owner review.

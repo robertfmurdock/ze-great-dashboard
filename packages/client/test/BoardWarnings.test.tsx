@@ -22,6 +22,32 @@ describe('BoardWarnings', () => {
     ).boards.requests
   }
 
+  for (const [prerelease, origin, reason] of [
+    [true, 'https://weather.example.org', 'Page shares Dashboard’s origin'],
+    [false, 'https://dashboard.example.org', 'Widget disabled'],
+  ] as const)
+    test(
+      `display stops before contacting the publisher: ${reason}`,
+      mint({
+        setup: () => {
+          const board = parse(
+            readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'),
+          ).boards.lobby
+          board.panels[0].page.pageApproved = true
+          vi.spyOn(window.location, 'origin', 'get').mockReturnValue(origin)
+          const fetch = vi.fn(async (_url: string) => Response.json(board))
+          vi.stubGlobal('fetch', fetch)
+          return { fetch }
+        },
+        exercise: () => render(<App env={{ ...env, prerelease }} />),
+        verify: async (_, { fetch }) => {
+          expect((await screen.findByRole('alert')).textContent).toContain(reason)
+          expect(fetch.mock.calls.map(([url]) => String(url))).not.toContainEqual(
+            expect.stringContaining('weather.example.org'),
+          )
+        },
+      }),
+    )
   test(
     'shared origin takes priority over missing approval without starting the page',
     mint({

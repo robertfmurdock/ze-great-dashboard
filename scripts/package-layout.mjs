@@ -4,6 +4,11 @@ export const packageLayout = [
     directory: 'packages/client',
     publishFiles: [
       { source: 'dist', destination: 'client' },
+      { source: '../../boards/weather.yaml', destination: 'widgets/weather.yaml' },
+      ...['weather.html', 'weather.txt', 'weather-grants.json'].map((file) => ({
+        source: `../../examples/widgets/pages/${file}`,
+        destination: `widgets/${file}`,
+      })),
       {
         source: '../../examples/widgets/contributors.txt',
         destination: 'widgets/contributors.txt',

@@ -742,6 +742,41 @@ to clear retained data and stop old code immediately. Already issued responses
 may still arrive, and previously shared data cannot be recalled. Remove the
 setting before turning off incubation.
 
+### Approve a display-only page
+
+Use a preview `publisher-page` for weather, decoration or setup instructions
+when the application supplies its own content. Opening the board contacts the
+publisher without prompting each viewer. It can observe the visit, use its
+own sessions and storage, and contact other services. Dashboard sends no
+reading, board configuration or viewer identity and grants no proxy access.
+Public information remains public.
+
+1. Review everyone deploying to the dedicated HTTPS origin. Keep it separate
+   from Dashboard and signed-in applications. Review the public URLs, HTML and
+   policy using the [publisher instructions](widget-author.md#publish-a-display).
+   The [sample forecast](../examples/widgets/pages/weather.html) uses static data.
+2. Start with [weather.yaml](../boards/weather.yaml). Replace the placeholder
+   URLs and recompute the pins. Use only `manifest` and `integrity` inside
+   `page`. The manifest requires `widget.mode` of `page` and `disclosure` of
+   `none`. Omit sources and other widgets on this panel.
+3. Independently approve the exact manifest string and origin in the server's
+   `WIDGET_GRANTS` array. Copy the [display entry](../examples/widgets/pages/weather-grants.json)
+   once with your new pin and canonical origin (no trailing slash). Keep
+   `display_only: true`. No endpoint, resource, credential or bearer is needed.
+   A request page with a missing bearer stays blocked.
+4. [Enable preview](#enable-or-roll-back-widgets) and [approve viewers](#approve-viewers-for-credentialed-access)
+   even for display-only grants. Use `APPROVED_VIEWER_POLICY=public` only for
+   an intentionally public board. Restart all instances and reload. Check
+   **Warnings** for approval or origin problems and **Security** on signed-in boards.
+
+Dashboard checks the policy and a separate HTML download. **Content unverified**
+means the browser cannot confirm the framed content or its health. Even a blocked
+navigation can signal load. Check the publisher's framing policy if the panel
+is empty. Dashboard does not poll this display or report freshness. To update,
+review the HTML and policy pins, then pin the new manifest in both board and grant.
+To withdraw, remove the grant, restart all instances and reload open boards.
+Remove the panel before disabling preview.
+
 ### Approve a publisher page
 
 Use this preview option when you trust a team to run a separate web

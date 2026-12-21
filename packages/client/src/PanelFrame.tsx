@@ -192,7 +192,7 @@ export function PanelFrame({
           data-short={short}
           data-error={error || undefined}
           data-panel-type={panel.type}
-          data-widget={panel.widget || panel.request_widget ? true : undefined}
+          data-widget={panel.page || panel.widget || panel.request_widget ? true : undefined}
           data-attention-active={attentionActive || undefined}
         >
           {field}

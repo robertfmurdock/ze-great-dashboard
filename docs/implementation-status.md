@@ -271,6 +271,11 @@ Individual viewers receive no consent prompt.
 [Board warnings](work/archived/DASH-37-publisher-page-guidance.md) distinguish
 a page sharing Dashboard’s origin from a page without confirmed approval.
 
+[DASH-38](work/archived/DASH-38-display-only-pages.md) adds preview
+[display-only pages](board-configuration.md#approve-a-display-only-page).
+RoB approved the contract and allowlist for incubation on 2026-12-21.
+The packaged sample forecast needs no credential or data channel.
+
 [DASH-32](work/archived/DASH-32-widget-publisher-origin.md) recommends pages
 first for independently deployed request panels when every deployer on the
 dedicated origin can be trusted with the full reply. Choose modules when

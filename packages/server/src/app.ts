@@ -200,6 +200,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     return c.json({
       ...board,
       panels: board.panels.map((panel) => {
+        if (panel.page && requests?.displayApproved(panel))
+          return { ...panel, page: { ...panel.page, pageApproved: true } }
         if (panel.request_widget && requests?.pageApproved(c.req.param('board'), panel.id))
           return { ...panel, request_widget: { ...panel.request_widget, pageApproved: true } }
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined

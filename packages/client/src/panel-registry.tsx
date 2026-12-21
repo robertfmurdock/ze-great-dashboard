@@ -8,7 +8,7 @@ import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
-import { WidgetRequestPanel } from './WidgetRequestPanel.tsx'
+import { PublisherPagePanel, WidgetRequestPanel } from './WidgetRequestPanel.tsx'
 import { widgetPresentation } from './widget-presentation.tsx'
 
 const singlePolling = {
@@ -63,6 +63,12 @@ export const panelFeatures = {
     Renderer: TestCountPanel,
     polling: singlePolling,
     projectDiagnostic: projectTestCountDiagnostic,
+  },
+  'publisher-page': {
+    symbol: { glyph: '▧', label: 'Publisher page' },
+    Renderer: PublisherPagePanel,
+    polling: { kind: 'local' },
+    projectDiagnostic: basicDiagnostic,
   },
   'widget-request': {
     symbol: { glyph: '⇄', label: 'Widget request' },

@@ -93,6 +93,11 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   function loadedDocument() {
     if (loaded) fail('navigation')
     loaded = true
+    if (!closed && pageOrigin && !exchange && verified) {
+      // Cross-origin load also fires for blocked documents. Never assert app readiness.
+      window.clearTimeout(timer)
+      change({ state: 'ready', policy: verified })
+    }
   }
   function push(data: T | null) {
     latest = data
@@ -174,7 +179,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       return fail('pageCheck')
     if (closed) return
     const url = pageOrigin ? widget.url : `/widget/v2${expectedSearch}`
-    window.addEventListener('message', connect)
+    if (!pageOrigin || exchange) window.addEventListener('message', connect)
     frame.addEventListener('load', loadedDocument)
     frame.src = url
   }

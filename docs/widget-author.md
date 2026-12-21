@@ -12,6 +12,18 @@ copy, follow [Use the release widget](board-configuration.md#use-the-release-wid
 For request modules, [test a built widget in Chromium](../packages/tools/README.md#test-a-request-module-in-chromium)
 with the packaged dashboard and sample replies. Try different panel sizes and a service outage.
 
+## Publish a display
+
+For a self-contained application, start with the [sample forecast](../examples/widgets/pages/weather.html)
+and [author statement](../examples/widgets/pages/weather.txt). Follow the HTTPS,
+framing and CORS requirements below. Show errors and data age inside your app
+when relevant. Keep interactions inside one document. Dashboard opens no
+message channel, sends no greeting or data and offers no proxy.
+Use the [display board](../boards/weather.yaml) with `disclosure` set to `none`.
+Use the hashing steps below with your HTML and policy filenames. Give the
+operator the exact manifest and files for [display approval](board-configuration.md#approve-a-display-only-page).
+The message protocol below applies only to request pages.
+
 ## Publish a page
 
 For a preview request panel with its own build and dependencies, compare

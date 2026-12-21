@@ -68,6 +68,7 @@ async function testCoreCommands(artifactRoot) {
     )
     for (const [path, location] of [
       [example, /boards.releases.panels\[0\].widget/],
+      ['boards/weather.yaml', /boards.lobby.panels\[0\].page/],
       ['boards/publisher-page.yaml', /boards.requests.panels\[0\].request_widget/],
       ['boards/incidents.yaml', /boards.requests.panels\[0\].request_widget/],
     ]) {

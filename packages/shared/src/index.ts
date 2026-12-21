@@ -146,6 +146,7 @@ export {
 export {
   maxWidgetScriptOrigins,
   publicWidgetBinding,
+  readDisplayManifest,
   requestPublishers,
   type SessionWidget,
   sameWidgetBinding,

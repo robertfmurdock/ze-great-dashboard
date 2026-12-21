@@ -693,3 +693,105 @@ describe('publisher page authority', () => {
     }),
   )
 })
+
+describe('display-only authority', () => {
+  function lobby({
+    change,
+    withdraw = false,
+    bearer = true,
+    duplicate = false,
+  }: {
+    change?: { integrity?: string; page_origin?: string }
+    withdraw?: boolean
+    bearer?: boolean
+    duplicate?: boolean
+  } = {}) {
+    const request = pageFixture()
+    const manifest = JSON.stringify({ widget: pageRelease(), disclosure: 'none' })
+    const page = { manifest, integrity: digest(manifest) }
+    const display = { id: 'weather', type: 'publisher-page', page }
+    const grant = {
+      display_only: true,
+      page_origin: publisher,
+      integrity: page.integrity,
+      ...change,
+    }
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json(result))
+    const app = createApp({
+      config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
+      boardConfig: { sources: {}, boards: { ops: { panels: [display, request.panel] } } },
+      widgetSettings: {
+        grants: JSON.stringify([
+          request.grant,
+          ...(withdraw ? [] : [grant]),
+          ...(duplicate ? [grant] : []),
+        ]),
+        bearers: bearer ? JSON.stringify({ incidents: token }) : undefined,
+      },
+      fetcher,
+    })
+    return { app, fetcher, call: request.call }
+  }
+  test(
+    'a changed manifest cannot reuse the display pin',
+    mint({
+      setup: () => {
+        const manifest = JSON.stringify({ widget: pageRelease(), disclosure: 'none' })
+        const page = { manifest: `${manifest} `, integrity: digest(manifest) }
+        return {
+          sources: {},
+          boards: { ops: { panels: [{ id: 'weather', type: 'publisher-page', page }] } },
+        }
+      },
+      exercise: (board) => {
+        try {
+          deriveValidatedAllowlist(board)
+        } catch (error) {
+          return error
+        }
+        throw new Error('accepted a changed manifest')
+      },
+      verify: (error) => expect(String(error)).toContain('Display manifest integrity mismatch'),
+    }),
+  )
+  for (const [name, settings, display, request] of [
+    ['independent approvals', {}, true, true],
+    ['changed pin', { change: { integrity: digest('other') } }, false, true],
+    ['changed origin', { change: { page_origin: 'https://elsewhere.example.org' } }, false, true],
+    ['withdrawal', { withdraw: true }, false, true],
+    ['duplicate', { duplicate: true }, false, true],
+    ['missing bearer', { bearer: false }, true, false],
+  ] as const)
+    test(
+      name,
+      mint({
+        setup: () => lobby(settings),
+        exercise: ({ app }) => app.request('/api/boards/ops'),
+        verify: async (response) => {
+          const { panels } = await response.json()
+          expect(panels[0].page.pageApproved === true).toBe(display)
+          expect(panels[1].request_widget.pageApproved === true).toBe(request)
+        },
+      }),
+    )
+  for (const [name, id, status, calls] of [
+    ['request', 'feed', 200, 1],
+    ['display', 'weather', 403, 0],
+  ] as const)
+    test(
+      `${name} route with the same credentialed body`,
+      mint({
+        setup: () => lobby(),
+        exercise: ({ app, call }) =>
+          app.request(`/api/widget/ops/${id}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(call),
+          }),
+        verify: (response, { fetcher }) => {
+          expect(response.status).toBe(status)
+          expect(fetcher).toHaveBeenCalledTimes(calls)
+        },
+      }),
+    )
+})

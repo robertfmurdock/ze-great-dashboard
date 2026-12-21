@@ -16,7 +16,7 @@ import { releaseFixture, root, version } from './fixtures.mjs'
 
 describe('Client tarball', () => {
   test(
-    'ships the staged entry point and both widget examples',
+    'ships the staged entry point and widget examples',
     mint({
       setup: releaseFixture,
       exercise: ({ extracted }) => readdir(extracted),
@@ -40,7 +40,34 @@ describe('Client tarball', () => {
           'release.mjs',
           'release.txt',
           'release.yaml',
+          'weather-grants.json',
+          'weather.html',
+          'weather.txt',
+          'weather.yaml',
         ])
+      },
+    }),
+  )
+  test(
+    'weather grant pins the packaged page and policy',
+    mint({
+      setup: () => join(releaseFixture().extracted, 'widgets'),
+      exercise: (directory) =>
+        validateBoardConfig(join(directory, 'weather.yaml'), prereleaseBoards),
+      verify: async ({ config }, directory) => {
+        const { manifest, integrity } = config.boards.lobby.panels[0].page
+        const pin = (bytes) => `sha256-${createHash('sha256').update(bytes).digest('base64')}`
+        assert.equal(integrity, pin(manifest))
+        const { widget } = JSON.parse(manifest)
+        assert.deepEqual(
+          JSON.parse(await readFile(join(directory, 'weather-grants.json'), 'utf8')),
+          [{ display_only: true, integrity, page_origin: new URL(widget.url).origin }],
+        )
+        for (const artifact of [widget, widget.security_policy])
+          assert.equal(
+            artifact.integrity,
+            pin(await readFile(join(directory, new URL(artifact.url).pathname))),
+          )
       },
     }),
   )
@@ -121,7 +148,7 @@ describe('Packaged editor schemas', () => {
             builtin: parse(await readFile(join(root, 'boards/example.yaml'), 'utf8')),
             page: parse(await readFile(join(root, 'boards/publisher-page.yaml'), 'utf8')),
             widgets: await Promise.all(
-              ['release.yaml', 'contributors.yaml'].map(async (name) =>
+              ['release.yaml', 'contributors.yaml', 'weather.yaml'].map(async (name) =>
                 parse(await readFile(join(contents, 'widgets', name), 'utf8')),
               ),
             ),

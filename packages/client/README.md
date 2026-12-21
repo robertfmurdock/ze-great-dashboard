@@ -40,6 +40,12 @@ pin their files to this package version on jsDelivr.
 Review both files before using it. The widget can make requests across the entire
 hosting origin, including unrelated packages on a shared CDN.
 
+For a standalone display, `widgets/weather.yaml` pairs with `weather.html`,
+`weather.txt` and `weather-grants.json` in that directory. Host the HTML and
+policy on a dedicated HTTPS origin. Replace the placeholder URLs and pins
+using the [display guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#approve-a-display-only-page).
+The sample forecast uses no Dashboard data.
+
 For private readings, prefer a dedicated HTTPS origin you control. Serve the same
 files with public CORS and change both URLs. Keep both SHA-256 pins. If the
 client uses jsDelivr, UNPKG is another shared origin for the widget.

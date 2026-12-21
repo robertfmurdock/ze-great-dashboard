@@ -84,7 +84,9 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
     failure ? null : (
       <>
         {state === 'loading' && <span>… Loading widget</span>}
-        {widget.mode === 'page' && state === 'ready' && <span>✓ Page ready</span>}
+        {widget.mode === 'page' && state === 'ready' && (
+          <span>{exchange ? '✓ Page ready' : 'External display · Content unverified'}</span>
+        )}
         <iframe
           ref={frame}
           title={title}

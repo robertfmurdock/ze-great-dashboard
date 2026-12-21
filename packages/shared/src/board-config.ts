@@ -8,7 +8,12 @@ import {
 import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 import { widgetIntegritySchema } from './widget-integrity.ts'
-import { readWidgetManifest, widgetBindingSchema, widgetSchema } from './widget-manifest.ts'
+import {
+  readDisplayManifest,
+  readWidgetManifest,
+  widgetBindingSchema,
+  widgetSchema,
+} from './widget-manifest.ts'
 
 /**
  * The board config schema.
@@ -178,6 +183,17 @@ export { readWidgetManifest, widgetOriginSchema } from './widget-manifest.ts'
 export type { RunningAnimation }
 export { widgetIntegritySchema }
 
+const displayDisabled = 'Remove the publisher-page panel or set ENABLE_PRERELEASE_FEATURES=true'
+const displaySchema = z.strictObject({
+  integrity: widgetIntegritySchema,
+  manifest: z
+    .string()
+    .refine(
+      (text) => Boolean(readDisplayManifest(text)),
+      'Use a page manifest up to 64 KiB with disclosure "none"',
+    ),
+})
+
 export const requestWidgetSchema = widgetBindingSchema.extend({
   manifest: z
     .string()
@@ -228,6 +244,10 @@ const createPanelSchema = (mode: DashboardMode) =>
   z
     .looseObject({
       contributors: z.boolean().optional(),
+      page: (mode.widgets === 'enabled'
+        ? displaySchema
+        : z.never({ error: displayDisabled })
+      ).optional(),
       request_widget: (mode.widgets === 'enabled'
         ? requestWidgetSchema
         : z.never({ error: requestDisabled })
@@ -288,6 +308,22 @@ const createPanelSchema = (mode: DashboardMode) =>
       github_checks: githubChecksSchema.optional(),
     })
     .superRefine((panel, ctx) => {
+      if (
+        (panel.type === 'publisher-page') !== Boolean(panel.page) ||
+        (panel.page &&
+          (panel.source !== undefined ||
+            panel.widget ||
+            panel.request_widget ||
+            panel.contributors_widget))
+      )
+        ctx.addIssue({
+          code: 'custom',
+          path: ['page'],
+          message:
+            mode.widgets === 'enabled'
+              ? 'Use page only with type publisher-page and without a source or other widget'
+              : displayDisabled,
+        })
       if (
         (panel.type === 'widget-request') !== Boolean(panel.request_widget) ||
         (panel.request_widget && (panel.source || panel.widget || panel.contributors_widget))

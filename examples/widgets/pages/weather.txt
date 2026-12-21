@@ -1,0 +1,1 @@
+A static sample forecast. The publisher receives browser visits. This example uses no location, storage, Dashboard data or additional services.

@@ -20,6 +20,7 @@
   container-type: size;
 }
 @media (width > 64rem) {
+  .panel[data-panel-type="publisher-page"],
   .panel[data-panel-type="widget-request"] {
     grid-row: var(--panel-row, span 5);
   }

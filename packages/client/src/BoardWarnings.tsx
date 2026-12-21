@@ -26,8 +26,9 @@ export function BoardWarnings({
   const pages = useMemo(() => {
     if (dashboardMode(env.prerelease).widgets !== 'enabled') return []
     return panels.flatMap((panel) => {
-      if (!panel.request_widget || isZeroPosition(panel.position)) return []
-      const warning = publisherPageWarning(panel.request_widget)
+      const binding = panel.page ?? panel.request_widget
+      if (!binding || isZeroPosition(panel.position)) return []
+      const warning = publisherPageWarning(binding)
       return warning ? [{ panel, warning }] : []
     })
   }, [panels, env.prerelease])

@@ -92,6 +92,68 @@ describe('widget configuration', () => {
   }
 })
 
+describe('display-only pages', () => {
+  function weather() {
+    return parse(readFileSync(new URL('../../../../boards/weather.yaml', import.meta.url), 'utf8'))
+  }
+  test(
+    'requires preview even on loose panels',
+    mint({
+      setup: weather,
+      exercise: (board) => supportedBoards.boardConfigSchema.safeParse(board),
+      verify: (result) =>
+        expect(result.error?.issues[0]?.message).toContain('ENABLE_PRERELEASE_FEATURES=true'),
+    }),
+  )
+  for (const change of [{ disclosure: 'full-json' }, { widget: { mode: 'module' } }]) {
+    test(
+      `refuses display manifest with ${JSON.stringify(change)}`,
+      mint({
+        setup: () => {
+          const board = weather()
+          const page = board.boards.lobby.panels[0].page
+          const release = JSON.parse(page.manifest)
+          page.manifest = JSON.stringify({
+            ...release,
+            ...change,
+            widget: { ...release.widget, ...change.widget },
+          })
+          page.integrity = `sha256-${createHash('sha256').update(page.manifest).digest('base64')}`
+          return board
+        },
+        exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+        verify: (result) =>
+          expect(result.error?.issues[0]?.path).toEqual([
+            'boards',
+            'lobby',
+            'panels',
+            0,
+            'page',
+            'manifest',
+          ]),
+      }),
+    )
+  }
+  for (const extra of [
+    { pageApproved: true },
+    { resource: 'checkout' },
+    { endpoint: 'https://api.example.org/data' },
+  ])
+    test(
+      `rejects board-supplied ${Object.keys(extra)[0]}`,
+      mint({
+        setup: () => {
+          const board = weather()
+          Object.assign(board.boards.lobby.panels[0].page, extra)
+          return board
+        },
+        exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+        verify: (result) =>
+          expect(result.error?.issues[0]).toMatchObject({ keys: Object.keys(extra) }),
+      }),
+    )
+})
+
 describe('request widget configuration', () => {
   const pin = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
   const pages = new URL('../../../../examples/widgets/pages/', import.meta.url)

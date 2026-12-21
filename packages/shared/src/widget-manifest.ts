@@ -104,10 +104,24 @@ const manifestSchema = z
     ({ widget, images }) => widget.mode !== 'page' || (!widget.imports && !images),
     'Page publishers manage dependencies and images',
   )
+const displayManifest = z.strictObject({
+  widget: widgetSchema.pick({ integrity: true, security_policy: true }).extend({
+    mode: z.literal('page'),
+    url: moduleUrl,
+  }),
+  disclosure: z.literal('none'),
+})
+
+export function readDisplayManifest(text: string) {
+  return parseManifest(text, displayManifest)
+}
 export function readWidgetManifest(text: string) {
+  return parseManifest(text, manifestSchema)
+}
+function parseManifest<T>(text: string, schema: z.ZodType<T>) {
   try {
     if (new TextEncoder().encode(text).length > 65536) return
-    return manifestSchema.safeParse(JSON.parse(text)).data
+    return schema.safeParse(JSON.parse(text)).data
   } catch {
     return undefined
   }

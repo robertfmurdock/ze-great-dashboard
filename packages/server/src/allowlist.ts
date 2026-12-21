@@ -6,6 +6,7 @@ import {
   type PullRequestHealthPanel,
   publicWidgetBinding,
   pullRequestHealthPanelSchema,
+  readDisplayManifest,
   readWidgetManifest,
   requestPublishers,
   type Source,
@@ -130,6 +131,11 @@ export function permitsPanelOperation(
 }
 
 function panelCapability(panel: Panel, source: Source | undefined): PanelCapability {
+  if (panel.type === 'publisher-page' && panel.page) {
+    if (contentPin(panel.page.manifest) !== panel.page.integrity)
+      throw new Error('Display manifest integrity mismatch')
+    return { kind: 'client-only' }
+  }
   if (panel.type === 'widget-request' && panel.request_widget) {
     if (contentPin(panel.request_widget.manifest) !== panel.request_widget.integrity)
       throw new Error('Widget manifest integrity mismatch')
@@ -177,6 +183,11 @@ function unsupportedPanelOperation(
 }
 
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
+const displayGrantSchema = z.strictObject({
+  display_only: z.literal(true),
+  page_origin: widgetOriginSchema,
+  integrity: widgetIntegritySchema,
+})
 const grantSchema = widgetBindingSchema.extend({
   credential: z.string().min(1),
   page_origin: widgetOriginSchema.optional(),
@@ -276,7 +287,24 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
 
 export function widgetAuthorizer(config: BoardConfig | undefined, settings: WidgetSettings = {}) {
   const bindings = readingBindings(config, settings)
-  const grants = z.array(grantSchema).parse(JSON.parse(settings.grants ?? '[]'))
+  const approvals = z
+    .array(z.union([grantSchema, displayGrantSchema]))
+    .parse(JSON.parse(settings.grants ?? '[]'))
+  const grants = approvals.filter((grant) => 'credential' in grant)
+  const displays = approvals.filter((grant) => 'display_only' in grant)
+  function displayApproved(panel: Panel) {
+    const binding = panel.page
+    if (
+      panel.type !== 'publisher-page' ||
+      !binding ||
+      contentPin(binding.manifest) !== binding.integrity
+    )
+      return false
+    const release = readDisplayManifest(binding.manifest)
+    if (!release) return false
+    const matches = displays.filter((grant) => grant.integrity === binding.integrity)
+    return matches.length === 1 && matches[0]?.page_origin === new URL(release.widget.url).origin
+  }
   const bearers = widgetBearers(settings.bearers)
   const permissions = Object.entries(config?.boards ?? {}).flatMap(([board, definition]) =>
     definition.panels.flatMap((panel) => {
@@ -349,6 +377,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     )
   }
   return {
+    displayApproved,
     pageApproved,
     disclose,
     frameImages,
