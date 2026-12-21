@@ -933,3 +933,18 @@ and after review of the separate display and proxy permissions,
 
 Promoted the display boundary to [widget guidance](../agents/widgets.md).
 Support beyond incubation still needs owner review.
+
+For the [display follow-up](../work/archived/DASH-38-display-only-pages.md),
+RoB asked
+
+> yeah i wonder if hash should be an optional protection for html disclosed in the security panel
+
+After choosing a publisher policy link, RoB selected
+
+> Also drop the manifest and make the admin HTML pin optional
+
+Promoted to [widget guidance](../agents/widgets.md) for display-only pages.
+
+RoB confirmed the revised boundary for incubation.
+
+> Approve the revised allowlist

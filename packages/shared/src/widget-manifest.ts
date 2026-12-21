@@ -104,24 +104,24 @@ const manifestSchema = z
     ({ widget, images }) => widget.mode !== 'page' || (!widget.imports && !images),
     'Page publishers manage dependencies and images',
   )
-const displayManifest = z.strictObject({
-  widget: widgetSchema.pick({ integrity: true, security_policy: true }).extend({
-    mode: z.literal('page'),
-    url: moduleUrl,
-  }),
-  disclosure: z.literal('none'),
+export const displaySchema = z.strictObject({ url: moduleUrl })
+export const displayGrantSchema = displaySchema.extend({
+  display_only: z.literal(true),
+  policy_url: moduleUrl,
+  integrity: widgetIntegritySchema.optional(),
 })
+export type DisplayGrant = z.infer<typeof displayGrantSchema>
 
-export function readDisplayManifest(text: string) {
-  return parseManifest(text, displayManifest)
+export function approvedDisplay(page: z.infer<typeof displaySchema>) {
+  if (!('approval' in page)) return
+  const grant = displayGrantSchema.safeParse(page.approval).data
+  if (grant && grant.url === page.url) return { ...grant, mode: 'page' as const }
 }
+
 export function readWidgetManifest(text: string) {
-  return parseManifest(text, manifestSchema)
-}
-function parseManifest<T>(text: string, schema: z.ZodType<T>) {
   try {
     if (new TextEncoder().encode(text).length > 65536) return
-    return schema.safeParse(JSON.parse(text)).data
+    return manifestSchema.safeParse(JSON.parse(text)).data
   } catch {
     return undefined
   }

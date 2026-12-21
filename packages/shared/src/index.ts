@@ -144,9 +144,9 @@ export {
   viewerPolicyReport,
 } from './viewer-policy.ts'
 export {
+  displayGrantSchema,
   maxWidgetScriptOrigins,
   publicWidgetBinding,
-  readDisplayManifest,
   requestPublishers,
   type SessionWidget,
   sameWidgetBinding,

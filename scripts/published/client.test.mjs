@@ -49,24 +49,23 @@ describe('Client tarball', () => {
     }),
   )
   test(
-    'weather grant pins the packaged page and policy',
+    'weather display needs only its URL and an administrator policy link',
     mint({
       setup: () => join(releaseFixture().extracted, 'widgets'),
       exercise: (directory) =>
         validateBoardConfig(join(directory, 'weather.yaml'), prereleaseBoards),
       verify: async ({ config }, directory) => {
-        const { manifest, integrity } = config.boards.lobby.panels[0].page
-        const pin = (bytes) => `sha256-${createHash('sha256').update(bytes).digest('base64')}`
-        assert.equal(integrity, pin(manifest))
-        const { widget } = JSON.parse(manifest)
+        const page = config.boards.lobby.panels[0].page
+        const url = 'https://weather.example.org/weather.html'
+        assert.deepEqual(page, { url })
         assert.deepEqual(
           JSON.parse(await readFile(join(directory, 'weather-grants.json'), 'utf8')),
-          [{ display_only: true, integrity, page_origin: new URL(widget.url).origin }],
+          [{ display_only: true, url, policy_url: 'https://weather.example.org/weather.txt' }],
         )
-        for (const artifact of [widget, widget.security_policy])
-          assert.equal(
-            artifact.integrity,
-            pin(await readFile(join(directory, new URL(artifact.url).pathname))),
+        for (const file of ['weather.html', 'weather.txt'])
+          assert.deepEqual(
+            await readFile(join(directory, file)),
+            await readFile(join(root, 'examples/widgets/pages', file)),
           )
       },
     }),

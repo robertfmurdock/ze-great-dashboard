@@ -15,24 +15,54 @@ afterEach(() => {
 })
 
 describe('Widget permissions', () => {
-  test(
-    'display explains publisher control without a data grant',
-    mint({
-      setup: () =>
-        parse(readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'))
-          .boards.lobby,
-      exercise: (board) =>
-        render(<WidgetPermissions prerelease board={board} widgetEvidence={undefined} />),
-      verify: () => {
-        const entry = screen.getByRole('region', { name: 'weather · Whole panel' })
-        expect(entry.textContent).toContain(
-          'No Dashboard readings, board configuration, viewer identity or proxy access',
-        )
-        expect(entry.textContent).toContain('controls dependencies, storage, sessions and network')
-        expect(entry.textContent).toContain('https://weather.example.org/weather.html')
-      },
-    }),
-  )
+  for (const [pinned, state, detail] of [
+    [false, 'ready', 'HTML check off'],
+    [true, 'ready', 'HTML download matched'],
+    [true, 'failed', 'HTML check failed'],
+    [true, 'loading', 'HTML match unconfirmed'],
+  ] as const)
+    test(
+      `display explains publisher control and shows ${detail}`,
+      mint({
+        setup: () => {
+          const board = parse(
+            readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'),
+          ).boards.lobby
+          const [approval] = JSON.parse(
+            readFileSync(
+              resolve(import.meta.dirname, '../../../examples/widgets/pages/weather-grants.json'),
+              'utf8',
+            ),
+          )
+          const panel = board.panels[0]
+          panel.page.approval = {
+            ...approval,
+            integrity: pinned ? 'sha256-5JH+w46aFJ2yAT3NmYfLleDTpXdcq/4j0BZsd5TZF0Q=' : undefined,
+          }
+          const evidence =
+            state === 'failed'
+              ? { state, failure: 'pageCheck' as const, policy: undefined }
+              : { state, policy: undefined }
+          return { board, approval, evidence: new Map([[panel, evidence]]) }
+        },
+        exercise: ({ board, evidence }) =>
+          render(<WidgetPermissions prerelease board={board} widgetEvidence={evidence} />),
+        verify: (_, { approval }) => {
+          const entry = screen.getByRole('region', { name: 'weather · Whole panel' })
+          expect(entry.textContent).toContain(
+            'No Dashboard readings, board configuration, viewer identity or proxy access',
+          )
+          expect(entry.textContent).toContain(
+            'controls dependencies, storage, sessions and network',
+          )
+          expect(entry.textContent).toContain(approval.url)
+          expect(entry.textContent).toContain(detail)
+          const link = screen.getByRole('link', { name: /Publisher policy/ })
+          expect(link.getAttribute('href')).toBe(approval.policy_url)
+          expect(link.getAttribute('rel')).toBe('noreferrer')
+        },
+      }),
+    )
   test(
     'explains the limits of page verification alongside the verified statement',
     mint({

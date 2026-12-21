@@ -9,7 +9,7 @@ import { durationSchema } from './duration.ts'
 import { type RunningAnimation, visibleRunningAnimations } from './running-animations.ts'
 import { widgetIntegritySchema } from './widget-integrity.ts'
 import {
-  readDisplayManifest,
+  displaySchema,
   readWidgetManifest,
   widgetBindingSchema,
   widgetSchema,
@@ -184,15 +184,6 @@ export type { RunningAnimation }
 export { widgetIntegritySchema }
 
 const displayDisabled = 'Remove the publisher-page panel or set ENABLE_PRERELEASE_FEATURES=true'
-const displaySchema = z.strictObject({
-  integrity: widgetIntegritySchema,
-  manifest: z
-    .string()
-    .refine(
-      (text) => Boolean(readDisplayManifest(text)),
-      'Use a page manifest up to 64 KiB with disclosure "none"',
-    ),
-})
 
 export const requestWidgetSchema = widgetBindingSchema.extend({
   manifest: z

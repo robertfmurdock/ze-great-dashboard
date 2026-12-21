@@ -274,7 +274,9 @@ a page sharing Dashboard’s origin from a page without confirmed approval.
 [DASH-38](work/archived/DASH-38-display-only-pages.md) adds preview
 [display-only pages](board-configuration.md#approve-a-display-only-page).
 RoB approved the contract and allowlist for incubation on 2026-12-21.
-The packaged sample forecast needs no credential or data channel.
+The board selects only a URL. The administrator links the publisher policy
+and can pin a separate HTML download. The packaged forecast needs no hashes,
+credential or data channel.
 
 [DASH-32](work/archived/DASH-32-widget-publisher-origin.md) recommends pages
 first for independently deployed request panels when every deployer on the

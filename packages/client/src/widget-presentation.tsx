@@ -1,8 +1,8 @@
 import {
+  approvedDisplay,
   type Board,
   dashboardMode,
   type Panel,
-  readDisplayManifest,
   readWidgetManifest,
   type SecurityDetailsResponse,
   type SessionWidget,
@@ -37,28 +37,32 @@ export function WidgetPermissions({
   const entries = board.panels.flatMap((panel) => {
     const request = panel.request_widget
     const manifest = request && readWidgetManifest(request.manifest)
-    const display = panel.page && readDisplayManifest(panel.page.manifest)
-    const widget = display?.widget ?? panel.widget ?? panel.contributors_widget ?? manifest?.widget
-    if (!widget) return []
+    const name = panel.label ?? panel.id
+    const widget = panel.widget ?? panel.contributors_widget ?? manifest?.widget
+    if (!widget && !panel.page) return []
     const grant =
       request &&
       widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
-    const name = panel.label ?? panel.id
-    const title = `${name} · ${panel.widget || request || display ? 'Whole panel' : 'Head commit contributors'}`
+    const title = `${name} · ${panel.widget || request || panel.page ? 'Whole panel' : 'Head commit contributors'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
-        <Permissions
-          name={name}
-          widget={widget}
-          display={Boolean(display)}
-          request={request}
-          approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
-          imageReason={manifest?.images?.reason}
-          imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
-          slot={Boolean(panel.contributors_widget)}
-          evidence={widgetEvidence?.get(panel)}
-        />
+        {widget ? (
+          <Permissions
+            name={name}
+            widget={widget}
+            request={request}
+            approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
+            imageReason={manifest?.images?.reason}
+            imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
+            slot={Boolean(panel.contributors_widget)}
+            evidence={widgetEvidence?.get(panel)}
+          />
+        ) : panel.page && prerelease ? (
+          <DisplayPermissions page={panel.page} evidence={widgetEvidence?.get(panel)} />
+        ) : (
+          <DisabledPermissions />
+        )}
       </section>,
     ]
   })
@@ -77,13 +81,48 @@ type WidgetEntry = {
   imageReason?: string
   imageOrigins?: string[]
   approved?: boolean
-  display: boolean
   slot: boolean
   name: string
   widget: SessionWidget
   evidence: WidgetEvidence | undefined
 }
 
+function DisplayPermissions({
+  page,
+  evidence,
+}: {
+  page: NonNullable<Panel['page']>
+  evidence: WidgetEvidence | undefined
+}) {
+  const grant = approvedDisplay(page)
+  const check = !grant?.integrity
+    ? 'HTML check off'
+    : evidence?.state === 'ready'
+      ? 'HTML download matched'
+      : evidence?.failure === 'pageCheck'
+        ? 'HTML check failed'
+        : 'HTML match unconfirmed'
+  return (
+    <>
+      <p>
+        Display only · <code>{page.url}</code>. No Dashboard readings, board configuration, viewer
+        identity or proxy access are granted. The publisher sees your visit and controls
+        dependencies, storage, sessions and network access.
+      </p>
+      {grant ? (
+        <p>
+          {check}. Dashboard cannot verify the navigation or dependencies.{' '}
+          <a href={grant.policy_url} target="_blank" rel="noreferrer">
+            Publisher policy (external, unverified)
+          </a>
+        </p>
+      ) : (
+        <p>Page approval unconfirmed.</p>
+      )}
+      {evidence?.failure && <strong>⚠ {failures[evidence.failure]}</strong>}
+    </>
+  )
+}
 function DisabledPermissions() {
   return <p>Widget disabled. This page does not run the module or send it readings.</p>
 }
@@ -92,7 +131,6 @@ function EnabledPermissions({
   name,
   widget,
   evidence,
-  display,
   slot,
   request,
   approved,
@@ -103,14 +141,7 @@ function EnabledPermissions({
   return (
     <>
       {failure && <strong>⚠ {failures[failure]}</strong>}
-      {display ? (
-        <p>
-          Display only · <code>{widget.url}</code>. No Dashboard readings, board configuration,
-          viewer identity or proxy access are granted. The publisher sees your visit and controls
-          dependencies, storage, sessions and network access. Dashboard verifies a separate HTML
-          download and cannot verify the navigation or dependencies.
-        </p>
-      ) : request ? (
+      {request ? (
         <p>
           Code from <code>{widget.url}</code>
           {widget.imports?.map((file) => (

@@ -2,7 +2,6 @@ import {
   type ContributorNames,
   httpValueSchema,
   pipelineStatusSchema,
-  type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { errorPresentation } from './error-presentation.ts'
@@ -58,7 +57,7 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   title,
   children,
 }: Pick<PanelProps, 'panel' | 'diagnostics' | 'reportWidgetEvidence'> & {
-  widget: SessionWidget
+  widget: Parameters<typeof startWidget>[1]
   exchange?: Parameters<typeof startWidget>[3]
   data: T | null
   title: string

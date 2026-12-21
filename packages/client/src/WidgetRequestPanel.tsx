@@ -1,7 +1,7 @@
 import {
+  approvedDisplay,
   dashboardMode,
   publicWidgetBinding,
-  readDisplayManifest,
   readWidgetManifest,
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
@@ -18,9 +18,9 @@ type Context = NonNullable<PanelProps['requestContext']>
 
 export function publisherPageWarning(
   binding: Binding | NonNullable<PanelProps['panel']['page']>,
-  widget = ('resource' in binding ? readWidgetManifest : readDisplayManifest)(
-    binding.manifest,
-  )?.widget,
+  widget = 'url' in binding
+    ? { mode: 'page', url: binding.url }
+    : readWidgetManifest(binding.manifest)?.widget,
 ) {
   if (widget?.mode !== 'page') return
   if (new URL(widget.url).origin === window.location.origin)
@@ -28,7 +28,11 @@ export function publisherPageWarning(
       summary: 'Page shares Dashboard’s origin',
       remedy: 'Ask the board administrator to use a dedicated publisher origin.',
     }
-  if (!('pageApproved' in binding) || binding.pageApproved !== true)
+  if (
+    'url' in binding
+      ? !approvedDisplay(binding)
+      : !('pageApproved' in binding) || binding.pageApproved !== true
+  )
     return {
       summary: 'Page approval unconfirmed',
       remedy: 'Ask the board administrator to check whether Dashboard approved this page release.',
@@ -38,25 +42,20 @@ export function publisherPageWarning(
 export function PublisherPagePanel(props: PanelProps) {
   const { panel } = props
   const binding = dashboardMode(props.prerelease).widgets === 'enabled' ? panel.page : undefined
-  const widget = useMemo(() => binding && readDisplayManifest(binding.manifest)?.widget, [binding])
-  const warning = binding && publisherPageWarning(binding, widget)
+  const widget = useMemo(() => binding && approvedDisplay(binding), [binding])
+  const warning = binding && publisherPageWarning(binding)
   if (!binding || !widget || warning)
     return (
       <PanelFrame panel={panel} busy={false} error>
         <strong role="alert">
-          ⚠{' '}
-          {warning
-            ? `${warning.summary}. See Warnings`
-            : binding
-              ? 'Invalid display manifest'
-              : 'Widget disabled'}
+          ⚠ {warning ? `${warning.summary}. See Warnings` : 'Widget disabled'}
         </strong>
       </PanelFrame>
     )
   return (
     <WidgetFrame
       {...props}
-      key={binding.integrity}
+      key={JSON.stringify(widget)}
       widget={widget}
       data={null}
       title={`Display for ${panel.label ?? panel.id}`}

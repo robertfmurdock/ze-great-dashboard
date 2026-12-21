@@ -105,37 +105,24 @@ describe('display-only pages', () => {
         expect(result.error?.issues[0]?.message).toContain('ENABLE_PRERELEASE_FEATURES=true'),
     }),
   )
-  for (const change of [{ disclosure: 'full-json' }, { widget: { mode: 'module' } }]) {
-    test(
-      `refuses display manifest with ${JSON.stringify(change)}`,
-      mint({
-        setup: () => {
-          const board = weather()
-          const page = board.boards.lobby.panels[0].page
-          const release = JSON.parse(page.manifest)
-          page.manifest = JSON.stringify({
-            ...release,
-            ...change,
-            widget: { ...release.widget, ...change.widget },
-          })
-          page.integrity = `sha256-${createHash('sha256').update(page.manifest).digest('base64')}`
-          return board
-        },
-        exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
-        verify: (result) =>
-          expect(result.error?.issues[0]?.path).toEqual([
-            'boards',
-            'lobby',
-            'panels',
-            0,
-            'page',
-            'manifest',
-          ]),
-      }),
-    )
-  }
+  test(
+    'accepts the display URL without a manifest',
+    mint({
+      setup: weather,
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result) => expect(result.success).toBe(true),
+    }),
+  )
   for (const extra of [
-    { pageApproved: true },
+    {
+      approval: {
+        display_only: true,
+        url: 'https://weather.example.org/weather.html',
+        policy_url: 'https://weather.example.org/weather.txt',
+      },
+    },
+    { integrity: 'sha256-5JH+w46aFJ2yAT3NmYfLleDTpXdcq/4j0BZsd5TZF0Q=' },
+    { policy_url: 'https://weather.example.org/other' },
     { resource: 'checkout' },
     { endpoint: 'https://api.example.org/data' },
   ])

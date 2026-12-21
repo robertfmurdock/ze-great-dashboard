@@ -869,8 +869,6 @@ test.describe('display-only publisher', () => {
               ]),
           ).toEqual(['Weather sample', '', true])
           expect(transfers().map((t) => [t.target, t.privateHeaders])).toEqual([
-            ['/pages/weather.txt', []],
-            ['/pages/weather.html', []],
             ['/pages/weather.html', []],
           ])
         },
@@ -930,20 +928,29 @@ test.describe('display-only publisher', () => {
         expect(readFileSync(file('display-upstream'), 'utf8')).toBe('')
       },
     }))
-  for (const [mode, reason] of [
-    ['weatherPolicy', 'Widget policy integrity check failed'],
-    ['weatherHtml', 'Page verification failed'],
-    ['html', 'Page verification failed'],
-  ] as const)
+  test('an administrator pin checks HTML before loading the display', ({ page }) =>
+    mint({
+      setup: () => '/boards/checked',
+      exercise: (url) => page.goto(url),
+      verify: async () => {
+        await expect(page.frameLocator(display).getByText(/Sample forecast/)).toBeVisible()
+        expect(transfers().map((t) => [t.target, t.privateHeaders])).toEqual([
+          ['/pages/weather.html?pinned', []],
+          ['/pages/weather.html?pinned', []],
+        ])
+      },
+    }))
+  for (const mode of ['weatherHtml', 'html'])
     test(`blocks ${mode} before navigation`, ({ page }) =>
       mint({
         setup: () => writeFileSync(file('mode'), mode),
-        exercise: () => page.goto('/boards/lobby'),
+        exercise: () => page.goto('/boards/checked'),
         verify: async () => {
-          await expect(page.getByRole('alert').filter({ hasText: reason })).toBeVisible()
-          expect(transfers().filter((t) => t.name === 'html')).toHaveLength(
-            mode === 'weatherPolicy' ? 0 : 1,
-          )
+          await expect(
+            page.getByRole('alert').filter({ hasText: 'Page verification failed' }),
+          ).toBeVisible()
+          expect(transfers().filter((t) => t.name === 'html')).toHaveLength(1)
+          await expect(page.locator(display)).toHaveCount(0)
         },
       }))
 })

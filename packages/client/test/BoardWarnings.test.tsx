@@ -33,7 +33,12 @@ describe('BoardWarnings', () => {
           const board = parse(
             readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'),
           ).boards.lobby
-          board.panels[0].page.pageApproved = true
+          board.panels[0].page.approval = JSON.parse(
+            readFileSync(
+              resolve(import.meta.dirname, '../../../examples/widgets/pages/weather-grants.json'),
+              'utf8',
+            ),
+          )[0]
           vi.spyOn(window.location, 'origin', 'get').mockReturnValue(origin)
           const fetch = vi.fn(async (_url: string) => Response.json(board))
           vi.stubGlobal('fetch', fetch)

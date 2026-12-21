@@ -1269,3 +1269,14 @@ credentials from changing the meaning of a request. An ordinary page needs no
 Dashboard code. Without a handshake the host can verify downloads, but a frame
 load event cannot distinguish a working application from a browser error page.
 Label content unverified and let the publisher explain its data and failures.
+
+### 2026-12-21 — Optional display check
+
+[DASH-38](../work/archived/DASH-38-display-only-pages.md) originally needed
+HTML, policy and manifest hashes even for a static forecast. RoB asked to
+make the HTML check an administrator choice and use an ordinary policy link.
+The exact URL identifies the approved destination, including origin, path and
+query. The server keeps the check independent of board edits. A conflicting
+unpinned entry blocks approval. The policy link is public and unverified.
+This supersedes only the display preview. Request pages still receive data
+and retain all existing checks.

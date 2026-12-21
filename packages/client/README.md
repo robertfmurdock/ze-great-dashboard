@@ -42,7 +42,7 @@ hosting origin, including unrelated packages on a shared CDN.
 
 For a standalone display, `widgets/weather.yaml` pairs with `weather.html`,
 `weather.txt` and `weather-grants.json` in that directory. Host the HTML and
-policy on a dedicated HTTPS origin. Replace the placeholder URLs and pins
+policy on a dedicated HTTPS origin. Replace the placeholder URLs
 using the [display guide](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#approve-a-display-only-page).
 The sample forecast uses no Dashboard data.
 

@@ -1,5 +1,6 @@
 import {
   type ContributorNames,
+  type DisplayGrant,
   type Envelope,
   type Panel,
   requestPublishers,
@@ -29,7 +30,7 @@ export const failures = {
 export type WidgetFailure = keyof typeof failures
 export type WidgetEvidence =
   | { state: 'loading'; policy?: string; failure?: never }
-  | { state: 'ready'; imageOrigins?: string[]; policy: string; failure?: never }
+  | { state: 'ready'; imageOrigins?: string[]; policy: string | undefined; failure?: never }
   | { state: 'failed'; policy: string | undefined; failure: WidgetFailure }
 
 export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
@@ -46,12 +47,12 @@ function moduleFrameSearch(widget: SessionWidget, isolated: boolean) {
 }
 
 // This checks a separate download. The publisher still controls the navigation.
-async function verifyPage(widget: SessionWidget, signal: AbortSignal) {
-  const response = await fetch(widget.url, {
+async function verifyPage(url: string, integrity: string, signal: AbortSignal) {
+  const response = await fetch(url, {
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
-    integrity: widget.integrity,
+    integrity,
     signal,
   })
   if (!response.ok) return false
@@ -61,12 +62,14 @@ async function verifyPage(widget: SessionWidget, signal: AbortSignal) {
 
 export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   frame: HTMLIFrameElement,
-  widget: SessionWidget,
+  widget: SessionWidget | (DisplayGrant & { mode: 'page' }),
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
 ) {
   const pageOrigin = widget.mode === 'page' ? new URL(widget.url).origin : undefined
-  const expectedSearch = pageOrigin ? undefined : moduleFrameSearch(widget, Boolean(exchange))
+  const display = 'display_only' in widget
+  const expectedSearch =
+    widget.mode === 'page' ? undefined : moduleFrameSearch(widget, Boolean(exchange))
   let port: MessagePort | undefined
   let latest: T | null = null
   let sent: T | null = null
@@ -75,7 +78,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   let loaded = false
   const controller = new AbortController()
   let verified: string | undefined
-  let timer = window.setTimeout(() => fail('policyTimeout'), 8000)
+  let timer: number | undefined
 
   function close() {
     closed = true
@@ -93,7 +96,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   function loadedDocument() {
     if (loaded) fail('navigation')
     loaded = true
-    if (!closed && pageOrigin && !exchange && verified) {
+    if (!closed && display) {
       // Cross-origin load also fires for blocked documents. Never assert app readiness.
       window.clearTimeout(timer)
       change({ state: 'ready', policy: verified })
@@ -109,6 +112,7 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     timer = window.setTimeout(() => fail('timeout'), 8000)
   }
   function connect(event: MessageEvent) {
+    if (display) return
     const policy = verified
     if (
       !policy ||
@@ -166,20 +170,28 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   }
   async function launch() {
     const { signal } = controller
-    const result = await readPolicy(widget.security_policy, signal).catch(
-      () => 'policyDownload' as const,
-    )
-    if (closed) return
-    if (typeof result === 'string') return fail(result)
-    verified = result.text
-    change({ state: 'loading', policy: verified })
-    window.clearTimeout(timer)
+    if (!display) {
+      timer = window.setTimeout(() => fail('policyTimeout'), 8000)
+      const result = await readPolicy(widget.security_policy, signal).catch(
+        () => 'policyDownload' as const,
+      )
+      if (closed) return
+      if (typeof result === 'string') return fail(result)
+      verified = result.text
+      change({ state: 'loading', policy: verified })
+      window.clearTimeout(timer)
+    }
     timer = window.setTimeout(() => fail('timeout'), 8000)
-    if (pageOrigin && !(await verifyPage(widget, signal).catch(() => false)))
-      return fail('pageCheck')
+    if (pageOrigin && (!display || widget.integrity !== undefined)) {
+      if (
+        !widget.integrity ||
+        !(await verifyPage(widget.url, widget.integrity, signal).catch(() => false))
+      )
+        return fail('pageCheck')
+    }
     if (closed) return
     const url = pageOrigin ? widget.url : `/widget/v2${expectedSearch}`
-    if (!pageOrigin || exchange) window.addEventListener('message', connect)
+    if (!display) window.addEventListener('message', connect)
     frame.addEventListener('load', loadedDocument)
     frame.src = url
   }

@@ -8,15 +8,18 @@
 - Never proxy or host widget code on the dashboard server. The viewer’s browser retrieves it directly from the publisher.
 - For request modules trust approved code publishers with widget data. Enforce publisher origins and executable pins independently. Leave module resolution to the browser, caching to publishers and package size review to operators.
 - For request modules block external images by default. Let administrators approve exact HTTPS image origins for a pinned package. Disclose that each provider can receive widget data in URLs. Image permission grants no script or direct fetch access.
-- For publisher pages the server administrator approves the exact dedicated HTTPS
-  origin and pinned release. The board author opts in by selecting it. No per-viewer
-  prompt is required. For request pages, trust every deployer with the full reply. The publisher
-  controls dependencies, images, storage and network access. The HTML digest checks
-  one download and cannot attest the navigation. Keep dashboard documents out of
-  publisher frames and check both the sender origin and frame window for request pages.
-  Display-only pages have a separate exact release and origin approval. Give them
-  no channel, readings or proxy permissions. Never infer display approval from
-  a request grant missing its bearer.
+- For publisher pages the administrator approves a dedicated HTTPS origin. The
+  board author selects the page. No per-viewer prompt is required. Publishers
+  control dependencies, images, storage and network access. An HTML digest
+  checks one download and cannot attest navigation. Keep Dashboard documents
+  out of publisher frames.
+  - Request pages require a pinned release. Trust every deployer with the full
+    reply. Check both the sender origin and frame window.
+  - Display-only pages require an exact URL grant. The administrator supplies
+    the policy link and decides whether to require an HTML check. Show that
+    choice and its outcome in Security details. Give displays no channel,
+    readings or proxy permissions. Never infer display approval from a
+    request grant missing its bearer.
 - For widget-initiated requests the widget builds the entire request body. The dashboard
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream

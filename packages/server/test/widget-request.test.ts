@@ -701,21 +701,20 @@ describe('display-only authority', () => {
     bearer = true,
     duplicate = false,
   }: {
-    change?: { integrity?: string; page_origin?: string }
+    change?: {
+      integrity?: string | undefined
+      url?: string
+      policy_url?: string | undefined
+      credential?: string
+    }
     withdraw?: boolean
     bearer?: boolean
     duplicate?: boolean
   } = {}) {
     const request = pageFixture()
-    const manifest = JSON.stringify({ widget: pageRelease(), disclosure: 'none' })
-    const page = { manifest, integrity: digest(manifest) }
-    const display = { id: 'weather', type: 'publisher-page', page }
-    const grant = {
-      display_only: true,
-      page_origin: publisher,
-      integrity: page.integrity,
-      ...change,
-    }
+    const { url, integrity, security_policy } = pageRelease()
+    const display = { id: 'weather', type: 'publisher-page', page: { url } }
+    const grant = { display_only: true, url, integrity, policy_url: security_policy.url, ...change }
     const fetcher = vi.fn<typeof fetch>(async () => Response.json(result))
     const app = createApp({
       config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
@@ -724,40 +723,44 @@ describe('display-only authority', () => {
         grants: JSON.stringify([
           request.grant,
           ...(withdraw ? [] : [grant]),
-          ...(duplicate ? [grant] : []),
+          ...(duplicate ? [{ ...grant, integrity: undefined }] : []),
         ]),
         bearers: bearer ? JSON.stringify({ incidents: token }) : undefined,
       },
       fetcher,
     })
-    return { app, fetcher, call: request.call }
+    return { app, fetcher, call: request.call, grant }
   }
-  test(
-    'a changed manifest cannot reuse the display pin',
-    mint({
-      setup: () => {
-        const manifest = JSON.stringify({ widget: pageRelease(), disclosure: 'none' })
-        const page = { manifest: `${manifest} `, integrity: digest(manifest) }
-        return {
-          sources: {},
-          boards: { ops: { panels: [{ id: 'weather', type: 'publisher-page', page }] } },
-        }
-      },
-      exercise: (board) => {
-        try {
-          deriveValidatedAllowlist(board)
-        } catch (error) {
-          return error
-        }
-        throw new Error('accepted a changed manifest')
-      },
-      verify: (error) => expect(String(error)).toContain('Display manifest integrity mismatch'),
-    }),
-  )
+  for (const [name, change, path] of [
+    ['malformed HTML pin', { integrity: 'not-a-pin' }, [1, 'integrity']],
+    ['missing policy', { policy_url: undefined }, [1]],
+    ['insecure policy', { policy_url: 'http://pages.example.org/policy' }, [1, 'policy_url']],
+    ['credential on a display', { credential: 'incidents' }, [1]],
+  ] as const)
+    test(
+      `rejects ${name} at startup`,
+      mint({
+        setup: () => ({ change }),
+        exercise: (settings) => {
+          try {
+            lobby(settings)
+          } catch (error) {
+            return error
+          }
+          throw new Error('accepted invalid grant')
+        },
+        verify: (error) =>
+          expect(error).toMatchObject({
+            issues: expect.arrayContaining([expect.objectContaining({ path })]),
+          }),
+      }),
+    )
   for (const [name, settings, display, request] of [
     ['independent approvals', {}, true, true],
-    ['changed pin', { change: { integrity: digest('other') } }, false, true],
-    ['changed origin', { change: { page_origin: 'https://elsewhere.example.org' } }, false, true],
+    ['unpinned display', { change: { integrity: undefined } }, true, true],
+    ['changed path', { change: { url: `${publisher}/v2.html` } }, false, true],
+    ['changed query', { change: { url: `${publisher}/v1.html?x=1` } }, false, true],
+    ['changed origin', { change: { url: 'https://elsewhere.example.org/v1.html' } }, false, true],
     ['withdrawal', { withdraw: true }, false, true],
     ['duplicate', { duplicate: true }, false, true],
     ['missing bearer', { bearer: false }, true, false],
@@ -767,9 +770,9 @@ describe('display-only authority', () => {
       mint({
         setup: () => lobby(settings),
         exercise: ({ app }) => app.request('/api/boards/ops'),
-        verify: async (response) => {
+        verify: async (response, { grant }) => {
           const { panels } = await response.json()
-          expect(panels[0].page.pageApproved === true).toBe(display)
+          expect(panels[0].page.approval).toEqual(display ? grant : undefined)
           expect(panels[1].request_widget.pageApproved === true).toBe(request)
         },
       }),

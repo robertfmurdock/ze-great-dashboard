@@ -74,8 +74,9 @@ export {
 } from './test-history.ts'
 export { widgetIntegritySchema } from './widget-integrity.ts'
 export {
+  approvedDisplay,
+  type DisplayGrant,
   publicWidgetBinding,
-  readDisplayManifest,
   readWidgetManifest,
   requestPublishers,
   type SessionWidget,

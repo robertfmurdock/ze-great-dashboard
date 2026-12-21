@@ -752,28 +752,44 @@ reading, board configuration or viewer identity and grants no proxy access.
 Public information remains public.
 
 1. Review everyone deploying to the dedicated HTTPS origin. Keep it separate
-   from Dashboard and signed-in applications. Review the public URLs, HTML and
-   policy using the [publisher instructions](widget-author.md#publish-a-display).
-   The [sample forecast](../examples/widgets/pages/weather.html) uses static data.
-2. Start with [weather.yaml](../boards/weather.yaml). Replace the placeholder
-   URLs and recompute the pins. Use only `manifest` and `integrity` inside
-   `page`. The manifest requires `widget.mode` of `page` and `disclosure` of
-   `none`. Omit sources and other widgets on this panel.
-3. Independently approve the exact manifest string and origin in the server's
-   `WIDGET_GRANTS` array. Copy the [display entry](../examples/widgets/pages/weather-grants.json)
-   once with your new pin and canonical origin (no trailing slash). Keep
-   `display_only: true`. No endpoint, resource, credential or bearer is needed.
-   A request page with a missing bearer stays blocked.
-4. [Enable preview](#enable-or-roll-back-widgets) and [approve viewers](#approve-viewers-for-credentialed-access)
-   even for display-only grants. Use `APPROVED_VIEWER_POLICY=public` only for
-   an intentionally public board. Restart all instances and reload. Check
-   **Warnings** for approval or origin problems and **Security** on signed-in boards.
+   from Dashboard and signed-in applications. Review the public page and
+   [publisher policy](widget-author.md#publish-a-display).
+2. Copy [weather.yaml](../boards/weather.yaml). Set `page.url` to the exact
+   public HTTPS URL, including path and any fixed query. Omit credentials,
+   fragments, sources and other widgets on this panel.
+3. Add one entry to the server’s `WIDGET_GRANTS` array. The [example](../examples/widgets/pages/weather-grants.json)
+   uses placeholder URLs. The URL includes the approved origin. A different
+   URL or duplicate approval blocks the display.
 
-Dashboard checks the policy and a separate HTML download. **Content unverified**
-means the browser cannot confirm the framed content or its health. Even a blocked
-navigation can signal load. Check the publisher's framing policy if the panel
-is empty. Dashboard does not poll this display or report freshness. To update,
-review the HTML and policy pins, then pin the new manifest in both board and grant.
+   ```json
+   [
+     {
+       "display_only": true,
+       "url": "https://weather.example.org/weather.html",
+       "policy_url": "https://weather.example.org/weather.txt"
+     }
+   ]
+   ```
+
+4. [Enable preview](#enable-or-roll-back-widgets) and [approve viewers](#approve-viewers-for-credentialed-access).
+   Use `APPROVED_VIEWER_POLICY=public` only for an intentionally public board.
+   Restart all instances and reload. Check **Warnings** for approval or origin
+   problems. On signed-in boards **Security** shows the administrator’s policy
+   link and HTML check status. Dashboard never downloads or verifies the policy.
+
+By default the browser navigates directly. To catch unexpected HTML changes,
+the administrator can add `integrity` to the grant. Use the
+[SHA-256 digest](widget-author.md#publish-a-display) of the HTML alone.
+A failed download or mismatch blocks navigation. A match checks one separate
+download. The publisher still controls navigation, redirects and dependencies.
+Even a blocked frame can signal load. Check framing policy if the panel is empty.
+Dashboard makes no freshness or health claim.
+
+To migrate from the earlier display preview, replace `page.manifest` and
+`page.integrity` with `page.url`. Replace the old grant with the entry above.
+To retain HTML verification, copy the old manifest’s **widget.integrity**
+into the grant. The old manifest digest cannot check HTML. Request pages
+still require their original manifest, policy and credential.
 To withdraw, remove the grant, restart all instances and reload open boards.
 Remove the panel before disabling preview.
 

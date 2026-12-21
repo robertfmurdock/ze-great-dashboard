@@ -15,14 +15,27 @@ with the packaged dashboard and sample replies. Try different panel sizes and a 
 ## Publish a display
 
 For a self-contained application, start with the [sample forecast](../examples/widgets/pages/weather.html)
-and [author statement](../examples/widgets/pages/weather.txt). Follow the HTTPS,
-framing and CORS requirements below. Show errors and data age inside your app
-when relevant. Keep interactions inside one document. Dashboard opens no
-message channel, sends no greeting or data and offers no proxy.
-Use the [display board](../boards/weather.yaml) with `disclosure` set to `none`.
-Use the hashing steps below with your HTML and policy filenames. Give the
-operator the exact manifest and files for [display approval](board-configuration.md#approve-a-display-only-page).
-The message protocol below applies only to request pages.
+and [author statement](../examples/widgets/pages/weather.txt). Give the operator
+the two public HTTPS URLs for [display approval](board-configuration.md#approve-a-display-only-page).
+Allow Dashboard to frame the page on your dedicated origin. The sandbox allows
+scripts and same-origin access. Explain storage and data sharing in your policy.
+Viewers can follow the policy link in Security details. No policy download,
+manifest or message channel is required. Show failures and data age inside
+your application. Keep interactions within one document.
+
+If the administrator wants an HTML check, serve stable HTML with credential-free
+CORS GETs from Dashboard and no redirects. Calculate the pin over the exact
+HTML bytes. For the sample from the repository root, run
+
+```sh
+printf 'sha256-'
+openssl dgst -sha256 -binary examples/widgets/pages/weather.html | openssl base64 -A
+printf '\n'
+```
+
+The administrator adds the result as `integrity` in the display grant.
+Coordinate pin updates with deployments. The protocol below applies to
+request pages only.
 
 ## Publish a page
 
