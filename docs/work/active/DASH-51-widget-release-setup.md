@@ -13,6 +13,9 @@ example as written, improve its instructions or supply a reusable tool.
 What must an administrator build and maintain before routine releases save
 work over [manual approval](../../board-configuration.md#approve-a-widget-request)?
 
+Deliver each recommended improvement as a [playable work card](../README.md#keep-cards-independently-deliverable)
+linked to the comparison.
+
 ## Trust boundary
 
 [Ownership over extraction](../../implementation-status.md#product-principles)
@@ -50,6 +53,8 @@ approval change or graduation decision.
 ## Plan
 
 1. Rehearse both paths with synthetic data and record the comparison here.
-2. Recommend the smallest change justified by the observed work. Identify
-   which steps Dashboard can remove and which belong to the operator.
-   Open implementation work only for a demonstrated gap.
+2. Separate operator responsibilities from work Dashboard can remove.
+   For each recommended change, create or update a card that names the
+   observed obstacle, the first implementation step and how to repeat
+   the walkthrough to verify the improvement. Link those cards here.
+   If no change is warranted, record the evidence for keeping the example.

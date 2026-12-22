@@ -969,3 +969,11 @@ future production releases with the approved response, RoB said
 > yeah and that decision should belong with the admin
 
 Promoted both DASH-50 principles to [Widgets](../agents/widgets.md).
+
+While reviewing the [DASH-51 outcomes](../work/active/DASH-51-widget-release-setup.md),
+RoB clarified how to deliver recommendations.
+
+> recommendations should come in the form of playable work cards
+
+Promoted to [Work cards](../work/README.md#keep-cards-independently-deliverable)
+and applied to DASH-51.

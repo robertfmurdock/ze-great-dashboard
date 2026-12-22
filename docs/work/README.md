@@ -19,6 +19,12 @@ together. A separate integration card needs its own acceptance outcome beyond tr
 other cards. One contributor carries the current slice through implementation, tests
 and review across the layers it touches.
 
+Deliver recommendations as playable work cards. For each recommended change,
+create or update a card and link it from the findings. A contributor should be
+able to see the evidence for the change, the outcome they own, where to start
+and how to verify success. If the evidence supports leaving things as they
+are, record why in the findings.
+
 When two cards need the same change, either contributor can deliver it first. Coordinate
 concurrent edits. The other contributor reuses the committed change and applicable
 evidence. Avoid plans where each contributor waits for the other to deliver a piece.
