@@ -122,5 +122,5 @@ behavior. It cannot establish production permissions or fleet atomicity.
 
 Closed after owner review. [DASH-24](../active/DASH-24-graduate-request-widgets.md)
 owns supported request widgets and the corresponding release job check.
-[DASH-51](../active/DASH-51-widget-release-setup.md) compares setup and
+[DASH-51](DASH-51-widget-release-setup.md) compares setup and
 maintenance with manual approval.

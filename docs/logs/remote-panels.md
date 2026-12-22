@@ -1310,3 +1310,12 @@ opt into changes on the verified port. The initial boolean distinguishes
 support from absence. Replaying at subscription closes the gap after the
 initial message. The module loader subscribes before import and retains
 the latest state for render. System preferences stay local to each frame.
+
+## 2026-12-22 — Widget release setup
+
+[DASH-51](../work/archived/DASH-51-widget-release-setup.md#result) found
+the same board and grant on both paths. The job saves the per-release approval
+handoff only after an administrator trusts promotion and supplies protected
+readers and activation. Keep the example and demonstrate that wiring before
+adding another tool. The fixture's fresh cache also masks a conflict with
+the module withdrawal guidance.
