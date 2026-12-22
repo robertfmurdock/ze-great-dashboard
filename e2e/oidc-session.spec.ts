@@ -1,20 +1,33 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtempDisposable, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import {
   type APIRequestContext,
+  test as base,
   expect,
   type Page,
   type Request,
   type Route,
-  test,
 } from '@playwright/test'
 import { parse } from 'yaml'
 import { pack, version } from '../scripts/published/fixtures.mjs'
+
+const test = base.extend<object, { packagedWidgets: string }>({
+  packagedWidgets: [
+    // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring even with no fixture dependencies.
+    async ({}, use) => {
+      await using directory = await mkdtempDisposable(join(tmpdir(), 'oidc-widgets-'))
+      const { client } = pack(directory.path, version)
+      execFileSync('tar', ['-xzf', client, '-C', directory.path, 'package/widgets'])
+      await use(join(directory.path, 'package/widgets'))
+    },
+    { scope: 'worker' },
+  ],
+})
 
 const dashboardOrigin = new URL(process.env.PW_TEST_HTTP_ORIGIN ?? 'http://127.0.0.1')
 const publicHost = new URL(process.env.PW_TEST_ORIGIN ?? 'http://public.dashboard.test').host
@@ -444,10 +457,8 @@ async function serveWidgetDashboard(page: Page, request: APIRequestContext) {
   })
 }
 
-async function packagedRelease(directory: string, example = 'release') {
-  const { client } = pack(directory, version)
-  execFileSync('tar', ['-xzf', client, '-C', directory, 'package/widgets'])
-  const file = (name: string) => join(directory, 'package/widgets', name)
+async function packagedRelease(widgets: string, example: 'contributors' | 'release') {
+  const file = (name: string) => join(widgets, name)
   const config = parse(await readFile(file(`${example}.yaml`), 'utf8'))
   return {
     board: config.boards.releases ?? config.boards.builds,
@@ -483,15 +494,11 @@ test.describe('Security details for external widgets', () => {
   test('the packaged head commit slot discloses its names-only grant without identities', ({
     page,
     request,
+    packagedWidgets,
   }) =>
     mint({
-      setup: async ({ scope }) => {
-        const directory = await scope.using(
-          'packaged contributors',
-          () => mkdtemp(join(tmpdir(), 'widget-crew-')),
-          (path) => rm(path, { recursive: true, force: true }),
-        )
-        const release = await packagedRelease(directory, 'contributors')
+      setup: async () => {
+        const release = await packagedRelease(packagedWidgets, 'contributors')
         const panel = release.board.panels[0]
         panel.readingBinding = 'accepted'
         const grant = panel.contributors_widget
@@ -550,15 +557,11 @@ test.describe('Security details for external widgets', () => {
   test('the packaged release board renders its reading and discloses the pinned author statement', ({
     page,
     request,
+    packagedWidgets,
   }) =>
     mint({
-      setup: async ({ scope }) => {
-        const directory = await scope.using(
-          'packaged release',
-          () => mkdtemp(join(tmpdir(), 'widget-release-')),
-          (path) => rm(path, { recursive: true, force: true }),
-        )
-        const release = await packagedRelease(directory)
+      setup: async () => {
+        const release = await packagedRelease(packagedWidgets, 'release')
         const panel = release.board.panels[0]
         panel.readingBinding = 'accepted'
         await serveWidgetDashboard(page, request)

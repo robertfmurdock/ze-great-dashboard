@@ -90,7 +90,7 @@ growth and variability. They cannot assign a cost to a specific commit or predic
 
 Start with repeated work and weak evidence. The cards can proceed independently.
 
-- [DASH-62 release fixtures](../work/active/DASH-62-reuse-release-fixtures.md) — four calls pack all three packages at the same version.
+- [DASH-62 release fixtures](../work/archived/DASH-62-reuse-release-fixtures.md) — four calls pack all three packages at the same version.
   Two happen in setup for security disclosures that only consume client widgets.
 - [DASH-63 timeout evidence](../work/active/DASH-63-widget-timeout-evidence.md) — the 6.1s stalled reply test checks the proxy error body
   but an immediate failure could satisfy it. Prove the callback was pending before cancellation.
@@ -146,3 +146,17 @@ starter and contracts timings with one installed row. The difference in executab
 lookup belongs to the certificate subprocess alone. Both specs can therefore run
 under the starter's restricted PATH. Installed and main remain sequential, so the
 residual calculation and dashboard count boundary hold.
+
+### 2026-12-22 — OIDC package reuse
+
+[DASH-62](../work/archived/DASH-62-reuse-release-fixtures.md) counted calls at
+`pack` with temporary instrumentation. Release 9.8.7 went from four calls to three
+(published, installed and one OIDC worker), each producing three tarballs.
+The independent snapshot stayed at one. No stage dependency changed.
+
+Local Docker checks with default workers ran 1,276 Vitest, 28 installed and 245 main
+tests. The passing baseline took 124.8s overall, 122.4s in browser and 77.0s in main.
+With reuse those times were 88.8s, 86.6s and 40.7s. An earlier baseline with a lint
+error in the temporary counter still passed browser in 91.6s (44.3s main).
+Variation precludes attributing the gate difference to packing. Worker setup also
+falls outside individual case timings. No CI comparison was available.
