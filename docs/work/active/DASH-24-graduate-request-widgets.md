@@ -40,7 +40,9 @@ interpretation. Removing the grant stops new authorized calls after restart.
    alongside module enforcement. Keep [display-only pages](../archived/DASH-38-display-only-pages.md)
    separate from request permissions. Review [anonymous requests](../archived/DASH-39-public-widget-requests.md)
    independently of bearer access. Approval
-   of one combination must never enable another implicitly.
+   of one combination must never enable another implicitly. Review whether
+   [an approved page can load without a bearer](DASH-48-request-page-without-bearer.md)
+   and how operators withdraw publisher access.
 2. Obtain RoB’s explicit review of the supported contract, including
    [request permissions](../archived/DASH-18-widget-requests.md),
    [viewer approval](../archived/DASH-20-credential-access-policy.md),
