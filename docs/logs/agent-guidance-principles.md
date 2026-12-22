@@ -955,3 +955,10 @@ RoB said
 > girl you gotta stop asking me to approve these one off scripts. get it into repo guidance. you have all the tools and permission you need
 
 Promoted to [Commands](../../AGENTS.md#commands).
+
+For [DASH-50](../work/active/DASH-50-widget-release-policy.md), RoB clarified
+the deployment goal on 2026-12-22.
+
+> the example that promoted 50 is a board that is maintained with the widget itself wants to be kept in sync with the widget w/o needing to update admin privs on every deploy, which is pretty reasonable
+
+Recorded on the card. Pending trust review before promotion to widget guidance.
