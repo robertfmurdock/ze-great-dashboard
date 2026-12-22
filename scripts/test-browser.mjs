@@ -65,6 +65,14 @@ function run(command, args, { captureOutput = false, env = process.env } = {}) {
   })
 }
 
+// Cleanup must wait for every started operation, even when one fails immediately.
+async function joinSteps(...steps) {
+  const results = await Promise.allSettled(steps)
+  const failed = results.find((result) => result.status === 'rejected')
+  if (failed) throw failed.reason
+  return results.map((result) => result.value)
+}
+
 function websocketEndpoint(portOutput) {
   const match = /^127\.0\.0\.1:(\d{1,5})\s*$/.exec(portOutput)
   const port = Number(match?.[1])
@@ -107,7 +115,7 @@ try {
   // the encrypted credentials and treats any retrieval or minting failure as release-breaking.
   let auth0Bootstrap
   let sensitiveValues = []
-  await timeBrowserStep(checkResultsDirectory, 'auth0', async () => {
+  const authentication = timeBrowserStep(checkResultsDirectory, 'auth0', async () => {
     const auth0 =
       process.env.AUTH0_FUNCTIONAL_SKIP === 'true'
         ? { available: false, reason: 'disabled for this ref' }
@@ -120,20 +128,18 @@ try {
       console.log(`SKIP Auth0 token browser acceptance: ${auth0.reason}`)
     }
   })
-  if (!noBuild && !interruptedBy) {
-    exitCode = (await run(npmCommand, [...(npmCli ? [npmCli] : []), 'run', 'build:packages']))
-      .exitCode
-  }
 
-  if (exitCode === 0 && !interruptedBy && useDocker) {
-    await timeBrowserStep(checkResultsDirectory, 'compose', async () => {
+  function startBrowsers() {
+    return timeBrowserStep(checkResultsDirectory, 'compose', async () => {
       composeAttempted = true
-      exitCode = (
-        await run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'], {
+      const result = await run(
+        'docker',
+        [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'],
+        {
           env: composeEnvironment,
-        })
-      ).exitCode
-      if (exitCode === 0) {
+        },
+      )
+      if (result.exitCode === 0 && !interruptedBy) {
         async function endpoint(service) {
           const port = await run('docker', [...composeArgs, 'port', service, '3000'], {
             captureOutput: true,
@@ -148,8 +154,20 @@ try {
           PW_UPGRADE_ENDPOINT: await endpoint('widget-upgrades'),
         }
       }
-      return { exitCode }
+      return result
     })
+  }
+
+  if (noBuild && useDocker && !interruptedBy) {
+    const [, browsers] = await joinSteps(authentication, startBrowsers())
+    exitCode = browsers.exitCode
+  } else {
+    await authentication
+    if (!noBuild && !interruptedBy) {
+      exitCode = (await run(npmCommand, [...(npmCli ? [npmCli] : []), 'run', 'build:packages']))
+        .exitCode
+    }
+    if (exitCode === 0 && !interruptedBy && useDocker) exitCode = (await startBrowsers()).exitCode
   }
 
   if (exitCode === 0 && !interruptedBy && runInstalledSuite) {
