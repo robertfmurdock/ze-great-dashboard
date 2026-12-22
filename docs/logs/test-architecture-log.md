@@ -62,3 +62,63 @@ events in the built-in traces separated an unfinished request, an abort and a su
 response that threw. That evidence removed the need for a custom request recorder.
 Recording still costs time on successful runs. One local two-worker Docker comparison
 took 27.2 seconds before and 27.4 seconds after, too little evidence to predict CI cost.
+
+## 2026-12-22 — Test cost audit
+
+The browser stage set the pace in six successful main checks. Between the first and last
+samples, the gate grew by 81.2 seconds. Main Playwright elapsed time explains 35.5 seconds
+of that difference. The rest of the browser stage grew by 46.5 seconds. That remainder
+includes installed-package tests, setup and teardown. The reports cannot divide it further.
+
+| Main run                                                                                | Vitest cases | Main browser cases | Main Playwright | Browser stage | Full check |
+| --------------------------------------------------------------------------------------- | -----------: | -----------------: | --------------: | ------------: | ---------: |
+| [Dec 16](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/49931236662) |         1008 |                112 |           39.3s |         79.8s |      84.4s |
+| [Dec 20](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/50676583448) |         1190 |                208 |           64.9s |        137.2s |     140.7s |
+| [Dec 21](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/50883161962) |         1233 |                221 |           70.5s |        156.8s |     160.4s |
+| [Dec 21](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/50944655828) |         1252 |                226 |           72.3s |        161.2s |     164.9s |
+| [Dec 22](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51083233749) |         1274 |                235 |           93.3s |        186.7s |     191.4s |
+| [Dec 22](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51095287080) |         1274 |                241 |           74.8s |        161.8s |     165.6s |
+
+At `cd41215`, two local reports for 1,274 Vitest and 245 main browser cases showed
+175.7s and 85.8s overall. The latter spent 83.7s in the browser stage, 41.0s in main
+Playwright and 7.8s in Vitest. A separate unfiltered `npm run test:browser:no-build`
+ran three starter cases in 3.2s and 25 installed contracts in 25.6s before the main
+245 in 39.9s. Focused runs omit those first two suites. These observations establish
+growth and variability. They cannot assign a cost to a specific commit or predict savings.
+
+### Findings and follow-up
+
+Start with repeated work and weak evidence. The cards can proceed independently.
+
+- [DASH-62 release fixtures](../work/active/DASH-62-reuse-release-fixtures.md) — four calls pack all three packages at the same version.
+  Two happen in setup for security disclosures that only consume client widgets.
+- [DASH-63 timeout evidence](../work/active/DASH-63-widget-timeout-evidence.md) — the 6.1s stalled reply test checks the proxy error body
+  but an immediate failure could satisfy it. Prove the callback was pending before cancellation.
+- [DASH-64 installed contracts](../work/active/DASH-64-installed-widget-boundaries.md) — separate authorization permutations from real TLS,
+  installed process, browser leakage and publisher compatibility checks.
+- [DASH-65 browser isolation](../work/active/DASH-65-widget-browser-isolation.md) — widget upgrades accounted for 31.4s across 69 cases.
+  The final 38 completions in the six-worker rerun were all in this file. Shared publisher
+  state makes simply enabling parallel execution unsafe.
+- [DASH-66 contributor grants](../work/active/DASH-66-contributor-test-boundaries.md) — 34 cases took 20.1s. Eligibility and binding
+  variations repeatedly build a server and browser board. Preserve actual frame isolation.
+- [DASH-67 check refresh](../work/active/DASH-67-check-report-test-boundaries.md) — 22 cases took 15.2s. Move report replacement evidence
+  to the component while keeping clipping, focus and scrolling in Chromium.
+- [DASH-68 animation evidence](../work/active/DASH-68-animation-test-evidence.md) — 12 cases took 14.4s. Artwork counts obscure framing.
+  Advancing time and alternating CSS alone cannot prove a marker reversed.
+
+File figures sum individual case durations. Workers overlap. Remote panels (21.0s) and
+OIDC (17.5s) also cost time, but real browser integrity, redirects, session restoration
+and layout deserve integrated evidence. Keep deterministic snowman replay, watcher exit
+and CLI process checks for now. They exercise distinct contracts outside the critical path.
+
+### Preventing recurrence
+
+- [DASH-60 review guidance](../work/active/DASH-60-test-cost-guidance.md) — ask which specific regression each new variation
+  detects and how often a shared fixture runs.
+- [DASH-61 browser reporting](../work/active/DASH-61-browser-cost-report.md) — show all three runs alongside elapsed stage time.
+
+For cleanup, save the stage ledger and native reports before editing. Compare repeated
+equivalent runs with the same worker count, browser mode and enabled integrations.
+Explain changes in scenario counts by mapping old assertions to their new owners.
+Use a reversible fault to show each moved contract still fails for the right reason.
+Report elapsed gate time separately from case totals and disclose unavailable CI evidence.
