@@ -104,3 +104,6 @@ Review the example and evidence with RoB before graduation. The operator
 owns CI identity separation, production provenance and the live traffic
 switch. The fixture proves local record replacement and packaged behavior,
 not real deployment permissions or fleet atomicity. No consumer rollout.
+
+[DASH-51](DASH-51-widget-release-setup.md) compares the administrator's
+setup and maintenance work with manual approval.
