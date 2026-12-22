@@ -1298,3 +1298,6 @@ data. Keeping page approval separate means the publisher can observe viewers
 and use its sessions during rotation. Operators must withdraw the grant,
 restart instances and reload boards to stop new loads. Proxy access and
 Security disclosure still require the named bearer for credentialed grants.
+
+RoB completed the human allowlist review of `80800da` on 2026-12-21 and
+approved the separation of page approval from proxy permission.

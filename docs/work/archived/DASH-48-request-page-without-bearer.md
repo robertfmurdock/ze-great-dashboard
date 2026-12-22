@@ -96,7 +96,11 @@ owns the separate decision to support this behavior.
 ## Result
 
 Delivered for preview. [Operator guidance](../../board-configuration.md#approve-a-publisher-page)
-covers revocation. Human allowlist review remains required before release.
+covers revocation.
+
+**Follow-up review, 2026-12-21.** RoB reviewed and approved the allowlist
+change in `80800da`. [DASH-24](../active/DASH-24-graduate-request-widgets.md)
+still owns the decision to graduate request widgets.
 
 ## Closeout review
 
