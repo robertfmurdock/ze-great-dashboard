@@ -92,7 +92,7 @@ Start with repeated work and weak evidence. The cards can proceed independently.
 
 - [DASH-62 release fixtures](../work/archived/DASH-62-reuse-release-fixtures.md) — four calls pack all three packages at the same version.
   Two happen in setup for security disclosures that only consume client widgets.
-- [DASH-63 timeout evidence](../work/active/DASH-63-widget-timeout-evidence.md) — the 6.1s stalled reply test checks the proxy error body
+- [DASH-63 timeout evidence](../work/archived/DASH-63-widget-timeout-evidence.md) — the 6.1s stalled reply test checks the proxy error body
   but an immediate failure could satisfy it. Prove the callback was pending before cancellation.
 - [DASH-64 installed contracts](../work/active/DASH-64-installed-widget-boundaries.md) — separate authorization permutations from real TLS,
   installed process, browser leakage and publisher compatibility checks.

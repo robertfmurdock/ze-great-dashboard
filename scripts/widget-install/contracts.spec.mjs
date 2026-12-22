@@ -49,23 +49,6 @@ test.describe('Widget preview', () => {
       verify: (error, failure) => expect(error).toBe(failure),
     }))
 
-  test('the proxy times out a stalled fixture reply', ({ showWidget, page }) =>
-    mint({
-      setup: () => {
-        const replies = []
-        page.on('response', (response) => {
-          if (response.url().endsWith('/api/widget/team/open')) replies.push(response)
-        })
-        return { replies, options: { widget: './queue.mjs', respond: () => new Promise(() => {}) } }
-      },
-      exercise: ({ options }) => showWidget(options),
-      verify: async (panel, { replies }) => {
-        await expect(panel.getByRole('status')).toHaveText('⚠ Unavailable', { timeout: 9500 })
-        expect(replies).toHaveLength(1)
-        expect(await replies[0].json()).toEqual({ state: 'error', reason: 'unavailable' })
-      },
-    }))
-
   test('passes the original request text to the reply function', ({ showWidget }) =>
     mint({
       setup: () => {

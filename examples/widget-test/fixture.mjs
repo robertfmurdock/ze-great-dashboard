@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
@@ -62,4 +63,21 @@ export async function publishFiles(page, files) {
       headers: { 'access-control-allow-origin': '*' },
     })
   })
+}
+
+export function previewFetcher(endpoint, bearer, respond, onFailure) {
+  return async (url, options) => {
+    if (url !== endpoint) return fetch(url, options)
+    if (options?.method !== 'POST' || options.headers.authorization !== `Bearer ${bearer}`)
+      return new Response(null, { status: 401 })
+    const { signal, body } = options
+    try {
+      const reply = await Promise.race([respond(body), once(signal, 'abort')])
+      signal.throwIfAborted()
+      return reply instanceof Response ? reply : Response.json(reply)
+    } catch (error) {
+      if (!signal.aborted) onFailure(error)
+      throw error
+    }
+  }
 }

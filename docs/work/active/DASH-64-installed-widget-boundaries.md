@@ -19,7 +19,7 @@ package resolution.
 
 ## Feature flow
 
-The [release fixture](../../../scripts/widget-install/contracts.spec.mjs#L113) creates a
+The [release fixture](../../../scripts/widget-install/contracts.spec.mjs#L97) creates a
 certificate, service and installed host. Compare its cases with [server requests](../../../packages/server/test/widget-request.test.ts) before moving variations.
 
 ## Evidence
@@ -32,7 +32,7 @@ and the OpenSSL-free starter.
 ## Delivery
 
 `[none]` Test scope only. Preserve both anonymous and bearer evidence. Leave the stalled
-callback to [DASH-63](DASH-63-widget-timeout-evidence.md).
+callback to [DASH-63](../archived/DASH-63-widget-timeout-evidence.md).
 
 ## Plan
 

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { boardContractFor } from '@ze-great-dashboard/shared'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { previewFetcher } from '../../../examples/widget-test/fixture.mjs'
 import { deriveValidatedAllowlist } from '../src/allowlist.ts'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
@@ -589,29 +590,35 @@ describe('widget transport bounds', () => {
       }),
     )
   test(
-    'timeout aborts the pending request',
+    'the proxy aborts a stalled preview reply at five seconds',
     mint({
       setup: async () => {
         vi.useFakeTimers()
-        const started = gate()
-        const fetcher = vi.fn<typeof fetch>(
-          (_, init) =>
-            new Promise((resolve, reject) => {
-              setTimeout(() => resolve(Response.json(result)), 5000)
-              init?.signal?.addEventListener('abort', () => reject(new Error(token)))
-              started.resolve()
-            }),
-        )
+        const respond = vi.fn(() => new Promise(() => {}))
+        const onFailure = vi.fn()
+        const fetcher = vi.fn<typeof fetch>(previewFetcher(endpoint, token, respond, onFailure))
         const pending = server(fixture(), fetcher).send()
-        await started.promise
-        return { pending, fetcher }
+        await vi.advanceTimersByTimeAsync(4999)
+        const signal = fetcher.mock.calls[0]?.[1]?.signal
+        const beforeDeadline = {
+          callback: respond.mock.settledResults[0]?.type,
+          transport: fetcher.mock.settledResults[0]?.type,
+          aborted: signal?.aborted,
+        }
+        return { pending, fetcher, signal, onFailure, beforeDeadline }
       },
-      exercise: async ({ pending }) => {
-        await vi.advanceTimersByTimeAsync(5000)
-        return pending
-      },
-      verify: async (response, { fetcher }) => {
-        expect(fetcher.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+      exercise: () => vi.advanceTimersByTimeAsync(1),
+      verify: async (_, { pending, fetcher, signal, onFailure, beforeDeadline }) => {
+        expect(beforeDeadline).toEqual({
+          callback: 'incomplete',
+          transport: 'incomplete',
+          aborted: false,
+        })
+        expect(signal?.aborted).toBe(true)
+        expect(fetcher.mock.settledResults[0]?.type).toBe('rejected')
+        expect(onFailure).not.toHaveBeenCalled()
+        const response = await pending
+        expect(response.status).toBe(200)
         expect(await response.json()).toEqual({ state: 'error', reason: 'unavailable' })
       },
     }),

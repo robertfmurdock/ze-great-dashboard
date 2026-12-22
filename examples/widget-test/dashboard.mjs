@@ -2,7 +2,7 @@ import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
-import { prepareWidget, publishFiles } from './fixture.mjs'
+import { prepareWidget, previewFetcher, publishFiles } from './fixture.mjs'
 
 export async function startDashboard({ caFile, ...settings }) {
   const child = fork(new URL('./host.mjs', import.meta.url), {
@@ -51,20 +51,10 @@ export async function showWidget({ page }, use) {
     })
     await publishFiles(page, files)
     const { serveDashboard } = await import('./host.mjs')
-    const url = await serveDashboard(resources, settings, async (url, options) => {
-      if (url !== endpoint) return fetch(url, options)
-      if (options?.method !== 'POST' || options.headers.authorization !== `Bearer ${bearer}`)
-        return new Response(null, { status: 401 })
-      const { signal, body } = options
-      try {
-        const reply = await Promise.race([respond(body), once(signal, 'abort')])
-        signal.throwIfAborted()
-        return reply instanceof Response ? reply : Response.json(reply)
-      } catch (error) {
-        if (!signal.aborted) failure ??= { error }
-        throw error
-      }
+    const fetcher = previewFetcher(endpoint, bearer, respond, (error) => {
+      failure ??= { error }
     })
+    const url = await serveDashboard(resources, settings, fetcher)
     await page.goto(url)
     return page.frameLocator('iframe')
   })

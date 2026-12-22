@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "allowJs": true,
     "lib": ["ES2023", "DOM"],
     "types": ["node"],
     "paths": { "@ze-great-dashboard/shared": ["../shared/src/index.ts"] }
