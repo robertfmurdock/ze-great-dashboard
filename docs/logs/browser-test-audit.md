@@ -951,3 +951,53 @@ between polls. The progress clock reads time on render so the first
 visible update after idle cannot reuse a previous run's clock sample.
 The 20ms cadence for active animations and upstream polling rules stay
 unchanged. All temporary browser probes were removed.
+
+## Who owns time on the dashboard?
+
+1. [DASH-125 · Count active panel work](../work/archived/DASH-125-motion-cost.md)
+2. [DASH-126 · Update capped and unknown progress at elapsed seconds](../work/archived/DASH-126-progress-cadence.md)
+3. [DASH-127 · Keep animation ticks inside the running treatment](../work/active/DASH-127-progress-ownership.md)
+4. [DASH-128 · Try browser interpolation on a running field](../work/active/DASH-128-native-progress.md)
+
+### Which updates actually change a panel?
+
+At 4a054eb, a temporary single-worker Playwright spec used the built client
+with controlled readings, a common start 121 seconds earlier and estimates
+of 300 seconds, 60 seconds or none. At 1440 × 900 our small panel showed
+only icons. We discarded that comparison and checked visibility at 2560 ×
+1440. The three-check panel showed all three reports beside the animation.
+One and four panels used six columns each. Ten used two columns each.
+
+After eight frames, a temporary React DevTools hook counted root commits,
+a MutationObserver counted DOM deliveries and style attribute changes,
+and Chromium counters supplied layout and style recalculation counts.
+Samples ended on a frame after one second (1001–1023ms). Frames count
+animation callbacks, with no claim about smoothness on a quiet machine.
+
+| Panels and treatment                | Commits | DOM batches | Style writes | Layouts | Style recalculations | Frames |
+| ----------------------------------- | ------: | ----------: | -----------: | ------: | -------------------: | -----: |
+| 1 bloom                             |      51 |          51 |           51 |      52 |                  104 |     61 |
+| 4 bloom                             |     116 |         116 |          196 |      53 |                  108 |     51 |
+| 10 bloom                            |     184 |         184 |          501 |       2 |                   73 |     61 |
+| 4 bloom, unknown estimate           |     100 |           2 |            0 |       1 |                   65 |     61 |
+| 4 bloom, overdue                    |     125 |           2 |            0 |       1 |                   66 |     62 |
+| 4 bloom, three checks each          |     101 |         101 |          204 |      36 |                   74 |     34 |
+| 4 bloom, reduced motion             |     100 |         100 |          200 |      58 |                   62 |     59 |
+| 4 flight                            |      50 |          50 |          800 |       1 |                   67 |     61 |
+| 4 signal                            |     126 |         126 |          408 |      51 |                  109 |     50 |
+| 4 weather                           |      78 |          78 |          204 |       2 |                   41 |     34 |
+| 4 bloom, three checks each, unknown |     102 |           2 |            0 |       2 |                   38 |     36 |
+
+In a separate component probe we advanced 50 individual 20ms ticks.
+Status and age each rendered 50 times on one bloom panel even when its
+markup changed once. Animation off gave zero. The visual clock was
+running at the same rate whether progress was fixed or advancing.
+
+With [adaptive timing](../../packages/client/src/running-timing.ts),
+the four-panel unknown, overdue and unknown-with-checks samples dropped
+to 2, 1 and 1 root commits. Each still changed eight text nodes, the
+compact and full readout on every panel. Advancing progress with checks
+still made 202 style writes. The focused test started at 2250ms elapsed.
+The old clock reported 2999ms both before and at the next second. The
+new clock held 2250ms then reported 3000ms. Disabling the cadence switch
+on an extended estimate left progress at 75% instead of 76%.

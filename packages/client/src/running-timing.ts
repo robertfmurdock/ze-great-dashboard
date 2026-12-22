@@ -14,25 +14,39 @@ export function useRunningTiming(
   runStartedAt?: string,
   estimatedDurationMs?: number,
 ): RunningTiming {
-  const now = useClock(Boolean(runStartedAt))
-  const startedAt = runStartedAt ? new Date(runStartedAt).valueOf() : Number.NaN
+  const now = Date.now()
+  const startedAt = runStartedAt ? Date.parse(runStartedAt) : Number.NaN
   const elapsedMs = Number.isFinite(startedAt) ? Math.max(0, now - startedAt) : undefined
   const hasEstimate = elapsedMs !== undefined && estimatedDurationMs !== undefined
   const overdue = hasEstimate && elapsedMs > estimatedDurationMs
   const progress = hasEstimate ? Math.min(elapsedMs / estimatedDurationMs, 1) : 0
+  useClock(startedAt, hasEstimate && !overdue)
   return { elapsedMs, estimatedDurationMs, hasEstimate, overdue, progress }
 }
 
-function useClock(enabled: boolean) {
+function useClock(startedAt: number, advancing: boolean) {
   const [, refresh] = useReducer((tick: number) => tick + 1, 0)
   useEffect(() => {
-    if (!enabled) return
-    // The timing text rounds to seconds, but progress gets display-cadence intermediate positions.
-    // This avoids the visible sawtooth created by a coarse timer and CSS transition.
-    const interval = window.setInterval(refresh, VISUAL_TICK_MS)
-    return () => window.clearInterval(interval)
-  }, [enabled])
-  return Date.now()
+    if (!Number.isFinite(startedAt)) return
+    if (advancing) {
+      // A coarse interval plus a CSS transition produces visible sawtooth motion.
+      const interval = window.setInterval(refresh, VISUAL_TICK_MS)
+      return () => window.clearInterval(interval)
+    }
+    let timer: number
+    function scheduleSecond() {
+      const elapsed = Date.now() - startedAt
+      timer = window.setTimeout(
+        () => {
+          refresh()
+          scheduleSecond()
+        },
+        1000 - (elapsed % 1000),
+      )
+    }
+    scheduleSecond()
+    return () => window.clearTimeout(timer)
+  }, [startedAt, advancing])
 }
 
 export function timingDescription(

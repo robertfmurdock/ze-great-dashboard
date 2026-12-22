@@ -6,6 +6,56 @@ import { useRunningTiming } from '../../src/running-timing.ts'
 
 afterEach(() => vi.useRealTimers())
 describe('active-run clock', () => {
+  for (const [state, estimate] of [
+    ['unknown', undefined],
+    ['overdue', 1000],
+  ] as const)
+    test(
+      `updates ${state} progress only when the elapsed second changes`,
+      mint({
+        setup: () => {
+          vi.useFakeTimers()
+          const start = new Date(0).toISOString()
+          vi.setSystemTime(2250)
+          const { result } = renderHook(() => useRunningTiming(start, estimate))
+          return { result }
+        },
+        exercise: ({ result }) => {
+          act(() => vi.advanceTimersByTime(749))
+          const before = result.current.elapsedMs
+          act(() => vi.advanceTimersByTime(1))
+          return { before, after: result.current.elapsedMs }
+        },
+        verify: (samples) => expect(samples).toEqual({ before: 2250, after: 3000 }),
+      }),
+    )
+
+  test(
+    'extending an overdue estimate resumes motion until the new estimate is exceeded',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(1500)
+        const start = new Date(0).toISOString()
+        return renderHook((estimate) => useRunningTiming(start, estimate), { initialProps: 1000 })
+      },
+      exercise: ({ result, rerender }) => {
+        rerender(2000)
+        act(() => vi.advanceTimersByTime(20))
+        const moving = result.current
+        act(() => vi.advanceTimersByTime(480))
+        const atEstimate = result.current
+        act(() => vi.advanceTimersByTime(20))
+        return { moving, atEstimate, later: result.current }
+      },
+      verify: ({ moving, atEstimate, later }) => {
+        expect(moving.progress).toBe(1520 / 2000)
+        expect(atEstimate).toMatchObject({ progress: 1, overdue: false })
+        expect(later).toMatchObject({ progress: 1, overdue: true })
+      },
+    }),
+  )
+
   test(
     'the first visible progress after an idle period uses the current time',
     mint({
