@@ -61,4 +61,4 @@ checks where the tested artifact differs. No deployment or publication required.
 ## Execution log
 
 Opened from the [audit follow-up](../../logs/test-architecture-log.md#follow-up-on-execution-complexity).
-The [review guidance](DASH-60-test-cost-guidance.md) covers future additions.
+The [review guidance](../archived/DASH-60-test-cost-guidance.md) covers future additions.

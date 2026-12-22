@@ -2,6 +2,10 @@
 
 ## Verification cost
 
+- Sketch the action and expected result beside the closest existing scenario. For each
+  added variation, ask what could break while the existing case still passes. A second
+  viewport needs a layout risk. If two dimensions can fail independently, vary each
+  once against a common baseline. Cross them only to expose an interaction.
 - Choose the interface that exposes the fault, then use an existing suite to exercise it.
   Moving a test to another architectural layer rarely requires a new runner. Before adding
   a suite, invocation or setup path, name the execution requirement the current runs
@@ -10,11 +14,18 @@
 - Keep focused and full runs on the same discovery and setup path for the tests they share.
   Reuse expensive preparation where isolation permits. Retire redundant orchestration
   when moving scenarios and verify that existing callers still run the intended tests.
-- For costly changes to tests, shared fixtures or build tasks, save stage timings before
-  editing. Count repeated setup across callers and compare equivalent runs locally and
-  in CI where available. Keep a representative integration check and cover variations
-  at the cheapest layer that exposes each fault. Explain any substantial remaining
-  slowdown, the evidence it buys and the alternatives.
+- Trace changed helpers through all callers. Count how often setup runs per case,
+  worker and invocation, including generated cases and nested runners. A build added
+  to shared setup can cost more than the scenario that prompted it.
+- For costly changes, save stage and runner reports before editing. Repeat comparable
+  runs before and after with the same worker count, browser mode and integrations.
+  Check which scenarios actually ran, including nested runs. Account for moved or
+  removed assertions and show the new owner catches the fault. Compare locally and
+  in CI where available.
+- Report elapsed gate and stage times separately from summed case durations. Parallel
+  cases overlap and runner reports can omit preparation. Leave unexplained time
+  unattributed. Record which failure each expensive check still catches and why a
+  cheaper alternative would miss it. Routine changes need no timing report.
 
 ## Testmints
 

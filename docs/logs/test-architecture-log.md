@@ -113,7 +113,7 @@ and CLI process checks for now. They exercise distinct contracts outside the cri
 
 ### Preventing recurrence
 
-- [DASH-60 review guidance](../work/active/DASH-60-test-cost-guidance.md) — ask which specific regression each new variation
+- [DASH-60 review guidance](../work/archived/DASH-60-test-cost-guidance.md) — ask which specific regression each new variation
   detects and how often a shared fixture runs.
 - [DASH-61 browser reporting](../work/active/DASH-61-browser-cost-report.md) — show all three runs alongside elapsed stage time.
 
@@ -128,6 +128,6 @@ Report elapsed gate time separately from case totals and disclose unavailable CI
 The initial audit treated the current set of runners as given. Even a fast parallel run
 can add another place to maintain discovery, setup, cleanup and failure reporting.
 [DASH-69](../work/active/DASH-69-consolidate-test-runs.md) owns consolidating existing
-paths. [DASH-60](../work/active/DASH-60-test-cost-guidance.md) covers review of new ones.
+paths. [DASH-60](../work/archived/DASH-60-test-cost-guidance.md) covers review of new ones.
 The three browser runs above describe the baseline. Reporting should follow the work
 through consolidation without requiring three invocations.
