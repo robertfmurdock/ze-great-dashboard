@@ -531,7 +531,7 @@ and Vitest (7.4s) already overlapped the browser path. Preparation was
 1. [DASH-105](../work/archived/DASH-105-browser-overlap.md) measures overlapping intervals once.
 2. [DASH-106](../work/archived/DASH-106-browser-preparation.md) joins Auth0 and Compose before their consumers.
 3. [DASH-107](../work/archived/DASH-107-browser-budget.md) tests sharing six workers across the existing runs.
-4. [DASH-108](../work/active/DASH-108-remaining-preparation.md) checks what still delays completion.
+4. [DASH-108](../work/archived/DASH-108-remaining-preparation.md) checks what still delays completion.
 
 The dashboard needs the Compose network and authentication decision.
 The installed consumer needs built packages and the browser endpoint.
@@ -568,3 +568,19 @@ regressed 2.5s as even the preceding package build rose from 2.2s to
 3.9s. Load varied considerably. This demonstrates a sub-40s run without
 establishing a reliable ceiling. On the last pair the individual browser
 suites both took longer. Summing their times would reverse the conclusion.
+
+### What still waits
+
+The next check at 5f81d40 took 38.1s. Its 4.8s consumer preparation
+and 16.5s installed suite fit inside dashboard startup and main execution.
+Keep the offline install fresh. The dashboard's 1.6s setup needs the
+network and authentication decision. Docker and Auth0 occupied the first
+3.8s together. Keep the isolated network and upgrade certificate boundary.
+
+The browser requested two real user tokens but consumed only the allowed
+user's token. A temporary rejection before the unlisted grant broke the
+old focused browser command. With the browser requesting only the allowed
+user, the same guard permitted the real browser admission test. The
+packaged endpoint check still used both credentials and passed its live
+allow and deny cases. This removes one provider call per authenticated
+gate. Compose can hide the entire timing difference.

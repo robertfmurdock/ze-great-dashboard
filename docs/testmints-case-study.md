@@ -150,3 +150,19 @@ We [alternated live loads and reuse](logs/browser-test-audit.md#reusing-immutabl
 on the same 24 installed cases. The runs took 14.17, 10.81, 14.46 and
 11.14 seconds. Sorting by either setup or exercise alone would have split
 one opportunity into two piles.
+
+## When both suites got slower
+
+Once the installed examples were cheaper, we asked why the main suite
+waited for them. Both needed a working browser. Neither consumed the
+other's results. We gave the installed suite one of the six available
+workers and the main suite the other five.
+
+In [one comparison](logs/browser-test-audit.md#sharing-six-workers), the
+installed tests slowed from 11.6s to 16.4s and the main tests from 24.0s
+to 29.0s. The developer's wait fell from 46.7s to 37.2s.
+
+Phase timings told us where a scenario spent time. The process start and
+finish times told us which work kept someone waiting. We needed both.
+One of three comparisons got worse under changing load, so we kept the
+individual results alongside the elapsed times.

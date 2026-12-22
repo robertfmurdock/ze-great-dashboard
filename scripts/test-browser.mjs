@@ -4,7 +4,7 @@ import { cpus } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
-import { requestAuth0Tokens } from './auth0-functional-provider.mjs'
+import { requestAllowedToken } from './auth0-functional-provider.mjs'
 import { omitBrowserStep, timeBrowserStep } from './browser-cost.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
@@ -122,9 +122,9 @@ try {
         ? { available: false, reason: 'disabled for this ref' }
         : await resolveAuth0FunctionalEnvironment()
     if (auth0.available) {
-      const tokens = await requestAuth0Tokens(auth0.credentials)
-      auth0Bootstrap = JSON.stringify(tokens.allowedToken)
-      sensitiveValues = [...auth0.credentials.secretValues, tokens.allowedToken.accessToken]
+      const token = await requestAllowedToken(auth0.credentials)
+      auth0Bootstrap = JSON.stringify(token)
+      sensitiveValues = [...auth0.credentials.secretValues, token.accessToken]
     } else if (!process.env.AUTH0_FUNCTIONAL_SKIP && auth0.reason) {
       console.log(`SKIP Auth0 token browser acceptance: ${auth0.reason}`)
     }

@@ -1,8 +1,12 @@
 import { auth0Endpoint } from './auth0-functional-config.mjs'
 
+export function requestAllowedToken(credentials) {
+  return passwordToken('allowed user', credentials.allowedUser, credentials)
+}
+
 export async function requestAuth0Tokens(credentials) {
   return {
-    allowedToken: await passwordToken('allowed user', credentials.allowedUser, credentials),
+    allowedToken: await requestAllowedToken(credentials),
     unlistedToken: await passwordToken('unlisted user', credentials.unlistedUser, credentials),
   }
 }
