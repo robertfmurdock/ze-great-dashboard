@@ -8,7 +8,7 @@ review: design
 
 ## Outcome
 
-Decide whether to keep the [DASH-50](DASH-50-widget-release-policy.md)
+Decide whether to keep the [DASH-50](../archived/DASH-50-widget-release-policy.md)
 example as written, improve its instructions or supply a reusable tool.
 What must an administrator build and maintain before routine releases save
 work over [manual approval](../../board-configuration.md#approve-a-widget-request)?

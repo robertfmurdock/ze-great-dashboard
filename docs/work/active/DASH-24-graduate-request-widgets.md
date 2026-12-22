@@ -54,8 +54,11 @@ interpretation. Removing the grant stops new authorized calls after restart.
    for request grants in supported mode. Preserve existing access controls.
 4. Admit only the reviewed combinations to the supported editor schema, validator, packaging,
    startup and runtime. Update author and operator guides for installation,
-   migration from preview, revocation and rollback. Follow the
-   [graduation rules](../../contributing.md#feature-incubation).
+   migration from preview, revocation and rollback.
+   If pinned bearer modules graduate, update the [protected release job](../../../examples/widgets/production-release.mjs)
+   to validate against the target board contract. Prove deployment and
+   rollback with preview off under the [approved release policy](../archived/DASH-50-widget-release-policy.md#result).
+   Follow the [graduation rules](../../contributing.md#feature-incubation).
 
 ## Evidence
 

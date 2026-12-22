@@ -104,12 +104,23 @@ the runtime allowlist nor the supported board contract changes.
   frame stay on the original host. This isolates the changing board and
   proxy grant. Switching the frame origin during setup broke its handshake.
 
-### Plan
+## Result
 
-Review the example and evidence with RoB before graduation. The operator
-owns CI identity separation, production provenance and the live traffic
-switch. The fixture proves local record replacement and packaged behavior,
-not real deployment permissions or fleet atomicity. No consumer rollout.
+On 2026-12-22 RoB approved the protected job’s trust model and evidence.
+An administrator can delegate routine deployment of a pinned module while
+retaining control over the production source, data scope and viewers.
+Every deployment still requires an exact grant. Manual approval remains
+the default.
 
-[DASH-51](DASH-51-widget-release-setup.md) compares the administrator's
-setup and maintenance work with manual approval.
+The example generates a preview request panel. Keeping the preview check
+prevents activating a board the supported runtime would reject. The
+operator owns CI identity separation, production provenance and the live
+traffic switch. The fixture proves local record replacement and packaged
+behavior. It cannot establish production permissions or fleet atomicity.
+
+## Plan
+
+Closed after owner review. [DASH-24](../active/DASH-24-graduate-request-widgets.md)
+owns supported request widgets and the corresponding release job check.
+[DASH-51](../active/DASH-51-widget-release-setup.md) compares setup and
+maintenance with manual approval.

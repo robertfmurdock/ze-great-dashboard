@@ -295,7 +295,7 @@ first for independently deployed request panels when every deployer on the
 dedicated origin can be trusted with the full reply. Choose modules when
 the host must enforce executable pins and network restrictions.
 
-[DASH-50](work/active/DASH-50-widget-release-policy.md) demonstrates an
+[DASH-50](work/archived/DASH-50-widget-release-policy.md) records RoB’s approval of the
 [administrator-owned deployment job](widget-production-releases.md) for
 preview request modules. Each release still needs an exact runtime grant.
 
