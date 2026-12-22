@@ -65,3 +65,9 @@
     display: none;
   }
 }
+/* Only standalone counts can wrap above the age. Phone panels have no height container. */
+@container panel (width > 15rem) and (height > 10rem) {
+  [data-panel-type="test-count"] .sparkline {
+    display: inline-block;
+  }
+}

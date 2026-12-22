@@ -50,7 +50,7 @@ against the agreed behavior, owner review and a separately verified change.
 
 ## Plan
 
-Review complete. [DASH-133](../active/DASH-133-test-count-chart-fit.md)
+Review complete. [DASH-133](DASH-133-test-count-chart-fit.md)
 owns the test-count correction.
 
 ## Execution log

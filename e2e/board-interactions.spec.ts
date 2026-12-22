@@ -129,7 +129,7 @@ test.describe('update activity', () => {
 
 test.describe('test-count direction', () => {
   test.use({ hasTouch: true })
-  async function arrangeDirection(page: Page) {
+  async function arrangeDirection(page: Page, columns = 12) {
     const wideViewport = { width: 1920, height: 1080 }
     const narrowViewport = { width: 360, height: 900 }
     await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -137,7 +137,7 @@ test.describe('test-count direction', () => {
       id: 'tests',
       type: 'test-count',
       refresh: '1s',
-      position: { x: 0, y: 0, w: 12, h: 8 },
+      position: { x: 0, y: 0, w: columns, h: 8 },
     }
     const earlier = { id: '1', total: 100, updatedAt: new Date(Date.now() - 120000).toISOString() }
     const current = { id: '2', total: 120, updatedAt: new Date(Date.now() - 60000).toISOString() }
@@ -168,7 +168,34 @@ test.describe('test-count direction', () => {
     const firstTotal = renderedPanel.getByText(`${earlier.total} tests`, { exact: true })
     const summary = renderedPanel.getByRole('button', { name: `${current.total} tests` })
     const chart = renderedPanel.locator('svg')
-    return { wideViewport, narrowViewport, firstTotal, summary, chart }
+    return { wideViewport, narrowViewport, firstTotal, summary, chart, renderedPanel }
+  }
+
+  for (const { viewport, columns } of [
+    { viewport: { width: 1198, height: 715 }, columns: 4 },
+    { viewport: { width: 1592, height: 732 }, columns: 3 },
+  ]) {
+    test(`the trend fits a 378 × 360 panel spanning ${columns} columns`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const direction = await arrangeDirection(page, columns)
+          await page.clock.install()
+          await page.setViewportSize(viewport)
+          await page.goto('/')
+          await direction.firstTotal.waitFor()
+          return direction
+        },
+        exercise: () => page.clock.fastForward(1000),
+        verify: async (_, { chart, summary, renderedPanel }) => {
+          await expect(chart).toBeInViewport({ ratio: 1 })
+          const panel = await renderedPanel.boundingBox()
+          expect(panel?.width).toBeCloseTo(378, 0)
+          expect(panel?.height).toBeCloseTo(360, 0)
+          expect((await renderedTextGeometry(summary)).contained).toBe(true)
+          const age = await renderedTextGeometry(renderedPanel.getByText(/^Observed /))
+          expect(age).toMatchObject({ visible: true, contained: true })
+        },
+      }))
   }
 
   test('keeps the test count readable from wall to phone and explains it on touch', ({ page }) =>

@@ -46,6 +46,8 @@ tradeoff explicit and reviewable.
 Standalone and embedded counts use the same [comparison policy](board-configuration.md#github-actions-test-totals).
 [DASH-15](work/archived/DASH-15-test-count-retries.md) covers failed attempts, retries
 and older browser history without workflow outcomes. The server remains stateless.
+[DASH-133](work/archived/DASH-133-test-count-chart-fit.md) keeps the trend
+visible in narrower standalone panels with space for another line.
 
 ## Deployment status
 

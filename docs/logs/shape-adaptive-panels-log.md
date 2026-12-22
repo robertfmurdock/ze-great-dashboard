@@ -58,3 +58,25 @@ phone panel kept the count and change with no chart. In all cases the
 button contents stayed inside the panel and tapping it opened an explanation
 fully inside the viewport. These checks establish fit for this reading.
 They cannot establish readability at a particular viewing distance.
+
+## 2026-12-22 — Making room for a standalone trend
+
+[DASH-133](../work/archived/DASH-133-test-count-chart-fit.md) repeated the
+three 378 × 360 comparisons above. The old rule hid the chart at 1592px
+and 2380px. All three fit the chart inline at the existing font sizes.
+Around 22rem, 1598px kept the trend inline and 1600px let it wrap.
+Compact density and a separate 20px root text size at 1592px each
+retained the trend and touch explanation.
+
+At the next [type step](../../packages/client/src/PanelFrame.module.css#L270),
+the panel gives text a larger share of its space. On a single-column
+panel at 3456 × 500 the delta alone needed a second line. At 3500 × 500,
+just above 15rem of content width, count and delta shared the first line.
+The chart took the next line with the age fully visible below it.
+Keep the narrower treatment below that step. The 181px glyph-only panel
+on the 2380px wall has no visible count to tap and remains outside this change.
+
+Lowering the width cutoff alone exposed the chart on the short phone.
+[Responsive panels](../../packages/client/src/PanelFrame.module.css#L296)
+use inline-size containment, so a maximum-height rule never matched.
+Require a known height above 10rem to give narrow panels the extra line.
