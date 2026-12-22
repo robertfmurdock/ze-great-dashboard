@@ -1051,3 +1051,27 @@ We removed the prototype and probes. A future trial should resynchronize
 with the run timestamp on drift and resume, preserve marker phase, and
 check the overdue transition. This trial measured estimated progress
 only. It establishes neither equivalent behavior nor a local speedup.
+
+### Next phase for Bloom
+
+Run these sequentially. Each can finish with a useful negative result.
+
+1. [DASH-129 · Reconcile progress with elapsed time](../work/active/DASH-129-bloom-reconciliation.md).
+   Reproduce the ten-point error first. Decide whether browser interpolation
+   can preserve the timestamp contract without constant correction.
+2. [DASH-130 · Reduce layout work](../work/active/DASH-130-bloom-layout.md).
+   Investigate the width and position updates independently of clock choice.
+
+For both trials use the existing single-worker browser run and the
+[original fixture](#which-updates-actually-change-a-panel). Alternate
+baseline and candidate on the same machine. Start with four advancing
+Bloom panels showing three checks each. Repeat with plain panels and
+reduced motion separately. Confirm visible movement, elapsed text changes
+and the intended reports before comparing work over equal windows.
+Record window duration, frames, commits, style writes, style recalculations
+and layouts. Compare repeated samples and explain variation. Keep temporary
+instrumentation out of normal runs. Reserve local wall-time claims for
+[quiet measurements](../work/active/DASH-120-quiet-machine.md).
+
+Stop at Bloom. Before extending either change, identify another treatment
+with the same measured cost and compatible timing and geometry.
