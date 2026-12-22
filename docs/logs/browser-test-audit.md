@@ -437,7 +437,7 @@ Work sequentially in this order, revisiting priority after measurement.
    timings and ranks the costs inside installed cases.
 2. [DASH-102](../work/archived/DASH-102-preview-request.md) tries one preview
    round trip for resource selection and request fidelity.
-3. [DASH-103](../work/active/DASH-103-private-poll.md) tries one private
+3. [DASH-103](../work/archived/DASH-103-private-poll.md) tries one private
    delivery through refresh, checking bearer isolation throughout.
 4. [DASH-104](../work/archived/DASH-104-installed-assets.md) tests immutable
    asset reuse only if repeated eligible requests explain appreciable time.
@@ -509,3 +509,14 @@ lost the space after the colon and failed the exact body assertion.
 With reuse enabled, the two original native cases totaled 0.75s and
 1.10s in the two samples. The combined cold case took 0.66s in a 10.62s
 run of 23 cases. One fewer page is certain. The timing difference is small.
+
+### One private refresh
+
+The full check after the preview change took 51.2s (11.99s installed).
+On the native worker the two private cases totaled 1.11s. Waiting for
+the first reading and logo, then advancing one tick and checking both
+requests in the same context took 0.64s. A stale reply and a synthetic
+bearer disclosed only on refresh failed different assertions. The child
+went from 10.62s for 23 cases to 10.56s for 22, too close to claim another
+suite-level gain. Across both consolidations we removed two page launches
+and one private service and host without sharing any mutable state.

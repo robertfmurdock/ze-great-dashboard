@@ -319,22 +319,32 @@ async function loadInitialReading(page, panel) {
 }
 
 test.describe('Installed request widget', () => {
-  test('shows the private reading and approved logo without exposing the bearer', ({ page }) =>
+  test('refreshes the private reading and keeps the approved logo without exposing the bearer', ({
+    page,
+  }) =>
     mint({
       setup: async ({ scope }) => {
         const exposed = observeBrowserTraffic(page)
-        return { ...(await queue(scope, page)), exposed }
+        const panel = await queue(scope, page)
+        await loadInitialReading(page, panel)
+        const logo = panel.frame.getByRole('img', { name: 'Team logo' })
+        await logo.waitFor()
+        panel.api.count = 7
+        return { ...panel, logo, exposed }
       },
-      exercise: ({ host }) => page.goto(host.url),
-      verify: async (_, { api, output, frame, exposed, bearer }) => {
-        await expect(output).toHaveText('3 open')
-        await expect(frame.getByRole('img', { name: 'Team logo' })).toBeVisible()
-        expect(api.calls[0]).toEqual({
-          path: '/queue',
-          body: '{"queue": "open"}',
-          authorized: true,
-          authorization: `Bearer ${bearer}`,
-        })
+      exercise: () => page.clock.fastForward(1000),
+      verify: async (_, { api, output, logo, exposed, bearer }) => {
+        await expect(output).toHaveText('7 open')
+        await expect(logo).toBeVisible()
+        expect(api.calls.length).toBeGreaterThanOrEqual(2)
+        for (const call of api.calls)
+          expect(call).toStrictEqual({
+            path: '/queue',
+            body: '{"queue": "open"}',
+            authorized: true,
+            authorization: `Bearer ${bearer}`,
+            cookie: undefined,
+          })
         expect(await exposed(bearer)).toBe(false)
       },
     }))
@@ -396,20 +406,6 @@ test.describe('Installed request widget', () => {
         await expect(page.getByText(/Page approval unconfirmed/).first()).toBeVisible()
         await expect(page.locator('iframe')).toHaveCount(0)
         expect(api.calls).toHaveLength(0)
-      },
-    }))
-  test('polling replaces the reading', ({ page }) =>
-    mint({
-      setup: async ({ scope }) => {
-        const panel = await queue(scope, page)
-        await loadInitialReading(page, panel)
-        panel.api.count = 7
-        return panel
-      },
-      exercise: () => page.clock.fastForward(1000),
-      verify: async (_, { output, api }) => {
-        await expect(output).toHaveText('7 open')
-        expect(api.calls.length).toBeGreaterThanOrEqual(2)
       },
     }))
   test('credential revocation clears the last reading', ({ page }) =>
