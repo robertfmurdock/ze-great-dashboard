@@ -520,3 +520,21 @@ bearer disclosed only on refresh failed different assertions. The child
 went from 10.62s for 23 cases to 10.56s for 22, too close to claim another
 suite-level gain. Across both consolidations we removed two page launches
 and one private service and host without sharing any mutable state.
+
+## Local critical path review
+
+At c3217fd the gate took 49.1s. Package builds occupied 2.0s before
+browser work (47.1s). Published checks (22.0s), container checks (13.6s)
+and Vitest (7.4s) already overlapped the browser path. Preparation was
+10.1s on this run, including 3.4s each for Auth0 and Compose.
+
+1. [DASH-105](../work/archived/DASH-105-browser-overlap.md) measures overlapping intervals once.
+2. [DASH-106](../work/active/DASH-106-browser-preparation.md) joins Auth0 and Compose before their consumers.
+3. [DASH-107](../work/active/DASH-107-browser-budget.md) tests sharing six workers across the existing runs.
+4. [DASH-108](../work/active/DASH-108-remaining-preparation.md) checks what still delays completion.
+
+The dashboard needs the Compose network and authentication decision.
+The installed consumer needs built packages and the browser endpoint.
+It has its own temporary project and no use for dashboard credentials.
+There is no output from its 12.0s suite that the 24.0s main suite reads.
+Both suites must finish before Docker cleanup. Keep each failure visible.

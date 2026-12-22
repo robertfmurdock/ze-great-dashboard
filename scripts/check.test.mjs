@@ -408,6 +408,31 @@ async function waitForFixtureStart({ child, done }, started) {
 
 describe('browser cost', () => {
   test(
+    'counts overlapping preparation and child time only once',
+    mint({
+      setup: async ({ scope }) => {
+        const directory = await evidenceFixture(scope)
+        const record = (name, startMs, durationMs) =>
+          writeFile(
+            join(directory, `${name}.json`),
+            JSON.stringify({ startMs, durationMs, passed: true }),
+          )
+        await record('auth0', 105, 2)
+        await record('compose', 100, 10)
+        await record('installed', 108, 7)
+        await record('main', 120, 4)
+        return directory
+      },
+      exercise: (directory) => browserCost(directory, 30),
+      verify: (result) => {
+        // [100, 115) and [120, 124) cover 19 of the 30 milliseconds.
+        assert.equal(result.unattributedMs, 11)
+        assert.equal(result.overlapMs, 4)
+      },
+    }),
+  )
+
+  test(
     'distinguishes focused omissions from missing main results',
     mint({
       setup: async ({ scope }) => {
@@ -462,6 +487,9 @@ describe('browser cost', () => {
           ],
         )
         const [auth0, compose] = browser.preparation
+        assert.ok(Number.isSafeInteger(auth0.startMs))
+        assert.ok(compose.startMs >= auth0.startMs + auth0.durationMs)
+        assert.match(markdown, /Overlapping browser step time/)
         assert.equal(
           browser.unattributedMs,
           browser.durationMs - auth0.durationMs - compose.durationMs,

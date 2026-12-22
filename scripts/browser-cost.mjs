@@ -5,6 +5,9 @@ import { junitCounts } from './test-summary.mjs'
 
 const preparationSteps = ['auth0', 'compose', 'consumer', 'dashboard']
 
+// The installed child and browser runner need a common clock across processes.
+const monotonicMs = () => Number(process.hrtime.bigint() / 1_000_000n)
+
 export async function omitBrowserStep(directory, name) {
   if (!directory) return
   await mkdir(directory, { recursive: true })
@@ -13,15 +16,18 @@ export async function omitBrowserStep(directory, name) {
 
 export async function timeBrowserStep(directory, name, run) {
   if (!directory) return run()
-  const start = performance.now()
+  const startMs = monotonicMs()
   let passed = false
   try {
     const result = await run()
     passed = result === undefined || result.exitCode === 0
     return result
   } finally {
-    const durationMs = Math.round(performance.now() - start)
-    await writeFile(join(directory, `${name}.json`), JSON.stringify({ durationMs, passed }))
+    const durationMs = monotonicMs() - startMs
+    await writeFile(
+      join(directory, `${name}.json`),
+      JSON.stringify({ startMs, durationMs, passed }),
+    )
   }
 }
 
@@ -38,6 +44,7 @@ async function stepResult(directory, name, suite = false) {
     )
       return result
     result.durationMs = timing.durationMs
+    if (Number.isSafeInteger(timing.startMs)) result.startMs = timing.startMs
     if (!suite) return { ...result, status: timing.passed ? 'passed' : 'failed' }
     const xml = await readFile(
       join(directory, name === 'main' ? checkEvidence.playwrightJUnit : `${name}.xml`),
@@ -61,14 +68,25 @@ export async function browserCost(directory, durationMs) {
   const suites = await Promise.all(
     ['installed', 'main'].map((name) => stepResult(directory, name, true)),
   )
-  const measured = [...preparation, ...suites].reduce(
-    (sum, step) => sum + (step.durationMs ?? 0),
-    0,
-  )
-  return { preparation, suites, unattributedMs: durationMs - measured }
+  const steps = [...preparation, ...suites]
+  const totalMs = steps.reduce((sum, step) => sum + (step.durationMs ?? 0), 0)
+  const intervals = steps
+    .filter((step) => step.startMs !== undefined)
+    .sort((a, b) => a.startMs - b.startMs)
+  let overlapMs = 0
+  let coveredUntil = -Infinity
+  for (const step of intervals) {
+    const end = step.startMs + step.durationMs
+    overlapMs += Math.max(0, Math.min(coveredUntil, end) - step.startMs)
+    coveredUntil = Math.max(coveredUntil, end)
+  }
+  return { preparation, suites, overlapMs, unattributedMs: durationMs - (totalMs - overlapMs) }
 }
 
-export function browserCostMarkdown({ preparation, suites, unattributedMs }, formatDuration) {
+export function browserCostMarkdown(
+  { preparation, suites, overlapMs, unattributedMs },
+  formatDuration,
+) {
   return [
     '### Browser preparation',
     '',
@@ -87,6 +105,8 @@ export function browserCostMarkdown({ preparation, suites, unattributedMs }, for
       ({ name, status, durationMs, counts }) =>
         `| ${name} | ${status} | ${durationMs === undefined ? '—' : formatDuration(durationMs)} | ${counts?.total ?? '—'} | ${counts?.passed ?? '—'} | ${counts?.failed ?? '—'} | ${counts?.skipped ?? '—'} |`,
     ),
+    '',
+    `Overlapping browser step time: ${formatDuration(overlapMs)}`,
     '',
     `Unattributed browser stage time: ${formatDuration(unattributedMs)}`,
     '',
