@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { ClientEnv } from '@ze-great-dashboard/shared/browser'
+import { reuseDashboardModules } from './dashboard-modules'
 
 // Opt in per public spec. Traces can include request headers and response bodies.
 export const publicFailureEvidence = {
@@ -96,6 +97,7 @@ export function stubDashboard(
   prerelease?: boolean,
 ) {
   return Promise.all([
+    reuseDashboardModules(page),
     stubClientEnv(page, { ...browserEnv(boardName), security, prerelease }),
     page.route(`**/api/boards/${boardName}`, (route) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(board) }),

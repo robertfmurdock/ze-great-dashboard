@@ -22,6 +22,10 @@
   cheaper or let independent interactions share one running board. Weigh the
   savings against reset complexity and order dependence. Count server starts
   and browser navigations separately. Neither count measures initialization cost.
+- Share immutable dependency assets while isolating mutable application state.
+  [stubDashboard](../../e2e/client-support.ts) reuses public esm.sh scripts in
+  one worker. Keep each scenario's own browser context. Use live delivery
+  for tests of network headers, caching and upgrades.
 - Trace changed helpers through all callers. Count how often setup runs per case,
   worker and invocation, including generated cases and nested runners. A build added
   to shared setup can cost more than the scenario that prompted it.

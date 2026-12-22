@@ -1011,3 +1011,13 @@ RoB clarified how the cost of isolation changes the default.
 
 Promoted to [Verification cost](../agents/testing.md#verification-cost).
 [DASH-90](../work/archived/DASH-90-running-board.md) owns the first investigation.
+
+### Sharing assets in browser tests · December 22, 2026
+
+RoB endorsed this scope after the [freshness study](application-freshness.md).
+
+> share immutable dependency assets while isolating mutable application state
+>
+> yes that is what i want
+
+Promoted to [Verification cost](../agents/testing.md#verification-cost).

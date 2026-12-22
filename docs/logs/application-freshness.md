@@ -145,3 +145,44 @@ preserving singleton dependencies and immutable delivery. Keep this separate
 from test consolidation. For the measured pair alone, saving 296 ms buys
 two resets, focus repair and shared history. That trade does not justify
 a suite-wide lifecycle or a new router.
+
+## Follow-up on sharing assets
+
+[DASH-91](../work/archived/DASH-91-dependency-cache.md) tested a narrower version
+of replay. The first stubbed document in a worker collects real responses as
+it loads. Later stubbed pages reuse decoded bytes for 40 public immutable
+modules. The scheduler and jwt-decode range URLs allow only ten minutes of
+freshness and stay live. No seed navigation, new browser suite or disk cache.
+
+A temporary probe alternated 12 pairs of fresh contexts with distinct board
+names in one Chromium worker. A lower-priority route counted requests that
+went to the network. All 24 loads executed with 42 script responses. The
+cold document and controls forwarded 42 each. Each warm treatment forwarded
+only the two range URLs. Each page showed its own heading, found no marker
+in local storage and wrote one for the next isolation check. Including cold
+capture, median goto to heading fell from 308 to 183 ms. The last esm.sh
+response moved from 251 to 124 ms. The extra observation route was common
+to both arms.
+
+Whole runs told a less clear story. On the same build, one worker ran
+board-layout, remote-panel and github-checks (62 passes per run). In order,
+Playwright reported 34.6 s uncached, 37.6 s cached with hit counts, 39.8 s
+cached without counters and 35.7 s uncached. The instrumented run recorded
+60 loads with 40 hits each. These runs show **no elapsed win**.
+
+To reduce sensitivity to changing host load, run each actual test twice
+back to back with its usual tracing, alternating which treatment goes first.
+Keep the assertions and page fixtures identical. Temporary copies ran
+through the same no-build runner with one worker. All 124 passed.
+
+| Paired workload                 | Pairs faster with reuse | Plain sum | Reuse sum | Combined runner elapsed |
+| ------------------------------- | ----------------------: | --------: | --------: | ----------------------: |
+| Board layout                    |                   11/12 |    5.19 s |    4.13 s |                  10.1 s |
+| GitHub checks and remote panels |                   44/50 |   28.17 s |   24.49 s |                  54.5 s |
+
+Sums use rounded Playwright case durations including cold cases. Reuse cut
+about 14% from the paired sum and eliminated repeated external requests.
+That earns keeping it inside the existing stubbed fixture. The separate
+runs and the cost of routing limit confidence about gate time. Neither
+experiment measures production performance. Keep real HTTP delivery and
+cache assertions outside this fixture.
