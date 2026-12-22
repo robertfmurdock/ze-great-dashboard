@@ -18,7 +18,7 @@ independent real browser enforcement for each origin and resource type.
 
 ## Feature flow
 
-[Frame checks](../../../e2e/widget-requests.spec.ts#L220) observe rejection or unchanged
+[Frame checks](../../../e2e/widget-requests.spec.ts#L329) observe rejection or unchanged
 text. [Publisher substitution](../../../scripts/widget-upgrades.mjs#L227) supplies a changed
 response or marker. [Warm cache](../../../e2e/widget-upgrades.spec.ts#L80) asserts different
 parts of that path.

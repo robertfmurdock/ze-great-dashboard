@@ -17,9 +17,9 @@ cannot detect all unwanted requests.
 
 ## Feature flow
 
-[Case 49](../../../e2e/widget-requests.spec.ts#L370) changes a manifest in the browser. The
+[Case 49](../../../e2e/widget-requests.spec.ts#L483) changes a manifest in the browser. The
 observed checkout path is evidence for routing. [Case
-83](../../../e2e/widget-upgrades-pages.spec.ts#L94) uses [a conditional
+83](../../../e2e/widget-upgrades-pages.spec.ts#L84) uses [a conditional
 log](../../../scripts/incident-fixture.mjs#L178) that excludes malformed and anonymous
 requests. [Server refusal](../../../packages/server/test/widget-request.test.ts#L833)
 independently checks zero fetches.

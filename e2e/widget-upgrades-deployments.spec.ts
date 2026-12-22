@@ -219,9 +219,6 @@ test.describe('display-only publisher', () => {
       mint({
         setup: async () => {
           await page.setViewportSize({ width, height: (width * 9) / 16 })
-          await page.addInitScript(() => {
-            window.addEventListener('message', () => (document.title = 'Unexpected message'))
-          })
           await page.context().addCookies([
             {
               name: 'viewer',
@@ -306,12 +303,55 @@ test.describe('display-only publisher', () => {
         expect(readFileSync(file('display-upstream'), 'utf8')).toBe('')
       },
     }))
-  test('an administrator pin checks HTML before loading the display', ({ page }) =>
+  test('an administrator pin checks HTML but gives the display no Dashboard channel', ({ page }) =>
     mint({
-      setup: () => '/boards/checked',
-      exercise: (url) => page.goto(url),
-      verify: async () => {
-        await expect(page.frameLocator(display).getByText(/Sample forecast/)).toBeVisible()
+      setup: async () => {
+        const exchanges: string[] = []
+        page.on('request', (request) => {
+          if (new URL(request.url()).pathname.startsWith('/api/widget/'))
+            exchanges.push(request.url())
+        })
+        await page.addInitScript(() => {
+          if (window === parent) return
+          const direct: unknown[] = []
+          Object.assign(window, { displayMessages: direct })
+          window.addEventListener('message', ({ data }) => direct.push(data))
+        })
+        await page.goto('/boards/checked')
+        const forecast = page.frameLocator(display).getByText(/Sample forecast/)
+        await forecast.waitFor()
+        // Register last, so each marker follows any synchronous reply on its own channel.
+        await page.evaluate(() =>
+          window.addEventListener('message', (event) => {
+            if (event.data !== 'widget-page-v1') return
+            const child = event.source as Window
+            child.postMessage('window done', event.origin)
+            event.ports[0].postMessage('port done')
+          }),
+        )
+        return { exchanges, forecast }
+      },
+      exercise: ({ forecast }) =>
+        forecast.evaluate(async () => {
+          const { port1, port2 } = new MessageChannel()
+          const replies: unknown[] = []
+          const portDone = new Promise<void>((resolve) => {
+            port1.onmessage = ({ data }) => (data === 'port done' ? resolve() : replies.push(data))
+          })
+          const windowDone = new Promise<void>((resolve) => {
+            window.addEventListener('message', ({ data }) => {
+              if (data === 'window done') resolve()
+            })
+          })
+          parent.postMessage('widget-page-v1', '*', [port2])
+          await Promise.all([portDone, windowDone])
+          const { displayMessages } = window as Window & { displayMessages: unknown[] }
+          return { direct: displayMessages, replies }
+        }),
+      verify: async (messages, { exchanges, forecast }) => {
+        await expect(forecast).toBeVisible()
+        expect(messages).toEqual({ direct: ['window done'], replies: [] })
+        expect(exchanges).toEqual([])
         expect(transfers('display-transfers').map((t) => [t.target, t.privateHeaders])).toEqual([
           ['/pages/weather.html?pinned', []],
           ['/pages/weather.html?pinned', []],

@@ -18,7 +18,7 @@ absent public configuration can reach the client by different paths.
 
 ## Feature flow
 
-[Remote cases 8–9](../../../e2e/remote-panel.spec.ts#L168) use the same enabling URL query.
+[Remote cases 8–9](../../../e2e/remote-panel.spec.ts#L145) use the same enabling URL query.
 [Case 35](../../../e2e/widget-motion.spec.ts#L183) reads a preview board, then counts
 disabled messages and final frames. Compare the [App
 fixture](../../../packages/client/test/App.test.tsx#L31) and [warning

@@ -3,6 +3,7 @@ import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { build } from 'vite'
+import { marker, observeEvaluation, probeModule } from './widget-probe'
 
 test.use({
   baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
@@ -42,64 +43,177 @@ async function bundleSession() {
   return bundle.output[0].code
 }
 
-let browserSession: string
-test.beforeAll(async () => {
-  browserSession = await bundleSession()
-})
+let browserSession: Promise<string> | undefined
 
-async function session(page: Page, source = incidents, integrity = digest(source)) {
+function requestSession(page: Page, source = incidents, integrity?: string) {
+  return packagedSession(page, source, { mode: 'request', integrity })
+}
+
+const policyUrl = `${url}.txt`
+type Protocol =
+  { mode: 'request'; integrity?: string } | { mode: 'push'; integrity?: never; connect?: string[] }
+
+async function packagedSession(page: Page, source: string, protocol: Protocol) {
   await page.route(url, (route) =>
     route.fulfill({ headers: cors, contentType: 'text/javascript', body: source }),
   )
-  await page.route(`${url}.txt`, (route) => route.fulfill({ headers: cors, body: policy }))
+  await page.route(policyUrl, (route) => route.fulfill({ headers: cors, body: policy }))
   await page.goto('/api/client')
   await page.setContent('<iframe sandbox="allow-scripts"></iframe>')
-  await page.addScriptTag({ content: browserSession })
+  browserSession ??= bundleSession()
+  await page.addScriptTag({ content: await browserSession })
+  const { mode, integrity = digest(source), ...settings } = protocol
   const widget = {
     url,
+    ...settings,
     integrity,
-    security_policy: { url: `${url}.txt`, integrity: digest(policy) },
+    security_policy: { url: policyUrl, integrity: digest(policy) },
   }
   return {
     frame: page.frameLocator('iframe'),
     mount: () =>
-      page.evaluate((widget) => {
-        const status = document.body.appendChild(document.createElement('output'))
-        window.liveWidget = window.session.startWidget(
-          document.querySelector('iframe'),
-          widget,
-          (evidence) => {
-            status.textContent = evidence.failure ?? evidence.state
-          },
-          async (body, signal) => {
-            const response = await fetch('/exchange', {
-              method: 'POST',
-              body,
-              signal,
-            })
-            return response.json()
-          },
-        )
-      }, widget),
+      page.evaluate(
+        ({ widget, mode }) => {
+          const status = document.body.appendChild(document.createElement('output'))
+          window.liveWidget = window.session.startWidget(
+            document.querySelector('iframe'),
+            widget,
+            (evidence) => {
+              status.textContent = evidence.failure ?? evidence.state
+            },
+            mode === 'request'
+              ? async (body, signal) => {
+                  const response = await fetch('/exchange', {
+                    method: 'POST',
+                    body,
+                    signal,
+                  })
+                  return response.json()
+                }
+              : undefined,
+          )
+        },
+        { widget, mode },
+      ),
   }
 }
 
+test.describe('push session with packaged frame', () => {
+  const source = probeModule('container.textContent = "ready"')
+  const denied = { 'access-control-allow-origin': 'https://elsewhere.example.org' }
+  for (const scenario of [
+    {
+      name: 'policy CORS',
+      target: policyUrl,
+      response: { headers: denied, body: policy },
+      reason: 'policyDownload',
+      requests: [policyUrl],
+    },
+    {
+      name: 'policy redirect',
+      target: policyUrl,
+      response: { status: 302, headers: { ...cors, location: url } },
+      reason: 'policyDownload',
+      requests: [policyUrl],
+    },
+    {
+      name: 'module CORS',
+      target: url,
+      response: { headers: denied, contentType: 'text/javascript', body: source },
+      reason: 'download',
+      requests: [policyUrl, url],
+    },
+  ] as const) {
+    test(`refuses ${scenario.name} before evaluation`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const { mount } = await packagedSession(page, source, { mode: 'push' })
+          await page.route(scenario.target, (route) => route.fulfill(scenario.response))
+          const requests: string[] = []
+          const evaluations = observeEvaluation(page)
+          page.on('request', (request) => {
+            if ([policyUrl, url].includes(request.url())) requests.push(request.url())
+          })
+          return { mount, requests, evaluations }
+        },
+        exercise: ({ mount }) => mount(),
+        verify: async (_, { requests, evaluations }) => {
+          await expect(page.getByRole('status')).toHaveText(scenario.reason)
+          expect(requests).toEqual(scenario.requests)
+          expect(evaluations).toEqual([])
+        },
+      }))
+  }
+  const origin = new URL(url).origin
+  const other = 'https://metrics.example.org'
+  for (const scenario of [
+    {
+      name: 'module origin by default',
+      target: origin,
+      expected: 'received',
+      requests: [`${origin}/reading`],
+    },
+    {
+      name: 'explicit additional origin',
+      target: other,
+      connect: [origin, other],
+      expected: 'received',
+      requests: [`${other}/reading`],
+    },
+    {
+      name: 'unlisted CORS-enabled origin',
+      target: other,
+      connect: [origin],
+      expected: `connect-src ${other}/reading`,
+      requests: [],
+    },
+  ]) {
+    test(`widget read from ${scenario.name}`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const target = `${scenario.target}/reading`
+          const requests: string[] = []
+          await page.route(target, (route) => {
+            requests.push(route.request().url())
+            return route.fulfill({ headers: cors, body: 'received' })
+          })
+          const { frame, mount } = await packagedSession(
+            page,
+            probeModule(`
+              const violation = new Promise(resolve => {
+                document.addEventListener("securitypolicyviolation", event => {
+                  resolve(event.effectiveDirective + " " + event.blockedURI)
+                }, { once: true })
+              })
+              return fetch("${target}")
+                .then(response => response.text(), () => violation)
+                .then(result => { container.textContent = result })
+            `),
+            { mode: 'push', connect: scenario.connect },
+          )
+          return { frame, requests, mount, events: observeEvaluation(page) }
+        },
+        exercise: ({ mount }) => mount(),
+        verify: async (_, { frame, requests, events }) => {
+          await expect(frame.getByRole('main')).toHaveText(scenario.expected)
+          expect(events).toEqual([marker])
+          expect(requests).toEqual(scenario.requests)
+          const origins = await frame
+            .owner()
+            .evaluate((el: HTMLIFrameElement) => new URL(el.src).searchParams.getAll('origin'))
+          expect(origins).toEqual(scenario.connect ?? [origin])
+        },
+      }))
+  }
+})
+
 test.describe('private request session with packaged frame', () => {
-  test('mount requests incidents without a pushed reading', ({ page }) =>
+  test('mount loads all incidents before selection returns the complete error on the initiating port', ({
+    page,
+  }) =>
     mint({
       setup: async () => {
-        await page.route('**/exchange', (route) => route.fulfill({ json: { count: 4 } }))
-        return session(page)
-      },
-      exercise: ({ mount }) => mount(),
-      verify: async (_, { frame }) => {
-        await expect(frame.getByRole('status')).toHaveText('{"count":4}')
-      },
-    }))
-  test('selection returns the complete application error on the initiating port', ({ page }) =>
-    mint({
-      setup: async () => {
-        const { frame, mount } = await session(page)
+        const { frame, mount } = await requestSession(page)
         const calls: unknown[] = []
         const error = {
           data: null,
@@ -112,11 +226,13 @@ test.describe('private request session with packaged frame', () => {
           return route.fulfill({ json: call.severity === 'all' ? { count: 4 } : error })
         })
         await mount()
-        await frame.getByText('{"count":4}').waitFor({ timeout: 4000 })
-        return { frame, calls, error }
+        await page.getByText('ready', { exact: true }).waitFor()
+        const initial = await frame.getByRole('status').textContent()
+        return { frame, calls, error, initial }
       },
       exercise: ({ frame }) => frame.getByRole('button', { name: 'Critical' }).click(),
-      verify: async (_, { frame, calls, error }) => {
+      verify: async (_, { frame, calls, error, initial }) => {
+        expect(initial).toBe('{"count":4}')
         await expect(frame.getByRole('status')).toHaveText(JSON.stringify(error))
         expect(calls).toEqual(['all', 'critical'].map((severity) => ({ severity })))
       },
@@ -124,7 +240,7 @@ test.describe('private request session with packaged frame', () => {
   test('closing a session aborts its pending request while the replacement mounts', ({ page }) =>
     mint({
       setup: async () => {
-        const { mount } = await session(page)
+        const { mount } = await requestSession(page)
         const pending = Promise.withResolvers<void>()
         const release = Promise.withResolvers<void>()
         await page.route(
@@ -168,7 +284,7 @@ test.describe('private request session with packaged frame', () => {
           calls.push(route.request().url())
           return route.fulfill({ json: { count: 4 } })
         })
-        return { ...(await session(page, `${incidents} `, digest(incidents))), calls }
+        return { ...(await requestSession(page, `${incidents} `, digest(incidents))), calls }
       },
       exercise: ({ mount }) => mount(),
       verify: async (_, { calls }) => {
@@ -188,7 +304,7 @@ test.describe('private request session with packaged frame', () => {
           if (name === 'first') await release.promise
           await route.fulfill({ json: { name } })
         })
-        const { frame, mount } = await session(
+        const { frame, mount } = await requestSession(
           page,
           `export async function render({container,request}) {
         const first=request(JSON.stringify({name:'first'}))
@@ -216,7 +332,7 @@ test.describe('private request session with packaged frame', () => {
         await page.route('**/exchange', (route) =>
           route.fulfill({ body: 'private failure diagnostics' }),
         )
-        return session(
+        return requestSession(
           page,
           `export async function render({container,request}) {
         try { container.textContent=await request('{}') }
@@ -284,7 +400,7 @@ test.describe('private request session with packaged frame', () => {
             attempts.push(route.request().url())
             return route.fulfill({ headers: cors, contentType: 'text/javascript', body: 'void 0' })
           })
-          return { ...(await session(page, code)), attempts }
+          return { ...(await requestSession(page, code)), attempts }
         },
         exercise: ({ mount }) => mount(),
         verify: async (_, { attempts }) => {
@@ -296,7 +412,7 @@ test.describe('private request session with packaged frame', () => {
   test('the import map nonce cannot run inline widget scripts', ({ page }) =>
     mint({
       setup: () =>
-        session(
+        requestSession(
           page,
           `export function render({container}){
         container.textContent='Blocked'
@@ -321,7 +437,7 @@ test.describe('private request session with packaged frame', () => {
           return route.fulfill({ headers: cors, body: 'allowed' })
         })
         return {
-          ...(await session(
+          ...(await requestSession(
             page,
             `export async function render({container}) {
       try { container.textContent=await (await fetch('${url}/direct')).text() }

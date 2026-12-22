@@ -21,7 +21,7 @@ origin checks. Do not replace the protocol with a mock of its decisions.
 [startWidget](../../../packages/client/src/widget-session.ts#L112) tracks latest and sent
 readings until [acknowledgement](../../../packages/client/src/widget-session.ts#L170). The
 [contributor cases](../../../e2e/contributors.spec.ts#L317) check visible stale content.
-[Request cancellation](../../../e2e/widget-requests.spec.ts#L124) covers pending exchanges.
+[Request cancellation](../../../e2e/widget-requests.spec.ts#L240) covers pending exchanges.
 
 ## Evidence
 
@@ -36,7 +36,8 @@ signal. Retain a real browser handshake and visible evidence.
 
 ## Plan
 
-Characterize the existing public session in an existing runner first. Make replay of the
+Start with the [packaged push session](../../../e2e/widget-requests.spec.ts#L101)
+and its real sandboxed frame. Make replay of the
 superseded value fail. If testing requires duplicating browser plumbing, compare a real frame
 with a proposed protocol owner used by both push and request callers. Record the trade-off
 for design review before production edits. Do not introduce test-only APIs.

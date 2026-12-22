@@ -6,6 +6,7 @@ import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { parse } from 'yaml'
 import { publicFailureEvidence, stubDashboard } from './client-support'
+import { marker, observeEvaluation, probeModule } from './widget-probe'
 import { expectWidgetHeader, expectWidgetSpace, sizeWidget } from './widget-space'
 
 test.use({
@@ -17,7 +18,6 @@ const example = parse(readFileSync('boards/remote.yaml', 'utf8')).boards.release
 const url = example.widget.url
 const policyUrl = example.widget.security_policy.url
 const statement = readFileSync('examples/widgets/release.txt', 'utf8')
-const origin = new URL(url).origin
 const cors = { 'access-control-allow-origin': '*' }
 const digest = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
 const reading = (value: string) => ({ state: 'ok', signal: { type: 'http-value', value } })
@@ -28,10 +28,8 @@ async function fixture(
   body: string,
   options: {
     prerelease?: boolean | null
-    headers?: Record<string, string>
     legacy?: boolean
     integrity?: string
-    connect?: string[]
     signal?: () => Record<string, unknown>
     panel?: Record<string, unknown>
   } = {},
@@ -43,7 +41,6 @@ async function fixture(
       ...example.widget,
       security_policy: options.legacy ? undefined : example.widget.security_policy,
       integrity: options.integrity ?? digest(body),
-      connect: options.connect,
     },
   }
   await stubDashboard(
@@ -55,7 +52,7 @@ async function fixture(
   )
   await page.route(policyUrl, (r) => r.fulfill({ headers: cors, body: statement }))
   await page.route(url, (route) =>
-    route.fulfill({ contentType: 'text/javascript', headers: options.headers ?? cors, body }),
+    route.fulfill({ contentType: 'text/javascript', headers: cors, body }),
   )
   await page.route('**/api/panel/ze-great-team/latest', (route) =>
     route.fulfill({
@@ -72,46 +69,26 @@ async function fixture(
 }
 
 test.describe('widget policy before module evaluation', () => {
-  for (const scenario of [
-    {
-      name: 'changed byte',
-      response: { headers: cors, body: `X${statement.slice(1)}` },
-      failure: 'integrity check failed',
-    },
-    {
-      name: 'denied CORS',
-      response: {
-        headers: { 'access-control-allow-origin': 'https://elsewhere.example.org' },
-        body: statement,
+  test('changed byte', ({ page }) =>
+    mint({
+      setup: async () => {
+        await fixture(page, working)
+        await page.route(policyUrl, (route) =>
+          route.fulfill({ headers: cors, body: `X${statement.slice(1)}` }),
+        )
+        const evaluations = observeEvaluation(page)
+        const modules: string[] = []
+        page.on('request', (r) => {
+          if (r.url() === url) modules.push(r.url())
+        })
+        return { modules, evaluations }
       },
-      failure: 'download failed (network, redirect or CORS)',
-    },
-    {
-      name: 'redirect',
-      response: { status: 302, headers: { ...cors, location: url } },
-      failure: 'download failed (network, redirect or CORS)',
-    },
-  ] as const) {
-    test(scenario.name, ({ page }) =>
-      mint({
-        setup: async () => {
-          await fixture(page, working)
-          await page.route(policyUrl, (r) => r.fulfill(scenario.response))
-          const evaluations = observeEvaluation(page)
-          const modules: string[] = []
-          page.on('request', (r) => {
-            if (r.url() === url) modules.push(r.url())
-          })
-          return { modules, evaluations }
-        },
-        exercise: () => page.goto('/'),
-        verify: async (_, { modules, evaluations }) => {
-          await expectRefusal(page, evaluations, `Widget policy ${scenario.failure}`)
-          expect(modules).toEqual([])
-        },
-      }),
-    )
-  }
+      exercise: () => page.goto('/'),
+      verify: async (_, { modules, evaluations }) => {
+        await expectRefusal(page, evaluations, 'Widget policy integrity check failed')
+        expect(modules).toEqual([])
+      },
+    }))
   for (const [artifact, target, failure] of [
     ['policy', policyUrl, 'Widget policy download failed (network, redirect or CORS)'],
     ['module', url, 'Widget download failed (network or CORS)'],
@@ -260,18 +237,7 @@ for (const width of [796, 360])
     }))
 const showcase = readFileSync('examples/widgets/release.mjs', 'utf8')
 const viewName = 'Unverified widget data'
-const marker = 'evaluated probe'
-function probeModule(render: string) {
-  return `console.log("${marker}"); export function render({container}) { ${render} }`
-}
 const working = probeModule('container.textContent = "A"')
-function observeEvaluation(page: Page) {
-  const evaluations: string[] = []
-  page.on('console', (message) => {
-    if (message.text() === marker) evaluations.push(message.text())
-  })
-  return evaluations
-}
 
 const first = '5.8.1'
 const changed = {
@@ -403,30 +369,15 @@ test('a missed pipeline poll keeps the failed status and discloses delayed updat
     },
   }))
 
-for (const scenario of [
-  {
-    name: 'denied CORS',
-    body: working,
-    headers: { 'access-control-allow-origin': 'https://elsewhere.example.org' },
-    failure: 'Widget download failed (network or CORS)',
-  },
-  {
-    name: 'one byte changed',
-    body: working.replace('"A"', '"B"'),
-    integrity: digest(working),
-    failure: 'Widget integrity check failed',
-  },
-]) {
-  test(`refuses execution after ${scenario.name}`, ({ page }) =>
-    mint({
-      setup: async () => {
-        await fixture(page, scenario.body, scenario)
-        return observeEvaluation(page)
-      },
-      exercise: () => page.goto('/'),
-      verify: (_, evaluations) => expectRefusal(page, evaluations, scenario.failure),
-    }))
-}
+test('refuses execution after one byte changed', ({ page }) =>
+  mint({
+    setup: async () => {
+      await fixture(page, working.replace('"A"', '"B"'), { integrity: digest(working) })
+      return observeEvaluation(page)
+    },
+    exercise: () => page.goto('/'),
+    verify: (_, evaluations) => expectRefusal(page, evaluations, 'Widget integrity check failed'),
+  }))
 
 for (const scenario of [
   { name: 'throw', body: probeModule('throw Error("private detail")'), failure: 'Widget crashed' },
@@ -525,51 +476,6 @@ test('a module cannot read dashboard storage', ({ page }) =>
       await expect(frame.getByRole('main')).toHaveText('SecurityError')
     },
   }))
-
-const other = 'https://metrics.example.org'
-for (const scenario of [
-  { name: 'module origin by default', target: origin, expected: 'received', requests: 1 },
-  {
-    name: 'listed module origin',
-    target: origin,
-    connect: [origin],
-    expected: 'received',
-    requests: 1,
-  },
-  {
-    name: 'explicit additional origin',
-    target: other,
-    connect: [other],
-    expected: 'received',
-    requests: 1,
-  },
-  { name: 'unlisted CORS-enabled origin', target: other, expected: 'blocked', requests: 0 },
-]) {
-  test(`widget read from ${scenario.name}`, ({ page }) =>
-    mint({
-      setup: async () => {
-        const target = `${scenario.target}/reading`
-        const requests: string[] = []
-        await page.route(target, (route) => {
-          requests.push(route.request().url())
-          return route.fulfill({ headers: cors, body: 'received' })
-        })
-        const frame = await fixture(
-          page,
-          `export async function render({container}){
-        container.textContent=await fetch("${target}").then(response=>response.text(),()=>"blocked")
-      }`,
-          scenario,
-        )
-        return { frame, requests }
-      },
-      exercise: () => page.goto('/'),
-      verify: async (_, { frame, requests }) => {
-        await expect(frame.getByRole('main')).toHaveText(scenario.expected)
-        expect(requests).toHaveLength(scenario.requests)
-      },
-    }))
-}
 
 test.describe('Development server widgets', () => {
   test('the frame served through tsx mounts the pinned release module', ({ page }) =>

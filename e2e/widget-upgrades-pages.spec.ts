@@ -17,16 +17,6 @@ test.beforeEach(() => {
 })
 
 test.describe('pinned imports', () => {
-  test('resolves exact package imports alongside simple and relative imports', ({ page }) =>
-    mint({
-      setup: () => 'names',
-      exercise: (id) => openBoard(page, id),
-      verify: async (frame) => {
-        await expect(
-          frame.getByRole('button', { name: 'simple style local jsx client' }),
-        ).toBeVisible()
-      },
-    }))
   test('rejects an unmapped sibling without fetching it', ({ page }) =>
     mint({
       setup: async () => {
@@ -184,25 +174,6 @@ test.describe('publisher pages', () => {
   function deniedUrl(baseURL: string | undefined) {
     return new URL('/boards/v1', baseURL?.replace('preview.', 'ungranted.')).href
   }
-  async function watchPage(page: Page) {
-    await openBoard(page, 'v1')
-    await show(page).waitFor()
-    const contacts: string[] = []
-    page.on('request', (r) => {
-      if (r.url().includes('/pages/') || r.url().endsWith('/api/widget/v1/page'))
-        contacts.push(r.url())
-    })
-    return contacts
-  }
-  test('approved board needs no warnings', ({ page }) =>
-    mint({
-      setup: () => 'v1',
-      exercise: (id) => openBoard(page, id),
-      verify: async () => {
-        await expect(show(page)).toBeVisible()
-        await expect(page.getByRole('button', { name: /Warnings/ })).toHaveCount(0)
-      },
-    }))
   test.describe('warning access', () => {
     test.use({ hasTouch: true })
     for (const [input, open] of [
@@ -226,12 +197,13 @@ test.describe('publisher pages', () => {
       )
     }
   })
-  test('restoring approval leaves only the overlap after reload', ({ page }) =>
+  test('restoring approval leaves only the overlap after reload', ({ page, request }) =>
     mint({
       setup: async () => {
-        await openBoard(page, 'v1')
-        await show(page).waitFor()
-        const board = await page.evaluate(async () => (await fetch('/api/boards/v1')).json())
+        const response = await request.get(`${process.env.PW_TEST_HTTP_ORIGIN}/api/boards/v1`, {
+          headers: { host: 'preview.dashboard.test' },
+        })
+        const board = await response.json()
         for (const panel of board.panels) panel.position = { x: 0, y: 0, w: 6, h: 6 }
         const binding = board.panels[0].request_widget
         const approval = binding.pageApproved
@@ -248,11 +220,25 @@ test.describe('publisher pages', () => {
         await expect(page.getByRole('alert')).toHaveCount(0)
       },
     }))
-  test('unapproved page never contacts its publisher', ({ page, baseURL }) =>
+  test('withdrawing approval from a warning-free board stops publisher contact', ({
+    page,
+    baseURL,
+  }) =>
     mint({
-      setup: async () => ({ contacts: await watchPage(page), url: deniedUrl(baseURL) }),
+      setup: async () => {
+        await openBoard(page, 'v1')
+        await show(page).waitFor()
+        const approvedWarnings = await page.getByRole('button', { name: /Warnings/ }).count()
+        const contacts: string[] = []
+        page.on('request', (r) => {
+          if (r.url().includes('/pages/') || r.url().endsWith('/api/widget/v1/page'))
+            contacts.push(r.url())
+        })
+        return { contacts, approvedWarnings, url: deniedUrl(baseURL) }
+      },
       exercise: ({ url }) => page.goto(url),
-      verify: async (_, { contacts }) => {
+      verify: async (_, { contacts, approvedWarnings }) => {
+        expect(approvedWarnings).toBe(0)
         await expect(page.getByRole('alert')).toHaveText(
           '⚠ Page approval unconfirmed. See Warnings',
         )

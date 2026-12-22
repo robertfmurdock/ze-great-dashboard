@@ -101,9 +101,9 @@ It cannot validate who approved them or guarantee a fleet rollout.
 Each card is independently playable. Run one at a time. The first two form
 a small initial batch. Reassess the remaining order after the frame pilot.
 
-1. [DASH-78](../work/active/DASH-78-display-channel.md) — Give a display a real opportunity to receive a channel.
-2. [DASH-79](../work/active/DASH-79-widget-duplicate-launches.md) — Consolidate existing positives. Four candidate registrations and up to four board starts, including one unnecessary setup navigation in 90. Case 37 already starts no board.
-3. [DASH-80](../work/active/DASH-80-widget-session-boundary.md) — Pilot a push session without the dashboard. Preserve the real browser and the separate request protocol.
+1. [DASH-78](../work/archived/DASH-78-display-channel.md) — Give a display a real opportunity to receive a channel.
+2. [DASH-79](../work/archived/DASH-79-widget-duplicate-launches.md) — Consolidate existing positives. Four candidate registrations and up to four board starts, including one unnecessary setup navigation in 90. Case 37 already starts no board.
+3. [DASH-80](../work/archived/DASH-80-widget-session-boundary.md) — Pilot a push session without the dashboard. Preserve the real browser and the separate request protocol.
 4. [DASH-82](../work/active/DASH-82-security-response-order.md) — Reproduce overlapping Security replies before considering a product change.
 5. [DASH-84](../work/active/DASH-84-widget-exchange-evidence.md) — Separate routing evidence from authorization and contact.
 6. [DASH-88](../work/active/DASH-88-widget-browser-refusals.md) — Strengthen refusal controls where silence can pass for the wrong reason.
@@ -130,3 +130,44 @@ dashboard process](../../scripts/browser-fixture.mjs#L27). The ledger's
 It does not measure server restarts or time spent initializing the application.
 [DASH-90](../work/archived/DASH-90-running-board.md) measured [fresh startup and reuse](application-freshness.md). Keep cheap isolation. Investigate expensive initialization for
 opportunities to improve startup or reuse the running application.
+
+## First three cards
+
+December 22, 2026 · Follow-up to the original ledger after [asset reuse](application-freshness.md#follow-up-on-sharing-assets)
+
+**Ten fewer board starts, with stronger evidence for two refusals.**
+The display now actively asks for a channel. The blocked widget fetch must
+produce a browser policy violation naming both the directive and the URL.
+A silent frame or generic network error cannot satisfy those checks.
+
+| Change                                                                                                            | Widget cases | Board starts |
+| ----------------------------------------------------------------------------------------------------------------- | -----------: | -----------: |
+| Original six files at the start of this batch                                                                     |          121 |          135 |
+| [78](../work/archived/DASH-78-display-channel.md) reuses the pinned display                                       |          121 |          135 |
+| [79](../work/archived/DASH-79-widget-duplicate-launches.md) combines controls and reads a fixture through the API |          117 |          131 |
+| [80](../work/archived/DASH-80-widget-session-boundary.md) moves six variations to packaged frames                 |          117 |          125 |
+
+These are source counts on passing paths. Remote panels went from 31 to
+24 board starts and publisher pages from 29 to 26. Each moved case still
+opens an API document and mounts a fresh session. The policy refusals stop
+before module execution. The other four use the real packaged frame.
+One in-memory Vite build serves the session cases. Selecting only service
+cases no longer triggers that build.
+
+On the same packaged build at 5b2718a, one Docker Playwright worker ran
+remote-panel and widget-requests together. Before, 48 passed in 19.9 s.
+After, 46 passed in 16.7 s, including two consolidations from 79. The six
+moved cases alone give a closer comparison, including the first lazy build
+in the new case timings.
+
+| Ledger IDs                            |   Original ms | Packaged session ms |
+| ------------------------------------- | ------------: | ------------------: |
+| 2, 3, 18 · policy and module refusals | 528, 831, 318 |        153, 86, 111 |
+| 25, 27, 28 · connection grants        | 393, 324, 355 |       150, 172, 140 |
+| Summed case durations                 |          2749 |                 812 |
+
+Host load varied. These focused runs establish the workload reduction and
+give a local estimate of its effect. The full gate runs concurrent workers.
+Keep the next review focused on overlapping Security responses (82), then
+exchange evidence (84) and browser refusals (88). Use the same session
+fixture for queued readings (86) before considering a new interface.
