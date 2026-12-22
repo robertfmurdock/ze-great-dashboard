@@ -9,7 +9,7 @@ review: allowlist
 ## Outcome
 
 A team looking at a wall display can distinguish “Pairs unavailable” from
-“No pairs” while an operator connects a credential. Today the viewer sees
+“No pairs” while an operator connects a credential. Previously the viewer saw
 “Page approval unconfirmed” even with an exact grant
 ([#123](https://github.com/robertfmurdock/ze-great-dashboard/issues/123)).
 Let the page explain the impact in its own terms. Keep Dashboard’s
@@ -26,9 +26,8 @@ paired. Only the publisher controls what the page draws. The
 extends the original renderer model while keeping credentials server-side.
 No knowledge of pairs belongs in Dashboard.
 
-**Decision for RoB before implementation.** Should an exact request grant
-continue to authorize publisher contact when the named bearer disappears?
-Recommend yes. Operators can rotate a secret without changing which page
+**RoB approved on 2026-12-21.** An exact request grant continues to authorize
+publisher contact when the named bearer disappears. Operators can rotate a secret without changing which page
 they trust. The cost is real even with zero proxy calls upstream. A browser
 that previously stopped will contact the publisher, which can observe the
 viewer’s network address, use publisher sessions and run its own code.
@@ -38,8 +37,8 @@ board. Removing a secret cannot recall running code or data already delivered.
 ## Feature flow
 
 For a credentialed page and an authorized viewer with preview enabled, the
-[allowlist](../../../packages/server/src/allowlist.ts) currently drops the
-grant before checking the page origin. Separate the two decisions there.
+[allowlist](../../../packages/server/src/allowlist.ts) checks the origin before
+filtering approved bindings for data access. Only page approval uses the wider set.
 
 ```mermaid
 flowchart TD
@@ -67,8 +66,8 @@ shared permissions list could falsely report “Server bearer attached.”
 
 - Start with a working packaged page on a controlled publisher origin.
   Remove only its bearer entry. On current code demonstrate the missing
-  iframe. The [existing board test](../../../packages/server/test/widget-request.test.ts#L876)
-  deliberately expects that outcome. Change the request expectation while
+  iframe. The [existing board test](../../../packages/server/test/widget-request.test.ts#L921)
+  previously expected that outcome. Change the request expectation while
   preserving the independent display approval.
 - Verify the real frame handshake, a failed exchange, readable unavailable
   text and Dashboard’s own failure indication. Check Security details on an
@@ -91,12 +90,39 @@ shared permissions list could falsely report “Server bearer attached.”
 allowlist review required.** Keep the same build and switch. With preview
 off, reject request panels and prevent execution. With
 `ENABLE_PRERELEASE_FEATURES=true`, prove the cases above. No new settings,
-services or consumer changes required. [DASH-24](DASH-24-graduate-request-widgets.md)
+services or consumer changes required. [DASH-24](../active/DASH-24-graduate-request-widgets.md)
 owns the separate decision to support this behavior.
 
-## Plan
+## Result
 
-After RoB reviews the contact decision, deliver one slice covering the
-allowlist, regression tests and operator guidance on revocation. Compare
-the baseline and revised panel at compact and wall sizes with missing,
-rejected and working credentials. Use fixture origins throughout.
+Delivered for preview. [Operator guidance](../../board-configuration.md#approve-a-publisher-page)
+covers revocation. Human allowlist review remains required before release.
+
+## Closeout review
+
+### Test walkthrough
+
+- [Missing bearer](../../../packages/server/test/widget-request.test.ts#L921)
+  failed on prior code with only the bearer removed. Display approval stays independent.
+  [Grant variations](../../../packages/server/test/widget-request.test.ts#L780)
+  check board approval and direct POST refusals with zero fetches. The
+  [authenticated checks](../../../packages/server/test/widget-request.test.ts#L813)
+  cover inherited keys and the Security response used for access disclosure.
+- [Missing bearer lets the page explain denied history](../../../e2e/widget-upgrades.spec.ts#L563)
+  reproduced the absent iframe in the package. Hosted fixtures share a bearer map,
+  so the second host uses the same release with an absent credential name.
+  The page now receives failure on 403. [History recovery](../../../e2e/widget-upgrades.spec.ts#L580)
+  checks the same frame through rejection and success. The [fixture](../../../scripts/incident-fixture.mjs#L150)
+  records both replies only after matching endpoint, query and bearer.
+- [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades.spec.ts#L720)
+  covers the shared browser refusal once. The following HTML and policy cases
+  retain independent verification. Grant variants run at the server boundary.
+
+### Whole-change review
+
+At 1024×576 and 1920×1080 the baseline approval warning gave way to readable
+“History unavailable” alongside Dashboard’s “Request failed” and “No response yet”.
+Rejection and success looked unchanged. Only success showed a response age.
+The existing [request session](../../../packages/client/src/WidgetRequestPanel.tsx)
+already owns that evidence. Keeping disclosure, image permission and calls on
+the filtered set avoids a second credential decision in the browser.

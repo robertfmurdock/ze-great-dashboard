@@ -558,7 +558,49 @@ test.describe('publisher pages', () => {
   test.beforeEach(() => {
     writeFileSync(file('mode'), '')
     writeFileSync(file('transfers'), '')
+    writeFileSync(file('history-responses'), '')
   })
+  test('missing bearer lets the page explain denied history', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        await page.goto(new URL('/boards/v1', baseURL?.replace('preview.', 'avatars.')).href)
+        await show(page).waitFor()
+        return { reply: page.waitForResponse('**/api/widget/v1/page') }
+      },
+      exercise: () => show(page).click(),
+      verify: async (_, context) => {
+        expect((await context.reply).status()).toBe(403)
+        await expect(history(page).getByRole('status')).toHaveText('⚠ History unavailable')
+        const panel = page.locator('#panel-page')
+        await expect(panel).toContainText('⚠ Request failed')
+        await expect(panel).toContainText('No response yet')
+        expect(readFileSync(file('history-responses'), 'utf8')).toBe('')
+      },
+    }))
+  test('history recovers in the same page after upstream rejection', ({ page }) =>
+    mint({
+      setup: async () => {
+        writeFileSync(file('mode'), 'reject-history')
+        await openBoard(page, 'v1')
+        await show(page).click()
+        await history(page).getByText('⚠ History unavailable').waitFor()
+        const panel = page.locator('#panel-page')
+        const before = await panel.innerText()
+        const frame = page.frames().find((f) => f.url().endsWith('/pages/v1.html'))
+        writeFileSync(file('mode'), '')
+        return { panel, before, frame }
+      },
+      exercise: () => show(page).click(),
+      verify: async (_, { panel, before, frame }) => {
+        expect(before).toContain('Request failed')
+        expect(before).toContain('No response yet')
+        await expect(history(page).getByRole('status')).toHaveText('1 · 3 · 2')
+        expect(frame?.isDetached()).toBe(false)
+        await expect(panel).toContainText('Response just now')
+        await expect(panel).not.toContainText('Request failed')
+        expect(readFileSync(file('history-responses'), 'utf8')).toBe('401\n200\n')
+      },
+    }))
   for (const [version, result, chart] of [
     ['v1', '1 · 3 · 2', 0],
     ['v2', '2026-12-17 ▮▮▮', 1],

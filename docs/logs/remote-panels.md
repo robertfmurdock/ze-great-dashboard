@@ -1288,3 +1288,13 @@ approval for every request grant. A server's network location can itself confer
 access. Resolving a unique binding before checking the bearer prevents removal
 of a secret from selecting a second, anonymous grant. The viewer cannot choose
 the mode. Page origin approval remains independent.
+
+## 2026-12-21 — Request page approval during credential rotation
+
+RoB approved continued publisher contact for an exact preview request grant
+in [DASH-48](../work/archived/DASH-48-request-page-without-bearer.md).
+An absent bearer previously hid the publisher’s explanation of unavailable
+data. Keeping page approval separate means the publisher can observe viewers
+and use its sessions during rotation. Operators must withdraw the grant,
+restart instances and reload boards to stop new loads. Proxy access and
+Security disclosure still require the named bearer for credentialed grants.

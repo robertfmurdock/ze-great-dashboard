@@ -187,7 +187,11 @@ function boardConfiguration(deployment, origin, incidents) {
     avatars: {
       sources,
       security: 'unsecured',
-      boards: { avatars: incidents.boards.team, team: incidents.boards.team },
+      boards: {
+        avatars: incidents.boards.team,
+        team: incidents.boards.team,
+        v1: incidents.boards.v1,
+      },
     },
     preview: {
       sources,

@@ -753,13 +753,7 @@ describe('publisher page authority', () => {
     )
   for (const [name, grant, call] of [
     ['missing publisher', { page_origin: undefined }, {}],
-    ['different approved origin', { page_origin: 'https://other.test' }, {}],
     ['old tab', {}, { integrity: pageFixture(pageRelease('old')).call.integrity }],
-    [
-      'new release under old grant',
-      { integrity: pageFixture(pageRelease('old')).grant.integrity },
-      {},
-    ],
     ['endpoint', {}, { endpoint: `${endpoint}/other` }],
     ['resource', {}, { resource: 'orders' }],
   ] as const)
@@ -780,14 +774,65 @@ describe('publisher page authority', () => {
         },
       }),
     )
+  const page = pageFixture()
+  const grant = page.grant
+  for (const [name, grants] of [
+    ['withdrawn', []],
+    ['duplicate', [grant, grant]],
+    ['conflicting', [grant, { ...grant, credential: 'missing' }]],
+    ['wrong origin', [{ ...grant, page_origin: 'https://other.test' }]],
+    ['wrong pin', [{ ...grant, integrity: digest('other') }]],
+    ['wrong endpoint', [{ ...grant, endpoint: `${endpoint}/other` }]],
+    ['wrong resource', [{ ...grant, resource: 'orders' }]],
+  ] as const) {
+    test(
+      `${name} grant withholds page approval`,
+      mint({
+        setup: () => server(page, undefined, { grants: [...grants] }),
+        exercise: ({ app }) => app.request('/api/boards/ops'),
+        verify: async (response) => {
+          const { panels } = await response.json()
+          expect(panels[0].request_widget.pageApproved).not.toBe(true)
+        },
+      }),
+    )
+    test(
+      `${name} grant blocks an open tab`,
+      mint({
+        setup: () => server(page, undefined, { grants: [...grants] }),
+        exercise: ({ send }) => send(),
+        verify: ({ status }, { fetcher }) => {
+          expect(status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  }
+  for (const credential of ['missing', 'constructor']) {
+    test(
+      `denies direct page POST without own bearer ${credential}`,
+      mint({
+        setup: () =>
+          server(page, undefined, { protectedBoard: true, grants: [{ ...grant, credential }] }),
+        exercise: ({ send }) => send(page.call, viewer),
+        verify: ({ status }, { fetcher }) => {
+          expect(status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  }
   test(
-    'withdrawal blocks an open tab',
+    'Security omits data access for a page without its bearer',
     mint({
-      setup: () => server(pageFixture(), undefined, { grants: [] }),
-      exercise: ({ send }) => send(),
-      verify: ({ status }, { fetcher }) => {
-        expect(status).toBe(403)
-        expect(fetcher).not.toHaveBeenCalled()
+      setup: () =>
+        server(page, undefined, {
+          protectedBoard: true,
+          grants: [{ ...grant, credential: 'missing' }],
+        }),
+      exercise: ({ security }) => security(),
+      verify: async (response) => {
+        expect((await response.json()).widgetRequests).toEqual([])
       },
     }),
   )
@@ -873,7 +918,7 @@ describe('display-only authority', () => {
     ['changed origin', { change: { url: 'https://elsewhere.example.org/v1.html' } }, false, true],
     ['withdrawal', { withdraw: true }, false, true],
     ['duplicate', { duplicate: true }, false, true],
-    ['missing bearer', { bearer: false }, true, false],
+    ['missing bearer', { bearer: false }, true, true],
   ] as const)
     test(
       name,

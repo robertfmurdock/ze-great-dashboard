@@ -275,6 +275,9 @@ sharing. Preview application HTML refuses framing. RoB approved the page
 allowlist, publisher trust model, framing policy and packaged evidence for
 incubation on 2026-12-18. The administrator and board author opt in.
 Individual viewers receive no consent prompt.
+Under [DASH-48](work/archived/DASH-48-request-page-without-bearer.md),
+an approved page can still load without its named bearer. Dashboard denies
+the POST locally and shows the failure outside the frame.
 [Board warnings](work/archived/DASH-37-publisher-page-guidance.md) distinguish
 a page sharing Dashboard’s origin from a page without confirmed approval.
 

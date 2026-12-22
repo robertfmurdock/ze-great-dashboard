@@ -154,6 +154,9 @@ basicConstraints=critical,CA:TRUE
       body?.query ===
         'query History($service: String!) { incidentDays(service: $service) { date count } }'
     ) {
+      const reject = (await readFile(join(directory, 'mode'), 'utf8')) === 'reject-history'
+      appendFileSync(join(directory, 'history-responses'), reject ? '401\n' : '200\n')
+      if (reject) return res.writeHead(401).end()
       res.writeHead(200, { 'content-type': 'application/json' }).end(
         JSON.stringify({
           data: {
@@ -257,13 +260,18 @@ basicConstraints=critical,CA:TRUE
     { ...grant, endpoint },
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
+  const releases = packages.releases(endpoint, grant, grants, provider)
+  const history = grants.find((g) => g.integrity === releases.v1.panels[0].request_widget.integrity)
   return {
     source,
     pipeline,
     widget,
     readingGrants: JSON.stringify([{ type: pipeline.type, source, widget }]),
-    boards: { ...packages.releases(endpoint, grant, grants, provider), team },
-    avatarGrants: JSON.stringify([{ ...directoryGrant, images_integrity: integrity }]),
+    boards: { ...releases, team },
+    avatarGrants: JSON.stringify([
+      { ...directoryGrant, images_integrity: integrity },
+      { ...history, credential: 'missing' },
+    ]),
     panels,
     grants: JSON.stringify(grants),
     dockerArgs: [

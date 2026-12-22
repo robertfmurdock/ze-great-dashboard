@@ -292,7 +292,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     if (matches.length === 1) return matches[0]
   }
   const bearers = widgetBearers(settings.bearers)
-  const permissions = Object.entries(config?.boards ?? {}).flatMap(([board, definition]) =>
+  const approvedBindings = Object.entries(config?.boards ?? {}).flatMap(([board, definition]) =>
     definition.panels.flatMap((panel) => {
       const binding = panel.request_widget
       if (
@@ -306,7 +306,6 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
       if (!grant || matches.length !== 1) return []
-      if ('credential' in grant && !Object.hasOwn(bearers, grant.credential)) return []
       const pageOrigin =
         manifest.widget.mode === 'page' ? new URL(manifest.widget.url).origin : undefined
       if (grant.page_origin !== pageOrigin) return []
@@ -315,6 +314,9 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         (grant.images_integrity === binding.integrity ? manifest.images.origins : [])
       return [{ board, panel: panel.id, grant, imageOrigins, widget: manifest.widget }]
     }),
+  )
+  const permissions = approvedBindings.filter(
+    ({ grant }) => 'anonymous' in grant || Object.hasOwn(bearers, grant.credential),
   )
   function disclose(board: string) {
     return permissions
@@ -358,7 +360,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     return { url: grant.endpoint, token, body: call.body }
   }
   function pageApproved(board: string, panel: string) {
-    return permissions.some(
+    return approvedBindings.some(
       (permission) =>
         permission.board === board &&
         permission.panel === panel &&

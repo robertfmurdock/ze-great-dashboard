@@ -829,6 +829,13 @@ and request limits below apply equally to pages.
    download. The navigation may load different bytes, and dependencies and
    response headers can change. Budget for two cold HTML transfers.
 
+**A missing bearer still lets an approved page load.** The publisher can see
+the viewer’s network address, use publisher sessions and run code. Dashboard
+denies the POST with HTTP 403 before contacting the API. The page can explain
+what is unavailable. Dashboard shows **Request failed** and retains the last
+successful response time. To stop new page loads, withdraw the grant, restart
+every instance and reload open boards.
+
 To upgrade, review a fresh versioned URL, pins and grant together. Replace
 the old grant. To roll back, restore the previously reviewed board and
 matching grant after checking that the publisher still deserves access.
@@ -955,7 +962,7 @@ POSTs, replace the credentialed grant with this `WIDGET_GRANTS` array.
 Keep `ENABLE_PRERELEASE_FEATURES=true` and the same viewer approval, including
 explicit public approval on a public board. A page still requires `page_origin`.
 Omit `WIDGET_BEARERS` if no grant uses it. Choose exactly one of `anonymous: true`
-and `credential`. Missing secrets and duplicate matches deny access.
+and `credential`. Missing secrets and duplicate matches deny proxy access.
 
 Dashboard sends the original body without a bearer, viewer cookies or added
 board data. The service sees the server's network address and may trust it.
