@@ -13,7 +13,7 @@ const origin = 'https://widgets.example.org'
 const headers = { 'access-control-allow-origin': '*' }
 
 async function serveExamples(page: Page) {
-  for (const file of ['motion.html', 'motion.mjs']) {
+  for (const file of ['motion.html', 'motion.mjs', 'page-motion.mjs']) {
     await page.route(`${origin}/${file}`, (route) =>
       route.fulfill({ headers, path: `examples/widgets/${file}` }),
     )

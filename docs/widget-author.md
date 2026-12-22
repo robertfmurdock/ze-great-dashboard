@@ -94,22 +94,28 @@ Start still. Run animation only while both the viewer's pause and the live
 to both, preserve position and keep showing new readings and errors while
 paused. Dashboard sends the viewer's choice. Only your code can stop motion.
 
-- **Module** — In `render`, call `onMotionPaused(callback)` if present.
-  It calls back synchronously with the latest boolean, then on changes for
-  the life of the frame. Register before starting animation. If the function
-  is absent, supply a local control.
-- **Page** — Check `typeof data.motionPaused === 'boolean'` on the initial
-  resource message. Even `false` means Dashboard supplies the control. Apply
-  that state immediately, install your message handler and send the string
-  `watch-motion` on the same port. The host replies with `{ motionPaused }`
-  to catch up, then sends changes. Handle repeats and keep matching request
-  replies by ID. If the field is absent, supply a local control and skip
-  the subscription. Display-only pages have no channel.
+Modules receive `onMotionPaused` in `render`. Pages can copy the
+[page helper](../examples/widgets/page-motion.mjs) and call
+`const onMotionPaused = pageMotion(port, initial)` once in the initial
+resource handler. Pass the retained port and the message's `data`.
+Keep matching request replies by ID in your own handler.
 
-Try the [module](../examples/widgets/motion.mjs) alone or serve it alongside
-[the page](../examples/widgets/motion.html). Both send `{}` once and expect
-a reading such as `{"count":4}`. Use the corresponding entry point and
-your own policy when preparing pins and requesting approval.
+When available, call `onMotionPaused(callback)` before starting animation.
+It calls back immediately with the current boolean, then on changes for
+the life of the frame. If the function is absent, supply a local control.
+Display-only pages have no channel.
+
+Try the [module](../examples/widgets/motion.mjs) alone or serve it and
+the helper beside [the page](../examples/widgets/motion.html). Both examples
+send `{}` once and expect a reading such as `{"count":4}`. Use the corresponding
+entry point and your own policy when preparing pins and requesting approval.
+
+If you implement the page protocol directly, check for a boolean
+`motionPaused` in the initial resource message. Even `false` means Dashboard
+supplies the control. Apply it immediately, listen for `{ motionPaused }`
+and send the string `watch-motion` on the same port. The host replays the
+latest state, then sends changes. Ignore repeated values. Skip the
+subscription when the initial field is absent.
 
 ## Request data on demand
 

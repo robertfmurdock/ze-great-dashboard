@@ -5,19 +5,14 @@
 <main></main>
 <script type="module">
   import { render } from './motion.mjs'
+  import { pageMotion } from './page-motion.mjs'
 
   const { port1: port, port2 } = new MessageChannel()
-  port.onmessage = ({ data: { motionPaused } }) => {
-    let notify
-    const onMotionPaused = typeof motionPaused === 'boolean' ? callback => {
-      notify = callback
-      callback(motionPaused)
-      port.postMessage('watch-motion')
-    } : undefined
+  port.onmessage = ({ data: initial }) => {
+    const onMotionPaused = pageMotion(port, initial)
     // This example makes one request.
     const response = Promise.withResolvers()
     port.onmessage = ({ data }) => {
-      if (typeof data.motionPaused === 'boolean') notify?.(data.motionPaused)
       if (data.reply === 1) data.failed ? response.reject() : response.resolve(data.result)
     }
     function request(body) {
