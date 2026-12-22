@@ -1,3 +1,10 @@
+/* Resolve em at the panel before its descendants scale their text. */
+@property --panel-inset {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .panel {
   grid-column: var(--panel-column, span 6);
   grid-row: var(--panel-row, auto);
@@ -8,7 +15,8 @@
   gap: 0.15em;
   min-width: 0;
   min-height: 0;
-  padding: clamp(0.5rem, 0.8vw, var(--gap));
+  --panel-inset: clamp(0.5rem, 0.8vw, var(--gap));
+  padding: var(--panel-inset);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface-raised);
@@ -89,7 +97,7 @@
   grid-column: span 12;
 }
 .density-comfortable {
-  padding: 0.65em;
+  --panel-inset: 0.65em;
   gap: 0.1em;
 }
 .density-comfortable .content {
@@ -97,7 +105,7 @@
 }
 .density-compact {
   min-height: 3.5em;
-  padding: 0.2em;
+  --panel-inset: 0.2em;
   gap: 0;
   line-height: 1.05;
   justify-content: flex-start;
@@ -558,6 +566,23 @@
   }
 }
 
+.panel[data-widget]:has(.content > iframe) {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.panel[data-widget] .content:has(> iframe) {
+  --outset: calc(-1 * var(--panel-inset));
+  margin: 0 var(--outset) var(--outset);
+  padding-inline: var(--panel-inset);
+}
+.panel[data-widget] .content > iframe {
+  margin: 0 var(--outset);
+  width: auto;
+  max-width: none;
+  border-radius: 0;
+  justify-self: stretch;
+}
+
 .panel[data-widget] .content {
   flex-flow: column nowrap;
   align-items: stretch;
@@ -600,6 +625,5 @@
     align-self: stretch;
     height: 100%;
     min-height: 0;
-    margin: 0;
   }
 }

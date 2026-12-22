@@ -19,15 +19,17 @@ export async function expectWidgetSpace(panel: Locator, reading: Locator) {
     return {
       height: rect.height,
       width: rect.width,
-      available: content.getBoundingClientRect().width,
+      available: node.clientWidth,
+      bottom: node.getBoundingClientRect().top + node.clientTop + node.clientHeight - rect.bottom,
       scroll: content.scrollHeight - content.clientHeight,
-      unobstructed: [rect.left + 10, rect.right - 10].every(
-        (x) => document.elementFromPoint(x, rect.bottom - 10) === frame,
+      unobstructed: [rect.left + 0.5, rect.right - 0.5].every(
+        (x) => document.elementFromPoint(x, rect.bottom - 0.5) === frame,
       ),
     }
   })
   expect(geometry.height).toBeGreaterThan(97)
   expect(geometry.width).toBe(geometry.available)
+  expect(Math.abs(geometry.bottom)).toBeLessThan(1)
   expect(geometry.scroll).toBe(0)
   expect(geometry.unobstructed).toBe(true)
   await expect(reading).toBeInViewport({ ratio: 1 })

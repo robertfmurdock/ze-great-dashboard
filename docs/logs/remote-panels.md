@@ -1351,3 +1351,12 @@ a single line of signal evidence was shorter than the absolute source target.
 The target overlapped the frame by five pixels even with the notice clear
 of it. Reserve height for linked headers and check the top edge as well as
 the bottom reading. Display pages have no source action and keep the space.
+
+## 2026-12-22 — Widget body corners
+
+[DASH-56](../work/archived/DASH-56-widget-body-edges.md) found that
+rounded clipping cut into focus rings even when the whole control fit
+inside the frame. Square the two lower panel corners for full-panel
+widgets so publishers can use the last pixel without guessing a host
+radius. Keep the header inset resolved at panel font size because
+container queries can independently scale its children.

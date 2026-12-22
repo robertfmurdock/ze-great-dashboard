@@ -42,7 +42,7 @@ even if the iframe grows. Record any size where warnings need more room.
 ## Delivery
 
 `[patch]` for header layout within existing grants and preview modes.
-Keep the current body insets for comparison unless [DASH-56](../active/DASH-56-widget-body-edges.md)
+Keep the current body insets for comparison unless [DASH-56](DASH-56-widget-body-edges.md)
 has already changed them.
 
 ## Plan
