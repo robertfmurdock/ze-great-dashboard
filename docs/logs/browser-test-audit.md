@@ -410,3 +410,40 @@ elapsed gain did not repeat on this runner.
 
 [DASH-92](../work/active/DASH-92-browser-preparation.md) stays open for
 a second clean-runner sample before choosing a preparation change.
+
+## Local installed test plan
+
+The local gate took 57.6s. After 1.9s of package builds, the browser stage
+occupied the remaining 55.7s. Its installed child ran 24 cases serially in
+16.3s before the parallel main child ran 222 in 24.2s. A second saved here
+can come straight off the local wait.
+
+| Installed group  | Cases | Summed JUnit seconds in that run |
+| ---------------- | ----: | -------------------------------: |
+| Browser delivery |    11 |                             9.39 |
+| Preview          |     5 |                             3.35 |
+| Starter          |     3 |                             1.74 |
+| Without Chromium |     5 |                             0.93 |
+
+Delivery alone ranged from 9.4s to 11.9s across three local samples.
+The five cases already avoiding Chromium cost about a second combined.
+Leave those alone. Installed JUnit points to Testmints events under the
+deleted temporary consumer. The 0.89s difference between summed cases
+and child elapsed time cannot explain where the cases spend their time.
+
+Work sequentially in this order, revisiting priority after measurement.
+
+1. [DASH-101](../work/active/DASH-101-installed-timings.md) recovers phase
+   timings and ranks the costs inside installed cases.
+2. [DASH-102](../work/active/DASH-102-preview-request.md) tries one preview
+   round trip for resource selection and request fidelity.
+3. [DASH-103](../work/active/DASH-103-private-poll.md) tries one private
+   delivery through refresh, checking bearer isolation throughout.
+4. [DASH-104](../work/active/DASH-104-installed-assets.md) tests immutable
+   asset reuse only if repeated eligible requests explain appreciable time.
+   Move it up if transfers dominate.
+
+Use the existing installed command with current packages for focused comparisons.
+Filtered main Playwright runs omit installed. Compare like workloads at the
+same worker count and report both installed and full local gate elapsed time.
+Keep fresh mutable state. No new suite, extra default run or CI tuning.
