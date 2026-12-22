@@ -12,6 +12,8 @@ import { incidentFixture } from './incident-fixture.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostnames = {
+  'page-fixed': 'page-fixed.dashboard.test',
+  'page-restored': 'page-restored.dashboard.test',
   fixed: 'fixed.dashboard.test',
   restored: 'restored.dashboard.test',
   public: 'public.dashboard.test',
@@ -50,6 +52,8 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     incidents = await incidentFixture(directory, assets.dockerOrigin)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
+      'page-fixed': 'build',
+      'page-restored': 'build',
       fixed: 'build',
       restored: 'build',
       public: 'build',
@@ -302,7 +306,7 @@ async function startAssets(getIncidents) {
         .end(JSON.stringify({ version: '2026.11.13' }))
       return
     }
-    const yaml = /^\/([a-z0-9]+)\.yaml$/.exec(url.pathname)
+    const yaml = /^\/([a-z0-9-]+)\.yaml$/.exec(url.pathname)
     if (yaml) {
       const config = boardConfiguration(yaml[1], origin, getIncidents())
       if (config)

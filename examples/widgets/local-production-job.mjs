@@ -7,7 +7,7 @@ import { buffer } from 'node:stream/consumers'
 import { stringify } from 'yaml'
 import { productionJob } from './production-release.mjs'
 
-export function localProductionJob(directory, origin, ca) {
+export function localProductionJob(directory, { origin, ca, endpoint, trustedPageOrigin }) {
   const read = async (name) => JSON.parse(await readFile(join(directory, name), 'utf8'))
   const job = productionJob({
     directory,
@@ -18,7 +18,8 @@ export function localProductionJob(directory, origin, ca) {
         trustFutureReleases: true,
         origin,
         widget: 'incidents',
-        endpoint: `${origin}/graphql`,
+        endpoint,
+        ...(trustedPageOrigin === undefined ? {} : { trustedPageOrigin }),
         resource: 'checkout',
         credential: 'feed',
         approval: 'public',

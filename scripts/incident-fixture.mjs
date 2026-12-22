@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
 import { appendFileSync, readFileSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { join } from 'node:path'
 import { json } from 'node:stream/consumers'
@@ -87,6 +87,18 @@ basicConstraints=critical,CA:TRUE
       })}\n`,
     )
   const alternate = createServer(tls, (req, res) => {
+    if (req.url.startsWith('/incidents/')) {
+      if (redirect && req.url === '/incidents/2/index.html')
+        return res.writeHead(302, { location: '/incidents/2/index.html?mirror' }).end()
+      const file = files.get(provider + req.url)
+      return res
+        .writeHead(file ? 200 : 404, {
+          'access-control-allow-origin': '*',
+          'cache-control': 'no-store',
+          'content-type': req.url.endsWith('.html') ? 'text/html' : 'text/plain',
+        })
+        .end(file)
+    }
     if (!req.url.startsWith('/avatar')) return packages.serve(req, res, origin)
     record(req)
     if (req.url === '/avatar/redirect')
@@ -293,16 +305,24 @@ basicConstraints=critical,CA:TRUE
   ]
   let production
   try {
-    production = await productionDeployments({
-      directory,
-      origin,
-      ca: tls.cert,
-      assets,
-      files,
-      redirectEntry: (value) => {
-        redirect = value
-      },
-    })
+    async function releases(kind, publisher) {
+      const destination = join(directory, kind)
+      await mkdir(destination)
+      return productionDeployments({
+        directory: destination,
+        publisher: { ca: tls.cert, endpoint, ...publisher },
+        kind,
+        assets,
+        files,
+        redirectEntry: (value) => {
+          redirect = value
+        },
+      })
+    }
+    production = {
+      ...(await releases('module', { origin })),
+      ...(await releases('page', { origin: provider, trustedPageOrigin: provider })),
+    }
   } catch (error) {
     server.close()
     alternate.close()

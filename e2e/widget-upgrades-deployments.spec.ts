@@ -370,8 +370,10 @@ test.describe('display-only publisher', () => {
       }))
 })
 
-test.describe('administrator-approved module releases', () => {
+test.describe('administrator-approved releases', () => {
   for (const [from, to, before, after] of [
+    ['page-restored', 'page-fixed', 'No incidents', 'Incident feed incomplete'],
+    ['page-fixed', 'page-restored', 'Incident feed incomplete', 'No incidents'],
     ['restored', 'fixed', 'No incidents', 'Incident feed incomplete'],
     ['fixed', 'restored', 'Incident feed incomplete', 'No incidents'],
   ] as const) {

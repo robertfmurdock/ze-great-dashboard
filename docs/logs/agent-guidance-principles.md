@@ -1055,3 +1055,15 @@ set the limit for future administrator delegation of page releases.
 > Allow a future opt-in design only when the administrator trusts every deployer on the dedicated origin with the full reply
 
 Promoted to [Widgets](../agents/widgets.md).
+
+### Request page releases · December 22, 2026
+
+For [DASH-134](../work/archived/DASH-134-page-job-design.md), RoB reviewed
+a module-only default for the protected job. Setting `trustedPageOrigin`
+selects page-only releases from that matching dedicated publisher origin,
+separate from the API. The administrator must trust all deployers on the
+origin with the full reply.
+
+> Approve this contract for the preview example
+
+Promoted to the [widget guide](../agents/widgets.md).

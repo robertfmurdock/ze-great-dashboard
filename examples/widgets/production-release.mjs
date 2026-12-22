@@ -19,6 +19,9 @@ export function productionJob({ directory, administrator, production, artifact }
       throw Error('Production widget releases disabled')
     const { origin, widget, endpoint, resource, credential, auth, approval, policyPin } = policy
     widgetOriginSchema.parse(origin)
+    const page = Object.hasOwn(policy, 'trustedPageOrigin')
+    if (page && (policy.trustedPageOrigin !== origin || new URL(endpoint).origin === origin))
+      throw Error('Require the approved page origin separate from the API')
     if (
       typeof widget !== 'string' ||
       !/^[a-z][a-z0-9-]*$/.test(widget) ||
@@ -36,14 +39,23 @@ export function productionJob({ directory, administrator, production, artifact }
     const manifest = await artifact(`${base}manifest.json`)
     if (typeof manifest !== 'string' || pin(manifest) !== integrity)
       throw Error('Manifest mismatch')
+    const approvedMode = page ? 'page' : undefined
     const pkg = readWidgetManifest(manifest)
-    if (!pkg || pkg.images || pkg.widget.mode || pkg.widget.security_policy.integrity !== policyPin)
+    if (!pkg || pkg.images || pkg.widget.security_policy.integrity !== policyPin)
       throw Error('Unapproved disclosure or package')
     const entry = pkg.widget
-    for (const { url, integrity } of [entry, entry.security_policy, ...(entry.imports ?? [])]) {
-      if (!url.startsWith(base) || !/^[a-zA-Z0-9_-]+\.(mjs|js|txt)$/.test(url.slice(base.length)))
+    if (entry.mode !== approvedMode) throw Error('Unapproved widget mode')
+    async function verify({ url, integrity }, filename) {
+      if (!url.startsWith(base) || !filename.test(url.slice(base.length)))
         throw Error('Outside approved release')
       if (pin(await artifact(url)) !== integrity) throw Error('Artifact mismatch')
+    }
+    if (page) {
+      await verify(entry, /^[a-zA-Z0-9_-]+\.html$/)
+      await verify(entry.security_policy, /^[a-zA-Z0-9_-]+\.txt$/)
+    } else {
+      for (const file of [entry, entry.security_policy, ...(entry.imports ?? [])])
+        await verify(file, /^[a-zA-Z0-9_-]+\.(mjs|js|txt)$/)
     }
     const binding = { integrity, endpoint, resource }
     const board = {
@@ -64,7 +76,9 @@ export function productionJob({ directory, administrator, production, artifact }
       integrity,
       board,
       APPROVED_VIEWER_POLICY: approval,
-      WIDGET_GRANTS: JSON.stringify([{ ...binding, credential }]),
+      WIDGET_GRANTS: JSON.stringify([
+        { ...binding, credential, ...(page ? { page_origin: origin } : {}) },
+      ]),
     }
     if (previous && !isDeepStrictEqual(record, previous)) throw Error('Rollback approval changed')
     // One serialized job per destination. Readers open active.json once per launch.

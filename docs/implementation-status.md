@@ -310,7 +310,10 @@ the host must enforce executable pins and network restrictions.
 
 [DASH-50](work/archived/DASH-50-widget-release-policy.md) records RoB’s approval of the
 [administrator-owned deployment job](widget-production-releases.md) for
-preview request modules. Each release still needs an exact runtime grant.
+preview request modules. [DASH-134](work/archived/DASH-134-page-job-design.md)
+extends the same example to request pages under separate administrator
+approval for the dedicated origin. RoB approved this preview contract on
+2026-12-22. Each release still needs an exact runtime grant.
 The [local walkthrough](widget-production-releases.md#try-the-workflow-locally)
 launches packaged candidates from a synthetic promotion and a saved release.
 [Warm reload checks](work/archived/DASH-53-widget-release-caching.md) cover code

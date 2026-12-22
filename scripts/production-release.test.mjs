@@ -8,13 +8,13 @@ import { describe, test } from 'vitest'
 import { widgetAuthorizer } from '../packages/server/src/allowlist.ts'
 import { productionFixture } from './production-fixture.mjs'
 
-async function deployed({ scope }, auth) {
+async function deployed({ scope }, { auth, kind } = {}) {
   const directory = await scope.using(
     'deployment',
     () => mkdtemp(join(tmpdir(), 'release-')),
     (path) => rm(path, { recursive: true, force: true }),
   )
-  const fixture = productionFixture(directory)
+  const fixture = productionFixture(directory, kind)
   Object.assign(fixture.policy, { auth, approval: viewerApproval(auth).approval })
   fixture.publish(1)
   const first = await fixture.job.trigger()
@@ -42,6 +42,168 @@ async function rejected(action) {
   }
   assert.fail('Unexpected deployment')
 }
+
+describe('administrator-approved pages', () => {
+  async function nextPage(context) {
+    const fixture = await deployed(context, { kind: 'page' })
+    fixture.publish(2)
+    return fixture
+  }
+
+  test(
+    'the exact page grant authorizes only the promoted release',
+    mint({
+      setup: nextPage,
+      exercise: ({ job }) => job.trigger(),
+      verify: async (record, { read, first }) => {
+        assert.deepEqual(await read(), record)
+        assert.equal(authorize(record, record.integrity).token, 'fixture')
+        assert.equal(authorize(record, first.integrity), undefined)
+      },
+    }),
+  )
+
+  for (const [name, change, reason] of [
+    [
+      'module approval alone',
+      ({ policy }) => {
+        delete policy.trustedPageOrigin
+      },
+      /Unapproved widget mode/,
+    ],
+    ['module under page approval', (f) => f.publishModule(2), /Unapproved widget mode/],
+    [
+      'missing origin value',
+      ({ policy }) => {
+        policy.trustedPageOrigin = null
+      },
+      /approved page origin/,
+    ],
+    [
+      'another approved origin',
+      ({ policy }) => {
+        policy.trustedPageOrigin = 'https://other.example.org'
+      },
+      /approved page origin/,
+    ],
+    [
+      'API on the page origin',
+      ({ policy }) => {
+        policy.endpoint = `${policy.origin}/graphql`
+      },
+      /separate from the API/,
+    ],
+    [
+      'disabled preview',
+      ({ policy }) => {
+        policy.ENABLE_PRERELEASE_FEATURES = 'false'
+      },
+      /disabled/,
+    ],
+    [
+      'another HTML origin',
+      (f) =>
+        f.publish(2, (p) => {
+          const other = 'https://other.example.org/incidents/2/index.html'
+          f.files.set(other, f.files.get(p.widget.url))
+          p.widget.url = other
+        }),
+      /Outside/,
+    ],
+    [
+      'non-HTML entry',
+      (f) =>
+        f.publish(2, (p, put) => {
+          Object.assign(p.widget, put('entry.mjs', f.files.get(p.widget.url)))
+        }),
+      /Outside/,
+    ],
+    [
+      'non-text policy',
+      (f) =>
+        f.publish(2, (p, put) => {
+          p.widget.security_policy = put('policy.js', f.files.get(p.widget.security_policy.url))
+        }),
+      /Outside/,
+    ],
+    [
+      'changed disclosure',
+      (f) =>
+        f.publish(2, (p) => {
+          p.disclosure = 'summary'
+        }),
+      /Unapproved/,
+    ],
+    [
+      'unreviewed policy',
+      (f) =>
+        f.publish(2, (p, put) => {
+          p.widget.security_policy = put('policy.txt', 'Changed sharing')
+        }),
+      /Unapproved/,
+    ],
+    [
+      'modified HTML',
+      (f) => f.files.set(`${f.policy.origin}/incidents/2/index.html`, 'changed'),
+      /Artifact mismatch/,
+    ],
+    [
+      'modified policy',
+      (f) => f.files.set(`${f.policy.origin}/incidents/2/policy.txt`, 'changed'),
+      /Artifact mismatch/,
+    ],
+  ]) {
+    test(
+      `keeps the active page with ${name}`,
+      mint({
+        setup: async (context) => {
+          const f = await nextPage(context)
+          change(f)
+          return f
+        },
+        exercise: ({ job }) => rejected(job.trigger),
+        verify: async (error, { read, first }) => {
+          assert.match(error.message, reason)
+          assert.deepEqual(await read(), first)
+        },
+      }),
+    )
+  }
+  for (const [name, change, reason] of [
+    ['revoked release', (policy) => policy.revoked.push(1), /Ineligible/],
+    [
+      'different resource',
+      (policy) => {
+        policy.resource = 'orders'
+      },
+      /Rollback/,
+    ],
+    [
+      'withdrawn page approval',
+      (policy) => {
+        delete policy.trustedPageOrigin
+      },
+      /Unapproved widget mode/,
+    ],
+  ]) {
+    test(
+      `refuses page rollback with ${name}`,
+      mint({
+        setup: async (context) => {
+          const f = await nextPage(context)
+          const active = await f.job.trigger()
+          change(f.policy)
+          return { job: f.job, read: f.read, active }
+        },
+        exercise: ({ job }) => rejected(() => job.rollback(1)),
+        verify: async (error, { read, active }) => {
+          assert.match(error.message, reason)
+          assert.deepEqual(await read(), active)
+        },
+      }),
+    )
+  }
+})
 
 describe('protected production job', () => {
   test(
@@ -182,7 +344,7 @@ describe('protected production job', () => {
           audience: 'proxy',
           authorization: { mode: 'subjects', subjects: ['operator'] },
         }
-        const f = await deployed(context, auth)
+        const f = await deployed(context, { auth })
         f.policy.auth = {
           ...auth,
           authorization: { mode: 'subjects', subjects: ['replacement'] },

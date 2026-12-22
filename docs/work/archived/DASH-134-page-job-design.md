@@ -17,7 +17,7 @@ Manual exact approval remains the default.
 
 ## Trust boundary
 
-[RoB’s decision](../archived/DASH-132-page-release-approval.md#result)
+[RoB’s decision](DASH-132-page-release-approval.md#result)
 requires explicit trust in every deployer on the dedicated origin with
 the full reply. Decline delegation where owners require enforced execution
 pins. A module approval alone must still refuse a page. The administrator
@@ -60,17 +60,57 @@ production identity separation and fleet cutover.
 ## Delivery
 
 `[none]` for this plan. `[minor]` for the preview example extension.
-Human review required for the page approval contract.
+RoB approved the page contract for the preview example on 2026-12-22.
 Keep the example under the existing `ENABLE_PRERELEASE_FEATURES`
 switch. No new runtime settings, allowlist changes or separate workflow.
 
 ## Plan
 
-1. Review the page-specific administrator input and refusal cases against
-   the existing module approval.
-2. Extend the example, its tests and the same operator walkthrough together.
+Complete for the [preview walkthrough](../../widget-production-releases.md).
+Graduation still needs owner review of both modes and trust disclosures.
 
 ## Execution log
 
 RoB chose to reuse the protected job. The separate decision is whether
 the administrator trusts the page origin with the reply.
+
+The [page approval decision](../../logs/agent-guidance-principles.md#request-page-releases--december-22-2026)
+kept module-only approval as the default. The original job refused a valid
+page promotion in the exercise phase even with explicit page approval.
+
+## Closeout review
+
+### Test walkthrough
+
+- [The exact page grant authorizes only the promoted release](../../../scripts/production-release.test.mjs#L53)
+  advances one version. The runtime authorizer admits its pin and denies
+  the previous one. [Keeps the active page](../../../scripts/production-release.test.mjs#L66)
+  varies one candidate or approval input per trigger. Each refusal checks
+  its reason and reads the original pair back from disk. Removing origin,
+  mode, filename and digest guards allowed unintended deployments.
+- [Refuses page rollback](../../../scripts/production-release.test.mjs#L171)
+  exercises a revoked release, a resource change and withdrawn page trust
+  separately. Bypassing the archive comparison let the resource change through.
+- The [local walkthrough](../../../scripts/production-walkthrough.mjs)
+  refuses a wrong promotion source and a redirect, then removes the promotion
+  before rollback. [Reloads the page-fixed and page-restored deployments](../../../e2e/widget-upgrades-deployments.spec.ts#L373)
+  waits for the initial message and reloads once per direction. The same
+  synthetic API error changes from “No incidents” to “Incident feed incomplete”
+  and back. Module reload and cache scenarios still pass.
+
+### Whole-change review
+
+The [fixture](../../../scripts/incident-fixture.mjs) uses separate HTTPS
+ports for page publication and API traffic. Both release formats share the
+job, promotion reader, archive and activation code. Separate directories
+prevent immutable versions colliding. Local routing cannot prove production
+identity separation, fleet cutover or exclusive control of the publisher
+origin. The [navigation trial](../../logs/remote-panels.md#which-document-got-the-reply)
+still defines the limit of HTML verification.
+
+## Result
+
+An administrator can approve page-only releases by setting
+`trustedPageOrigin` to the dedicated publisher origin. Omitting it keeps
+module-only behavior. The protected job emits exact grants under existing
+runtime checks. No server authority or deployment default changed.

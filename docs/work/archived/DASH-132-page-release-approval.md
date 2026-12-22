@@ -68,7 +68,7 @@ disabled refusal and enabled deployment evidence.
 
 ## Plan
 
-Review complete. [DASH-134](../active/DASH-134-page-job-design.md)
+Review complete. [DASH-134](DASH-134-page-job-design.md)
 owns the future opt-in design. Keep #124 open.
 
 ## Execution log

@@ -843,7 +843,11 @@ what is unavailable. Dashboard shows **Request failed** and retains the last
 successful response time. To stop new page loads, withdraw the grant, restart
 every instance and reload open boards.
 
-To upgrade, review a fresh versioned URL, pins and grant together. Replace
+To delegate future page releases to a protected job, explicitly
+[approve the dedicated origin for that widget](widget-production-releases.md#choose-which-releases-to-trust).
+A module approval cannot authorize a page.
+
+To upgrade manually, review a fresh versioned URL, pins and grant together. Replace
 the old grant. To roll back, restore the previously reviewed board and
 matching grant after checking that the publisher still deserves access.
 To remove access, withdraw the grant and remove the panel. Restart all
@@ -853,7 +857,7 @@ to remove running pages. Already delivered data cannot be recalled.
 
 ### Approve a widget request
 
-Administrators who trust future releases from one module publisher can
+Administrators who trust future releases for one request widget can
 [issue exact grants during deployment](widget-production-releases.md).
 Manual approval remains the default.
 
