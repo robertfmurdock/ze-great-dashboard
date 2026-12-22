@@ -581,14 +581,21 @@
 }
 
 @container panel (min-width: 38rem) {
-  .panel[data-panel-type="widget-request"] .content:has(> iframe) {
+  .panel[data-widget] .content:has(> iframe) {
     display: grid;
     grid-template-columns: fit-content(45%) 1fr;
-    grid-template-rows: auto minmax(4em, 1fr);
+    grid-template-rows: minmax(var(--widget-header-height, 0px), auto) minmax(4em, 1fr);
     column-gap: 0.7em;
     align-items: baseline;
   }
-  .panel[data-panel-type="widget-request"] .content > iframe {
+  /* Keep the absolute source target and its focus ring above the frame. */
+  .panel[data-widget]:has(.sourceAction) .content {
+    --widget-header-height: 2em;
+  }
+  .panel[data-widget] .content:has(> iframe) > .label {
+    padding-inline-end: 0;
+  }
+  .panel[data-widget] .content > iframe {
     grid-column: 1 / -1;
     align-self: stretch;
     height: 100%;

@@ -6,6 +6,7 @@ import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { parse } from 'yaml'
 import { publicFailureEvidence, stubDashboard } from './client-support'
+import { expectWidgetHeader, expectWidgetSpace, sizeWidget } from './widget-space'
 
 test.use({
   ...publicFailureEvidence,
@@ -261,6 +262,31 @@ test.describe('widget rollback', () => {
     }))
 })
 
+for (const width of [796, 360])
+  test(`signal header leaves most of a ${width}px panel for the widget`, ({ page }) =>
+    mint({
+      setup: async () => {
+        const frame = await fixture(
+          page,
+          probeModule('container.innerHTML = "<output style=color:black>42</output>"'),
+        )
+        await page.goto('/')
+        const panel = page.locator('#panel-latest')
+        const reading = frame.getByRole('status')
+        await reading.waitFor()
+        return { panel, reading }
+      },
+      exercise: ({ panel, reading }) => sizeWidget(panel, reading, width),
+      verify: async (_, { panel, reading }) => {
+        await expectWidgetSpace(panel, reading)
+        const source = await panel.getByRole('link', { name: /View source/ }).boundingBox()
+        const frame = await panel.locator('iframe').boundingBox()
+        if (!source || !frame) throw Error('Missing source or widget')
+        expect(source.y + source.height).toBeLessThanOrEqual(frame.y)
+        const evidence = panel.getByText('✓ Value read')
+        await expectWidgetHeader(panel, evidence, width)
+      },
+    }))
 const showcase = readFileSync('examples/widgets/release.mjs', 'utf8')
 const viewName = 'Unverified widget data'
 const marker = 'evaluated probe'

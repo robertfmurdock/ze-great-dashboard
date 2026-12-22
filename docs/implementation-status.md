@@ -242,6 +242,9 @@ grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
 [DASH-54](work/archived/DASH-54-widget-panel-space.md) keeps request warnings
 above the frame and moves the host and resource into **Details**.
+[DASH-55](work/archived/DASH-55-compact-widget-headers.md) extends the wide
+header to signal widgets and display pages. Long titles and update warnings
+can still need taller panels.
 [DASH-49](work/archived/DASH-49-widget-motion.md) lets cooperating preview request
 modules and pages [follow Pause motion](widget-author.md#follow-pause-motion).
 [DASH-39](work/archived/DASH-39-public-widget-requests.md) adds explicit anonymous

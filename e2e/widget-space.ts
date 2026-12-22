@@ -1,0 +1,43 @@
+import { expect, type Locator } from '@playwright/test'
+
+export async function sizeWidget(panel: Locator, reading: Locator, width: number) {
+  await panel.evaluate((node, width) => {
+    node.style.width = `${width}px`
+    node.style.height = '194px'
+  }, width)
+  await reading.evaluate((node) => {
+    Object.assign(node.style, { position: 'fixed', bottom: '2px', left: '20px' })
+  })
+}
+
+export async function expectWidgetSpace(panel: Locator, reading: Locator) {
+  const geometry = await panel.evaluate((node) => {
+    const content = node.querySelector('[data-panel-content]')
+    const frame = node.querySelector('iframe')
+    if (!content || !frame) throw Error('Missing widget frame')
+    const rect = frame.getBoundingClientRect()
+    return {
+      height: rect.height,
+      width: rect.width,
+      available: content.getBoundingClientRect().width,
+      scroll: content.scrollHeight - content.clientHeight,
+      unobstructed: [rect.left + 10, rect.right - 10].every(
+        (x) => document.elementFromPoint(x, rect.bottom - 10) === frame,
+      ),
+    }
+  })
+  expect(geometry.height).toBeGreaterThan(97)
+  expect(geometry.width).toBe(geometry.available)
+  expect(geometry.scroll).toBe(0)
+  expect(geometry.unobstructed).toBe(true)
+  await expect(reading).toBeInViewport({ ratio: 1 })
+}
+
+export async function expectWidgetHeader(panel: Locator, evidence: Locator, width: number) {
+  await expect(evidence).toBeInViewport({ ratio: 1 })
+  if (width !== 796) return
+  const title = await panel.getByRole('heading').boundingBox()
+  const status = await evidence.boundingBox()
+  if (!title || !status) throw Error('Missing widget header')
+  expect(status.y).toBeLessThan(title.y + title.height)
+}

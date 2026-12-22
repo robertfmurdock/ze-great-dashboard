@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Locator, type Page, test } from '@playwright/test'
+import { expectWidgetHeader, expectWidgetSpace, sizeWidget } from './widget-space'
 
 test.use({
   ...(process.env.PW_UPGRADE_ENDPOINT
@@ -873,40 +874,15 @@ test.describe('publisher pages', () => {
         setup: async () => {
           await page.route('**/api/widget/v1/page', (r) => r.fulfill({ status: 403 }))
           const { panel } = await openHistoryPanel(page)
-          await panel.evaluate((node, width) => {
-            node.style.width = `${width}px`
-            node.style.height = '194px'
-          }, width)
           const reading = history(page).getByRole('status')
-          await reading.evaluate((node) => {
-            Object.assign(node.style, { position: 'fixed', bottom: '2px', left: '20px' })
-          })
+          await sizeWidget(panel, reading, width)
           return { panel, reading }
         },
         exercise: () => show(page).click(),
         verify: async (_, { panel, reading }) => {
           await expect(panel.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
           await expect(reading).toContainText('History unavailable')
-          const geometry = await panel.evaluate((node) => {
-            const content = node.querySelector('[data-panel-content]')
-            const frame = node.querySelector('iframe')
-            if (!content || !frame) throw Error('Missing request frame')
-            const rect = frame.getBoundingClientRect()
-            return {
-              height: rect.height,
-              width: rect.width,
-              available: content.getBoundingClientRect().width,
-              scroll: content.scrollHeight - content.clientHeight,
-              unobstructed: [rect.left + 10, rect.right - 10].every(
-                (x) => document.elementFromPoint(x, rect.bottom - 10) === frame,
-              ),
-            }
-          })
-          expect(geometry.height).toBeGreaterThan(97)
-          expect(geometry.width).toBe(geometry.available)
-          expect(geometry.scroll).toBe(0)
-          expect(geometry.unobstructed).toBe(true)
-          await expect(reading).toBeInViewport({ ratio: 1 })
+          await expectWidgetSpace(panel, reading)
           await expect(panel).not.toContainText(/Page ready|No response yet/)
         },
       }))
@@ -932,6 +908,27 @@ test.describe('display-only publisher', () => {
     writeFileSync(file('transfers'), '')
     writeFileSync(file('pipeline-status'), 'failed')
   })
+  for (const width of [796, 360])
+    test(`display header leaves most of a ${width}px panel for the widget`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.goto('/boards/lobby')
+          const panel = page.locator('#panel-weather')
+          await panel.evaluate((node) => {
+            node.style.gridColumn = '1 / -1'
+            node.style.gridRow = 'auto'
+          })
+          const reading = page.frameLocator('iframe[title="Display for weather"]').getByText(/24°C/)
+          await reading.waitFor()
+          return { panel, reading }
+        },
+        exercise: ({ panel, reading }) => sizeWidget(panel, reading, width),
+        verify: async (_, { panel, reading }) => {
+          await expectWidgetSpace(panel, reading)
+          const evidence = panel.getByText('External display · Content unverified')
+          await expectWidgetHeader(panel, evidence, width)
+        },
+      }))
   const display = 'iframe[title="Display for weather"]'
   for (const width of [1280, 3840])
     test(`weather beside a failed pipeline at ${width}`, ({ page }) =>

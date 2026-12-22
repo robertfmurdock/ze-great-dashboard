@@ -39,7 +39,7 @@ clips them, measure the smallest safe inset and document that tradeoff.
 ## Delivery
 
 `[patch]` for host spacing. No publisher CSS changes or new board setting.
-Keep header composition independent of [DASH-55](DASH-55-compact-widget-headers.md).
+Keep header composition independent of [DASH-55](../archived/DASH-55-compact-widget-headers.md).
 
 ## Plan
 

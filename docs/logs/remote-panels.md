@@ -1343,3 +1343,11 @@ and no-cache, both code requests carried If-None-Match and received 304
 while retained. The same conditional helper request got 404 on withdrawal.
 The no-store statement still fetched unconditionally. This procedure cannot
 shorten freshness already granted to browsers or revoke service access.
+
+## 2026-12-22 — Shared widget headers
+
+[DASH-55](../work/archived/DASH-55-compact-widget-headers.md) found that
+a single line of signal evidence was shorter than the absolute source target.
+The target overlapped the frame by five pixels even with the notice clear
+of it. Reserve height for linked headers and check the top edge as well as
+the bottom reading. Display pages have no source action and keep the space.
