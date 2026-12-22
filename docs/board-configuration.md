@@ -846,6 +846,10 @@ to remove running pages. Already delivered data cannot be recalled.
 
 ### Approve a widget request
 
+Administrators who trust future releases from one module publisher can
+[issue exact grants during deployment](widget-production-releases.md).
+Manual approval remains the default.
+
 Use this incubating panel when a viewer needs to filter a result in place. The
 [incident board](../boards/incidents.yaml) lets the widget query checkout on
 mount and change severity. The [module](../examples/widgets/incidents.mjs),

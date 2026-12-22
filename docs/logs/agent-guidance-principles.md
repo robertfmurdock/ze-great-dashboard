@@ -962,3 +962,10 @@ the deployment goal on 2026-12-22.
 > the example that promoted 50 is a board that is maintained with the widget itself wants to be kept in sync with the widget w/o needing to update admin privs on every deploy, which is pretty reasonable
 
 Recorded on the card. Pending trust review before promotion to widget guidance.
+
+During DASH-50 trust review on 2026-12-22, asked whether to trust a publisher's
+future production releases with the approved response, RoB said
+
+> yeah and that decision should belong with the admin
+
+Promoted both DASH-50 principles to [Widgets](../agents/widgets.md).

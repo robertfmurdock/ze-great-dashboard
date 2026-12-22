@@ -996,3 +996,43 @@ test.describe('display-only publisher', () => {
         },
       }))
 })
+
+test.describe('administrator-approved module releases', () => {
+  for (const [from, to, before, after] of [
+    ['restored', 'fixed', 'No incidents', 'Incident feed incomplete'],
+    ['fixed', 'restored', 'Incident feed incomplete', 'No incidents'],
+  ] as const) {
+    test(`reloads the ${to} deployment with its exact grant`, ({ page, request: proxy }) =>
+      mint({
+        setup: async () => {
+          await page.goto(
+            process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', `${from}.dashboard.test`) +
+              '/boards/requests',
+          )
+          const frame = page.frameLocator('iframe[title="Widget for checkout"]')
+          await frame.getByText(before, { exact: true }).waitFor({ timeout: 12000 })
+          await page.route('**/api/**', async (route) => {
+            const request = route.request()
+            const url = new URL(request.url())
+            const response = await proxy.fetch(
+              process.env.PW_TEST_HTTP_ORIGIN + url.pathname + url.search,
+              {
+                method: request.method(),
+                data: request.postDataBuffer() ?? undefined,
+                headers: { ...request.headers(), host: `${to}.dashboard.test` },
+              },
+            )
+            await route.fulfill({ response })
+          })
+          return frame
+        },
+        exercise: async (frame) => {
+          await page.reload()
+          return frame
+        },
+        verify: async (frame) => {
+          await expect(frame.getByText(after, { exact: true })).toBeVisible()
+        },
+      }))
+  }
+})

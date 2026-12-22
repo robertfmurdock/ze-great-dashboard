@@ -27,8 +27,8 @@ that scope require fresh approval. Secrets stay server-side.
 
 ## Feature flow
 
-Investigate whether an administrator-controlled deployment step can issue
-an exact grant for each verified release while preserving the runtime
+The [protected job](../../../examples/widgets/production-release.mjs) issues
+an exact grant for each verified module release while preserving the runtime
 [allowlist](../../../packages/server/src/allowlist.ts). The ordinary deployer
 must be able to trigger this step without gaining authority to edit policy
 or write arbitrary grants.
@@ -36,12 +36,12 @@ or write arbitrary grants.
 ```mermaid
 flowchart TD
   A[Administrator sets release policy] --> C{Eligible production release?}
-  B[Board and widget deploy together] --> C
+  B[Deployer triggers protected job] --> C
   C -->|Yes| D{Artifacts verified and scope unchanged?}
   C -->|No| E[Keep previous deployment]
   D -->|No| E
-  D -->|Yes| F[Record version and pins with exact board and grant]
-  F --> G[Activate together and serve on reload]
+  D -->|Yes| F[Archive exact board, grant and version]
+  F --> G[Replace active record and launch pair together]
 ```
 
 Resolve the latest eligible release once per deployment. Keep versioned
@@ -70,12 +70,37 @@ changing approval authority. Any new contract starts as `[minor]` behind
 cannot execute, then prove the workflow enabled. RoB reviews the trust
 model and evidence before graduation.
 
-## Plan
+## Closeout review
 
-1. Trace who can write the board, policy and effective grant in a fixture
-   deployment. Show RoB how release identity is established, what a
-   compromised deployer could change and how to return to manual pins.
-   Record whether the existing runtime checks suffice and any operational
-   cost. If authority cannot be separated, bring that gap to review.
-2. After review, exercise the agreed workflow end to end with the fixture
-   and publish operator instructions. No consumer integration is required.
+On 2026-12-22 RoB confirmed the administrator owns the decision to trust
+future releases. [Authority trace](../../logs/deployment-security-posture-log.md#2026-12-22--dash-50-production-release-trust)
+and [operator instructions](../../widget-production-releases.md) cover the
+cost, compromise boundary and return to manual pins. The preview example
+trusts the production reader and issues exact grants outside the server.
+One generated board prevents extra copies of an approved binding. Neither
+the runtime allowlist nor the supported board contract changes.
+
+### Test walkthrough
+
+- [Protected job](../../../scripts/production-release.test.mjs#L44) deploys
+  two versions. A trigger argument cannot select the old one. Faults in
+  approval, origin, disclosure, bytes or archive creation leave the same
+  usable pair. Retained records check unchanged scope and revocation and
+  count production lookups. Removing the preview, opt-in, revocation,
+  viewer, import and rollback checks and accepting a trigger argument
+  exposed ten failures before restoration.
+- Existing [different grant](../../../packages/server/test/widget-request.test.ts#L435)
+  routes check 403 and zero upstream calls for package and scope mismatches.
+- The [publisher](../../../scripts/production-fixture.mjs) generates an
+  incorrect empty state then a visible error for the same response. The
+  [reload scenarios](../../../e2e/widget-upgrades.spec.ts#L1000) route API
+  calls between two packaged startup configurations. The shared shell and
+  frame stay on the original host. This isolates the changing board and
+  proxy grant. Switching the frame origin during setup broke its handshake.
+
+### Plan
+
+Review the example and evidence with RoB before graduation. The operator
+owns CI identity separation, production provenance and the live traffic
+switch. The fixture proves local record replacement and packaged behavior,
+not real deployment permissions or fleet atomicity. No consumer rollout.

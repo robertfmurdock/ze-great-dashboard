@@ -12,6 +12,8 @@ import { incidentFixture } from './incident-fixture.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const hostnames = {
+  fixed: 'fixed.dashboard.test',
+  restored: 'restored.dashboard.test',
   public: 'public.dashboard.test',
   avatars: 'avatars.dashboard.test',
   preview: 'preview.dashboard.test',
@@ -48,6 +50,8 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
     incidents = await incidentFixture(directory)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
+      fixed: 'build',
+      restored: 'build',
       public: 'build',
       avatars: 'build',
       preview: 'build',
@@ -77,6 +81,14 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
               ASSET_PATH: `${assets.dockerOrigin}/${version}`,
               BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
               BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,
+              ...(['fixed', 'restored'].includes(deployment)
+                ? {
+                    BOARD: 'requests',
+                    ENABLE_PRERELEASE_FEATURES: 'true',
+                    WIDGET_GRANTS: incidents.production[deployment].WIDGET_GRANTS,
+                    APPROVED_VIEWER_POLICY: incidents.production[deployment].APPROVED_VIEWER_POLICY,
+                  }
+                : {}),
             },
           ]),
         ),
@@ -184,6 +196,8 @@ function boardConfiguration(deployment, origin, incidents) {
   const sources = { ci: incidents.source }
   const readings = { panels: [{ ...incidents.pipeline, widget: incidents.widget }] }
   const configs = {
+    fixed: incidents.production.fixed.board,
+    restored: incidents.production.restored.board,
     avatars: {
       sources,
       security: 'unsecured',

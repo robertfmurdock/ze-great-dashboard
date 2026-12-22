@@ -21,3 +21,18 @@ adapter capability structural rather than dependent on an early conditional. The
 warning now directly says to take down a publicly reachable, sensitive authless deployment and
 links to the OIDC operator guide, while retaining `security: unsecured` as the explicit route for
 intentionally public boards.
+
+## 2026-12-22 — DASH-50 production release trust
+
+RoB assigned the future-code decision to the administrator. A local probe built
+two incidents versions and passed each through the preview schema and
+widgetAuthorizer with each grant. Only matching pins worked, including on a
+second board copying that binding. The grant identifies a package and scope,
+not its location or provenance. The upgrade fixture writes boards and grants
+together and the AWS composition example accepts a supplied grant. Giving
+either job's inputs to an ordinary deployer would let them choose the code.
+Keep the job, approved board, production source selection and output protected.
+Generate just one reviewed board and pass exact grants to the existing server.
+This costs a separate job identity, immutable artifact retention and a way to
+switch whole deployments. A compromised approved publisher can still read the
+full response and an authorized viewer can submit arbitrary request bodies.

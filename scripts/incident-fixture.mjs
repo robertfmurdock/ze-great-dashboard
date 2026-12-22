@@ -6,6 +6,7 @@ import { createServer } from 'node:https'
 import { join } from 'node:path'
 import { json } from 'node:stream/consumers'
 import { parse } from 'yaml'
+import { productionDeployments } from './production-fixture.mjs'
 import { upgrades } from './widget-upgrades.mjs'
 
 const pipelineToken = 'fixture-pipeline-token'
@@ -99,6 +100,17 @@ basicConstraints=critical,CA:TRUE
       record(req)
       res.writeHead(404).end()
       return
+    }
+    if (req.url.startsWith('/incidents/')) {
+      const file = production.files.get(origin + req.url)
+      if (!file) return res.writeHead(404).end()
+      return res
+        .writeHead(200, {
+          'content-type': req.url.endsWith('.mjs') ? 'text/javascript' : 'text/plain',
+          'access-control-allow-origin': '*',
+          'cache-control': 'public,max-age=31536000,immutable',
+        })
+        .end(file)
     }
     if (packages.serve(req, res, `https://host.docker.internal:${alternate.address().port}`)) return
     if (req.url === '/reading.mjs' || req.url === '/reading.txt') {
@@ -260,12 +272,14 @@ basicConstraints=critical,CA:TRUE
     { ...grant, endpoint },
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
+  const production = await productionDeployments(directory, endpoint)
   const releases = packages.releases(endpoint, grant, grants, provider)
   const history = grants.find((g) => g.integrity === releases.v1.panels[0].request_widget.integrity)
   return {
     source,
     pipeline,
     widget,
+    production,
     readingGrants: JSON.stringify([{ type: pipeline.type, source, widget }]),
     boards: { ...releases, team },
     avatarGrants: JSON.stringify([
