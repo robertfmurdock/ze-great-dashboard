@@ -457,6 +457,29 @@ async function packagedRelease(directory: string, example = 'release') {
 }
 
 test.describe('Security details for external widgets', () => {
+  test('signed-in viewers can inspect request details with the keyboard', ({ page, request }) =>
+    mint({
+      setup: async () => {
+        await serveWidgetDashboard(page, request)
+        const response = await request.get(new URL('/api/boards/requests', dashboardOrigin).href, {
+          headers: { host: publicHost.replace('public.', 'preview.') },
+        })
+        const [panel] = (await response.json()).panels
+        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: { panels: [panel] } }))
+        await page.route(`**/api/boards/${board}/security`, (r) =>
+          r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+        )
+        await page.route('https://widgets.example.org/**', (r) => r.abort())
+        await page.goto(boardUrl)
+        return panel.request_widget
+      },
+      exercise: () => page.getByRole('button', { name: 'Details', exact: true }).press('Enter'),
+      verify: async (_, binding) => {
+        await expect(page.getByText(new URL(binding.endpoint).host, { exact: true })).toBeVisible()
+        await expect(page.locator('code').filter({ hasText: binding.resource })).toBeVisible()
+        await expect(page.getByText(/The widget interprets/)).toBeVisible()
+      },
+    }))
   test('the packaged head commit slot discloses its names-only grant without identities', ({
     page,
     request,

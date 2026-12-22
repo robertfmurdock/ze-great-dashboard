@@ -824,8 +824,9 @@ and request limits below apply equally to pages.
    dashboard top-level. Preserve its response headers. Preview application
    documents refuse framing, including by other dashboards. Allow the page
    origin through any parent frame policy and allow verification downloads.
-4. Restart all instances, reload and select **Show history**. Check **Page
-   ready** and the response age separately. The browser verifies one HTML
+4. Restart all instances, reload and select **Show history**. Check the response age or
+   failure above the page. Open **Details** to verify the source and resource.
+   The browser verifies one HTML
    download. The navigation may load different bytes, and dependencies and
    response headers can change. Budget for two cold HTML transfers.
 
@@ -947,7 +948,8 @@ ENABLE_PRERELEASE_FEATURES=true node packages/core/dist/cli.js validate --board-
    server settings. It does not provision AWS secrets or Compose variables.
 5. Restart the server and reload the board. Forward POST requests to
    `/api/widget/:board/:panel` and preserve the frame route and headers.
-   Inspect the source and response age outside the frame. On OIDC boards,
+   Check the response age above the frame and open **Details** for the source and resource.
+   On OIDC boards,
    **Security** shows the endpoint, grant decision and whether the server
    attaches a bearer. Verify effective permissions at the upstream service.
 

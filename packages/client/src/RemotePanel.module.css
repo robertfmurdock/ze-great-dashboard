@@ -31,6 +31,7 @@
   border-color: currentColor;
 }
 .details {
+  overflow-wrap: anywhere;
   width: min(90vw, 30em);
   color: var(--ink-primary);
   background: var(--surface-raised);

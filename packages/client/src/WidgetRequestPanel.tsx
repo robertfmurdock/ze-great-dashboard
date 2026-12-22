@@ -5,7 +5,7 @@ import {
   readWidgetManifest,
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
@@ -99,7 +99,10 @@ export function WidgetRequestPanel(props: PanelProps) {
   if (warning)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
-        <strong role="alert">⚠ {warning.summary}. See Warnings</strong>
+        <div className={styles.evidence}>
+          <strong role="alert">⚠ {warning.summary}. See Warnings</strong>
+          <RequestDetails binding={binding} />
+        </div>
       </PanelFrame>
     )
   return (
@@ -110,6 +113,26 @@ export function WidgetRequestPanel(props: PanelProps) {
       context={props.requestContext}
       key={JSON.stringify([props.requestContext.env.board, publicWidgetBinding(binding)])}
     />
+  )
+}
+
+function RequestDetails({ binding }: { binding: Binding }) {
+  const id = useId()
+  return (
+    <>
+      <button type="button" className={styles.notice} popoverTarget={id}>
+        Details
+      </button>
+      <div id={id} className={styles.details} popover="auto">
+        Source <strong>{new URL(binding.endpoint).host}</strong>
+        <br />
+        Resource <code>{binding.resource}</code>
+        <p>
+          Dashboard reports request failures and the age of the last response. The widget interprets
+          the response.
+        </p>
+      </div>
+    </>
   )
 }
 
@@ -168,22 +191,21 @@ function RequestSession({
       data={null}
       title={`Widget for ${panel.label ?? panel.id}`}
     >
-      {(frame, failure) => (
+      {(frame, failure, loading) => (
         <PanelFrame panel={panel} busy={false} error={failed || stale || Boolean(failure)}>
           <div className={styles.evidence} aria-live="polite">
-            <strong>
-              {new URL(binding.endpoint).host} · {binding.resource}
-            </strong>
+            {failure && <strong role="alert">⚠ {failure}</strong>}
             {failed && <strong>⚠ Request failed</strong>}
             {stale && <strong>⚠ Exchange stale</strong>}
-            {last === undefined ? (
-              <span>… No response yet</span>
-            ) : (
+            {last === undefined && !failed && !failure && (
+              <span>{loading ? '… Loading widget' : '… No response yet'}</span>
+            )}
+            {last !== undefined && (
               <ObservedAt label="Response" value={new Date(last).toISOString()} />
             )}
-            <span>◇ Widget interpretation</span>
+            <RequestDetails binding={binding} />
           </div>
-          {failure ? <strong role="alert">⚠ {failure}</strong> : frame}
+          {frame}
         </PanelFrame>
       )}
     </WidgetFrame>

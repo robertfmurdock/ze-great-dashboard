@@ -443,7 +443,7 @@ test.describe('packaged incident service', () => {
           await expect(control).toBeInViewport({ ratio: 1 })
           await expect(checkout.getByRole('status')).toBeInViewport({ ratio: 1 })
           await expect(
-            page.locator('#panel-checkout').getByText('◇ Widget interpretation'),
+            page.locator('#panel-checkout').getByRole('button', { name: 'Details' }),
           ).toBeInViewport({ ratio: 1 })
         },
       }))
@@ -490,7 +490,6 @@ test.describe('packaged incident service', () => {
           release.resolve()
         }
         await expect(orders.getByRole('status')).toHaveText('orders stalled')
-        await expect(page.getByText('Widget interpretation', { exact: false })).toHaveCount(2)
       },
     }))
   test('domain error retains full JSON and neutral transport evidence', ({ page }) =>

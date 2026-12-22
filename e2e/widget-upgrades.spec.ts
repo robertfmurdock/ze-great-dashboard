@@ -573,7 +573,7 @@ test.describe('publisher pages', () => {
         await expect(history(page).getByRole('status')).toHaveText('⚠ History unavailable')
         const panel = page.locator('#panel-page')
         await expect(panel).toContainText('⚠ Request failed')
-        await expect(panel).toContainText('No response yet')
+        await expect(panel).not.toContainText('No response yet')
         expect(readFileSync(file('history-responses'), 'utf8')).toBe('')
       },
     }))
@@ -593,7 +593,7 @@ test.describe('publisher pages', () => {
       exercise: () => show(page).click(),
       verify: async (_, { panel, before, frame }) => {
         expect(before).toContain('Request failed')
-        expect(before).toContain('No response yet')
+        expect(before).not.toContain('No response yet')
         await expect(history(page).getByRole('status')).toHaveText('1 · 3 · 2')
         expect(frame?.isDetached()).toBe(false)
         await expect(panel).toContainText('Response just now')
@@ -843,18 +843,73 @@ test.describe('publisher pages', () => {
         await expect(page.getByText(/Widget navigated away/)).toBeVisible()
       },
     }))
-  test('denied request leaves readiness visible', ({ page }) =>
+  async function openHistoryPanel(page: Page) {
+    const resource = 'f64cd872-01cd-4f27-b932-09d763bff158'
+    const host = 'current-pairs.production.services.example.org'
+    await page.route('**/api/boards/v1', async (route) => {
+      const board = await (await route.fetch()).json()
+      const panel = board.panels.find((item: { id: string }) => item.id === 'page')
+
+      Object.assign(panel.request_widget, { resource, endpoint: `https://${host}/query` })
+      await route.fulfill({ json: { panels: [panel] } })
+    })
+    await openBoard(page, 'v1')
+    await show(page).waitFor()
+    return { panel: page.locator('#panel-page'), resource, host }
+  }
+  test('public viewers can inspect the exact request resource with the keyboard', ({ page }) =>
     mint({
-      setup: async () => {
-        await page.route('**/api/widget/v1/page', (r) => r.fulfill({ status: 403 }))
-        await openBoard(page, 'v1')
-      },
-      exercise: () => show(page).click(),
-      verify: async () => {
-        await expect(page.getByText('⚠ Request failed')).toBeVisible()
-        await expect(page.getByText('✓ Page ready')).toBeVisible()
+      setup: () => openHistoryPanel(page),
+      exercise: ({ panel }) => panel.getByRole('button', { name: 'Details' }).press('Enter'),
+      verify: async (_, { panel, resource, host }) => {
+        await expect(panel.getByText(resource, { exact: true })).toBeVisible()
+        await expect(panel.getByText(host, { exact: true })).toBeVisible()
+        await expect(panel.getByText(/The widget interprets/)).toBeVisible()
       },
     }))
+  for (const width of [796, 360])
+    test(`failed first request leaves most of a ${width}px panel for the page`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.route('**/api/widget/v1/page', (r) => r.fulfill({ status: 403 }))
+          const { panel } = await openHistoryPanel(page)
+          await panel.evaluate((node, width) => {
+            node.style.width = `${width}px`
+            node.style.height = '194px'
+          }, width)
+          const reading = history(page).getByRole('status')
+          await reading.evaluate((node) => {
+            Object.assign(node.style, { position: 'fixed', bottom: '2px', left: '20px' })
+          })
+          return { panel, reading }
+        },
+        exercise: () => show(page).click(),
+        verify: async (_, { panel, reading }) => {
+          await expect(panel.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
+          await expect(reading).toContainText('History unavailable')
+          const geometry = await panel.evaluate((node) => {
+            const content = node.querySelector('[data-panel-content]')
+            const frame = node.querySelector('iframe')
+            if (!content || !frame) throw Error('Missing request frame')
+            const rect = frame.getBoundingClientRect()
+            return {
+              height: rect.height,
+              width: rect.width,
+              available: content.getBoundingClientRect().width,
+              scroll: content.scrollHeight - content.clientHeight,
+              unobstructed: [rect.left + 10, rect.right - 10].every(
+                (x) => document.elementFromPoint(x, rect.bottom - 10) === frame,
+              ),
+            }
+          })
+          expect(geometry.height).toBeGreaterThan(97)
+          expect(geometry.width).toBe(geometry.available)
+          expect(geometry.scroll).toBe(0)
+          expect(geometry.unobstructed).toBe(true)
+          await expect(reading).toBeInViewport({ ratio: 1 })
+          await expect(panel).not.toContainText(/Page ready|No response yet/)
+        },
+      }))
   test('an old reply stays visible with a stale warning', ({ page }) =>
     mint({
       setup: async () => {

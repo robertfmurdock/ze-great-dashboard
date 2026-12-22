@@ -62,7 +62,11 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   exchange?: Parameters<typeof startWidget>[3]
   data: T | null
   title: string
-  children: (frame: React.ReactNode, failure: string | undefined) => React.ReactNode
+  children: (
+    frame: React.ReactNode,
+    failure: string | undefined,
+    loading: boolean,
+  ) => React.ReactNode
 }) {
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
   const paused = useContext(MotionPaused)
@@ -87,9 +91,9 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   return children(
     failure ? null : (
       <>
-        {state === 'loading' && <span>… Loading widget</span>}
-        {widget.mode === 'page' && state === 'ready' && (
-          <span>{exchange ? '✓ Page ready' : 'External display · Content unverified'}</span>
+        {!exchange && state === 'loading' && <span>… Loading widget</span>}
+        {widget.mode === 'page' && !exchange && state === 'ready' && (
+          <span>External display · Content unverified</span>
         )}
         <iframe
           ref={frame}
@@ -102,6 +106,7 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
       </>
     ),
     failure,
+    state === 'loading',
   )
 }
 

@@ -579,3 +579,20 @@
     display: inline;
   }
 }
+
+@container panel (min-width: 38rem) {
+  .panel[data-panel-type="widget-request"] .content:has(> iframe) {
+    display: grid;
+    grid-template-columns: fit-content(45%) 1fr;
+    grid-template-rows: auto minmax(4em, 1fr);
+    column-gap: 0.7em;
+    align-items: baseline;
+  }
+  .panel[data-panel-type="widget-request"] .content > iframe {
+    grid-column: 1 / -1;
+    align-self: stretch;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+  }
+}
