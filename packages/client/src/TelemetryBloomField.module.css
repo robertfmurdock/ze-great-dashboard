@@ -7,12 +7,20 @@
 .frontier {
   position: absolute;
   inset: 0 auto 0 0;
-  width: var(--running-progress);
+  width: 100%;
+  transform-origin: left;
+  scale: var(--running-progress) 1;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, currentColor 16%, transparent),
     transparent
   );
+}
+/* Keep the leading edge one pixel wide as the fill scales. */
+.edge {
+  position: absolute;
+  inset: 0;
+  translate: calc(max(1px, var(--running-progress)) - 100%);
   border-right: 1px solid color-mix(in srgb, currentColor 75%, transparent);
 }
 .flare {
@@ -34,11 +42,14 @@
     transparent
   );
 }
-.markerAnchor {
-  width: 0.42em;
+.lane .markerAnchor {
+  left: 0;
+  width: 100%;
   height: 0.25em;
+  translate: var(--running-progress);
 }
 .markerBody {
+  width: 0.42em;
   --phased-marker-travel: -10cqw;
   border-radius: 999px;
   background: currentColor;
@@ -59,12 +70,13 @@
   opacity: 0.8;
 }
 @container running-field (max-width: 40rem) or (max-height: 6rem) {
+  .edge,
   .lanes {
     display: none;
   }
   .frontier {
     width: 0.28em;
-    border-right: 0;
+    scale: none;
     background: currentColor;
   }
 }
@@ -75,6 +87,8 @@
     color-mix(in srgb, currentColor 34%, transparent),
     transparent
   );
+}
+[data-overdue="true"] .edge {
   border-right-color: currentColor;
 }
 [data-overdue="true"] .flare {

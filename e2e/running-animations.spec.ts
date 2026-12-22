@@ -425,17 +425,26 @@ test('Bloom catches up with elapsed time after a wall clock change between polls
       const panel = page.locator('#panel-bloom')
       const progress = () =>
         panel.locator('[data-running-field]').evaluate((field) => {
-          const frontier = field.querySelector('[data-running-part="frontier"]')
-          if (!frontier) throw new Error('Missing Bloom frontier')
-          return frontier.getBoundingClientRect().width / field.getBoundingClientRect().width
+          function bounds(part: string) {
+            const element = field.querySelector(`[data-running-part="${part}"]`)
+            if (!element) throw new Error(`Missing ${part}`)
+            return element.getBoundingClientRect()
+          }
+          const lane = bounds('bloom-lane')
+          return {
+            frontier: bounds('frontier').width / field.getBoundingClientRect().width,
+            marker: (bounds('bloom-marker-anchor').left - lane.left) / lane.width,
+          }
         })
-      await expect.poll(progress).toBeCloseTo(0.21, 2)
+      await expect.poll(progress).toMatchObject({ frontier: expect.closeTo(0.21, 2) })
       return { panel, progress }
     },
     exercise: () => page.clock.fastForward(60_000),
     verify: async (_, { panel, progress }) => {
       await expect(panel).toContainText('Elapsed 3m ')
-      await expect.poll(progress).toBeCloseTo(0.31, 2)
+      await expect.poll(progress).toMatchObject({ frontier: expect.closeTo(0.31, 2) })
+      const { marker, frontier } = await progress()
+      expect(marker).toBeCloseTo(frontier, 3)
     },
   }))
 

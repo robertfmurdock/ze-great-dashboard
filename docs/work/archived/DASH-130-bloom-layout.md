@@ -19,11 +19,7 @@ and [motion preferences](../../motion-design.md) at every panel size.
 
 ## Feature flow
 
-[Bloom CSS](../../../packages/client/src/TelemetryBloomField.module.css)
-uses percentage width on the frontier. [Marker CSS](../../../packages/client/src/PhasedProgressMarker.module.css)
-positions the anchor with a percentage left offset while the body moves
-independently. Isolate these costs using the currently shipped clock.
-Hold [native timing](../archived/DASH-129-bloom-reconciliation.md) fixed for both measurements.
+[Bloom](../../../packages/client/src/TelemetryBloomField.tsx) consumes the [native timing](DASH-129-bloom-reconciliation.md) percentage. [Bloom CSS](../../../packages/client/src/TelemetryBloomField.module.css) scales the gradient, translates the edge and moves the anchors within their own lanes. The shared marker still handles decorative motion.
 
 ## Evidence
 
@@ -48,14 +44,22 @@ experiment. No new suite or permanent benchmark.
 
 ## Plan
 
-1. Establish the current baseline and temporarily hold each moving property
-   still to locate layout work. Exclude stationary samples from speed claims.
-2. Trial a transform on the costly element first. Keep the decorative
-   movement independent of the progress position. Compare the complete
-   moving panel and retain only a repeatable reduction with equivalent visuals.
-3. Remove probes and record the result, including any interaction with
-   clock changes already shipped.
+Complete. See the review below.
 
 ## Execution log
 
-Starting evidence comes from [the original Bloom trial](../../logs/browser-test-audit.md#can-the-browser-own-progress).
+See [the paired measurements](../../logs/browser-test-audit.md#next-phase-for-bloom).
+
+## Closeout review
+
+### Test walkthrough
+
+[Bloom catches up](../../../e2e/running-animations.spec.ts#L403) compares the fill and inset marker after a time jump. A 50px offset failed the comparison. [Marker reversal](../../../e2e/running-animations.spec.ts#L451) keeps checking continuous movement. Matched geometry, resize and reduced motion observations are in the audit.
+
+### Whole-change review
+
+Both width and anchor position independently triggered layout. Removing both kept the one-pixel edge intact without changing Signal Field or adding a browser run. Style recalculation remains measurable. The loaded samples cannot establish smoother motion.
+
+## Result
+
+Retain the Bloom-specific transforms. All six moving samples needed one layout each.

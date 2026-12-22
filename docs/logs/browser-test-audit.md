@@ -1059,7 +1059,7 @@ Run these sequentially. Each can finish with a useful negative result.
 1. [DASH-129 · Reconcile progress with elapsed time](../work/archived/DASH-129-bloom-reconciliation.md).
    Reproduce the ten-point error first. Decide whether browser interpolation
    can preserve the timestamp contract without constant correction.
-2. [DASH-130 · Reduce layout work](../work/active/DASH-130-bloom-layout.md).
+2. [DASH-130 · Reduce layout work](../work/archived/DASH-130-bloom-layout.md).
    Investigate the width and position updates independently of clock choice.
 
 For both trials use the existing single-worker browser run and the
@@ -1108,3 +1108,46 @@ retaining the marker phase. Live reduced motion stopped that marker.
 The field capped at the estimate, restarted for a replacement run and
 dropped interpolation when the estimate disappeared. A paused marker still
 allowed elapsed progress to advance. Layout remained a separate cost.
+
+### Which part of Bloom forces layout?
+
+At 9875382 we held the frontier width fixed and observed 62 layouts.
+Holding only marker positions fixed also gave 62. Holding both fixed
+gave one. These stationary controls identify the cause. We excluded them
+from the moving comparisons.
+
+The fill now scales from the left. The one-pixel edge translates
+separately to keep its weight. Each anchor translates across its own
+inset lane while the marker body continues its independent reversal.
+Only Bloom changed. The existing narrow treatment retains its fixed strip.
+
+With native timing held constant, two alternating Chromium rounds gave
+the following before → after counts over 1001–1019ms. Paint counts are
+trace events, which can include several events per frame.
+
+| Four panels       | Layouts   | Paint events       | Style recalculations | Frame callbacks |
+| ----------------- | --------- | ------------------ | -------------------- | --------------- |
+| Plain             | 63–64 → 1 | 1306–1310 → 96–101 | 62 → 65–66           | 61 → 61         |
+| Three checks each | 43–44 → 1 | 886–907 → 89–94    | 42–43 → 37–44        | 42–43 → 33–40   |
+| Reduced motion    | 62 → 1    | 1285 → 97–98       | 61 → 62–65           | 61 → 58–61      |
+
+All moving samples advanced progress with zero inline writes and eight
+text changes. In round two, drawing layers stayed at 34, 38 and 22
+respectively. Summed layer area increased by at most 0.2%. That is a
+geometry check, not a GPU memory measurement. Style updates still ran
+roughly once per frame. The loaded machine delivered fewer frames in
+some samples. The evidence supports less layout and paint work. Overall
+frame rate, CPU and local check time remain open questions.
+
+We pinned only the visual animation at 5%, 50% and 100% for matched
+screenshots. The 1038px field and its 892.69px lane matched the original
+positions within 0.01px. The 510px field kept its 7.16px strip. We also
+reviewed the moving field with three reports. Offsetting an anchor by
+50px made the clock regression report 35.72% against 31.05%.
+
+One temporary replacement-run check raced the five-second completion
+poll with a five-second assertion timeout. We set the fixture's completion
+poll to one second like its running poll and awaited the replacement
+estimate before measuring. The run restarted near 10%, resizing kept the
+same marker animation and removing the estimate returned the field to
+indeterminate. Production polling was unchanged. All probes were removed.
