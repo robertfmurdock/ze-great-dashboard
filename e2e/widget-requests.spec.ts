@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type JSHandle, type Page, test } from '@playwright/test'
 import { build } from 'vite'
 import { stubDashboard } from './client-support'
 import { marker, observeEvaluation, observeScriptRefusals, probeModule } from './widget-probe'
@@ -76,9 +76,9 @@ async function packagedSession(page: Page, source: string, protocol: Protocol) {
   }
   return {
     frame: page.frameLocator('iframe'),
-    mount: () =>
+    mount: (exchange?: JSHandle<(body: string, signal: AbortSignal) => Promise<unknown>>) =>
       page.evaluate(
-        ({ widget, mode }) => {
+        ({ widget, mode, exchange }) => {
           const status = document.body.appendChild(document.createElement('output'))
           window.liveWidget = window.session.startWidget(
             document.querySelector('iframe'),
@@ -86,24 +86,69 @@ async function packagedSession(page: Page, source: string, protocol: Protocol) {
             (evidence) => {
               status.textContent = evidence.failure ?? evidence.state
             },
-            mode === 'request'
-              ? async (body, signal) => {
-                  const response = await fetch('/exchange', {
-                    method: 'POST',
-                    body,
-                    signal,
-                  })
-                  return response.json()
-                }
-              : undefined,
+            exchange ??
+              (mode === 'request'
+                ? async (body, signal) => {
+                    const response = await fetch('/exchange', {
+                      method: 'POST',
+                      body,
+                      signal,
+                    })
+                    return response.json()
+                  }
+                : undefined),
           )
         },
-        { widget, mode },
+        { widget, mode, exchange },
       ),
   }
 }
 
 test.describe('push session with packaged frame', () => {
+  test('acknowledging a busy reading delivers only the latest queued update', ({ page }) =>
+    mint({
+      setup: async () => {
+        const { frame, mount } = await packagedSession(
+          page,
+          `export function render({container,onData}) {
+            const finish = document.createElement('button')
+            finish.textContent = 'Finish reading'
+            const history = []
+            const output = document.createElement('output')
+            container.append(output)
+            onData(async reading => {
+              history.push(reading)
+              if (history.length === 1) {
+                container.append(finish)
+                await new Promise(resolve => { finish.onclick = resolve })
+                history.push('acknowledged')
+              }
+              output.textContent = JSON.stringify(history)
+            })
+          }`,
+          { mode: 'push' },
+        )
+        const first = { author: 'First', coAuthors: [] }
+        const latest = { author: 'Latest', coAuthors: ['Peer'] }
+        await mount()
+        await page.getByText('ready', { exact: true }).waitFor()
+        await page.evaluate((reading) => window.liveWidget.push(reading), first)
+        const finish = frame.getByRole('button', { name: 'Finish reading' })
+        await finish.waitFor()
+        await page.evaluate((reading) => {
+          window.liveWidget.push({ author: 'Superseded', coAuthors: [] })
+          window.liveWidget.push(reading)
+        }, latest)
+        return { first, latest, finish, frame }
+      },
+      exercise: ({ finish }) => finish.click(),
+      verify: async (_, { first, latest, frame }) => {
+        await expect(page.getByRole('status')).toHaveText('ready')
+        const history = await frame.getByRole('status').textContent()
+        expect(JSON.parse(history)).toEqual([first, 'acknowledged', latest])
+      },
+    }))
+
   const source = probeModule('container.textContent = "ready"')
   const denied = { 'access-control-allow-origin': 'https://elsewhere.example.org' }
   for (const scenario of [
@@ -242,7 +287,9 @@ test.describe('private request session with packaged frame', () => {
         expect(calls).toEqual(['all', 'critical'].map((severity) => ({ severity })))
       },
     }))
-  test('closing a session aborts its pending request while the replacement mounts', ({ page }) =>
+  test('closing a session aborts its request and suppresses a late result while the replacement mounts', ({
+    page,
+  }) =>
     mint({
       setup: async () => {
         const { mount } = await requestSession(page)
@@ -257,11 +304,41 @@ test.describe('private request session with packaged frame', () => {
           },
           { times: 1 },
         )
-        await mount()
+        const old = await page.evaluateHandle(() => {
+          const messages: { url?: string; reply?: number }[] = []
+          // Chromium silently drops sends after close. Observe attempts on the actual port.
+          window.addEventListener(
+            'message',
+            ({ ports: [port] }) => {
+              const send = port.postMessage.bind(port)
+              port.postMessage = (message) => {
+                messages.push(message)
+                send(message)
+              }
+            },
+            { once: true },
+          )
+          let completion: Promise<unknown>
+          return {
+            exchange(body: string, signal: AbortSignal) {
+              completion = fetch('/exchange', { method: 'POST', body, signal }).then(
+                (response) => response.json(),
+                () => ({ count: 99 }),
+              )
+              return completion
+            },
+            async sentMessages() {
+              // The session subscribed first, so its reply handler has run when this resumes.
+              await completion
+              return messages
+            },
+          }
+        })
+        await mount(await old.getProperty('exchange'))
         await pending.promise
         const aborted = page.waitForEvent('requestfailed', (r) => r.url().endsWith('/exchange'))
         await page.route('**/exchange', (route) => route.fulfill({ json: { count: 2 } }))
-        return { mount, aborted, release }
+        return { mount, aborted, release, old }
       },
       exercise: async ({ mount }) => {
         await page.evaluate(() => {
@@ -272,13 +349,16 @@ test.describe('private request session with packaged frame', () => {
         })
         await mount()
       },
-      verify: async (_, { aborted, release }) => {
+      verify: async (_, { aborted, release, old }) => {
         try {
           expect((await aborted).failure()?.errorText).toContain('ABORTED')
         } finally {
           release.resolve()
         }
         await expect(page.frameLocator('iframe').getByRole('status')).toHaveText('{"count":2}')
+        const messages = await old.evaluate((session) => session.sentMessages())
+        expect(messages[0]).toMatchObject({ url })
+        expect(messages.filter((message) => message.reply !== undefined)).toEqual([])
       },
     }))
   test('changed module bytes cannot start a request', ({ page }) =>

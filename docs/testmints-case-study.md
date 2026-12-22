@@ -85,3 +85,16 @@ much variation and a changed workload, we can't assign the improvement to
 Testmints or predict a CI saving. What the phase timings gave us was a way
 to spot a one-second wait hidden inside a perfectly reasonable request to
 see a chart.
+
+## What happened on CI?
+
+The next [pair of push checks](logs/browser-test-audit.md#what-changed-on-ci)
+gave us a second surprise. The whole check fell from 166 to 133 seconds.
+The main Playwright run accounted for about 14 seconds of that difference.
+Even after the changes, roughly 51 seconds passed between building the
+packages and starting the first installed browser test.
+
+No scenario’s setup could explain that wait. It happened before Testmints
+started timing the first scenario. The stage report showed us where to
+look next. The two runs covered several changes, so we still can’t put a
+CI savings figure on the chart fix.

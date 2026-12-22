@@ -159,3 +159,99 @@ The [completed comparison](widget-test-review.md) traces 121 cases to 135
 top-level board navigations on one shared dashboard server. It identifies
 evidence gaps and a pilot for browser checks
 that can run against a packaged frame without launching the dashboard.
+
+## What changed on CI?
+
+December 22, 2026 · Two consecutive push checks, before the motion and queue changes.
+Read the `check-evidence` summaries, native JUnit and Testmints attachments from
+[the earlier run](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51095287080)
+and [the next push](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51147196128).
+Both ran the packaged Auth0 case. Neither main suite skipped a case.
+
+| Measure               |        b3bdce4 |        ab8889d |
+| --------------------- | -------------: | -------------: |
+| Full check            |         165.6s |         132.7s |
+| Browser stage         |         161.8s |         128.5s |
+| Main Playwright JUnit |   241 in 74.8s |   225 in 61.1s |
+| Summed setup          |          48.5s |          45.3s |
+| Summed exercise       |          33.4s |          28.1s |
+| Summed verification   |          21.8s |          20.7s |
+| Vitest stage          | 1,274 in 41.7s | 1,299 in 42.4s |
+
+Every main case reported all four phases. Setup still took about 48% of
+summed phase time on the second run. The biggest absolute drop was in exercise.
+Main elapsed time explains about 14s of a 33s browser difference. The earlier
+artifact lacks separate installed timing. These two runs cover many changes and
+cannot assign the gain to dependency reuse or predict the next run.
+
+The second report times 24 installed cases in 15.8s and the main process in
+61.5s. Where did the other 51.3s go? The check step began at 19:19:37 UTC,
+packages took 4.2s and the first installed suite started at 19:20:32.
+That puts roughly 51s before the first installed test, including runner startup.
+The first main suite began at 19:20:49. These timestamps locate the delay
+approximately. [DASH-92](../work/active/DASH-92-browser-preparation.md) will
+distinguish the causes within the existing check.
+
+## Which behavior needs which environment?
+
+December 22, 2026 · Starting from the [release promises](../1.0-commitment.md),
+I would keep one developer check and four places to run test cases. The
+distinction that matters is what a failure looks like to a viewer, operator
+or publisher.
+
+| Failure                                               | First place to prove it                                                                                            | What still needs a larger example                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| A reading lies about success, freshness or provenance | Root Vitest with real provider payloads and controlled poll completion                                             | A representative board must keep the failure and source legible as data changes                 |
+| An unapproved viewer or widget gets data              | Real server route, with an observable upstream and an otherwise accepted request                                   | Real identity redirects, browser cookies, frame boundaries and revoked access on an open board  |
+| A display hides a warning or loses interaction        | Component for the choice of warning and state transitions                                                          | Main Playwright for clipping, pointer and keyboard behavior, browser animation and focus        |
+| A replacement package or publisher changes what runs  | Real browser session for frame messages, policy enforcement and script loading                                     | A second navigation only for state that can survive the first, such as cached bytes or old tabs |
+| A consumer cannot use what shipped                    | Installed Playwright for the copied starter and real TLS, staged Vitest for the published client, CLI and registry | Container, Lambda and deployment checks still own their distinct entry points                   |
+
+The [existing graph](../../scripts/check.mjs) is close to that shape.
+Node and DOM already share Vitest. The packaged frame, routed board and
+full deployment already share main Playwright. Combining the installed
+examples with checkout discovery could mask an undeclared dependency.
+The [published run](../../scripts/test-published-packages.mjs) consumes
+staged files unavailable to ordinary discovery. I would keep these isolation
+boundaries. I found no need for a separate component browser run, a shared
+mutable page or a new fast gate.
+
+### Where the examples differ from that design
+
+- **Before any example runs.** [DASH-92](../work/active/DASH-92-browser-preparation.md)
+  is first. The unexplained CI interval rivals the whole main Playwright run.
+  The next measurement belongs in the existing browser runner.
+- **One approval, then loss of access.** Contributors were the largest main file
+  at 17.34s summed. A slot and a whole panel have different recipients. Both
+  deserve a real frame. Both already show the approved value while arranging
+  revocation. [DASH-93](../work/active/DASH-93-contributor-revocation.md) moves
+  the stronger landmark check into that journey while retaining startup denial.
+- **One viewer following a report.** GitHub checks took 12.37s summed.
+  [DASH-95](../work/active/DASH-95-check-report-refresh.md) asks whether the
+  long refresh and completion can share the focused element. An intermediate
+  overflow or focus loss must remain observable even if completion repairs it.
+- **One geometric transformation.** Even the cheapest environment can have
+  expensive setup. [DASH-94](../work/active/DASH-94-snowman-projection.md)
+  starts with a known hat pose. The existing simulation still has to put the
+  hat on the snowman. The rotation example can use numbers a reader can check
+  by hand. Vitest finished well before the browser stage on this push.
+- **One disclosure decision.** [DASH-96](../work/active/DASH-96-disclosure-failures.md)
+  covers the two confirmed Security choices at the component. Repeating the
+  signed-in journey for every label would tell us little about authentication.
+
+Times are summed JUnit case durations from the second push. They rank places
+to read. They do not estimate the time recoverable by removing a case.
+
+### A challenge to the chart case study
+
+An independent pass started with the product and came back to the test
+we had already sped up by 74%. Why should a phone layout test need a poll
+at all? The chart needs movement between two readings. The renderer can
+receive that direction directly. Chromium still owns resizing and touch.
+
+There is a catch. The [polling and renderer examples](../../packages/client/test/test-direction-polling.test.tsx)
+can both pass if [App](../../packages/client/src/App.tsx#L161) drops the prop
+between them. The board also supplies the grid. [DASH-97](../work/active/DASH-97-panel-browser-pilot.md)
+makes those the controls for a panel-only experiment. I'd run it after
+DASH-92 and before expanding layout work. A single fast panel demo cannot
+justify a new setup path on its own.

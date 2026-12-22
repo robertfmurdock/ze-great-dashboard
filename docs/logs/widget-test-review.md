@@ -110,9 +110,9 @@ a small initial batch. Reassess the remaining order after the frame pilot.
 7. [DASH-85](../work/archived/DASH-85-widget-lazy-evidence.md) — Check selection time and data reuse before combining history checks.
 8. [DASH-81](../work/archived/DASH-81-widget-chart-setup.md) — Measure which late failures actually require cache warming.
 9. [DASH-89](../work/archived/DASH-89-widget-disabled-client.md) — Move disabled client variations where browser coverage survives.
-10. [DASH-87](../work/active/DASH-87-widget-motion-tests.md) — Separate shared animation rules from adapter wiring.
-11. [DASH-86](../work/active/DASH-86-widget-session-lifetime.md) — Characterize queued delivery before considering a production seam.
-12. [DASH-83](../work/active/DASH-83-widget-disclosure-contract.md) — Reconcile the operator guidance and unresolved disclosure choices.
+10. [DASH-87](../work/archived/DASH-87-widget-motion-tests.md) — Separate shared animation rules from adapter wiring.
+11. [DASH-86](../work/archived/DASH-86-widget-session-lifetime.md) — Characterize queued delivery before considering a production seam.
+12. [DASH-83](../work/archived/DASH-83-widget-disclosure-contract.md) — Reconcile the operator guidance and confirmed disclosure choices.
 
 Use existing [verification guidance](../agents/testing.md#verification-cost).
 For each move show a specific failing assertion under a reversible fault, then
@@ -234,3 +234,41 @@ The successful upgrade now checks transfers at each visible summary and
 after the click. The separate traced example counts data requests alongside
 chart evaluation. A second read can return the same days, so neither the
 rendered list nor the evaluation count alone can establish data reuse.
+
+## What can the same board prove?
+
+December 22, 2026 · [DASH-87](../work/archived/DASH-87-widget-motion-tests.md)
+put a page and a module on the same board. The user pauses once. Both frames
+must stop an already moving marker, finish different pending readings and
+take the next step from their own position after both constraints lift.
+A reset that looked like a successful resume failed the first-step check.
+The three startup races still need independent timing.
+
+[DASH-86](../work/archived/DASH-86-widget-session-lifetime.md) spent the freed
+case on a different question. Did a busy widget ever see a superseded reading?
+A real port and a module that holds its acknowledgement can answer that without
+a board. The same fixture exposed another blind spot. A closed port silently
+drops messages. Removing the host guard left the new widget showing 2 but
+attempted to send 99 through the old port. Observing the actual send alongside
+HTTP abort caught the difference.
+
+By the [original counting method](../work/evidence/DASH-76-widget-evidence.md)
+the six specs still have 114 cases, now with 118 board starts. The added
+session coverage uses the existing frame path. No additional test run or
+production interface was needed.
+
+## What Security can say
+
+December 22, 2026 · During [DASH-83](../work/archived/DASH-83-widget-disclosure-contract.md)
+RoB confirmed both disclosure choices. Withhold the live author link if
+verification fails. A verified statement remains available after a later
+widget failure. A display-only page has a different, unverified policy link.
+After a pinned display navigates again, report “HTML match unconfirmed”.
+A previous download cannot establish which bytes the viewer now sees.
+
+The [component tests](../../packages/client/test/SecurityDetails.test.tsx)
+cover unverified text and a pending HTML check. They could still pass if
+a failed statement exposed a live link or a later navigation kept a match.
+[DASH-96](../work/active/DASH-96-disclosure-failures.md) targets those
+states without repeating sign-in. Grant withdrawal and secret removal remain
+distinct. Only withdrawal stops new approvals for the publisher page.

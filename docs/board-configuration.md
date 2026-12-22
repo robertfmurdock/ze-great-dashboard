@@ -786,15 +786,21 @@ the administrator can add `integrity` to the grant. Use the
 A failed download or mismatch blocks navigation. A match checks one separate
 download. The publisher still controls navigation, redirects and dependencies.
 Even a blocked frame can signal load. Check framing policy if the panel is empty.
-Dashboard makes no freshness or health claim.
+Dashboard makes no freshness or health claim. If Dashboard detects a later
+navigation, **Security** shows **HTML match unconfirmed** for a checked display.
+**HTML check failed** means the separate download failed verification.
 
 To migrate from the earlier display preview, replace `page.manifest` and
 `page.integrity` with `page.url`. Replace the old grant with the entry above.
 To retain HTML verification, copy the old manifest’s **widget.integrity**
-into the grant. The old manifest digest cannot check HTML. Request pages
-still require their original manifest, policy and credential.
+into the grant. The old manifest digest cannot check HTML.
 To withdraw, remove the grant, restart all instances and reload open boards.
 Remove the panel before disabling preview.
+
+Keep [request pages](#approve-a-publisher-page) on their pinned manifest
+and author statement. Each grant needs the exact `page_origin` and either
+a credential name or explicit `anonymous: true` access. Anonymous access
+omits the upstream bearer. The board’s viewer rules still apply.
 
 ### Approve a publisher page
 
@@ -1143,8 +1149,10 @@ includes the code origin even with an empty `connect` list. If the widget fails,
 its error appears beside its permissions. A crash can happen after delivery.
 Loading the module alone does not send the reading to its host. Once running,
 the code can forward or store it.
-Security also shows the exact verified statement as plain text. The live link can
-change. Matching bytes cannot establish that the author follows the policy.
+For modules and request pages, **Security** shows the exact verified statement
+as plain text alongside a live external link. The linked content can change.
+Matching bytes cannot establish that the author follows the policy. If verification
+fails, **Security** reports that no policy was verified and withholds the link.
 
 Every mount adds one fresh policy request before the module download, even without
 Security. The host sends no credentials or referrer. The policy host sees the browser’s

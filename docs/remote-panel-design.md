@@ -36,9 +36,13 @@ Host evidence describes exchanges. The widget interprets the entire result.
 
 [Publisher pages](work/archived/DASH-33-federated-request-panel.md) share
 the request route and exchange protocol. The server derives mount approval
-and request access from the same grant. The board author cannot supply
-`pageApproved`. The browser checks that the page origin differs from its
-own and verifies the policy and a separate HTML download before navigation.
+and request access from the same grant. A missing bearer leaves an approved
+page free to load but blocks the POST before any upstream request. Only
+an explicit anonymous grant allows a POST without a bearer. Withdrawing the
+grant stops new page approvals and calls from open tabs after restart.
+The board author cannot supply `pageApproved`. The browser requires a page
+origin different from its own. Before navigation it verifies the policy
+and a separate HTML download.
 It accepts one port from that window and the exact publisher origin. The
 page receives the resource label, then replies to its own requests.
 
@@ -141,10 +145,10 @@ renderer on the current board. A viewer should be able to answer four questions.
   plus any additional allowed connection origins. Describe permission separately
   from delivery. Loading a module does not itself send the reading to its web server.
   The dashboard cannot attest to what the code forwards or retains.
-- **What does the author declare?** Link directly to the author's policy and offer
-  the verified text from the same load in the dialog. Label the link as external.
-  The live page may have changed. Show verification state even if code fails later.
-  Never present a fresh, unverified download as the reviewed statement.
+- **What does the author declare?** For modules and request pages, show the
+  verified statement from this load alongside the external link. Warn that
+  the live policy may have changed. Keep both if the widget later fails.
+  Without a verified statement, report that fact and withhold the link.
 
 For example, a names-only slot entry might look like this.
 
@@ -152,6 +156,14 @@ For example, a names-only slot entry might look like this.
 > author and co-author names. It receives no email identifiers. It can connect to
 > widgets.example.org. Trust the widget author with these names. Their code can
 > send the names elsewhere.
+
+An approved display-only page has a separate, administrator-supplied policy
+link. Label it external and unverified. Show **HTML check off** when the grant
+omits the digest. With a digest, show **HTML download matched** only while
+the display is ready. A check failure gives **HTML check failed**. While
+loading or after detecting a later navigation, show **HTML match unconfirmed**.
+The check covers one separate download and cannot attest the navigation
+or the publisher’s dependencies.
 
 Keep this information available when a frame fails or never mounts. An unavailable
 policy must not appear as “nothing shared”. Never rely on widget self-reporting.
