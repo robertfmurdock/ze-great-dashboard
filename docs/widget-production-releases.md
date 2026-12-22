@@ -42,7 +42,9 @@ packaged configurations. They exercise neither a live rollout nor CI permissions
    origin, widget name, endpoint, resource, credential **name**, security
    statement digest (`policyPin`) and list of revoked version numbers.
    Provide the board's `auth` and reviewed [viewer approval](aws-setup.md#4-package-the-release)
-   in `approval`. The fixture omits auth and explicitly approves public access.
+   in `approval`. For public
+   access, omit `auth` and set `approval` to `public` as in the fixture.
+   Values such as `false` or `null` for `auth` stop deployment.
    Any viewer can submit arbitrary request bodies. Enforce access at the API.
 3. Bind `production(source)` to the authenticated production promotion record
    for that exact publisher and widget. Return the latest eligible positive

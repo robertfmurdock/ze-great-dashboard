@@ -3,17 +3,19 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
+import { viewerApproval } from '@ze-great-dashboard/shared'
 import { describe, test } from 'vitest'
 import { widgetAuthorizer } from '../packages/server/src/allowlist.ts'
 import { productionFixture } from './production-fixture.mjs'
 
-async function deployed({ scope }) {
+async function deployed({ scope }, auth) {
   const directory = await scope.using(
     'deployment',
     () => mkdtemp(join(tmpdir(), 'release-')),
     (path) => rm(path, { recursive: true, force: true }),
   )
   const fixture = productionFixture(directory)
+  Object.assign(fixture.policy, { auth, approval: viewerApproval(auth).approval })
   fixture.publish(1)
   const first = await fixture.job.trigger()
   return { ...fixture, first, directory }
@@ -77,6 +79,13 @@ describe('protected production job', () => {
       /disabled/,
     ],
     ['revoked version', (f) => f.policy.revoked.push(2), /Ineligible/],
+    [
+      'malformed viewer settings with public approval',
+      (f) => {
+        f.policy.auth = false
+      },
+      /auth/,
+    ],
     [
       'viewer mismatch',
       (f) => {
@@ -163,6 +172,37 @@ describe('protected production job', () => {
       }),
     )
   }
+  test(
+    'refuses to restore an earlier approved viewer list',
+    mint({
+      setup: async (context) => {
+        const auth = {
+          issuer: 'https://login.example.org',
+          client_id: 'dashboard',
+          audience: 'proxy',
+          authorization: { mode: 'subjects', subjects: ['operator'] },
+        }
+        const f = await deployed(context, auth)
+        f.policy.auth = {
+          ...auth,
+          authorization: { mode: 'subjects', subjects: ['replacement'] },
+        }
+        f.policy.approval = viewerApproval(f.policy.auth).approval
+        f.publish(2)
+        const active = await f.job.trigger()
+        return { ...f, active }
+      },
+      exercise: ({ job }) => rejected(() => job.rollback(1)),
+      verify: async (error, { read, active, policy }) => {
+        assert.match(error.message, /Rollback/)
+        const current = await read()
+        assert.deepEqual(current, active)
+        assert.deepEqual(current.board.auth, policy.auth)
+        assert.equal(current.APPROVED_VIEWER_POLICY, policy.approval)
+      },
+    }),
+  )
+
   for (const [field, value] of Object.entries({
     endpoint: 'https://api.example.org/other',
     resource: 'orders',

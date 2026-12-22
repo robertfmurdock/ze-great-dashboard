@@ -82,13 +82,19 @@ the runtime allowlist nor the supported board contract changes.
 
 ### Test walkthrough
 
-- [Protected job](../../../scripts/production-release.test.mjs#L44) deploys
+- [Protected job](../../../scripts/production-release.test.mjs#L46) deploys
   two versions. A trigger argument cannot select the old one. Faults in
   approval, origin, disclosure, bytes or archive creation leave the same
   usable pair. Retained records check unchanged scope and revocation and
   count production lookups. Removing the preview, opt-in, revocation,
   viewer, import and rollback checks and accepting a trigger argument
   exposed ten failures before restoration.
+- [Malformed auth](../../../scripts/production-release.test.mjs#L83) previously
+  activated a second public release when approval was public and auth was
+  false. Only omitted auth now selects public mode. The shared schema rejects
+  malformed input before activation. [Viewer rollback](../../../scripts/production-release.test.mjs#L176)
+  changes only the approved subject between releases. Removing the rollback
+  comparison let the request reach the immutable archive check instead.
 - Existing [different grant](../../../packages/server/test/widget-request.test.ts#L435)
   routes check 403 and zero upstream calls for package and scope mismatches.
 - The [publisher](../../../scripts/production-fixture.mjs) generates an

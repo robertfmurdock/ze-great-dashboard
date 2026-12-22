@@ -47,7 +47,7 @@ export function productionJob({ directory, administrator, production, artifact }
     }
     const binding = { integrity, endpoint, resource }
     const board = {
-      ...(auth ? { auth } : { security: 'unsecured' }),
+      ...(auth === undefined ? { security: 'unsecured' } : { auth }),
       boards: {
         requests: {
           panels: [
