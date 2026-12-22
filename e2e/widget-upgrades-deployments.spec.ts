@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page } from '@playwright/test'
+import { reuseDashboardModules } from './dashboard-modules'
 import { expectWidgetHeader, expectWidgetSpace, sizeWidget } from './widget-space'
 import { file, test, transfers } from './widget-upgrade-support'
 
@@ -53,6 +54,7 @@ test.describe('packaged reading grants', () => {
 test.describe('directory image access', () => {
   test.beforeEach(async ({ page }) => {
     writeFileSync(file('avatars'), '')
+    await reuseDashboardModules(page)
     const headers = { 'access-control-allow-origin': '*' }
     await page.route('https://directory.example.org/team.mjs', (route) =>
       route.fulfill({
@@ -74,31 +76,26 @@ test.describe('directory image access', () => {
   function approvedTeam(baseURL: string | undefined) {
     return new URL('/boards/team', baseURL?.replace('preview.', 'avatars.')).href
   }
-  async function expectDirectory(frame: ReturnType<Page['frameLocator']>) {
-    await expect(frame.getByText(/Ada Chen · ⚠ Build failed/)).toBeVisible()
+  function directoryReading(frame: ReturnType<Page['frameLocator']>) {
+    return frame.getByText(/Ada Chen · ⚠ Build failed/)
   }
-  const avatarRequest = { path: '/avatar/7', privateHeaders: [] }
-  test('approved avatar loads without credentials or referrer', ({ page, baseURL }) =>
-    mint({
-      setup: () => approvedTeam(baseURL),
-      exercise: (target) => openBoardAt(page, target),
-      verify: async (frame) => {
-        await expectDirectory(frame)
-        await expect(frame.getByRole('img', { name: 'Avatar for Ada Chen' })).toBeVisible()
-        expect(traffic()).toEqual([avatarRequest])
-      },
-    }))
-  test('withdrawal restores the initial on a fresh board', ({ page, baseURL }) =>
+  test('withdrawing avatar access restores the initial without contacting the provider again', ({
+    page,
+    baseURL,
+  }) =>
     mint({
       setup: async () => {
         const frame = await openBoardAt(page, approvedTeam(baseURL))
+        await directoryReading(frame).waitFor()
         await frame.getByRole('img', { name: 'Avatar for Ada Chen' }).waitFor()
+        return traffic()
       },
       exercise: () => openBoardAt(page, '/boards/team'),
-      verify: async (frame) => {
-        await expectDirectory(frame)
+      verify: async (frame, approvedRequests) => {
+        expect(approvedRequests).toEqual([{ path: '/avatar/7', privateHeaders: [] }])
+        await expect(directoryReading(frame)).toBeVisible()
         await expect(frame.getByLabel('Initial for Ada Chen')).toHaveText('A')
-        expect(traffic()).toEqual([avatarRequest])
+        expect(traffic()).toEqual(approvedRequests)
       },
     }))
   test('redirect to an undeclared provider keeps the initial', ({ page, baseURL }) =>
@@ -114,7 +111,7 @@ test.describe('directory image access', () => {
       },
       exercise: (target) => openBoardAt(page, target),
       verify: async (frame) => {
-        await expectDirectory(frame)
+        await expect(directoryReading(frame)).toBeVisible()
         await expect(frame.getByLabel('Initial for Ada Chen')).toHaveText('A')
         expect(traffic()).toEqual([{ path: '/avatar/redirect', privateHeaders: [] }])
       },

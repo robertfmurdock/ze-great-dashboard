@@ -49,8 +49,11 @@
   order dependence.
 - Share immutable dependency assets while isolating mutable application state.
   The [module helper](../../e2e/dashboard-modules.ts) reuses eligible public scripts
-  within one worker. Keep each scenario's own browser context. Use live delivery
-  for tests of network headers, caching and upgrades.
+  within one worker. Keep each scenario's own browser context. Keep the requests
+  under test live when checking headers, caching and upgrades. Playwright routing
+  disables the browser HTTP cache even for unmatched URLs. In upgrade specs,
+  scope reuse to setups that already route requests. A shared hook can change a neighboring
+  [revalidation test](../../e2e/widget-upgrades.spec.ts).
 
 ### What actually has to wait?
 

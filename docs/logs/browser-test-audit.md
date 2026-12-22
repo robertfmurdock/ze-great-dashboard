@@ -687,3 +687,69 @@ failed only the sign-out cookie assertion. No provider traffic is cached.
 Keep the two-line opt-in. The OIDC file finished before the upgrade files
 in all four preceding checks, so even a faster focused run may leave the
 developer waiting just as long for the full gate.
+
+## Upgrade fixture review
+
+The three late files exercise real publisher boundaries. Optimize the
+setup within each boundary before changing the schedule. A Playwright
+route disables normal browser HTTP caching, even if it matches only
+dashboard scripts. Keep cache and revalidation journeys unmodified by
+any replay helper.
+
+1. [DASH-113](../work/archived/DASH-113-cold-upgrade.md) checks cold privacy across real upgrades.
+2. [DASH-114](../work/archived/DASH-114-avatar-withdrawal.md) follows one avatar through withdrawal.
+3. [DASH-115](../work/archived/DASH-115-routed-widget-assets.md) measures dashboard asset reuse in tests that already route requests.
+
+### One cold load per upgrade
+
+The second release already starts cold before upgrading to the third.
+The two upgrade rows now seed a publisher cookie and verify the publisher
+saw no cookie, authorization or referrer on either load. Each cold load
+still needs four successful transfers. The upgraded reading still needs
+the expected entry, runtime, policy and summary transfers, including
+two zero-byte 304s. No routes were added.
+
+A synthetic cookie on the cold second entry failed the cold assertion.
+A synthetic referrer on a revalidated runtime failed the upgrade assertion.
+The focused package file went from 18 passes in 8.7s to 17 in 8.0s.
+That removes one launch. A single pair cannot establish the time saved.
+
+### One avatar approval before withdrawal
+
+The approval case loaded the same directory that withdrawal needed as
+its starting state. The merged case waits for the directory reading and
+visible avatar, then saves the request log before opening the board with
+approval withdrawn. The snapshot must contain exactly one request for
+`/avatar/7` with no private headers. The fallback must show Ada's initial
+and leave that log unchanged.
+
+A synthetic private-token header failed the snapshot assertion. One
+attempt had a TLS error before Playwright started and was discarded.
+The restored case took 593ms against 897ms combined. The file went from
+21 passes in 8.9s to 20 in 8.5s. Redirect and image permission refusals
+still start independently.
+
+### The route that matched nothing
+
+Seven examples already intercepted requests. Four serve the directory
+module, three supply a specific history panel. We reused the existing
+immutable module helper at these two setup points only. A separate probe
+observed two cold loads, 40 retained modules per worker and 200 hits on
+main-frame esm.sh scripts. Injecting Authorization into the redirected
+avatar request still failed its private header assertion.
+
+| Two workers, same seven cases | Live | Reuse | Sum of five warm cases, live → reuse |
+| ----------------------------- | ---: | ----: | -----------------------------------: |
+| Pair 1                        | 2.2s |  1.9s |                      2.156s → 1.580s |
+| Pair 2                        | 2.5s |  2.5s |                      2.376s → 2.092s |
+| Pair 3                        | 2.2s |  1.9s |                      2.080s → 1.552s |
+
+The first two columns include both cold cases. Their variation erased
+the warm benefit in one pair. Keep the narrow opt-ins for the consistent
+reduction in repeated work. No claim about whole-gate savings.
+
+As a control, registering a route for `https://unused.invalid/**` in the
+two package upgrade examples broke both assertions for two zero-byte
+304 responses. Removing it restored both upgrades and the neighboring
+history revalidation. The scope of routing matters even when the URL
+pattern matches nothing.

@@ -202,3 +202,21 @@ the same question about a whole build. **What has to be true before this
 can happen?** The chart needed a second reading. The browser needed one
 user. The main suite never needed the installed suite to finish.
 Those answers became our [four questions for test review](agents/testing.md#verification-cost).
+
+## Can a route change a test it never matches?
+
+We tried one more experiment before sharing the script cache across the
+upgrade tests. The browser loads a release, then upgrades it. Two files
+are unchanged. We expect the publisher to confirm that with two HTTP
+304 responses and send no body for either file.
+
+We added a Playwright route for `https://unused.invalid/**`. No request
+went there. Both upgrade examples failed the check for those 304s.
+Registering the route disabled the browser's HTTP cache. Removing it
+brought the 304s back.
+
+We [limited script reuse](logs/browser-test-audit.md#the-route-that-matched-nothing)
+to seven examples that already intercepted requests. They avoided 200
+downloads in a focused run. The upgrade examples kept their real browser
+cache. The URL pattern told us what the helper could intercept. We had
+to run the experiment to find out what else it changed.

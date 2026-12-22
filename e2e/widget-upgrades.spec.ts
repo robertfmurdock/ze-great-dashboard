@@ -28,7 +28,10 @@ test.beforeEach(() => {
 test.describe('pinned packages', () => {
   async function warm(page: Page, id = 'first') {
     const first = await openBoard(page, id)
-    await first.getByText('checkout stalled · checkout delayed').waitFor({ timeout: 5000 })
+    await first
+      .getByRole('status')
+      .filter({ hasText: 'checkout stalled · checkout delayed' })
+      .waitFor({ timeout: 5000 })
     await first.getByText(id === 'first' ? /First v1/ : /Second v1/).waitFor({ timeout: 3000 })
     return transfers()
   }
@@ -36,15 +39,37 @@ test.describe('pinned packages', () => {
     ['first', 'second', 'Second v1', 200, 304],
     ['second', 'third', 'Second v2', 304, 200],
   ] as const)
-    test(`upgrade to ${label}`, ({ page }) =>
+    test(`upgrade to ${label} revalidates without credentials or referrer on either load`, ({
+      page,
+    }) =>
       mint({
-        setup: () => warm(page, previous),
+        setup: async () => {
+          await page.context().addCookies([
+            {
+              name: 'publisher-session',
+              value: 'fixture',
+              domain: 'host.docker.internal',
+              path: '/',
+              secure: true,
+              sameSite: 'None',
+            },
+          ])
+          return warm(page, previous)
+        },
         exercise: () => openBoard(page, id),
         verify: async (frame, first) => {
           await expect(frame.getByRole('status')).toContainText('checkout stalled')
           await expect(frame.getByText(label, { exact: false })).toBeVisible()
           const next = transfers().slice(first.length)
           expect(first.map((t) => t.status)).toEqual([200, 200, 200, 200])
+          expect(
+            first.flatMap((t) => t.privateHeaders),
+            'cold publisher requests',
+          ).toEqual([])
+          expect(
+            next.flatMap((t) => t.privateHeaders),
+            'upgrade publisher requests',
+          ).toEqual([])
           expect(next.filter((t) => t.status === 304).map((t) => t.bytes)).toEqual([0, 0])
           console.log({ first, next })
           expect(Object.fromEntries(next.map((t) => [t.name, t.status]))).toEqual({
@@ -56,29 +81,6 @@ test.describe('pinned packages', () => {
           expect(next).toHaveLength(4)
         },
       }))
-  test('cold second release sends no credentials or referrer to the publisher', ({ page }) =>
-    mint({
-      setup: async () => {
-        await page.context().addCookies([
-          {
-            name: 'publisher-session',
-            value: 'fixture',
-            domain: 'host.docker.internal',
-            path: '/',
-            secure: true,
-            sameSite: 'None',
-          },
-        ])
-        return { page }
-      },
-      exercise: ({ page }) => openBoard(page, 'second'),
-      verify: async (frame) => {
-        await expect(frame.getByRole('status')).toContainText('checkout stalled')
-        expect(transfers().flatMap((t) => t.privateHeaders)).toEqual([])
-        console.log({ cold: transfers() })
-        expect(transfers().map((t) => t.status)).toEqual([200, 200, 200, 200])
-      },
-    }))
   test('publisher can serve a pinned module above the old 1 MiB limit', ({ page }) =>
     mint({
       setup: () => ({ page }),

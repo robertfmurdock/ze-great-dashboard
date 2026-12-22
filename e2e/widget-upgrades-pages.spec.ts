@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { reuseDashboardModules } from './dashboard-modules'
 import { observeScriptRefusals } from './widget-probe'
 import { expectWidgetSpace, sizeWidget } from './widget-space'
 import {
@@ -382,6 +383,7 @@ test.describe('publisher pages', () => {
       },
     }))
   async function openHistoryPanel(page: Page) {
+    await reuseDashboardModules(page)
     const resource = 'f64cd872-01cd-4f27-b932-09d763bff158'
     const host = 'current-pairs.production.services.example.org'
     await page.route('**/api/boards/v1', async (route) => {
