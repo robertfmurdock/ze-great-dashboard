@@ -988,3 +988,26 @@ On separating the choice of test interface from the choice of runner, RoB confir
 > agreed on that last point. yeah add the additional card and make the tweaks you suggest
 
 Promoted to [Verification cost](../agents/testing.md#verification-cost).
+
+## 2026-12-22 — Reuse the running application
+
+After the widget review counted board navigations, RoB clarified the aim
+behind the earlier shared-server guidance.
+
+> !!! early on i tried to get agents to standardize on launching once and doing as many browser tests as possible using one smartly configured board. this is shocking to me
+
+> yeah application initiatlization IMO shouldn't need to be redone all the time if we're trusting that the application routing system, whatever you will, is relyable. and we should know it is reliable bc we've tested it at lower levels tbh
+
+RoB endorsed investigating whether difficulty sharing a running application
+reveals a product design problem.
+
+> yes yes yes.
+>
+> you're getting it
+
+RoB clarified how the cost of isolation changes the default.
+
+> obviously the interestingness of freshness vs not changes a lot based on the cost of fresh. when fresh is crazy cheap, bias toward it. when not, use it as a way to put architectural pressure on the system
+
+Promoted to [Verification cost](../agents/testing.md#verification-cost).
+[DASH-90](../work/active/DASH-90-running-board.md) owns the first investigation.

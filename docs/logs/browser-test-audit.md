@@ -156,5 +156,6 @@ independent maps of widget contracts and existing test evidence before
 choosing which changes to pursue.
 
 The [completed comparison](widget-test-review.md) traces 121 cases to 135
-board starts. It identifies evidence gaps and a pilot for browser checks
+top-level board navigations on one shared dashboard server. It identifies
+evidence gaps and a pilot for browser checks
 that can run against a packaged frame without launching the dashboard.

@@ -14,6 +14,14 @@
 - Keep focused and full runs on the same discovery and setup path for the tests they share.
   Reuse expensive preparation where isolation permits. Retire redundant orchestration
   when moving scenarios and verify that existing callers still run the intended tests.
+- For browser tests ask separately whether the behavior needs Chromium, the full
+  application and a fresh application. Prove routing and state transitions at the
+  lowest useful level, then rely on that evidence. Prefer fresh state when it's
+  cheap. When repeated initialization is costly, trace the cost to its owner.
+  Ask whether a simpler fixture or a product improvement would make fresh starts
+  cheaper or let independent interactions share one running board. Weigh the
+  savings against reset complexity and order dependence. Count server starts
+  and browser navigations separately. Neither count measures initialization cost.
 - Trace changed helpers through all callers. Count how often setup runs per case,
   worker and invocation, including generated cases and nested runners. A build added
   to shared setup can cost more than the scenario that prompted it.

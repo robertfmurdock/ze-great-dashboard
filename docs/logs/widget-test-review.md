@@ -20,7 +20,7 @@ display” needs evidence for both server refusal and browser behavior. Meanwhil
 the same initial reading can support two different checks. Counting test names
 alone would miss both facts.
 
-At `79be634` there were **121 cases and 135 top-level board starts**. Twelve
+At `79be634` there were **121 cases and 135 top-level board navigations**. Twelve
 cases already avoided a board. The eleven packaged-session cases (37–47)
 took 2.91s of summed JUnit time. Nine full-board cases touching similar loader
 or connection behavior (2, 3, 18, 20, 21, 25–28) took 6.06s. Their work differs.
@@ -121,3 +121,13 @@ worker counts, phase sums and elapsed runs. Keep the suite and invocation
 count flat. Record CPU only where available. A cheaper case with a second
 bundle build or a weaker failure check may be a loss. No changes above have
 been benchmarked or shipped as part of this review.
+
+## Follow-up on application reuse
+
+The [main runner](../../scripts/test-browser.mjs#L156) starts [one packaged
+dashboard process](../../scripts/browser-fixture.mjs#L27). The ledger's
+`board_starts` counts navigations including reloads, inferred from test paths.
+It does not measure server restarts or time spent initializing the application.
+[DASH-90](../work/active/DASH-90-running-board.md) measures the cost of fresh
+state first. Keep cheap isolation. Investigate expensive initialization for
+opportunities to improve startup or reuse the running application.
