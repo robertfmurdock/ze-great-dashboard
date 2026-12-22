@@ -3,8 +3,9 @@ import {
   httpValueSchema,
   pipelineStatusSchema,
 } from '@ze-great-dashboard/shared/browser'
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { errorPresentation } from './error-presentation.ts'
+import { MotionPaused } from './motion-preference.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import { statusSymbols } from './panel-symbols.ts'
@@ -64,6 +65,7 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   children: (frame: React.ReactNode, failure: string | undefined) => React.ReactNode
 }) {
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
+  const paused = useContext(MotionPaused)
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
   useLayoutEffect(() => {
@@ -72,7 +74,10 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
     session.current = current
     return current.close
   }, [widget, exchange])
-  useLayoutEffect(() => session.current?.push(data))
+  useLayoutEffect(() => {
+    session.current?.setMotionPaused(paused)
+    session.current?.push(data)
+  })
   const { state, failure: reason } = evidence
   useEffect(() => {
     if (reason) diagnostics?.record({ kind: 'widget-failure', panelId: panel.id, reason })

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Incident count</title>
+<main></main>
+<script type="module">
+  import { render } from './motion.mjs'
+
+  const { port1: port, port2 } = new MessageChannel()
+  port.onmessage = ({ data: { motionPaused } }) => {
+    let notify
+    const onMotionPaused = typeof motionPaused === 'boolean' ? callback => {
+      notify = callback
+      callback(motionPaused)
+      port.postMessage('watch-motion')
+    } : undefined
+    // This example makes one request.
+    const response = Promise.withResolvers()
+    port.onmessage = ({ data }) => {
+      if (typeof data.motionPaused === 'boolean') notify?.(data.motionPaused)
+      if (data.reply === 1) data.failed ? response.reject() : response.resolve(data.result)
+    }
+    function request(body) {
+      port.postMessage({ type: 'request', id: 1, body })
+      return response.promise
+    }
+    render({ container: document.querySelector('main'), request, onMotionPaused })
+    port.postMessage('ready')
+  }
+  parent.postMessage('widget-page-v1', '*', [port2])
+</script>
+</html>

@@ -240,6 +240,8 @@ See the [trust decisions](remote-panel-design.md).
 [request panel](board-configuration.md#approve-a-widget-request) with separate server
 grants and full JSON responses. The checkout showcase uses controlled module and
 policy responses and a real fixture HTTPS service. This is local integration evidence.
+[DASH-49](work/archived/DASH-49-widget-motion.md) lets cooperating preview request
+modules and pages [follow Pause motion](widget-author.md#follow-pause-motion).
 [DASH-39](work/archived/DASH-39-public-widget-requests.md) adds explicit anonymous
 upstream grants in preview. RoB approved the allowlist for incubation on 2026-12-21.
 [DASH-30](work/archived/DASH-30-widget-test-harness.md) exercises the

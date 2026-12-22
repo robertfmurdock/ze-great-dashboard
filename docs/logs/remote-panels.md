@@ -1301,3 +1301,12 @@ Security disclosure still require the named bearer for credentialed grants.
 
 RoB completed the human allowlist review of `80800da` on 2026-12-21 and
 approved the separation of page approval from proxy permission.
+
+## 2026-12-22 — DASH-49 request motion
+
+An older bootstrap can treat any unsolicited message as a pushed reading
+and report an empty frame during import. Both page and module loaders must
+opt into changes on the verified port. The initial boolean distinguishes
+support from absence. Replaying at subscription closes the gap after the
+initial message. The module loader subscribes before import and retains
+the latest state for render. System preferences stay local to each frame.

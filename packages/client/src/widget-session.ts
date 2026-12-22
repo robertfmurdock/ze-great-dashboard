@@ -71,6 +71,13 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
   const expectedSearch =
     widget.mode === 'page' ? undefined : moduleFrameSearch(widget, Boolean(exchange))
   let port: MessagePort | undefined
+  let motionPaused = false
+  let watchingMotion = false
+  function setMotionPaused(paused: boolean) {
+    if (closed || !exchange || paused === motionPaused) return
+    motionPaused = paused
+    if (watchingMotion) port?.postMessage({ motionPaused })
+  }
   let latest: T | null = null
   let sent: T | null = null
   let busy = true
@@ -133,6 +140,12 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     port = event.ports[0]
     port.onmessage = ({ data }) => {
       if (closed) return
+      if (exchange && data === 'watch-motion') {
+        // Replay changes between the greeting and subscription.
+        watchingMotion = true
+        port?.postMessage({ motionPaused })
+        return
+      }
       if (
         exchange &&
         data?.type === 'request' &&
@@ -160,8 +173,10 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       else push(latest)
     }
     sent = latest
-    if (pageOrigin) return port.postMessage({ resource: widget.config?.resource })
+    const motion = exchange ? { motionPaused } : {}
+    if (pageOrigin) return port.postMessage({ resource: widget.config?.resource, ...motion })
     port.postMessage({
+      ...motion,
       url: widget.url,
       imports: exchange ? (widget.imports ?? []) : undefined,
       config: widget.config ?? {},
@@ -196,5 +211,5 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     frame.src = url
   }
   void launch()
-  return { close, push }
+  return { close, push, setMotionPaused }
 }

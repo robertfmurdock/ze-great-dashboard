@@ -4,12 +4,14 @@ type Widget = NonNullable<Panel['widget']>
 type Reading = Envelope | ContributorNames
 type Subscription = (reading: Reading) => void | Promise<void>
 type Mount = {
+  motionPaused?: boolean
   imports?: SessionWidget['imports']
   url: string
   config: NonNullable<Widget['config']>
   data: Reading | null
 }
 type Context = Pick<Mount, 'config' | 'data'> & {
+  onMotionPaused?: (callback: (paused: boolean) => void) => void
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
   onData(callback: Subscription): void
@@ -22,6 +24,7 @@ async function mount(
   listeners: Set<Subscription>,
   { url, config, data, imports }: Mount,
   exchange: NonNullable<Context['request']>,
+  onMotionPaused: Context['onMotionPaused'],
 ) {
   const pin = container.dataset.pin
   if (!pin) return 'integrity'
@@ -80,6 +83,7 @@ async function mount(
     const cleanup = await widget.render({
       container,
       ...(imports ? { request: exchange } : {}),
+      ...(onMotionPaused ? { onMotionPaused } : {}),
       config,
       data,
       onData(callback) {
@@ -138,7 +142,11 @@ function connect(
 
   const requests = createRequests(port)
   let mounted = false
-  port.onmessage = async ({ data }: MessageEvent<Mount | Reading | Reply>) => {
+  let paused = false
+  const motionListeners = new Set<(paused: boolean) => void>()
+  port.onmessage = async ({
+    data,
+  }: MessageEvent<Mount | Reading | Reply | { motionPaused: boolean }>) => {
     try {
       if ('reply' in data) {
         requests.receive(data)
@@ -147,7 +155,22 @@ function connect(
       if ('url' in data) {
         if (mounted) return fail()
         mounted = true
-        const failure = await start(container, listeners, data, requests.request)
+        if (data.motionPaused !== undefined) {
+          paused = data.motionPaused
+          port.postMessage('watch-motion')
+        }
+        const failure = await start(
+          container,
+          listeners,
+          data,
+          requests.request,
+          data.motionPaused === undefined
+            ? undefined
+            : (callback) => {
+                motionListeners.add(callback)
+                callback(paused)
+              },
+        )
         if (failure) return port.postMessage(failure)
         if (data.data && 'author' in data.data) {
           const checkSize = measure.bind(null, port)
@@ -161,6 +184,11 @@ function connect(
           })
           checkSize()
         }
+      } else if ('motionPaused' in data) {
+        if (paused === data.motionPaused) return
+        paused = data.motionPaused
+        for (const callback of motionListeners) callback(paused)
+        return
       } else {
         if ('author' in data && !listeners.size) return port.postMessage('unsubscribed')
         for (const callback of listeners) await callback(data)
