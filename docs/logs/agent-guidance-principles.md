@@ -977,3 +977,14 @@ RoB clarified how to deliver recommendations.
 
 Promoted to [Work cards](../work/README.md#keep-cards-independently-deliverable)
 and applied to DASH-51.
+
+During the 2026-12-22 [test cost audit](test-architecture-log.md#2026-12-22--test-cost-audit),
+RoB asked
+
+> do any of these try to consolidate and ensure that we keep the number and variety of test suites / runs to a minimum? because that's another way test complexity can spiral out of control
+
+On separating the choice of test interface from the choice of runner, RoB confirmed
+
+> agreed on that last point. yeah add the additional card and make the tweaks you suggest
+
+Promoted to [Verification cost](../agents/testing.md#verification-cost).

@@ -8,8 +8,8 @@ review: standard
 
 ## Outcome
 
-Reviewers can spot repeated setup and misplaced scenarios before a small feature expands the
-whole gate.
+Reviewers can spot repeated setup, misplaced scenarios and unnecessary test runs before
+a small feature expands the whole gate.
 
 ## Trust boundary
 
@@ -28,17 +28,28 @@ distinct layout failure to justify it. A warm cache withdrawal still needs a bro
 fetch stub is cheaper. A reviewer should also catch a helper that adds a package build to
 every caller.
 
+Try moving a browser assertion about a denied reading to a hook. The existing client
+Vitest project can exercise that hook. A proposal to add another command solely for
+hook tests should fail review even if the gate takes the same time. Contrast this with
+the installed starter, where exposing OpenSSL could conceal an accidental dependency.
+Ask whether that isolation needs a separate invocation or fits an existing fixture.
+
 ## Delivery
 
 `[none]` Guidance only. Keep routine changes light and avoid fixed timing thresholds.
 
 ## Plan
 
-Revise Verification cost in the owning guide. Ask which fault each new dimension exposes,
+Build on [Verification cost](../../agents/testing.md#verification-cost). Ask which fault each new dimension exposes,
 count setup across callers and include nested runners in before/after comparisons. Show how to
 distinguish elapsed time from overlapping work and record why remaining expensive evidence
-earns its place. Check the examples against the current runner.
+earns its place. Walk through the examples against the current runner, including how
+focused runs select the same scenarios. Leave existing runner consolidation to
+[DASH-69](DASH-69-consolidate-test-runs.md).
 
 ## Execution log
 
 See the [audit and measurement procedure](../../logs/test-architecture-log.md#2026-12-22--test-cost-audit).
+
+2026-12-22 — Added the standing rule for suite reuse and execution complexity. The
+variation guidance and review walkthrough remain open.

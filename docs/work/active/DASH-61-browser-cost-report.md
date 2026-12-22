@@ -26,8 +26,9 @@ separate.
 
 Run the full gate and reconcile each suite with its native output. At audit time the three
 counts were 3, 25 and 245. Exercise a failing child and a focused run that intentionally omits
-installation. Dropping a child result must leave incomplete evidence visible and a failure
-must still fail the gate.
+installation. If [DASH-69](DASH-69-consolidate-test-runs.md) combines runs, reconcile
+the same workloads within the combined results. Dropping a result must leave incomplete
+evidence visible and a failure must still fail the gate.
 
 ## Delivery
 

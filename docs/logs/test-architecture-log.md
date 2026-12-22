@@ -122,3 +122,12 @@ equivalent runs with the same worker count, browser mode and enabled integration
 Explain changes in scenario counts by mapping old assertions to their new owners.
 Use a reversible fault to show each moved contract still fails for the right reason.
 Report elapsed gate time separately from case totals and disclose unavailable CI evidence.
+
+### Follow-up on execution complexity
+
+The initial audit treated the current set of runners as given. Even a fast parallel run
+can add another place to maintain discovery, setup, cleanup and failure reporting.
+[DASH-69](../work/active/DASH-69-consolidate-test-runs.md) owns consolidating existing
+paths. [DASH-60](../work/active/DASH-60-test-cost-guidance.md) covers review of new ones.
+The three browser runs above describe the baseline. Reporting should follow the work
+through consolidation without requiring three invocations.

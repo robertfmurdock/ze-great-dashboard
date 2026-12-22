@@ -2,6 +2,14 @@
 
 ## Verification cost
 
+- Choose the interface that exposes the fault, then use an existing suite to exercise it.
+  Moving a test to another architectural layer rarely requires a new runner. Before adding
+  a suite, invocation or setup path, name the execution requirement the current runs
+  cannot meet and the failure that sharing them would hide. Count maintenance cost even
+  when parallel execution hides the elapsed time.
+- Keep focused and full runs on the same discovery and setup path for the tests they share.
+  Reuse expensive preparation where isolation permits. Retire redundant orchestration
+  when moving scenarios and verify that existing callers still run the intended tests.
 - For costly changes to tests, shared fixtures or build tasks, save stage timings before
   editing. Count repeated setup across callers and compare equivalent runs locally and
   in CI where available. Keep a representative integration check and cover variations
