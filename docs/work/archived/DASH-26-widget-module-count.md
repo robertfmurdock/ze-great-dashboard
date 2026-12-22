@@ -48,8 +48,8 @@ manifest remains pinned and a change still needs administrator approval.
 
 ### Test walkthrough
 
-- [summary transfers no chart](../../../e2e/widget-upgrades.spec.ts#L249)
-  detects eager loading. [corrupt-chart leaves the summary and reports unavailable](../../../e2e/widget-upgrades.spec.ts#L329)
+- [summary transfers no chart](../../../e2e/widget-upgrades.spec.ts#L150)
+  detects eager loading. [corrupt-chart leaves the summary and reports unavailable](../../../e2e/widget-upgrades.spec.ts#L230)
   checks altered lazy bytes cannot run or erase the summary.
 - [only prerelease boards accept package imports with exact public queries](../../../packages/shared/test/config/widget.test.ts#L129)
   covers both switch settings. [startup refuses changed dependency under the original pin](../../../packages/server/test/widget-request.test.ts#L345)

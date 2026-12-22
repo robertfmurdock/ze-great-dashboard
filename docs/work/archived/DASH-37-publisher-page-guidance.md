@@ -40,7 +40,7 @@ path needs a Security response or a change to server policy.
 
 ### Test walkthrough
 
-- [Publisher pages](../../../e2e/widget-upgrades.spec.ts) starts with a working
+- [Publisher pages](../../../e2e/widget-upgrades-pages.spec.ts#L88) starts with a working
   page. “Unapproved page never contacts its publisher” failed on the previous
   ambiguous alert. It checks the replacement, no frame and no page requests
   or exchanges. “Warning access” opens details by keyboard and touch without

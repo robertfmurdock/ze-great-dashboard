@@ -104,7 +104,7 @@ individual readings in isolation and missed the change between neighbors.
 
 [The overdue task cases](../../../e2e/github-checks.spec.ts#L207) still require
 the task, activity, timing and age over a full field. The
-[glide and retargeting tests](../../../e2e/running-animations.spec.ts#L844)
+[glide and retargeting tests](../../../e2e/running-animations.spec.ts#L800)
 use two columns because the old eight-column example now stays still.
 The narrower case still exercises motion, interruption, focus and reduced motion.
 

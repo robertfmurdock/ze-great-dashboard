@@ -63,10 +63,10 @@ keys browser integrity by the full URL and independently restricts scripts by ha
 
 ### Test walkthrough
 
-- [entry, static and deferred imports preserve exact public queries](../../../e2e/widget-upgrades.spec.ts#L48)
+- [entry, static and deferred imports preserve exact public queries](../../../e2e/widget-upgrades-pages.spec.ts#L50)
   clicks the static export and sees the deferred export. The [HTTPS fixture](../../../scripts/widget-upgrades.mjs#L9)
   records raw targets, exposing sorting, merging or re-encoding.
-  [blocks unlisted query before execution and blocks substituted bytes at a listed query before execution](../../../e2e/widget-upgrades.spec.ts#L66)
+  [blocks unlisted query before execution and blocks substituted bytes at a listed query before execution](../../../e2e/widget-upgrades-pages.spec.ts#L69)
   require the module alert and no execution marker.
 - [startup refuses changed dependency query under the original pin](../../../packages/server/test/widget-request.test.ts#L323)
   checks the mismatch. [re-pinned dependency query](../../../packages/server/test/widget-request.test.ts#L351)

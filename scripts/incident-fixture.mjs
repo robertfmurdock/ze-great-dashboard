@@ -176,15 +176,17 @@ basicConstraints=critical,CA:TRUE
     }
     const { service, severity } = body?.variables ?? {}
     if (
-      req.url === '/graphql' &&
+      (req.url === '/modules/graphql' || req.url === '/pages/graphql') &&
       req.method === 'POST' &&
       req.headers.authorization === `Bearer ${token}` &&
       service === 'checkout' &&
       body?.query ===
         'query History($service: String!) { incidentDays(service: $service) { date count } }'
     ) {
-      const reject = (await readFile(join(directory, 'mode'), 'utf8')) === 'reject-history'
-      appendFileSync(join(directory, 'history-responses'), reject ? '401\n' : '200\n')
+      const page = req.url === '/pages/graphql'
+      const reject =
+        page && (await readFile(join(directory, 'pages-mode'), 'utf8')) === 'reject-history'
+      if (page) appendFileSync(join(directory, 'history-responses'), reject ? '401\n' : '200\n')
       if (reject) return res.writeHead(401).end()
       res.writeHead(200, { 'content-type': 'application/json' }).end(
         JSON.stringify({
@@ -200,7 +202,7 @@ basicConstraints=critical,CA:TRUE
       return
     }
     if (
-      req.url !== '/graphql' ||
+      (req.url !== '/graphql' && req.url !== '/modules/graphql') ||
       req.method !== 'POST' ||
       req.headers.authorization !== `Bearer ${service === 'checkout' ? token : ordersToken}` ||
       body?.query !== query ||
@@ -306,7 +308,7 @@ basicConstraints=critical,CA:TRUE
     alternate.close()
     throw error
   }
-  const releases = packages.releases(endpoint, grant, grants, provider)
+  const releases = packages.releases(origin, grant, grants, provider)
   const history = grants.find((g) => g.integrity === releases.v1.panels[0].request_widget.integrity)
   return {
     source,

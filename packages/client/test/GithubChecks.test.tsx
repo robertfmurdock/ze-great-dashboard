@@ -367,26 +367,32 @@ describe('last reported check progress', () => {
     }),
   )
   test(
-    'replaces the last report with the refresh failure',
+    'replaces both same-name previews with the refresh failure',
     mint({
       setup: () => {
-        const evidence = reports(run('1', 'Running'))
-        const progress = ['Browser tests']
+        const first = run('1', 'Starting')
+        const sibling = run('2', 'Collecting')
+        const evidence = reports(first, sibling)
+        const progress = [first.name]
         const view = render(<GithubChecks evidence={evidence} progress={progress} />)
-        return { view, progress, observedAt: evidence.observedAt }
+        const before = screen
+          .getAllByRole('note', { name: 'Last reported' })
+          .map((node) => node.textContent)
+        return { view, progress, evidence, before }
       },
-      exercise: ({ view, progress, observedAt }) =>
+      exercise: ({ view, progress, evidence }) =>
         view.rerender(
           <GithubChecks
             progress={progress}
             evidence={{
               state: 'error',
-              observedAt,
+              observedAt: evidence.observedAt,
               error: { kind: 'unreachable', message: 'Timeout' },
             }}
           />,
         ),
-      verify: () => {
+      verify: (_, { evidence, before }) => {
+        expect(before).toEqual(evidence.checks.map((check) => check.summary))
         expect(screen.getByText(/Checks unavailable: Timeout/)).toBeTruthy()
         expect(screen.queryByRole('note', { name: 'Last reported' })).toBeNull()
       },

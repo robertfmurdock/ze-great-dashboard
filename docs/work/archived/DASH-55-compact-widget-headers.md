@@ -56,11 +56,11 @@ Opened from the request-panel review. Measurements for other panel types are pen
 ## Closeout review
 
 The [signal](../../../e2e/remote-panel.spec.ts#L265) and
-[display](../../../e2e/widget-upgrades.spec.ts#L911) cases failed the wide
+[display](../../../e2e/widget-upgrades-deployments.spec.ts#L196) cases failed the wide
 row assertion before the change. Sharing the grid alone let the source
 target extend five pixels into the frame. The signal case caught that
 overlap. Reserving two em for linked headers clears it. The
-[failed request](../../../e2e/widget-upgrades.spec.ts#L871) shares the
+[failed request](../../../e2e/widget-upgrades-pages.spec.ts#L402) shares the
 [bottom reading, corner and scroll checks](../../../e2e/widget-space.ts).
 The weather fixture occupies its own row below the failed pipeline so both
 corners remain inside the browser.

@@ -79,12 +79,13 @@ function fixtureRelease(origin, id) {
 }
 
 export function upgrades(directory) {
-  const log = join(directory, 'transfers')
-  const mode = join(directory, 'mode')
-  writeFileSync(mode, '')
+  // The page boards also mount the names module. Keep those assets in the same
+  // publisher group so a concurrent module fault cannot affect their imports.
+  for (const group of ['modules', 'pages', 'display'])
+    writeFileSync(join(directory, `${group}-mode`), '')
   const files = new Map()
-  function releases(endpoint, grant, grants, publisher) {
-    const origin = new URL(endpoint).origin
+  function releases(origin, grant, grants, publisher) {
+    const endpoint = `${origin}/modules/graphql`
     const boards = {}
     for (const [id, label, version] of [
       ['names', 'Names'],
@@ -100,7 +101,8 @@ export function upgrades(directory) {
       ['second', 'Second', 'v1'],
       ['third', 'Second', 'v2'],
     ]) {
-      const release = ['names', 'variants', 'unlisted'].includes(id)
+      const imports = ['names', 'variants', 'unlisted'].includes(id)
+      const release = imports
         ? fixtureRelease(origin, id)
         : version
           ? buildIncidents(origin, label, version)
@@ -132,7 +134,12 @@ export function upgrades(directory) {
       for (const [filename, body] of release.files) {
         const path = `/${filename}`
         if (!files.has(path))
-          files.set(path, { name: filename.split(/[-.]/)[0], body, etag: `"${filename}"` })
+          files.set(path, {
+            group: imports ? 'pages' : 'modules',
+            name: filename.split(/[-.]/)[0],
+            body,
+            etag: `"${filename}"`,
+          })
       }
       grants.push({ ...grant, endpoint, integrity })
       boards[id] = {
@@ -150,12 +157,17 @@ export function upgrades(directory) {
         new URL(`../examples/widgets/pages/${filename}`, import.meta.url),
         'utf8',
       )
-      files.set(`/pages/${filename}`, { body, name })
+      files.set(`/pages/${filename}`, {
+        body,
+        name,
+        group: filename.startsWith('weather.') ? 'display' : 'pages',
+      })
       return { url: `${publisher}/pages/${filename}`, integrity: pin(body) }
     }
     const security_policy = pageFile('policy.txt', 'policy')
     pageFile('chart.js', 'pageChart')
     for (const version of ['v1', 'v2']) {
+      const endpoint = `${origin}/pages/graphql`
       const widget = { mode: 'page', ...pageFile(`${version}.html`, 'html'), security_policy }
       const manifest = JSON.stringify({ widget, disclosure: 'full-json' })
       const integrity = pin(manifest)
@@ -227,7 +239,7 @@ export function upgrades(directory) {
   }
   function serve(req, res, alternate) {
     if (req.url === '/alternate.js') {
-      appendFileSync(log, '{"name":"alternate","status":200}\n')
+      appendFileSync(join(directory, 'modules-transfers'), '{"name":"alternate","status":200}\n')
       res
         .writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'text/javascript' })
         .end(
@@ -237,7 +249,9 @@ export function upgrades(directory) {
     }
     const file = files.get(req.url)
     if (!file) return false
-    const fault = readFileSync(mode, 'utf8')
+    const { group = 'modules' } = file
+    const log = join(directory, `${group}-transfers`)
+    const fault = readFileSync(join(directory, `${group}-mode`), 'utf8')
     if (
       fault === 'pageRedirect' &&
       req.url === '/pages/v1.html' &&

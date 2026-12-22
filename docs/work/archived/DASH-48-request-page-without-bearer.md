@@ -112,13 +112,13 @@ still owns the decision to graduate request widgets.
   check board approval and direct POST refusals with zero fetches. The
   [authenticated checks](../../../packages/server/test/widget-request.test.ts#L813)
   cover inherited keys and the Security response used for access disclosure.
-- [Missing bearer lets the page explain denied history](../../../e2e/widget-upgrades.spec.ts#L563)
+- [Missing bearer lets the page explain denied history](../../../e2e/widget-upgrades-pages.spec.ts#L94)
   reproduced the absent iframe in the package. Hosted fixtures share a bearer map,
   so the second host uses the same release with an absent credential name.
-  The page now receives failure on 403. [History recovery](../../../e2e/widget-upgrades.spec.ts#L580)
+  The page now receives failure on 403. [History recovery](../../../e2e/widget-upgrades-pages.spec.ts#L111)
   checks the same frame through rejection and success. The [fixture](../../../scripts/incident-fixture.mjs#L150)
   records both replies only after matching endpoint, query and bearer.
-- [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades.spec.ts#L720)
+- [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades-pages.spec.ts#L251)
   covers the shared browser refusal once. The following HTML and policy cases
   retain independent verification. Grant variants run at the server boundary.
 

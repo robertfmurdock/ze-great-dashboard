@@ -56,8 +56,8 @@ Repeated with the same module on the single-panel names board.
 ## Closeout review
 
 The [signal header](../../../e2e/remote-panel.spec.ts#L265),
-[failed first request](../../../e2e/widget-upgrades.spec.ts#L871) and
-[display header](../../../e2e/widget-upgrades.spec.ts#L911) scenarios
+[failed first request](../../../e2e/widget-upgrades-pages.spec.ts#L402) and
+[display header](../../../e2e/widget-upgrades-deployments.spec.ts#L196) scenarios
 size real packaged panels and place a reading near the bottom.
 [Shared assertions](../../../e2e/widget-space.ts#L13) compare the frame
 with the inner border and hit-test the last half pixel at each lower

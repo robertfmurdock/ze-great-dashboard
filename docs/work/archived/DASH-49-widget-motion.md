@@ -64,7 +64,7 @@ pending reading” failed to stop on prior code. It now checks the count,
 both release orders, the next position on the original marker and one
 request. The download case isolates changes before render. The resource-only
 host checks local control and a reply with the older handshake. Existing
-[history pages](../../../e2e/widget-upgrades.spec.ts#L608) and
+[history pages](../../../e2e/widget-upgrades-pages.spec.ts#L139) and
 [request modules](../../../e2e/widget-requests.spec.ts#L431) exercise
 older widgets. The disabled-client scenario complements the
 [schema refusal](../../../packages/shared/test/config/widget.test.ts#L222).

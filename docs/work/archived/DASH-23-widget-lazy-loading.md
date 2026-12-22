@@ -81,14 +81,14 @@ Security details explain publisher access.
 
 ### Test walkthrough
 
-- [A static chart import transfers before readiness](../../../e2e/widget-upgrades.spec.ts#L166)
-  and [summary transfers no chart](../../../e2e/widget-upgrades.spec.ts#L180)
+- [A static chart import transfers before readiness](../../../e2e/widget-upgrades.spec.ts#L136)
+  and [summary transfers no chart](../../../e2e/widget-upgrades.spec.ts#L150)
   distinguish cold transfer from evaluation.
-- [Open, close and reopen share the snapshot and one chart download](../../../e2e/widget-upgrades.spec.ts#L194)
+- [Open, close and reopen share the snapshot and one chart download](../../../e2e/widget-upgrades.spec.ts#L164)
   uses a separately pinned evaluation marker. The chart rejects a different
-  runtime object. [A label upgrade revalidates the shared chart on expansion](../../../e2e/widget-upgrades.spec.ts#L234)
+  runtime object. [A label upgrade revalidates the shared chart on expansion](../../../e2e/widget-upgrades.spec.ts#L204)
   exercises the unmodified example.
-- [Unavailable cases](../../../e2e/widget-upgrades.spec.ts#L259) warm the
+- [Unavailable cases](../../../e2e/widget-upgrades.spec.ts#L243) warm the
   cache first. The foreign redirect must stop at the first server. The
   same-publisher redirect reaches a changed module. Rejected bytes never
   set the execution marker. Removing the origin policy exposed the second

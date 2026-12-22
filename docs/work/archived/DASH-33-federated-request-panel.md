@@ -137,20 +137,20 @@ readiness distinct from failed or stale exchanges.
 - [The page example pins the supplied HTML and author policy](../../../packages/shared/test/config/widget.test.ts#L122)
   caught one extra byte in the HTML. [A board author cannot supply the server mount approval](../../../packages/shared/test/config/widget.test.ts#L104)
   failed when the nested request binding accepted unknown fields.
-- [v1 displays the selected history and v2 displays the selected history](../../../e2e/widget-upgrades.spec.ts#L566)
+- [v1 displays the selected history and v2 displays the selected history](../../../e2e/widget-upgrades-pages.spec.ts#L139)
   exercise a real click beside a working module. Only v2 retrieves the
   chart. The HTTPS upstream checks the bearer and GraphQL operation.
-  [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades.spec.ts#L609)
+  [Unapproved page never contacts its publisher](../../../e2e/widget-upgrades-pages.spec.ts#L251)
   failed when the client skipped approval. Skipping integrity lost the
-  HTML mismatch alert. [Correct HTML without CORS cannot start](../../../e2e/widget-upgrades.spec.ts#L645)
+  HTML mismatch alert. [Correct HTML without CORS cannot start](../../../e2e/widget-upgrades-pages.spec.ts#L281)
   isolates the header from changed bytes.
-- [Redirect cannot render dashboard HTML beside a working module](../../../e2e/widget-upgrades.spec.ts#L656)
+- [Redirect cannot render dashboard HTML beside a working module](../../../e2e/widget-upgrades-pages.spec.ts#L292)
   observes document commits. Ignoring the sender checks lost the timeout in
-  [the different-origin redirect](../../../e2e/widget-upgrades.spec.ts#L700)
-  and [the approved-origin sibling](../../../e2e/widget-upgrades.spec.ts#L709).
-  [Navigation closes the page](../../../e2e/widget-upgrades.spec.ts#L730),
-  [denied request leaves readiness visible](../../../e2e/widget-upgrades.spec.ts#L741)
-  and [an old reply stays visible with a stale warning](../../../e2e/widget-upgrades.spec.ts#L753)
+  [the different-origin redirect](../../../e2e/widget-upgrades-pages.spec.ts#L336)
+  and [the approved-origin sibling](../../../e2e/widget-upgrades-pages.spec.ts#L345).
+  [Navigation closes the page](../../../e2e/widget-upgrades-pages.spec.ts#L366),
+  [denied request leaves readiness visible](../../../e2e/widget-upgrades-pages.spec.ts#L402)
+  and [an old reply stays visible with a stale warning](../../../e2e/widget-upgrades-pages.spec.ts#L421)
   separate session failure from exchange evidence.
 - [Authorized viewer submits a custom body directly](../../../packages/server/test/widget-request.test.ts#L605)
   anchors the [re-pinned changes](../../../packages/server/test/widget-request.test.ts#L630),

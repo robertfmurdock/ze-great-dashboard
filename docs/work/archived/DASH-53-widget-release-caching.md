@@ -59,13 +59,13 @@ with no-store.
 
 ### Test walkthrough
 
-The [retained release](../../../e2e/widget-upgrades.spec.ts#L1060) renders
+The [retained release](../../../e2e/widget-upgrades-deployments.spec.ts#L396) renders
 the API error before and after ordinary reload. The origin records a fresh
 statement and conditional entry and helper requests. The independent
-[withdrawals](../../../e2e/widget-upgrades.spec.ts#L1081) require a helper
+[withdrawals](../../../e2e/widget-upgrades-deployments.spec.ts#L417) require a helper
 404 despite the validator, or a statement 404 before any code request.
 Each must show its own warning without a reading. The helper warning failed
-under the old headers. [Upgrade and rollback](../../../e2e/widget-upgrades.spec.ts#L1001)
+under the old headers. [Upgrade and rollback](../../../e2e/widget-upgrades-deployments.spec.ts#L341)
 still exercise both exact grants separately from the cache tests.
 
 ### Whole-change review

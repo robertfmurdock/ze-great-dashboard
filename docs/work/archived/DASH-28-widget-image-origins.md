@@ -103,12 +103,12 @@ origins to [Security](../../../packages/client/src/widget-presentation.tsx).
   admit the exact origin only in preview and reject paths and wildcards.
   [Fresh frame and Security agree](../../../packages/server/test/widget-request.test.ts#L133)
   failed for withheld and repinned rows when the approval comparison was removed.
-- [Approved avatar loads without credentials or referrer](../../../e2e/widget-upgrades.spec.ts#L380),
-  [withdrawal restores the initial on a fresh board](../../../e2e/widget-upgrades.spec.ts#L390)
-  and [redirect to an undeclared provider keeps the initial](../../../e2e/widget-upgrades.spec.ts#L403)
+- [Approved avatar loads without credentials or referrer](../../../e2e/widget-upgrades-deployments.spec.ts#L81),
+  [withdrawal restores the initial on a fresh board](../../../e2e/widget-upgrades-deployments.spec.ts#L91)
+  and [redirect to an undeclared provider keeps the initial](../../../e2e/widget-upgrades-deployments.spec.ts#L104)
   compare the member and failed reading with HTTPS traffic at 1366×768 and 3840×2160.
-- [An image grant cannot fetch, run scripts or load another host](../../../e2e/widget-upgrades.spec.ts#L423)
-  checks the same provider logs. [A redirected image frame cannot start an exchange](../../../e2e/widget-upgrades.spec.ts#L456)
+- [An image grant cannot fetch, run scripts or load another host](../../../e2e/widget-upgrades-deployments.spec.ts#L122)
+  checks the same provider logs. [A redirected image frame cannot start an exchange](../../../e2e/widget-upgrades-deployments.spec.ts#L155)
   lost its navigation warning when the query comparison was removed.
 - [Withdrawal distinguishes the running frame from a fresh load](../../../packages/client/test/SecurityDetails.test.tsx#L18)
   failed before adding the two disclosures.

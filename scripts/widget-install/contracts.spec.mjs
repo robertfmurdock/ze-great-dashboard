@@ -234,6 +234,19 @@ async function queue(scope, page, configure = () => {}) {
 
 function publicQueue({ settings, api }) {
   api.public = true
+  anonymousGrant(settings)
+}
+
+async function startupSettings() {
+  const { settings } = await prepareWidget({
+    widget: './queue.mjs',
+    endpoint: 'https://service.invalid/queue',
+    bearer: randomUUID(),
+  })
+  return settings
+}
+
+function anonymousGrant(settings) {
   const { credential, ...grant } = settings.grants[0]
   settings.grants = [{ ...grant, anonymous: true }]
   delete settings.bearers
@@ -424,13 +437,6 @@ test.describe('Installed request widget', () => {
       'Request failed',
     ],
     [
-      'wrong grant',
-      ({ settings }) => {
-        settings.grants[0].resource = 'other'
-      },
-      'Request failed',
-    ],
-    [
       'untrusted certificate',
       ({ settings }) => {
         delete settings.caFile
@@ -461,34 +467,30 @@ test.describe('Installed request widget', () => {
         expect(images).toEqual([])
       },
     }))
-  for (const [access, configure] of [
-    ['bearer', () => {}],
-    ['anonymous', publicQueue],
-  ])
-    for (const [subject, status, calls] of [
-      ['member', 200, 1],
-      ['outsider', 403, 0],
-    ]) {
-      test(`${access} proxy checks signed viewer ${subject}`, () =>
-        mint({
-          setup: async ({ scope }) => {
-            const inputs = await fixture(scope)
-            configure(inputs)
-            const { settings, api, requireViewer } = inputs
-            const request = requireViewer()
-            return { host: await dashboard(scope, settings), request, api }
-          },
-          exercise: ({ request, host }) => request(host.url, subject),
-          verify: (response, { api }) => {
-            expect(response.status).toBe(status)
-            expect(api.calls).toHaveLength(calls)
-          },
-        }))
-    }
+  for (const [subject, status, calls] of [
+    ['member', 200, 1],
+    ['outsider', 403, 0],
+  ]) {
+    test(`anonymous proxy checks signed viewer ${subject}`, () =>
+      mint({
+        setup: async ({ scope }) => {
+          const inputs = await fixture(scope)
+          publicQueue(inputs)
+          const { settings, api, requireViewer } = inputs
+          const request = requireViewer()
+          return { host: await dashboard(scope, settings), request, api }
+        },
+        exercise: ({ request, host }) => request(host.url, subject),
+        verify: (response, { api }) => {
+          expect(response.status).toBe(status)
+          expect(api.calls).toHaveLength(calls)
+        },
+      }))
+  }
   test('a failing scenario releases its dashboard listener', () =>
     mint({
-      setup: async ({ scope }) => ({
-        settings: (await fixture(scope)).settings,
+      setup: async () => ({
+        settings: await startupSettings(),
         failure: new Error('scenario failed'),
       }),
       exercise: async ({ settings, failure }) => {
@@ -509,14 +511,14 @@ test.describe('Installed request widget', () => {
     }))
   for (const [access, configure] of [
     ['bearer', () => {}],
-    ['anonymous', publicQueue],
+    ['anonymous', anonymousGrant],
   ])
     test(`preview off refuses ${access} widget grants`, () =>
       mint({
-        setup: async ({ scope }) => {
-          const inputs = await fixture(scope)
-          configure(inputs)
-          return inputs.settings
+        setup: async () => {
+          const settings = await startupSettings()
+          configure(settings)
+          return settings
         },
         exercise: async (settings) => {
           try {

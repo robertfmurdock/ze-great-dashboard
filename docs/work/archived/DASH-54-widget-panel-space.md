@@ -67,11 +67,11 @@ and checking both lower corners exposed the actual visible area.
 
 ## Closeout review
 
-- [Failed first request at 796 and 360 pixels](../../../e2e/widget-upgrades.spec.ts#L871)
+- [Failed first request at 796 and 360 pixels](../../../e2e/widget-upgrades-pages.spec.ts#L402)
   uses a long host, UUID and HTTP 403. Prior code failed the majority check
   and clipped the bottom reading. The test checks full width, no host scroll,
   corner hit targets and the reading itself.
-- [Public](../../../e2e/widget-upgrades.spec.ts#L861) and
+- [Public](../../../e2e/widget-upgrades-pages.spec.ts#L391) and
   [signed-in](../../../e2e/oidc-session.spec.ts#L460) keyboard scenarios
   open Details with Enter. Blocking the module still leaves host evidence available.
 - Reviewed waiting, fresh, stale, rejected and blocked states with local fixtures.

@@ -61,12 +61,12 @@ health colors.
 
 ## Closeout review
 
-The [failed first request](../../../e2e/widget-upgrades.spec.ts#L872)
+The [failed first request](../../../e2e/widget-upgrades-pages.spec.ts#L402)
 checks the named status contains only the failure and the page remains
 usable. Both widths failed on the old unnamed region. The
 [lost exchange and silence cases](../../../e2e/widget-requests.spec.ts#L402)
 exercise retained age and the existing two-minute threshold.
-[Recovery](../../../e2e/widget-upgrades.spec.ts#L581) keeps the same page.
+[Recovery](../../../e2e/widget-upgrades-pages.spec.ts#L111) keeps the same page.
 
 A temporary packaged Chromium comparison at 1920 × 1080 with motion
 paused and grayscale applied used the two panel sizes and all states

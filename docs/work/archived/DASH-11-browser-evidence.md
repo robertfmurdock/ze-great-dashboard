@@ -66,7 +66,7 @@ No new collector, retry or change to test counts.
 
 ### Test walkthrough
 
-[adapts a running board to resizing and reduced motion](../../../e2e/running-animations.spec.ts#L348)
+[adapts a running board to resizing and reduced motion](../../../e2e/running-animations.spec.ts#L333)
 waits for navigation during setup. In that file, temporary scenarios intercepted the
 entry module at `**/assets/index-*.js` before navigating to the public board.
 With the old settings none produced a trace or failure PNG. With capture enabled,

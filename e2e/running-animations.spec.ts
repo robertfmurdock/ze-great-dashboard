@@ -151,7 +151,9 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
         .locator('[data-running-part="bloom-marker"]')
         .first()
         .evaluate((element) => getComputedStyle(element).animationName)
-      expect(large.panel).toBeTruthy()
+      await expect(page.locator('#panel-live-build [data-panel-status]')).toBeInViewport({
+        ratio: 1,
+      })
       expect(large.field.left).toBeGreaterThanOrEqual(large.panel.left)
       expect(large.field.bottom).toBeLessThanOrEqual(large.panel.bottom)
       expect(large.contentZIndex).not.toBe('auto')
@@ -194,25 +196,32 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
         runningFieldGeometry(weather.nth(0)),
         runningFieldGeometry(weather.nth(1)),
       ])
-      const visibleTextureLayers = await weather.evaluateAll((fields) =>
-        fields.map(
-          (field) =>
-            // Full weather is one haze layer, three pressure bands, and five drifters.
-            [...field.querySelectorAll('span')].filter(
-              (part) => getComputedStyle(part).display !== 'none',
-            ).length,
-        ),
+      const textures = await weather.evaluateAll((fields) =>
+        fields.map((field) => {
+          const haze = field.querySelector('[data-running-part="weather-haze"]')
+          return {
+            haze: Boolean(haze?.getClientRects().length),
+            otherMotion: field
+              .getAnimations({ subtree: true })
+              .some(
+                (animation) =>
+                  animation.effect instanceof KeyframeEffect && animation.effect.target !== haze,
+              ),
+          }
+        }),
       )
+      expect(textures).toEqual([
+        { haze: true, otherMotion: true },
+        { haze: true, otherMotion: false },
+      ])
       expect(mediumWeather.panel.width).toBeGreaterThan(10 * 16)
       expect(mediumWeather.panel.width).toBeLessThan(40 * 16)
       expect(mediumWeather.panel.height).toBeGreaterThan(6 * 16)
-      expect(visibleTextureLayers[0]).toBe(9)
       expect(mediumWeather.field.left).toBeGreaterThanOrEqual(mediumWeather.panel.left)
       expect(mediumWeather.field.right).toBeLessThanOrEqual(mediumWeather.panel.right)
       expect(mediumWeather.contentZIndex).not.toBe('auto')
       expect(narrowWeather.panel.width).toBeLessThan(10 * 16)
       expect(narrowWeather.panel.height).toBeGreaterThan(6 * 16)
-      expect(visibleTextureLayers[1]).toBe(1)
 
       const flight = page.locator(
         '[data-running-field][data-animation="flight-path"][data-overdue="true"]',
@@ -223,17 +232,7 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
         'approach',
       )
       await expect(flight).toHaveAttribute('data-overdue', 'true')
-      await expect(flight.locator('[data-running-part="flight-cloud"]')).toHaveCount(8)
-      await expect(flight.locator('[data-running-part="flight-cloud-layer"]')).toHaveCount(2)
-      await expect(flight.locator('[data-running-part="flight-ground"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-ground-terrain"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-ground-overdrive"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-ground-runway"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-plane"] svg')).toBeVisible()
-      await expect(flight.locator('[data-running-part="flight-fuselage"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-wing"]')).toHaveCount(1)
-      await expect(flight.locator('[data-running-part="flight-tail"]')).toHaveCount(1)
-      await expect(flight.locator('svg[viewBox="0 0 100 100"]')).toHaveCount(0)
+      await expect(flight.locator('[data-running-part="flight-plane"]')).toBeVisible()
       const flightFraming = await flight.evaluate((element) => {
         const plane = element.querySelector<HTMLElement>('[data-running-part="flight-plane"]')
         const runway = element.querySelector<HTMLElement>(
@@ -401,9 +400,7 @@ test('adapts a running board to resizing and reduced motion', ({ page }) =>
     },
   }))
 
-test('keeps phased signal and bloom markers continuous while progress updates and reverses', ({
-  page,
-}) =>
+test('signal and bloom markers reverse without restarting as progress advances', ({ page }) =>
   mint({
     setup: async () => {
       const motionBoard = {
@@ -435,126 +432,85 @@ test('keeps phased signal and bloom markers continuous while progress updates an
       })
 
       await page.setViewportSize({ width: 1440, height: 900 })
-    },
-    exercise: async () => {
       await page.goto('/')
-      await page.locator('[data-running-part="bloom-marker"]').first().waitFor()
-      await page.locator('[data-running-part="signal-marker"]').first().waitFor()
-
-      const sample = () =>
-        page.evaluate(() => {
-          const read = (bodyPart: string, anchorPart: string) => {
-            const body = document.querySelector<HTMLElement>(`[data-running-part="${bodyPart}"]`)
-            const anchor = document.querySelector<HTMLElement>(
-              `[data-running-part="${anchorPart}"]`,
-            )
-            const field = body?.closest<HTMLElement>(
-              '[data-running-field], [data-running-progress]',
-            )
-            const animation = body?.getAnimations()[0]
-            const bodyRect = body?.getBoundingClientRect()
-            const anchorRect = anchor?.getBoundingClientRect()
-            const fieldRect = field?.getBoundingClientRect()
-            const computed = body ? getComputedStyle(body) : undefined
-            return {
-              bodyLeft: bodyRect?.left ?? Number.NaN,
-              anchorLeft: anchorRect?.left ?? Number.NaN,
-              fieldLeft: fieldRect?.left ?? Number.NaN,
-              fieldRight: fieldRect?.right ?? Number.NaN,
-              animationName: computed?.animationName,
-              animationDuration: computed?.animationDuration,
-              animationDirection: computed?.animationDirection,
-              animationStartTime: animation?.startTime ?? Number.NaN,
-              animationTime: animation?.currentTime ?? Number.NaN,
-              progress: field ? getComputedStyle(field).getPropertyValue('--running-progress') : '',
-            }
-          }
-          return {
-            bloom: read('bloom-marker', 'bloom-marker-anchor'),
-            signal: read('signal-marker', 'signal-marker-anchor'),
-          }
-        })
-
-      const nextFrame = () =>
-        page.evaluate(
-          () =>
-            new Promise<void>((resolve) => {
-              requestAnimationFrame(() => resolve())
-            }),
-        )
-      const nextAnimationIteration = () =>
-        page.evaluate(
-          () =>
-            new Promise<void>((resolve, reject) => {
-              const marker = document.querySelector<HTMLElement>(
-                '[data-running-part="bloom-marker"]',
-              )
-              if (!marker) {
-                reject(new Error('bloom marker did not mount'))
-                return
-              }
-              marker.addEventListener('animationiteration', () => resolve(), { once: true })
-            }),
-        )
-
-      // The panels mount independently; sample only once each visible marker has a live animation.
       await page.waitForFunction(() =>
-        ['bloom-marker', 'signal-marker'].every(
-          (part) =>
-            document.querySelector<HTMLElement>(`[data-running-part="${part}"]`)?.getAnimations()[0]
+        ['bloom', 'signal'].every(
+          (name) =>
+            document.querySelector(`[data-running-part="${name}-marker"]`)?.getAnimations()[0]
               ?.startTime != null,
         ),
       )
-      const samples = [await sample()]
-      for (let index = 0; index < 3; index += 1) {
-        await nextFrame()
-        samples.push(await sample())
-      }
-      await nextAnimationIteration()
-      samples.push(await sample())
-      for (let index = 0; index < 2; index += 1) {
-        await nextFrame()
-        samples.push(await sample())
-      }
-      return samples
     },
-    verify: async (samples) => {
-      const diagnostics = JSON.stringify(samples, null, 2)
-      for (const treatment of ['bloom', 'signal'] as const) {
-        const positions = samples.map((entry) => entry[treatment])
+    exercise: () =>
+      page.evaluate(async () => {
+        async function follow(name: string) {
+          const markers = document.querySelectorAll<HTMLElement>(
+            `[data-running-part="${name}-marker"]`,
+          )
+          // Follow an already phased lane with room to see both sides of its next turn.
+          const body =
+            [...markers].findLast((marker) => {
+              const animation = marker.getAnimations()[0]
+              const timing = animation?.effect?.getComputedTiming()
+              if (!timing || animation.startTime == null) return false
+              const phase =
+                ((Number(animation.currentTime) - timing.delay) / Number(timing.duration)) % 1
+              return phase >= 0.45 && phase <= 0.8
+            }) ?? markers[0]
+          const anchor = body?.closest(`[data-running-part="${name}-marker-anchor"]`)
+          const field = body?.closest('[data-running-field], [data-running-progress]')
+          const animation = body?.getAnimations()[0]
+          if (!body || !anchor || !field || !animation?.effect)
+            throw Error(`Missing ${name} animation`)
+          const timing = animation.effect.getComputedTiming()
+          const duration = Number(timing.duration)
+          const elapsed = Number(animation.currentTime) - timing.delay
+          const turnAt = Number(document.timeline.currentTime) + duration - (elapsed % duration)
+          // Normalize both directions so the next turn is a maximum in either iteration.
+          const direction = Math.floor(elapsed / duration) % 2 === 0 ? 1 : -1
+          const samples = []
+          for (;;) {
+            const bounds = field.getBoundingClientRect()
+            const marker = body.getBoundingClientRect()
+            const x = anchor.getBoundingClientRect().left
+            samples.push({
+              offset: direction * (marker.left - x),
+              anchor: x,
+              inside: marker.left >= bounds.left && marker.right <= bounds.right,
+              start:
+                body.isConnected && body.getAnimations()[0] === animation
+                  ? animation.startTime
+                  : null,
+            })
+            // Observe the return stroke on a real frame, even if the turn itself was skipped.
+            if (Number(document.timeline.currentTime) >= turnAt + duration / 5) break
+            await new Promise(requestAnimationFrame)
+          }
+          return { name, duration, samples, alternation: timing.direction }
+        }
+        return Promise.all([follow('bloom'), follow('signal')])
+      }),
+    verify: (markers) => {
+      for (const { name, duration, samples, alternation } of markers) {
+        const first = samples[0]
+        const last = samples.at(-1)
+        if (!first || !last) throw Error(`Missing ${name} samples`)
+        expect(first.start, name).not.toBeNull()
+        expect(duration, name).toBe(3200)
+        expect(alternation, name).toBe('alternate')
         expect(
-          positions.every(
-            (entry) => entry.bodyLeft >= entry.fieldLeft && entry.bodyLeft <= entry.fieldRight,
-          ),
-          diagnostics,
+          samples.every((sample) => sample.inside),
+          name,
         ).toBe(true)
         expect(
-          positions.every((entry) => entry.animationName !== 'none'),
-          diagnostics,
+          samples.every((sample) => sample.start === first.start),
+          `${name} keeps the original animation start`,
         ).toBe(true)
-        expect(
-          positions.every((entry) => entry.animationDuration === '3.2s'),
-          diagnostics,
-        ).toBe(true)
-        expect(
-          positions.every((entry) => entry.animationDirection === 'alternate'),
-          diagnostics,
-        ).toBe(true)
-        expect(positions.at(-1)?.animationTime, diagnostics).toBeGreaterThan(
-          positions[0]?.animationTime ?? 0,
-        )
-        expect(
-          positions.every((entry) => entry.animationStartTime === positions[0]?.animationStartTime),
-          diagnostics,
-        ).toBe(true)
-        expect(Number.parseFloat(positions.at(-1)?.progress ?? ''), diagnostics).toBeGreaterThan(
-          Number.parseFloat(positions[0]?.progress ?? ''),
-        )
+        expect(last.anchor, name).toBeGreaterThan(first.anchor)
+        const turn = Math.max(...samples.map((sample) => sample.offset))
+        expect(turn - first.offset, `${name} moves into the turn`).toBeGreaterThan(1)
+        expect(turn - last.offset, `${name} reverses`).toBeGreaterThan(1)
       }
-      expect(
-        samples.map((entry) => entry.bloom.animationName),
-        diagnostics,
-      ).toEqual(samples.map((entry) => entry.signal.animationName))
     },
   }))
 

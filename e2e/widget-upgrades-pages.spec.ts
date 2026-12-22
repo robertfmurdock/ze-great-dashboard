@@ -1,0 +1,435 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { mint } from '@continuous-excellence/testmints-js/playwright'
+import { expect, type Locator, type Page } from '@playwright/test'
+import { expectWidgetSpace, sizeWidget } from './widget-space'
+import {
+  file,
+  openBoard,
+  transfers as readTransfers,
+  test,
+  watchForTampering,
+} from './widget-upgrade-support'
+
+const transfers = () => readTransfers('pages-transfers')
+test.beforeEach(() => {
+  writeFileSync(file('pages-mode'), '')
+  writeFileSync(file('pages-transfers'), '')
+})
+
+test.describe('pinned imports', () => {
+  test('resolves exact package imports alongside simple and relative imports', ({ page }) =>
+    mint({
+      setup: () => 'names',
+      exercise: (id) => openBoard(page, id),
+      verify: async (frame) => {
+        await expect(
+          frame.getByRole('button', { name: 'simple style local jsx client' }),
+        ).toBeVisible()
+      },
+    }))
+  test('rejects an unmapped sibling without fetching it', ({ page }) =>
+    mint({
+      setup: async () => {
+        const entry = page.waitForRequest('**/names.js')
+        const frame = await openBoard(page, 'names')
+        const publisher = new URL((await entry).url()).origin
+        const button = frame.getByRole('button', { name: 'simple style local jsx client' })
+        await button.waitFor()
+        const requests: string[] = []
+        page.on('request', (request) => {
+          if (new URL(request.url()).origin === publisher) requests.push(request.url())
+        })
+        return { frame, button, requests }
+      },
+      exercise: ({ button }) => button.click(),
+      verify: async (_, { frame, requests }) => {
+        await expect(frame.getByRole('button', { name: 'unresolved' })).toBeVisible()
+        expect(requests).toEqual([])
+      },
+    }))
+  test('entry, static and deferred imports preserve exact public queries', ({ page }) =>
+    mint({
+      setup: async () => {
+        const frame = await openBoard(page, 'variants')
+        return { frame }
+      },
+      exercise: ({ frame }) => frame.getByRole('button', { name: 'static' }).click(),
+      verify: async (_, { frame }) => {
+        await expect(frame.getByRole('button', { name: 'deferred' })).toBeVisible()
+        expect(transfers().map((t) => t.target)).toEqual([
+          '/policy-query.txt',
+          '/entry.js?build=1',
+          '/variant.js?k=b&k=a%2Fb',
+          '/variant.js?k=a%2Fb&k=b',
+        ])
+      },
+    }))
+  for (const [id, mode, reason] of [
+    ['names', 'replace-jsx', 'substituted bytes at a mapped subpath'],
+    ['unlisted', '', 'unlisted query'],
+    ['variants', 'substitute', 'substituted bytes at a listed query'],
+  ] as const)
+    test(`blocks ${reason} before execution`, ({ page }) =>
+      mint({
+        setup: async () => {
+          writeFileSync(file('pages-mode'), mode)
+          await watchForTampering(page)
+        },
+        exercise: () => openBoard(page, id),
+        verify: async () => {
+          await expect(
+            page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
+          ).toBeVisible()
+          expect(await page.title()).not.toBe('tampered')
+        },
+      }))
+})
+
+test.describe('publisher pages', () => {
+  const history = (page: Page) => page.frameLocator('iframe[title="Widget for page"]')
+  const show = (page: Page) => history(page).getByRole('button', { name: 'Show history' })
+  test.beforeEach(() => {
+    writeFileSync(file('history-responses'), '')
+  })
+  test('missing bearer lets the page explain denied history', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        await page.goto(new URL('/boards/v1', baseURL?.replace('preview.', 'avatars.')).href)
+        await show(page).waitFor()
+        return { reply: page.waitForResponse('**/api/widget/v1/page') }
+      },
+      exercise: () => show(page).click(),
+      verify: async (_, context) => {
+        expect((await context.reply).status()).toBe(403)
+        await expect(history(page).getByRole('status')).toHaveText('⚠ History unavailable')
+        const panel = page.locator('#panel-page')
+        await expect(panel).toContainText('⚠ Request failed')
+        await expect(panel).not.toContainText('No response yet')
+        expect(readFileSync(file('history-responses'), 'utf8')).toBe('')
+      },
+    }))
+  test('history recovers in the same page after upstream rejection', ({ page }) =>
+    mint({
+      setup: async () => {
+        writeFileSync(file('pages-mode'), 'reject-history')
+        await openBoard(page, 'v1')
+        await show(page).click()
+        await history(page).getByText('⚠ History unavailable').waitFor()
+        const panel = page.locator('#panel-page')
+        const before = await panel.innerText()
+        const frame = page.frames().find((f) => f.url().endsWith('/pages/v1.html'))
+        writeFileSync(file('pages-mode'), '')
+        return { panel, before, frame }
+      },
+      exercise: () => show(page).click(),
+      verify: async (_, { panel, before, frame }) => {
+        expect(before).toContain('Request failed')
+        expect(before).not.toContain('No response yet')
+        await expect(history(page).getByRole('status')).toHaveText('1 · 3 · 2')
+        expect(frame?.isDetached()).toBe(false)
+        await expect(panel).toContainText('Response just now')
+        await expect(panel).not.toContainText('Request failed')
+        expect(readFileSync(file('history-responses'), 'utf8')).toBe('401\n200\n')
+      },
+    }))
+  for (const [version, result, chart] of [
+    ['v1', '1 · 3 · 2', 0],
+    ['v2', '2026-12-17 ▮▮▮', 1],
+  ] as const) {
+    test(`${version} displays the selected history`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const moduleFrame = await openBoard(page, version)
+          await show(page).waitFor()
+          const before = transfers()
+          const call = page.waitForRequest(`**/api/widget/${version}/page`)
+          return { before, call, moduleFrame }
+        },
+        exercise: () => show(page).click(),
+        verify: async (_, { before, call, moduleFrame }) => {
+          await expect(history(page).getByRole('status')).toContainText(result)
+          await expect(
+            moduleFrame.getByRole('button', { name: 'simple style local jsx client' }),
+          ).toBeVisible()
+          expect(before.filter((t) => t.name === 'pageChart')).toHaveLength(0)
+          expect(transfers().filter((t) => t.name === 'pageChart')).toHaveLength(chart)
+          expect(
+            transfers()
+              .filter((t) => t.name === 'html')
+              .flatMap((t) => t.privateHeaders),
+          ).toEqual([])
+          expect(
+            await history(page)
+              .getByRole('status')
+              .evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight),
+          ).toBe(true)
+          const request = await call
+          expect(JSON.parse(request.postDataJSON().body)).toEqual({
+            query:
+              'query History($service: String!) { incidentDays(service: $service) { date count } }',
+            variables: { service: 'checkout' },
+          })
+          expect(
+            JSON.stringify([
+              request.headers(),
+              request.postDataJSON(),
+              await page.evaluate(() => window.env),
+            ]),
+          ).not.toContain('fixture-incident-bearer')
+        },
+      }))
+  }
+  const warnings = (page: Page) => page.getByRole('button', { name: 'Warnings (1)' })
+  const dialog = (page: Page) => page.getByRole('dialog', { name: 'Warnings' })
+  function deniedUrl(baseURL: string | undefined) {
+    return new URL('/boards/v1', baseURL?.replace('preview.', 'ungranted.')).href
+  }
+  async function watchPage(page: Page) {
+    await openBoard(page, 'v1')
+    await show(page).waitFor()
+    const contacts: string[] = []
+    page.on('request', (r) => {
+      if (r.url().includes('/pages/') || r.url().endsWith('/api/widget/v1/page'))
+        contacts.push(r.url())
+    })
+    return contacts
+  }
+  test('approved board needs no warnings', ({ page }) =>
+    mint({
+      setup: () => 'v1',
+      exercise: (id) => openBoard(page, id),
+      verify: async () => {
+        await expect(show(page)).toBeVisible()
+        await expect(page.getByRole('button', { name: /Warnings/ })).toHaveCount(0)
+      },
+    }))
+  test.describe('warning access', () => {
+    test.use({ hasTouch: true })
+    for (const [input, open] of [
+      ['keyboard', (button: Locator) => button.press('Enter')],
+      ['touch', (button: Locator) => button.tap()],
+    ] as const) {
+      test(input, ({ page, baseURL }) =>
+        mint({
+          setup: async () => {
+            await page.goto(deniedUrl(baseURL))
+            return warnings(page)
+          },
+          exercise: open,
+          verify: async () => {
+            const details = dialog(page)
+            await expect(details).toContainText('page — Page approval unconfirmed')
+            await expect(details).toContainText('Ask the board administrator')
+            await expect(details).not.toContainText(/layout|Security|fixture-incident-bearer/i)
+          },
+        }),
+      )
+    }
+  })
+  test('restoring approval leaves only the overlap after reload', ({ page }) =>
+    mint({
+      setup: async () => {
+        await openBoard(page, 'v1')
+        await show(page).waitFor()
+        const board = await page.evaluate(async () => (await fetch('/api/boards/v1')).json())
+        for (const panel of board.panels) panel.position = { x: 0, y: 0, w: 6, h: 6 }
+        const binding = board.panels[0].request_widget
+        const approval = binding.pageApproved
+        delete binding.pageApproved
+        await page.route('**/api/boards/v1', (route) => route.fulfill({ json: board }))
+        await openBoard(page, 'v1')
+        await page.getByRole('button', { name: 'Warnings (2)' }).waitFor()
+        binding.pageApproved = approval
+      },
+      exercise: () => page.reload(),
+      verify: async () => {
+        await expect(show(page)).toBeVisible()
+        await expect(warnings(page)).toBeVisible()
+        await expect(page.getByRole('alert')).toHaveCount(0)
+      },
+    }))
+  test('unapproved page never contacts its publisher', ({ page, baseURL }) =>
+    mint({
+      setup: async () => ({ contacts: await watchPage(page), url: deniedUrl(baseURL) }),
+      exercise: ({ url }) => page.goto(url),
+      verify: async (_, { contacts }) => {
+        await expect(page.getByRole('alert')).toHaveText(
+          '⚠ Page approval unconfirmed. See Warnings',
+        )
+        await expect(page.getByTitle('Widget for page')).toHaveCount(0)
+        expect(contacts).toEqual([])
+      },
+    }))
+  for (const [name, path, reason] of [
+    ['policy mismatch', 'policy.txt', 'Widget policy integrity check failed'],
+    ['HTML mismatch', 'v1.html', 'Page verification failed'],
+  ] as const)
+    test(name, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.route(`**/pages/${path}`, (r) =>
+            r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'changed' }),
+          )
+        },
+        exercise: () => openBoard(page, 'v1'),
+        verify: async () => {
+          await expect(page.getByRole('alert').filter({ hasText: reason })).toBeVisible()
+          await expect(page.getByTitle('Widget for page')).toHaveCount(0)
+        },
+      }),
+    )
+  test('correct HTML without CORS cannot start', ({ page }) =>
+    mint({
+      setup: () => writeFileSync(file('pages-mode'), 'noPageCors'),
+      exercise: () => openBoard(page, 'v1'),
+      verify: async () => {
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Page verification failed' }),
+        ).toBeVisible()
+        await expect(page.getByTitle('Widget for page')).toHaveCount(0)
+      },
+    }))
+  test('redirect cannot render dashboard HTML beside a working module', ({ page, baseURL }) =>
+    mint({
+      setup: async () => {
+        const destination = new URL('/boards/preview', baseURL).href
+        await page.route('**/pages/v1.html', (route) =>
+          route.request().isNavigationRequest()
+            ? route.fulfill({ status: 302, headers: { location: destination } })
+            : route.continue(),
+        )
+        // Chromium commits an error document when the destination refuses framing.
+        const redirected = page.waitForRequest(destination)
+        const committed = page.waitForEvent(
+          'framenavigated',
+          (frame) => frame.url() === destination || frame.url().startsWith('chrome-error:'),
+        )
+        return { destination, redirected, committed }
+      },
+      exercise: () => openBoard(page, 'v1'),
+      verify: async (moduleFrame, { destination, redirected, committed }) => {
+        await redirected
+        expect((await committed).url()).not.toBe(destination)
+        await expect(
+          moduleFrame.getByRole('button', { name: 'simple style local jsx client' }),
+        ).toBeVisible()
+      },
+    }))
+  async function observeGreeting(page: Page) {
+    await page.clock.install()
+    await page.addInitScript(() =>
+      window.addEventListener('message', (event) => {
+        if (event.data === 'widget-page-v1') document.title = 'Greeting received'
+      }),
+    )
+  }
+  async function expectTimeout(page: Page) {
+    await expect(page).toHaveTitle('Greeting received')
+    await expect(
+      page
+        .frameLocator('iframe[title="Widget for feed"]')
+        .getByRole('button', { name: 'simple style local jsx client' }),
+    ).toBeVisible()
+    await page.clock.fastForward(8000)
+    await expect(page.getByRole('alert').filter({ hasText: 'Widget timed out' })).toBeVisible()
+  }
+  test('ignores a greeting after a redirect to a different origin', ({ page }) =>
+    mint({
+      setup: async () => {
+        await observeGreeting(page)
+        writeFileSync(file('pages-mode'), 'pageRedirect')
+      },
+      exercise: () => openBoard(page, 'v1'),
+      verify: () => expectTimeout(page),
+    }))
+  test('ignores a greeting from a sibling on the approved origin', ({ page }) =>
+    mint({
+      setup: async () => {
+        await observeGreeting(page)
+        await page.route('**/pages/v1.html', (r) =>
+          r.request().isNavigationRequest()
+            ? r.fulfill({ contentType: 'text/html', body: 'Idle' })
+            : r.continue(),
+        )
+        await openBoard(page, 'v1')
+        await history(page).getByText('Idle').waitFor({ state: 'attached' })
+        return page.getByTitle('Widget for page')
+      },
+      exercise: (frame) =>
+        frame.evaluate((element) => {
+          const sibling = document.createElement('iframe')
+          sibling.src = new URL('v2.html', (element as HTMLIFrameElement).src).href
+          document.body.append(sibling)
+        }),
+      verify: () => expectTimeout(page),
+    }))
+  test('navigation closes the page', ({ page }) =>
+    mint({
+      setup: async () => {
+        await openBoard(page, 'v1')
+        await show(page).waitFor()
+      },
+      exercise: () => show(page).evaluate(() => location.assign('about:blank')),
+      verify: async () => {
+        await expect(page.getByText(/Widget navigated away/)).toBeVisible()
+      },
+    }))
+  async function openHistoryPanel(page: Page) {
+    const resource = 'f64cd872-01cd-4f27-b932-09d763bff158'
+    const host = 'current-pairs.production.services.example.org'
+    await page.route('**/api/boards/v1', async (route) => {
+      const board = await (await route.fetch()).json()
+      const panel = board.panels.find((item: { id: string }) => item.id === 'page')
+
+      Object.assign(panel.request_widget, { resource, endpoint: `https://${host}/query` })
+      await route.fulfill({ json: { panels: [panel] } })
+    })
+    await openBoard(page, 'v1')
+    await show(page).waitFor()
+    return { panel: page.locator('#panel-page'), resource, host }
+  }
+  test('public viewers can inspect the exact request resource with the keyboard', ({ page }) =>
+    mint({
+      setup: () => openHistoryPanel(page),
+      exercise: ({ panel }) => panel.getByRole('button', { name: 'Details' }).press('Enter'),
+      verify: async (_, { panel, resource, host }) => {
+        await expect(panel.getByText(resource, { exact: true })).toBeVisible()
+        await expect(panel.getByText(host, { exact: true })).toBeVisible()
+        await expect(panel.getByText(/The widget interprets/)).toBeVisible()
+      },
+    }))
+  for (const width of [796, 360])
+    test(`failed first request leaves most of a ${width}px panel for the page`, ({ page }) =>
+      mint({
+        setup: async () => {
+          await page.route('**/api/widget/v1/page', (r) => r.fulfill({ status: 403 }))
+          const { panel } = await openHistoryPanel(page)
+          const reading = history(page).getByRole('status')
+          await sizeWidget(panel, reading, width)
+          return { panel, reading }
+        },
+        exercise: () => show(page).click(),
+        verify: async (_, { panel, reading }) => {
+          const status = panel.getByRole('status', { name: 'Request status' })
+          await expect(status).toHaveText('⚠ Request failed')
+          await expect(status.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
+          await expect(reading).toContainText('History unavailable')
+          await expectWidgetSpace(panel, reading)
+          await expect(panel).not.toContainText(/Page ready|No response yet/)
+        },
+      }))
+  test('an old reply stays visible with a stale warning', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.clock.install()
+        await openBoard(page, 'v1')
+        await show(page).click()
+        await history(page).getByText('1 · 3 · 2').waitFor()
+      },
+      exercise: () => page.clock.fastForward(130000),
+      verify: async () => {
+        await expect(page.getByText('⚠ Exchange stale')).toBeVisible()
+        await expect(history(page).getByText('1 · 3 · 2')).toBeVisible()
+      },
+    }))
+})

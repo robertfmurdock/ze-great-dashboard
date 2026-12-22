@@ -14,7 +14,7 @@ operators should budget for another full download.
 
 ## Starting evidence
 
-The [packaged label upgrade](../../../e2e/widget-upgrades.spec.ts#L303)
+The [packaged label upgrade](../../../e2e/widget-upgrades.spec.ts#L204)
 received 304 responses for both runtime and chart. The
 [DASH-26 experiment](../../logs/remote-panels.md#2026-12-18--larger-module-graphs)
 transferred both bodies again even with just those two dependencies.

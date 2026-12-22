@@ -636,7 +636,7 @@ test.describe('commit check progress', () => {
   }
 })
 
-test.describe('same-name reports on a failed workflow', () => {
+test.describe('GitHub checks on a failed workflow', () => {
   const path = '**/api/panel/ze-great-team/build'
   const name = 'Browser tests'
   const commit = 'a'.repeat(40)
@@ -655,9 +655,7 @@ test.describe('same-name reports on a failed workflow', () => {
       detailsLink: null,
     }
   }
-  async function arrange(page: Page) {
-    const now = new Date()
-    await page.clock.install({ time: now })
+  async function failedWorkflow(page: Page, now: Date) {
     await stubDashboard(page, {
       panels: [
         {
@@ -668,18 +666,7 @@ test.describe('same-name reports on a failed workflow', () => {
         },
       ],
     })
-    const first = run('1', 'Starting')
-    const sibling = run('2', 'Collecting')
-    const reports = {
-      state: 'ok',
-      observedAt: new Date(now.getTime() - 120_000).toISOString(),
-      commit,
-      checks: [first, sibling],
-      missingNames: ['Security scan'],
-      moreRunsReported: false,
-      ambiguousWorkflowRuns: true,
-    }
-    const respond = (githubChecks: unknown) =>
+    return (githubChecks: unknown) =>
       page.route(path, (route) =>
         route.fulfill({
           json: {
@@ -697,6 +684,22 @@ test.describe('same-name reports on a failed workflow', () => {
           },
         }),
       )
+  }
+  async function arrange(page: Page) {
+    const now = new Date()
+    await page.clock.install({ time: now })
+    const respond = await failedWorkflow(page, now)
+    const first = run('1', 'Starting')
+    const sibling = run('2', 'Collecting')
+    const reports = {
+      state: 'ok',
+      observedAt: new Date(now.getTime() - 120_000).toISOString(),
+      commit,
+      checks: [first, sibling],
+      missingNames: ['Security scan'],
+      moreRunsReported: false,
+      ambiguousWorkflowRuns: true,
+    }
     await respond(reports)
     await page.goto('/')
     const disclosure = page.locator('summary').filter({ hasText: name }).first()
@@ -780,20 +783,20 @@ test.describe('same-name reports on a failed workflow', () => {
         await retainedEvidence(page)
       },
     }))
-  test('replaces both reports when the check read fails', ({ page }) =>
+  test('keeps the check error and failed workflow in view together', ({ page }) =>
     mint({
       setup: async () => {
-        const { respond, reports } = await arrange(page)
+        const now = new Date()
+        const respond = await failedWorkflow(page, now)
         await respond({
           state: 'error',
-          observedAt: reports.observedAt,
+          observedAt: now.toISOString(),
           error: { kind: 'unreachable', message: 'Timeout' },
         })
       },
-      exercise: () => page.clock.fastForward(60000),
+      exercise: () => page.goto('/'),
       verify: async () => {
-        await expect(page.getByText(/Checks unavailable: Timeout/)).toBeInViewport()
-        await expect(page.getByRole('note', { name: 'Last reported' })).toHaveCount(0)
+        await expect(page.getByText(/Checks unavailable: Timeout/)).toBeInViewport({ ratio: 1 })
         await expect(
           page.locator('[data-panel-status]').filter({ hasText: 'Failed' }),
         ).toBeInViewport({ ratio: 1 })

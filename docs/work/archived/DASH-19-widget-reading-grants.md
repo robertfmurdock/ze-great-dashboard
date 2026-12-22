@@ -132,14 +132,14 @@ policy, slot minimization and private channel checks on approval.
   vary independent fields. [token rotation preserves disclosure for the same recipient](../../../packages/server/test/widget-reading.test.ts#L107)
   checks the credential on the upstream request. [rollback refuses an opaque frame before fetching](../../../packages/server/test/widget-reading.test.ts#L172)
   requires zero provider calls.
-- [whole and names replacement denied before startup](../../../e2e/contributors.spec.ts#L560)
-  check no module requests and retained timing against [approved collectors](../../../e2e/contributors.spec.ts#L571).
+- [whole and names replacement denied before startup](../../../e2e/contributors.spec.ts#L548)
+  check no module requests and retained timing against [approved collectors](../../../e2e/contributors.spec.ts#L559).
   The packaged browser uses real app route decisions with controlled readings and
-  publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L526) withdraws
-  the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L546)
+  publisher responses. [Revocation](../../../e2e/contributors.spec.ts#L528) withdraws
+  the binding after first delivery. [A different recipient](../../../e2e/contributors.spec.ts#L512)
   must fail before startup. [Late response](../../../packages/client/test/usePanelSignals.test.tsx#L669)
   completes the old request after the replacement reading.
-- [Denied slot layout](../../../e2e/contributors.spec.ts#L396) exercises narrow and
+- [Denied slot layout](../../../e2e/contributors.spec.ts#L384) exercises narrow and
   wall displays with live timing, test totals and contributor detail. During review
   the timing check selected screen-reader text. Check the actual compact clock.
 
@@ -147,13 +147,13 @@ policy, slot minimization and private channel checks on approval.
   checks that the widget receives the original source envelope while the host
   schedules a five-second poll using the local estimate. Sharing the source
   envelope with the scheduler caused a fifteen-second delay.
-- [A new deployment without the grant withdraws the frame on the next poll](../../../e2e/widget-upgrades.spec.ts#L304)
+- [A new deployment without the grant withdraws the frame on the next poll](../../../e2e/widget-upgrades-deployments.spec.ts#L11)
   uses a packaged client, two independently booted host configurations, a TLS
   publisher and a GitLab fixture requiring its token. The next poll reaches the
   deployment without a grant after the provider changes from failed to passed.
   A simulated HTTP 503 removed the frame but left the failed result visible,
   so the new status assertion failed as intended. The browser keeps its original
-  session. [The current client](../../../e2e/widget-upgrades.spec.ts#L336)
+  session. [The current client](../../../e2e/widget-upgrades-deployments.spec.ts#L43)
   must still show the private pipeline with incubation off.
 
 - [Reordering source keys or nested widget settings](../../../packages/server/test/widget-reading.test.ts#L304)

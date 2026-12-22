@@ -99,7 +99,7 @@ the runtime allowlist nor the supported board contract changes.
   routes check 403 and zero upstream calls for package and scope mismatches.
 - The [publisher](../../../scripts/production-fixture.mjs) generates an
   incorrect empty state then a visible error for the same response. The
-  [reload scenarios](../../../e2e/widget-upgrades.spec.ts#L1000) route API
+  [reload scenarios](../../../e2e/widget-upgrades-deployments.spec.ts#L341) route API
   calls between two packaged startup configurations. The shared shell and
   frame stay on the original host. This isolates the changing board and
   proxy grant. Switching the frame origin during setup broke its handshake.

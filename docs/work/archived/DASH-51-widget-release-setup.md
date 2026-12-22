@@ -109,7 +109,7 @@ is no guide-only command from a production record to a running candidate.
 
 ### Evidence walkthrough
 
-- Both [reload rows](../../../e2e/widget-upgrades.spec.ts#L1000) passed on
+- Both [reload rows](../../../e2e/widget-upgrades-deployments.spec.ts#L341) passed on
   each path. The same API error went from “No incidents” to “Incident feed
   incomplete” and back. Rollback demonstrated restoration of a known defect.
   API rerouting on reload simulates cutover between prepared hosts.

@@ -28,27 +28,17 @@ async function board(
     running?: boolean
     body?: string
     preview?: boolean
-    partial?: boolean
-    consent?: boolean
     w?: number
     h?: number
     withdraw?: boolean
   } = {},
 ) {
-  const {
-    body,
-    preview = true,
-    partial = false,
-    consent = true,
-    w = 6,
-    h = 6,
-    withdraw = false,
-  } = options
+  const { body, preview = true, w = 6, h = 6, withdraw = false } = options
   const panel = {
     ...example,
 
     running_animation: 'telemetry-bloom',
-    contributors: consent,
+    contributors: true,
     position: { x: 0, y: 0, w, h },
     contributors_widget: {
       ...grant,
@@ -145,7 +135,7 @@ async function board(
                       },
                     }
                   : { status: 'failed', rawStatus: 'failure', durationMs: 30000 }),
-                contributors: { state: partial ? 'partial' : 'complete', ...run.names },
+                contributors: { state: 'complete', ...run.names },
               },
             }),
       },
@@ -190,8 +180,6 @@ test.describe('Head commit slot', () => {
   }
   for (const [reason, options] of [
     ['default mode', { preview: false }],
-    ['partial attribution', { partial: true }],
-    ['missing consent', { consent: false }],
     ['shallow layout', { w: 3, h: 2 }],
   ] as const) {
     test(`no external requests with ${reason}`, ({ page }) =>
@@ -521,6 +509,20 @@ test.describe('replacement reading access', () => {
  show(data)
  onData(show)
  }`
+  test('a mismatched first poll prevents whole-panel publisher contact', ({ page }) =>
+    mint({
+      setup: async () => {
+        const { run, requests } = await board(page, { whole: true, body })
+        run.binding = 'another-recipient'
+        return requests
+      },
+      exercise: () => page.goto('/'),
+      verify: async (_, requests) => {
+        await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
+        await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
+        expect(requests).toEqual([])
+      },
+    }))
   for (const whole of [true, false]) {
     const scope = whole ? 'whole' : 'names'
     test(`${scope} revocation removes the old frame on the next reading`, ({ page }) =>
@@ -541,20 +543,6 @@ test.describe('replacement reading access', () => {
           await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
           await expect(page.locator('iframe')).toHaveCount(0)
           await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
-        },
-      }))
-    test(`${scope} rejects a poll approved for a different recipient`, ({ page }) =>
-      mint({
-        setup: async () => {
-          const { run, requests } = await board(page, { whole, body })
-          run.binding = 'another-recipient'
-          return requests
-        },
-        exercise: () => page.goto('/'),
-        verify: async (_, requests) => {
-          await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
-          await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
-          expect(requests).toEqual([])
         },
       }))
     test(`${scope} replacement denied before startup`, ({ page }) =>

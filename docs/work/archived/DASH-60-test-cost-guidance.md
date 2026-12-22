@@ -56,21 +56,24 @@ runner and examples below. Kept measurement proportional to the proposed change.
 
 ### Evidence walkthrough
 
-- The [avatar redirect](../../../e2e/widget-upgrades.spec.ts#L469) checks the fallback initial
+Later update — [DASH-65](DASH-65-widget-browser-isolation.md) removed the repeated
+avatar widths. The examples below describe the two runs at the time of this review.
+
+- The [avatar redirect](../../../e2e/widget-upgrades-deployments.spec.ts#L104) checks the fallback initial
   and request log at both 1366 and 3840 pixels. A request to the undeclared provider
   breaks either case. Ask for a size-specific fault such as a clipped initial and an
   assertion that detects it before repeating this redirect at a second width.
-- Keep [warm cache rejects policy](../../../e2e/widget-upgrades.spec.ts#L211) in Chromium.
+- Keep [warm cache rejects policy](../../../e2e/widget-upgrades.spec.ts#L115) in Chromium.
   Warm the first board, withdraw the policy and open the second in the same context.
   Reusing a cached approval would suppress the expected alert. A stub returning a
   failure assumes the browser actually contacted the publisher.
   `npm run test:browser -- widget-upgrades -g "warm cache rejects policy"` selects
   that row through the [main runner](../../../scripts/test-browser.mjs#L145).
   Filters skip the installed runs, so this cannot measure the full browser stage.
-- A proposed helper that builds once per [avatar redirect](../../../e2e/widget-upgrades.spec.ts#L440)
+- A proposed helper that builds once per [avatar redirect](../../../e2e/widget-upgrades-deployments.spec.ts#L104)
   adds two builds per full pass. Count other callers too. Check whether the packaged
   fixture already supplies the artifact before paying for either build.
-- Move only the access decision from the [deployment example](../../../e2e/widget-upgrades.spec.ts#L370)
+- Move only the access decision from the [deployment example](../../../e2e/widget-upgrades-deployments.spec.ts#L11)
   in a proposed split. A successful unbound poll should make `readingAllowed` false
   and update the host signal. The [failed poll](../../../packages/client/test/usePanelSignals.test.tsx#L701)
   retains the old signal on 503, so it cannot catch stale permission after success.

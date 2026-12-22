@@ -88,7 +88,7 @@ allowlist for incubation. Request pages keep their original rules.
 - [Board warnings](../../../packages/client/test/BoardWarnings.test.tsx#L25)
   isolate preview off and shared origin. [Security details](../../../packages/client/test/SecurityDetails.test.tsx#L19)
   checks the policy link and disabled, pending, matched and failed HTML checks.
-- [Display-only publisher](../../../e2e/widget-upgrades.spec.ts#L832)
+- [Display-only publisher](../../../e2e/widget-upgrades-deployments.spec.ts#L189)
   exercises packaged Chromium at 1280×720 and 3840×2160. A sample forecast
   fits beside a failing GitLab pipeline. Checks cover publisher paths,
   private headers, referrer, messages, changed HTML, HTTP failure and

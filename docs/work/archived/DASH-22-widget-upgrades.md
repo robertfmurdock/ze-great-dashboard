@@ -78,7 +78,7 @@ Security details lists the URLs and access of the whole package.
 
 ### Test walkthrough
 
-[Upgrade to Second v1, cold second release and upgrade to Second v2](../../../e2e/widget-upgrades.spec.ts)
+[Upgrade to Second v1, cold second release and upgrade to Second v2](../../../e2e/widget-upgrades.spec.ts#L29)
 separate label edits from cold loads and changed runtimes. Warm cache refusals
 cover policy and runtime withdrawal, tampering and a new pin on a 304.
 The cold second release checks for cookies, authorization and referrer headers

@@ -65,7 +65,7 @@ packaged launch exposed a missing schema header. See the
   of the required 302 rejection. Restored both checks.
 - [Candidate preparation](../../../scripts/production-walkthrough.mjs#L35)
   accepts the same v2 after removing the redirect, deletes promotion.json
-  and recovers the original record. The [reload rows](../../../e2e/widget-upgrades.spec.ts#L1005)
+  and recovers the original record. The [reload rows](../../../e2e/widget-upgrades-deployments.spec.ts#L341)
   for fixed and restored each wait for the prior message, reload once and
   require the other message in the checkout frame. A mismatched grant
   cannot deliver the API error to that frame.

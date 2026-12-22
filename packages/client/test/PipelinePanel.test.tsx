@@ -746,25 +746,33 @@ describe('deferred GitHub check warnings', () => {
       },
     }),
   )
-  test(
-    'keeps lookup errors visible before registration',
-    mint({
-      setup: () => {
-        const props = build()
-        const githubChecks = {
-          state: 'error',
-          observedAt: props.envelope.observedAt,
-          error: { kind: 'unreachable', message: 'offline' },
-        }
-        return {
-          ...props,
-          envelope: { ...props.envelope, signal: { ...props.envelope.signal, githubChecks } },
-        }
-      },
-      exercise: (props) => render(<PipelinePanel {...props} />),
-      verify: () => expect(screen.getByText(/Checks unavailable: offline/)).toBeTruthy(),
-    }),
-  )
+  for (const [status, label] of [
+    ['running', 'Running'],
+    ['failed', 'Failed'],
+  ] as const) {
+    test(
+      `keeps the ${status} workflow visible alongside a check lookup error`,
+      mint({
+        setup: () => {
+          const props = build(status)
+          const githubChecks = {
+            state: 'error',
+            observedAt: props.envelope.observedAt,
+            error: { kind: 'unreachable', message: 'offline' },
+          }
+          return {
+            ...props,
+            envelope: { ...props.envelope, signal: { ...props.envelope.signal, githubChecks } },
+          }
+        },
+        exercise: (props) => render(<PipelinePanel {...props} />),
+        verify: () => {
+          expect(screen.getByText(/Checks unavailable: offline/)).toBeTruthy()
+          expect(screen.getByText(label)).toBeTruthy()
+        },
+      }),
+    )
+  }
   for (const [status, label] of [
     ['passed', 'Passed'],
     ['failed', 'Failed'],

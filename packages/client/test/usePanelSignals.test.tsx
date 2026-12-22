@@ -699,26 +699,52 @@ describe('reading grants across board changes', () => {
 })
 
 describe('widget reading withdrawal', () => {
+  async function approvedReading() {
+    clock()
+    const panel = {
+      ...widgetPanel('current'),
+      refresh: '1s' as Board['panels'][number]['refresh'],
+    }
+    const body = envelope('failed')
+    const pending = pendingFetch()
+    const input = { env, diagnostics: recordingSink(), board: { panels: [panel] } }
+    const hook = renderHook(() => usePanelSignals(input))
+    await act(async () =>
+      pending.resolve(
+        new Response(body, { headers: { 'x-dashboard-reading': panel.readingBinding } }),
+      ),
+    )
+    const initiallyAllowed = hook.result.current.readingAllowed(panel)
+    return { hook, panel, body, initiallyAllowed, fetcher: pending.fetcher }
+  }
+
+  it(
+    'a poll for a different recipient revokes access while updating the host',
+    mint({
+      setup: async () => {
+        const { hook, panel, initiallyAllowed, fetcher } = await approvedReading()
+        const next = envelope('passed')
+        fetcher.mockResolvedValueOnce(
+          new Response(next, { headers: { 'x-dashboard-reading': 'other' } }),
+        )
+        return { hook, panel, initiallyAllowed, next }
+      },
+      exercise: async () => {
+        await act(async () => vi.advanceTimersByTimeAsync(1000))
+      },
+      verify: (_, { hook, panel, initiallyAllowed, next }) => {
+        expect(initiallyAllowed).toBe(true)
+        expect(hook.result.current.readingAllowed(panel)).toBe(false)
+        expect(hook.result.current.signals.build).toEqual(JSON.parse(next))
+      },
+    }),
+  )
   it(
     'a failed poll without a binding withdraws widget access but keeps the last host reading',
     mint({
       setup: async () => {
-        clock()
-        const panel = {
-          ...widgetPanel('current'),
-          refresh: '1s' as Board['panels'][number]['refresh'],
-        }
-        const body = envelope('failed')
-        const pending = pendingFetch()
-        const input = { env, diagnostics: recordingSink(), board: { panels: [panel] } }
-        const hook = renderHook(() => usePanelSignals(input))
-        await act(async () =>
-          pending.resolve(
-            new Response(body, { headers: { 'x-dashboard-reading': panel.readingBinding } }),
-          ),
-        )
-        const initiallyAllowed = hook.result.current.readingAllowed(panel)
-        pending.fetcher.mockResolvedValueOnce(new Response('Unavailable', { status: 503 }))
+        const { hook, panel, body, initiallyAllowed, fetcher } = await approvedReading()
+        fetcher.mockResolvedValueOnce(new Response('Unavailable', { status: 503 }))
         return { hook, panel, body, initiallyAllowed }
       },
       exercise: async () => {

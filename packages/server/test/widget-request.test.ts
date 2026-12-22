@@ -91,6 +91,9 @@ function server(
         }
       : f.boardConfig,
     accessTokenVerifier: async (value) => {
+      if (value === 'outsider') {
+        throw Object.assign(new Error(), { name: 'AccessDeniedError' })
+      }
       if (value !== 'viewer') throw new Error()
       return { subject: 'viewer' }
     },
@@ -340,8 +343,20 @@ describe('widget request grant', () => {
       setup: () => server(fixture(), undefined, { protectedBoard: true }),
       exercise: ({ send }) => send(undefined, { authorization: 'Bearer viewer' }),
       verify: async (response, { fetcher }) => {
+        expect(response.status).toBe(200)
         expect(await response.json()).toEqual({ state: 'received', result })
         expect(fetcher).toHaveBeenCalledOnce()
+      },
+    }),
+  )
+  test(
+    'verifier denial prevents a bearer-backed request',
+    mint({
+      setup: () => server(fixture(), undefined, { protectedBoard: true }),
+      exercise: ({ send }) => send(undefined, { authorization: 'Bearer outsider' }),
+      verify: (response, { fetcher }) => {
+        expect(response.status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
       },
     }),
   )
