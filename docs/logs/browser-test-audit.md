@@ -150,3 +150,7 @@ Some use a packaged frame without a board. The count identifies a place to
 investigate and says nothing by itself about redundancy. The open question
 is which distinct faults require a real browser, which also require a full
 deployment and which are already observable at a smaller interface.
+
+The [next review](../work/active/DASH-77-widget-review.md) will compare
+independent maps of widget contracts and existing test evidence before
+choosing which changes to pursue.
