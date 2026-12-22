@@ -128,6 +128,5 @@ The [main runner](../../scripts/test-browser.mjs#L156) starts [one packaged
 dashboard process](../../scripts/browser-fixture.mjs#L27). The ledger's
 `board_starts` counts navigations including reloads, inferred from test paths.
 It does not measure server restarts or time spent initializing the application.
-[DASH-90](../work/active/DASH-90-running-board.md) measures the cost of fresh
-state first. Keep cheap isolation. Investigate expensive initialization for
+[DASH-90](../work/archived/DASH-90-running-board.md) measured [fresh startup and reuse](application-freshness.md). Keep cheap isolation. Investigate expensive initialization for
 opportunities to improve startup or reuse the running application.

@@ -45,16 +45,34 @@ proposal separately with its real caller and benefit.
 
 ## Plan
 
-1. Sample [the recorded navigations](../evidence/DASH-76-widget-cases.csv)
-   by cost and frequency. Separate intentional reloads from incidental setup.
-2. For material costs compare making startup cheaper with reusing the running
-   client. If piloting reuse, keep independently selectable Testmints scenarios and each
-   action visible. Compare navigation counts, phase time, elapsed time and
-   fixture complexity under equivalent conditions.
-3. Trace any expensive reset to its owner. Recommend a simpler fixture,
-   a justified fresh start or a user-facing design review as evidence warrants.
+Complete. Profile fresh loads, compare a shared board with cheaper independent
+loads and stop at the design decision.
 
 ## Execution log
 
-Opened after the [widget review](../../logs/widget-test-review.md#follow-up-on-application-reuse)
-distinguished sharing a server from sharing a running client.
+The [widget review](../../logs/widget-test-review.md#follow-up-on-application-reuse)
+counted navigations. The [freshness study](../../logs/application-freshness.md)
+measured five boards, two interactions and two dependency loading probes.
+
+## Result
+
+Keep fresh contexts by default. Reuse saved 296 ms per pair with reset costs
+included. Most of that saving was reproducible with isolated pages given
+previously collected scripts. Leave cold display startup for separate review.
+
+## Closeout review
+
+### Evidence walkthrough
+
+[Navigation timings](../../logs/application-freshness.md#where-time-goes)
+separate page creation, dependencies and board data. The [interaction
+comparison](../../logs/application-freshness.md#can-two-cases-really-share)
+covers both orders, independent selection and wrong choices that failed
+the intended status assertions. Longer polling remains open.
+
+### Whole-change review
+
+The server already selects the board and both panels coexist on it.
+[Preloading](../../logs/application-freshness.md#can-fresh-get-cheaper)
+advanced initial rendering more reliably than usable data. Removed the
+temporary scenarios. No product, test runner or delivery changes.

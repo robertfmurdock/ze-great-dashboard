@@ -1010,4 +1010,4 @@ RoB clarified how the cost of isolation changes the default.
 > obviously the interestingness of freshness vs not changes a lot based on the cost of fresh. when fresh is crazy cheap, bias toward it. when not, use it as a way to put architectural pressure on the system
 
 Promoted to [Verification cost](../agents/testing.md#verification-cost).
-[DASH-90](../work/active/DASH-90-running-board.md) owns the first investigation.
+[DASH-90](../work/archived/DASH-90-running-board.md) owns the first investigation.
