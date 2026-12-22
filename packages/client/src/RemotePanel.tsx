@@ -13,15 +13,44 @@ import styles from './RemotePanel.module.css'
 import { ObservedAt, UpdateHealth } from './TimeAge.tsx'
 import { failures, startWidget, type WidgetEvidence } from './widget-session.ts'
 
-function sourceStatus({ panel, envelope, updateHealth }: PanelProps) {
-  if (!envelope) return updateHealth ? '⚠ Signal unavailable' : '… Loading signal'
-  if (envelope.state === 'error') return `⚠ ${errorPresentation(envelope.error.kind).label}`
+export function WidgetAlert({ children }: { children: string }) {
+  return (
+    <strong role="alert" className={styles.alert}>
+      ⚠ {children}
+    </strong>
+  )
+}
+
+function SourceStatus({ panel, envelope, updateHealth }: PanelProps) {
+  if (!envelope)
+    return updateHealth ? (
+      <strong className={styles.failure}>⚠ Signal unavailable</strong>
+    ) : (
+      <span className={styles.pending}>… Loading signal</span>
+    )
+  if (envelope.state === 'error')
+    return (
+      <strong className={styles.failure}>⚠ {errorPresentation(envelope.error.kind).label}</strong>
+    )
   if (panel.type === 'http-value')
-    return httpValueSchema.safeParse(envelope.signal).success ? '✓ Value read' : '⚠ Invalid value'
+    return httpValueSchema.safeParse(envelope.signal).success ? (
+      <strong>✓ Value read</strong>
+    ) : (
+      <strong className={styles.failure}>⚠ Invalid value</strong>
+    )
   const pipeline = pipelineStatusSchema.safeParse(envelope.signal)
-  if (!pipeline.success) return '⚠ Invalid pipeline'
-  const { glyph, label } = statusSymbols[pipeline.data.status]
-  return `${glyph} ${label}`
+  if (!pipeline.success) return <strong className={styles.failure}>⚠ Invalid pipeline</strong>
+  const { status } = pipeline.data
+  const { glyph, label } = statusSymbols[status]
+  return (
+    <strong
+      className={
+        status === 'failed' ? styles.failure : status === 'warning' ? styles.warning : undefined
+      }
+    >
+      {glyph} {label}
+    </strong>
+  )
 }
 
 export function DisabledWidget(props: PanelProps) {
@@ -91,9 +120,11 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
   return children(
     failure ? null : (
       <>
-        {!exchange && state === 'loading' && <span>… Loading widget</span>}
+        {!exchange && state === 'loading' && (
+          <span className={styles.pending}>… Loading widget</span>
+        )}
         {widget.mode === 'page' && !exchange && state === 'ready' && (
-          <span>External display · Content unverified</span>
+          <span className={styles.display}>ⓘ External display · Content unverified</span>
         )}
         <iframe
           ref={frame}
@@ -127,13 +158,15 @@ function WidgetShell(
       error={Boolean(failure) || envelope?.state === 'error'}
     >
       <div className={styles.evidence}>
-        <strong>{sourceStatus(props)}</strong>
+        <SourceStatus {...props} />
         {envelope && <ObservedAt value={envelope.observedAt} />}
         {envelope && updateHealth && <UpdateHealth health={updateHealth} />}
-        {rejectedPipeline && <span>⚠ Older pipeline update rejected</span>}
+        {rejectedPipeline && (
+          <span className={styles.warning}>⚠ Older pipeline update rejected</span>
+        )}
         {props.notice}
       </div>
-      {failure ? <strong role="alert">⚠ {failure}</strong> : children}
+      {failure ? <WidgetAlert>{failure}</WidgetAlert> : children}
     </PanelFrame>
   )
 }

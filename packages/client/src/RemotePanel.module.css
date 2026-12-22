@@ -2,7 +2,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.15em 0.7em;
+  gap: 0.12em 0.4em;
   font-size: 0.85em;
 }
 .frame {
@@ -39,4 +39,40 @@
   border-radius: var(--radius);
   padding: 1em;
   line-height: 1.45;
+}
+
+.requestStatus {
+  display: contents;
+}
+.failure,
+.warning,
+.pending,
+.alert {
+  border-radius: 0.2em;
+  padding: 0.06em 0.32em;
+  font-weight: 700;
+}
+.failure,
+.alert {
+  background: var(--status-serious);
+  color: var(--surface);
+}
+.warning {
+  background: var(--status-warning);
+  color: var(--surface);
+}
+.pending {
+  align-self: flex-start;
+  border: 1px solid currentColor;
+}
+.display {
+  font-size: 0.85em;
+  color: var(--ink-secondary);
+}
+.alert {
+  margin-block: auto;
+  padding-block: 0.35em;
+  font-size: clamp(1rem, 7cqi, 1.2em);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }

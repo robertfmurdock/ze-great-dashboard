@@ -880,7 +880,9 @@ test.describe('publisher pages', () => {
         },
         exercise: () => show(page).click(),
         verify: async (_, { panel, reading }) => {
-          await expect(panel.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
+          const status = panel.getByRole('status', { name: 'Request status' })
+          await expect(status).toHaveText('⚠ Request failed')
+          await expect(status.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
           await expect(reading).toContainText('History unavailable')
           await expectWidgetSpace(panel, reading)
           await expect(panel).not.toContainText(/Page ready|No response yet/)

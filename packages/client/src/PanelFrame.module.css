@@ -627,3 +627,7 @@
     min-height: 0;
   }
 }
+
+.panel[data-widget] .observed {
+  color: var(--ink-secondary);
+}

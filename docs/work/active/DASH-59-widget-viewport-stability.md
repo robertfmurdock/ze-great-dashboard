@@ -41,8 +41,8 @@ still reaches the widget. Check narrow exceptions visually and retain
 ## Delivery
 
 `[patch]` for demonstrated layout shifts. No lifecycle or protocol change.
-The [status hierarchy](DASH-57-widget-status-emphasis.md) may land in either
-order. Reuse its fixtures if available.
+The [status hierarchy](../archived/DASH-57-widget-status-emphasis.md) now wraps combined
+warnings at both review widths. Include that transition.
 
 ## Plan
 

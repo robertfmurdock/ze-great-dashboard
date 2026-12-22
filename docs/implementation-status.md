@@ -245,6 +245,8 @@ above the frame and moves the host and resource into **Details**.
 [DASH-55](work/archived/DASH-55-compact-widget-headers.md) extends the wide
 header to signal widgets and display pages. Long titles and update warnings
 can still need taller panels.
+[DASH-57](work/archived/DASH-57-widget-status-emphasis.md) highlights failed and stale
+exchanges beside the last response age and places startup errors in the vacant body.
 [DASH-49](work/archived/DASH-49-widget-motion.md) lets cooperating preview request
 modules and pages [follow Pause motion](widget-author.md#follow-pause-motion).
 [DASH-39](work/archived/DASH-39-public-widget-requests.md) adds explicit anonymous

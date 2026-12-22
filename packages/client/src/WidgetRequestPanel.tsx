@@ -10,7 +10,7 @@ import { dashboardFetch } from './dashboard-fetch.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
-import { WidgetFrame } from './RemotePanel.tsx'
+import { WidgetAlert, WidgetFrame } from './RemotePanel.tsx'
 import { ObservedAt } from './TimeAge.tsx'
 
 type Binding = NonNullable<PanelProps['panel']['request_widget']>
@@ -47,9 +47,9 @@ export function PublisherPagePanel(props: PanelProps) {
   if (!binding || !widget || warning)
     return (
       <PanelFrame panel={panel} busy={false} error>
-        <strong role="alert">
-          ⚠ {warning ? `${warning.summary}. See Warnings` : 'Widget disabled'}
-        </strong>
+        <WidgetAlert>
+          {warning ? `${warning.summary}. See Warnings` : 'Widget disabled'}
+        </WidgetAlert>
       </PanelFrame>
     )
   return (
@@ -62,7 +62,7 @@ export function PublisherPagePanel(props: PanelProps) {
     >
       {(frame, failure) => (
         <PanelFrame panel={panel} busy={false} error={Boolean(failure)}>
-          {failure ? <strong role="alert">⚠ {failure}</strong> : frame}
+          {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
         </PanelFrame>
       )}
     </WidgetFrame>
@@ -86,23 +86,21 @@ export function WidgetRequestPanel(props: PanelProps) {
   if (!binding || !props.requestContext)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
-        <strong role="alert">⚠ Widget disabled</strong>
+        <WidgetAlert>Widget disabled</WidgetAlert>
       </PanelFrame>
     )
   if (!widget)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
-        <strong role="alert">⚠ Invalid widget manifest</strong>
+        <WidgetAlert>Invalid widget manifest</WidgetAlert>
       </PanelFrame>
     )
   const warning = publisherPageWarning(binding, widget)
   if (warning)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
-        <div className={styles.evidence}>
-          <strong role="alert">⚠ {warning.summary}. See Warnings</strong>
-          <RequestDetails binding={binding} />
-        </div>
+        <RequestDetails binding={binding} />
+        <WidgetAlert>{`${warning.summary}. See Warnings`}</WidgetAlert>
       </PanelFrame>
     )
   return (
@@ -193,19 +191,22 @@ function RequestSession({
     >
       {(frame, failure, loading) => (
         <PanelFrame panel={panel} busy={false} error={failed || stale || Boolean(failure)}>
-          <div className={styles.evidence} aria-live="polite">
-            {failure && <strong role="alert">⚠ {failure}</strong>}
-            {failed && <strong>⚠ Request failed</strong>}
-            {stale && <strong>⚠ Exchange stale</strong>}
-            {last === undefined && !failed && !failure && (
-              <span>{loading ? '… Loading widget' : '… No response yet'}</span>
-            )}
-            {last !== undefined && (
-              <ObservedAt label="Response" value={new Date(last).toISOString()} />
-            )}
+          <div className={styles.evidence}>
+            <div role="status" aria-label="Request status" className={styles.requestStatus}>
+              {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
+              {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
+              {last === undefined && !failed && !failure && (
+                <span className={styles.pending}>
+                  {loading ? '… Loading widget' : '… No response yet'}
+                </span>
+              )}
+              {last !== undefined && (
+                <ObservedAt label="Response" value={new Date(last).toISOString()} />
+              )}
+            </div>
             <RequestDetails binding={binding} />
           </div>
-          {frame}
+          {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
         </PanelFrame>
       )}
     </WidgetFrame>
