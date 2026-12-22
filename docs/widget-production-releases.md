@@ -15,18 +15,64 @@ Pages, images and additional boards are outside this example.
 
 ## Try the workflow locally
 
-From the repository root after installing dependencies, run
+Use a disposable checkout with Node.js 26+, npm 11+, OpenSSL and Docker
+Compose. From the root run these steps in order. The first test builds the
+workspace packages the walkthrough imports. The second starts a packaged
+Dashboard and Chromium, then removes the local candidates. It skips unrelated
+Auth0 credential lookup. No cloud account, token or grant editing is needed.
 
 ```sh
+npm ci
 npm run test:unit -- scripts/production-release.test.mjs
-npm run test:browser -- widget-upgrades --grep administrator-approved
+AUTH0_FUNCTIONAL_SKIP=true npm run test:browser -- widget-upgrades --grep administrator-approved
 ```
 
-The [fixture publisher](../scripts/production-fixture.mjs) serves synthetic
-data. Version 1 incorrectly shows “No incidents” on an API error. Version 2
-shows “Incident feed incomplete” on reload. The reverse scenario restores
-version 1 from a saved record. The browser tests switch API traffic between
-packaged configurations. They exercise neither a live rollout nor CI permissions.
+Look for both **reloads the fixed deployment** and **reloads the restored
+deployment** to pass. The API always reports an error. On reload, “No
+incidents” changes to “Incident feed incomplete”. Rolling back deliberately
+restores the misleading message. The browser switches API traffic between
+prepared hosts to simulate cutover.
+
+### Follow the files
+
+The [walkthrough](../scripts/production-walkthrough.mjs) plays all roles in
+one process. It starts with v1 and writes a private `promotion.json` for v2.
+The record contains exactly the source directory (including the trailing
+slash), version and manifest digest. Its shape, with placeholders for the
+temporary port and base64 digest, is
+
+```json
+{
+  "source": "https://host.docker.internal:PORT/incidents/",
+  "version": 2,
+  "integrity": "sha256-BASE64"
+}
+```
+
+Only the trusted promotion authority should supply this record. A file
+cannot prove who wrote it or whether it is current. The local example
+simulates that authority in a private temporary directory. In production
+authenticate the promotion separately and keep write access to release
+archives and active.json exclusive to the protected job.
+
+The [administrator’s caller](../examples/widgets/local-production-job.mjs)
+hashes the exact [reviewed statement](../examples/widgets/checkout-policy.txt)
+from its own checkout. It checks the record against the approved source and
+downloads the manifest and files over HTTPS without credentials. The local
+connection uses loopback and a temporary certificate for the Docker hostname.
+Replace that routing and certificate with your publisher’s trusted HTTPS
+connection. A wrong source and a redirected entry each have to leave v1
+unchanged before the walkthrough accepts v2.
+
+After `trigger()`, `candidate(boardUrl, assetPath)` reads active.json once.
+Serve its YAML at the supplied board URL and apply its settings together.
+The YAML starts with the required prerelease schema header. The
+[launcher](../scripts/browser-fixture.mjs) loads the settings into a packaged
+host. The [local API](../scripts/incident-fixture.mjs) supplies a synthetic
+`feed` bearer separately via `WIDGET_BEARERS`. The walkthrough removes
+promotion.json before calling `rollback(1)` and preparing the restored host.
+The single process demonstrates wiring only. You own identity separation,
+serialization and traffic switching.
 
 ## Configure a protected job
 
@@ -36,14 +82,14 @@ packaged configurations. They exercise neither a live rollout nor CI permissions
    publisher scripts in this job. A deployer who can edit the job, replace
    the runtime, promote arbitrary artifacts or write the output can bypass
    this separation. Keep manual approval if that is how your deployment works.
-2. Supply `administrator()` from protected settings. Follow the fixture's
-   policy object. Set `ENABLE_PRERELEASE_FEATURES` to the string `true` and
+2. Supply `administrator()` from protected settings. Follow the local
+   caller’s policy object. Set `ENABLE_PRERELEASE_FEATURES` to the string `true` and
    explicitly set `trustFutureReleases` to boolean true. Approve the HTTPS
    origin, widget name, endpoint, resource, credential **name**, security
    statement digest (`policyPin`) and list of revoked version numbers.
    Provide the board's `auth` and reviewed [viewer approval](aws-setup.md#4-package-the-release)
    in `approval`. For public
-   access, omit `auth` and set `approval` to `public` as in the fixture.
+   access, omit `auth` and set `approval` to `public` as in the example.
    Values such as `false` or `null` for `auth` stop deployment.
    Any viewer can submit arbitrary request bodies. Enforce access at the API.
 3. Bind `production(source)` to the authenticated production promotion record
@@ -54,12 +100,17 @@ packaged configurations. They exercise neither a live rollout nor CI permissions
    `https://<origin-host>/<widget>/<version>/` with long-lived caching.
    Supply `artifact(url)` to read manifest.json as UTF-8 text and other files
    as bytes. Require successful downloads without redirects or credentials.
+   Keep entry, import and policy files directly in that directory. Use
+   letters (ASCII), digits, underscores or hyphens followed by one of
+   `.js`, `.mjs` or `.txt`. The job creates a new one-panel board named
+   `requests`. It cannot merge into an existing layout.
    Retain all released files. The job checks the entry, imports and pinned
    statement before issuing a grant. Browsers independently verify downloads.
 4. Give the job a private directory on a filesystem supporting hard links
    and atomic rename. Serialize runs and policy changes per destination.
    Invoke `trigger()` on deployment. Read active.json **once** into a new
-   server deployment. Write its `board` as the board file, pass its
+   server deployment. Write its `board` as YAML with the schema header, set
+   `BOARD=requests` and `BOARD_CONFIG_URL`, pass its
    `APPROVED_VIEWER_POLICY` and `WIDGET_GRANTS` unchanged, enable preview
    and supply `WIDGET_BEARERS` separately from the server secret store.
    Check the candidate before switching traffic as a unit. A file rename

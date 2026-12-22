@@ -6,7 +6,7 @@ import { createServer } from 'node:https'
 import { join } from 'node:path'
 import { json } from 'node:stream/consumers'
 import { parse } from 'yaml'
-import { productionDeployments } from './production-fixture.mjs'
+import { productionDeployments } from './production-walkthrough.mjs'
 import { upgrades } from './widget-upgrades.mjs'
 
 const pipelineToken = 'fixture-pipeline-token'
@@ -34,7 +34,7 @@ export const fixtureSpki = createHash('sha256')
   .update(publicKey.export({ type: 'spki', format: 'der' }))
   .digest('base64')
 
-export async function incidentFixture(directory) {
+export async function incidentFixture(directory, assets) {
   const key = join(directory, 'key.pem')
   const cert = join(directory, 'cert.pem')
   const config = join(directory, 'tls.cnf')
@@ -95,6 +95,8 @@ basicConstraints=critical,CA:TRUE
         '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#62548d"/><circle cx="32" cy="22" r="13" fill="white"/><circle cx="32" cy="62" r="24" fill="white"/></svg>',
       )
   })
+  const files = new Map()
+  let redirect = false
   const server = createServer(tls, async (req, res) => {
     if (req.url.startsWith('/avatar')) {
       record(req)
@@ -102,7 +104,9 @@ basicConstraints=critical,CA:TRUE
       return
     }
     if (req.url.startsWith('/incidents/')) {
-      const file = production.files.get(origin + req.url)
+      if (redirect && req.url === '/incidents/2/entry.mjs')
+        return res.writeHead(302, { location: '/incidents/2/entry.mjs?mirror' }).end()
+      const file = files.get(origin + req.url.split('?')[0])
       if (!file) return res.writeHead(404).end()
       return res
         .writeHead(200, {
@@ -272,7 +276,23 @@ basicConstraints=critical,CA:TRUE
     { ...grant, endpoint },
     { ...grant, endpoint, resource: 'orders', credential: 'orders' },
   ]
-  const production = await productionDeployments(directory, endpoint)
+  let production
+  try {
+    production = await productionDeployments({
+      directory,
+      origin,
+      ca: tls.cert,
+      assets,
+      files,
+      redirectEntry: (value) => {
+        redirect = value
+      },
+    })
+  } catch (error) {
+    server.close()
+    alternate.close()
+    throw error
+  }
   const releases = packages.releases(endpoint, grant, grants, provider)
   const history = grants.find((g) => g.integrity === releases.v1.panels[0].request_widget.integrity)
   return {

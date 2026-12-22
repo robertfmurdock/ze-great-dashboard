@@ -1319,3 +1319,12 @@ handoff only after an administrator trusts promotion and supplies protected
 readers and activation. Keep the example and demonstrate that wiring before
 adding another tool. The fixture's fresh cache also masks a conflict with
 the module withdrawal guidance.
+
+## 2026-12-22 — Local widget launch
+
+[DASH-52](../work/archived/DASH-52-widget-job-walkthrough.md) moved candidate
+assembly into the example. Serializing the approved board alone failed at
+packaged startup because the old browser helper supplied a schema modeline
+after the job returned. The caller now derives the prerelease header from
+the same asset path it passes to the host. Keep the packaged reload as the
+check on that handoff. Schema validation of the object alone cannot see it.

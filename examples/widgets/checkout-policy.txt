@@ -1,0 +1,1 @@
+Shows incidents for checkout. Receives the full JSON response.

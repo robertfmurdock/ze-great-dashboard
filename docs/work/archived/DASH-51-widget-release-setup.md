@@ -53,7 +53,7 @@ approval change or graduation decision.
 ## Plan
 
 Assessment complete. Keep the preview job as an example. Make its integration
-steps runnable in [DASH-52](../active/DASH-52-widget-job-walkthrough.md) and
+steps runnable in [DASH-52](DASH-52-widget-job-walkthrough.md) and
 resolve conflicting withdrawal instructions in [DASH-53](../active/DASH-53-widget-release-caching.md).
 
 ## Execution log
@@ -63,7 +63,7 @@ resolve conflicting withdrawal instructions in [DASH-53](../active/DASH-53-widge
 Started from a clean working tree with dependencies installed. Ran the two
 [guide commands](../../widget-production-releases.md#try-the-workflow-locally).
 For the manual browser run I temporarily replaced only the record construction
-in [productionDeployments](../../../scripts/production-fixture.mjs#L71).
+in productionDeployments (later [rewritten for DASH-52](../../../scripts/production-walkthrough.mjs#L7)).
 For each version I called publish, read incidents/N/manifest.json from files,
 hashed the exact text (SHA-256, base64 with sha256- prefix), and assembled
 the requests board and a single feed grant independently following the

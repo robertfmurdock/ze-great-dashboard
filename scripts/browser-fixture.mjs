@@ -47,7 +47,7 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
 
   try {
     directory = await mkdtemp(join(tmpdir(), 'dashboard-browser-'))
-    incidents = await incidentFixture(directory)
+    incidents = await incidentFixture(directory, assets.dockerOrigin)
     const hostsFile = join(directory, 'hosts.json')
     const deployments = {
       fixed: 'build',
@@ -78,17 +78,11 @@ export async function startBrowserFixture({ auth0, sensitiveValues, network, sig
                     WIDGET_READING_GRANTS: incidents.readingGrants,
                   }
                 : {}),
-              ASSET_PATH: `${assets.dockerOrigin}/${version}`,
-              BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
-              BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,
-              ...(['fixed', 'restored'].includes(deployment)
-                ? {
-                    BOARD: 'requests',
-                    ENABLE_PRERELEASE_FEATURES: 'true',
-                    WIDGET_GRANTS: incidents.production[deployment].WIDGET_GRANTS,
-                    APPROVED_VIEWER_POLICY: incidents.production[deployment].APPROVED_VIEWER_POLICY,
-                  }
-                : {}),
+              ...(incidents.production[deployment]?.settings ?? {
+                ASSET_PATH: `${assets.dockerOrigin}/${version}`,
+                BOARD_CONFIG_URL: `${assets.dockerOrigin}/${deployment}.yaml`,
+                BOARD: deployment === 'auth0' ? 'auth0-browser' : deployment,
+              }),
             },
           ]),
         ),
@@ -192,12 +186,11 @@ async function publishedOrigin(containerId, container, sensitiveValues, signal) 
 }
 
 function boardConfiguration(deployment, origin, incidents) {
+  if (incidents.production[deployment]) return incidents.production[deployment].yaml
   const panel = { id: 'demo', type: 'pipeline-animation-demo', label: 'Demo' }
   const sources = { ci: incidents.source }
   const readings = { panels: [{ ...incidents.pipeline, widget: incidents.widget }] }
   const configs = {
-    fixed: incidents.production.fixed.board,
-    restored: incidents.production.restored.board,
     avatars: {
       sources,
       security: 'unsecured',

@@ -22,30 +22,8 @@ export function productionFixture(directory, endpoint = 'https://api.example.org
   }
   let resolutions = 0
   let latest
-  function publish(version, change = () => {}) {
-    const base = `${origin}/incidents/${version}/`
-    function put(name, body) {
-      const url = base + name
-      files.set(url, body)
-      return { url, integrity: pin(body) }
-    }
-    const message = version === 1 ? '"No incidents"' : 'reply.errors[0].message'
-    const helper = put('error.mjs', `export function explain(reply){return ${message}}`)
-    const entry = put(
-      'entry.mjs',
-      `import {explain} from './error.mjs'
-    export async function render({container,config,request}){
-      const query = 'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
-      const reply = await request(JSON.stringify({query,variables:{service:config.resource,severity:'warning'}}))
-      container.textContent = reply.errors ? explain(reply) : 'Loaded'
-    }`,
-    )
-    const pkg = {
-      widget: { ...entry, security_policy: put('policy.txt', disclosure), imports: [helper] },
-      disclosure: 'full-json',
-    }
-    change(pkg)
-    latest = { version, integrity: put('manifest.json', JSON.stringify(pkg)).integrity }
+  function publish(version, change) {
+    latest = publishIncidents(files, origin, version, change)
   }
   const job = productionJob({
     directory,
@@ -68,13 +46,28 @@ export function productionFixture(directory, endpoint = 'https://api.example.org
   }
 }
 
-export async function productionDeployments(directory, endpoint) {
-  const fixture = productionFixture(directory, endpoint)
-  fixture.publish(1)
-  await fixture.job.trigger()
-  fixture.publish(2)
-  await fixture.job.trigger()
-  const fixed = await fixture.read()
-  await fixture.job.rollback(1)
-  return { fixed, restored: await fixture.read(), files: fixture.files }
+export function publishIncidents(files, origin, version, change = () => {}) {
+  const base = `${origin}/incidents/${version}/`
+  function put(name, body) {
+    const url = base + name
+    files.set(url, body)
+    return { url, integrity: pin(body) }
+  }
+  const message = version === 1 ? '"No incidents"' : 'reply.errors[0].message'
+  const helper = put('error.mjs', `export function explain(reply){return ${message}}`)
+  const entry = put(
+    'entry.mjs',
+    `import {explain} from './error.mjs'
+    export async function render({container,config,request}){
+      const query = 'query Incidents($service: String!, $severity: String!) { incidents(service: $service, severity: $severity) { title } }'
+      const reply = await request(JSON.stringify({query,variables:{service:config.resource,severity:'warning'}}))
+      container.textContent = reply.errors ? explain(reply) : 'Loaded'
+    }`,
+  )
+  const pkg = {
+    widget: { ...entry, security_policy: put('policy.txt', disclosure), imports: [helper] },
+    disclosure: 'full-json',
+  }
+  change(pkg)
+  return { version, integrity: put('manifest.json', JSON.stringify(pkg)).integrity }
 }
