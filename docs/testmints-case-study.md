@@ -1,0 +1,87 @@
+# Why did a tap take two seconds?
+
+A dashboard shows a test count and a tiny chart of how it changed. On a phone
+the chart disappears to make room for the number. You can tap the count to
+get the explanation.
+
+Our Playwright test for that interaction spent **1,906ms getting ready**.
+Resizing the window and tapping took 153ms. Checking the result took 73ms.
+
+We knew where to look because the test already used Testmints. It separates
+the work of arranging a scenario, exercising it and verifying the outcome.
+Each phase leaves a timing in the test result. We had collected those timings
+for all 239 scenarios in the main Playwright run without needing a profiling
+run.
+
+Setup accounted for 48% of the recorded phase time. Sorting by setup put
+this little chart first.
+
+## Our first guess was expensive screenshots
+
+The test wrote a 1920 × 1080 screenshot before resizing and a phone screenshot
+after the tap. Neither image fed an assertion. We removed both, kept the
+measurements of what actually fit on screen and deliberately broke a check
+to confirm we still got a failure screenshot and trace.
+
+Then we looked at the setup timings again. We'd saved about 47ms on average.
+One of the two samples was slower than either original.
+
+## What does it take to draw a trend?
+
+The test waited for a chart. The first response gave the dashboard a count of
+100. It took a second response, with a count of 120, to give it a line to draw.
+The dashboard polled once a second. There was no explicit sleep to find in
+the test.
+
+We installed Playwright's clock before navigation. The key part of the
+[revised setup](../e2e/board-interactions.spec.ts#L174) is three lines.
+
+```ts
+await direction.firstTotal.waitFor()
+await page.clock.fastForward(1000)
+await direction.chart.waitFor()
+```
+
+The first wait establishes that the dashboard has rendered the starting
+value. Advancing time lets the application's own timer request the next
+reading. The last wait still requires the chart to appear. A broken refresh
+would leave the test waiting for a chart that never arrives.
+
+| Setup for the same touch test |   Run 1 |   Run 2 |    Mean |
+| ----------------------------- | ------: | ------: | ------: |
+| Original                      | 1,751ms | 1,713ms | 1,732ms |
+| Without routine screenshots   | 1,777ms | 1,593ms | 1,685ms |
+| Also advancing the poll clock |   398ms |   516ms |   457ms |
+
+That's **74% less setup time** in this focused comparison. We used one
+Playwright worker and ran each version twice. The original 1,906ms observation
+came from the full parallel run. We left it out of the comparison.
+
+The test still resizes a real browser, measures the text at both sizes, taps
+the count and checks that the explanation stays inside the phone viewport.
+What we gave up was waiting a real second for a poll whose cadence the test
+never measured.
+
+## Where else does setup tell us something?
+
+Two tests for the public Update activity dialog went through an identity
+provider just to open it. Starting from a public board cut their combined
+setup across two repetitions from 2.20s to 1.24s. The neighboring Security
+dialog needs a signed-in viewer. Its setup stayed in place and got slower
+across those runs.
+
+That gives us a useful question for the next review. **What could break
+only when this test runs in a browser?** In the touch case the answer was
+easy. A chart could crowd out the number or a tooltip could open off screen.
+For a widget comparing two version strings, we could hand the real widget
+both readings directly. We kept [a browser check for delivery](../e2e/remote-panel.spec.ts#L284)
+and tested [clearing the previous comparison](../packages/client/test/release-widget.test.mjs#L10)
+in Vitest.
+
+The [audit](logs/browser-test-audit.md#case-study-notes) records the other
+changes and the limits of the experiment. Local gate times varied from
+84.9s to 158.1s before the changes. The final check took 77.1s. With that
+much variation and a changed workload, we can't assign the improvement to
+Testmints or predict a CI saving. What the phase timings gave us was a way
+to spot a one-second wait hidden inside a perfectly reasonable request to
+see a chart.

@@ -137,3 +137,16 @@ and 43.5s main. Setup, exercise and verification summed to 85.8s, 55.9s and
 39.0s. The main run was slightly slower than the faster baseline despite
 the focused gains. We have no comparable CI measurement. The useful result
 for Testmints is how precisely it pointed to avoidable setup.
+
+## December 22, 2026 follow-up
+
+The passing check for `79be634` took 77.1s. The browser stage took 74.1s,
+including 20.2s installed and 36.5s main. The [Testmints case study](../testmints-case-study.md)
+uses the focused comparison to tell the story of the chart wait.
+
+The five `widget-*.spec.ts` files accounted for 92 main cases and
+`remote-panel.spec.ts` for another 29. Together that's 121 of 232 by filename.
+Some use a packaged frame without a board. The count identifies a place to
+investigate and says nothing by itself about redundancy. The open question
+is which distinct faults require a real browser, which also require a full
+deployment and which are already observable at a smaller interface.
