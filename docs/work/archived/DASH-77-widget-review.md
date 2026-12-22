@@ -45,16 +45,34 @@ preservation of observable behavior and review of the proposed ownership change.
 
 ## Plan
 
-1. Collect both independent records before making removal decisions. Record
-   disagreements, gaps and dispositions in a linked review.
-2. Open a card per supported change. Prioritize gaps at trust boundaries and
-   high recurring costs with clear replacements. Prefer a small reversible
-   first slice. Reuse existing runners and follow [verification guidance](../../agents/testing.md#verification-cost).
-3. Each follow-up owns its focused fault checks, restored green results and
-   comparable costs. Compare the combined workload against the inventory
-   after delivery. Record load, case mix, board starts, fixture complexity
-   and elapsed time. Leave unsupported savings claims open.
+Complete. Open implementation cards for the supported changes.
 
 ## Execution log
 
 Opened for the independent widget test review.
+The contract reviewer finished before the test reviewer started. Each had
+a fresh context. Both accounts were preserved before deciding which actions
+to propose. The lead checked the call sites, observations and timing join.
+
+## Result
+
+The [decision record](../../logs/widget-test-review.md) accounts for all 17
+groups and 121 cases. It links the ordered follow-ups, including a limited
+frame experiment and a separate proposal to investigate stale Security
+details. It makes no savings claim.
+
+## Closeout review
+
+### Evidence walkthrough
+
+A display and a request page can both navigate. Only the latter may
+receive a channel. The existing weather and cross-site POST assertions
+could miss an unexpected reply from the host. Conversely, moving the
+native disclosure controls to text tests could lose real input evidence.
+
+### Whole-change review
+
+The review challenges the number of board launches independently of browser
+registrations. It leaves production boundaries intact until a specific
+problem is demonstrated. Each follow-up owns its controls and measurements.
+Compare combined delivery with the original ledger after implementation.

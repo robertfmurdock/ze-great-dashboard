@@ -42,12 +42,31 @@ contracts. A production refactor needs separate review.
 
 ## Plan
 
-Use a fresh reviewer with only this brief and repository guidance. Read
-production code and approved decisions before consulting any tests, timing
-reports, earlier test audits or other reviewers' findings. Save the independent
-map under this card's Result with source links. Preserve that first pass
-when reconciling later.
+Complete. Use the independent map as the starting point for comparison.
 
 ## Execution log
 
 Opened for the independent widget test review.
+A reviewer with a fresh context read the pitch, approved contracts and
+production callers without tests, prior test audits or timing data.
+
+## Result
+
+[Seventeen contract groups](../evidence/DASH-75-widget-contracts.md) distinguish
+server authorization, client decisions, browser enforcement and release behavior.
+The final section preserves the reviewer's questions as hypotheses.
+
+## Closeout review
+
+### Evidence walkthrough
+
+Follow groups 3–5 from viewer admission to page approval and data access.
+An approved page without a bearer exposes a distinction a single pass/fail
+grant check would lose. Groups 9–14 separate permission, delivery and execution.
+Groups 16–17 distinguish artifact evidence from rollout guarantees.
+
+### Whole-change review
+
+The map identifies where real collaborators could disagree even if their
+individual checks passed. It predicts useful evidence without assuming which
+tests exist. No production design change or runtime defect was established.

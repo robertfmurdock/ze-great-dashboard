@@ -1,0 +1,122 @@
+id,spec,scenario,junit_ms,setup_ms,exercise_ms,verify_ms,teardown_ms,board_starts
+1,"remote-panel.spec.ts","widget policy before module evaluation › changed byte",723,31,366,205,1,1
+2,"remote-panel.spec.ts","widget policy before module evaluation › denied CORS",669,25,334,178,0,1
+3,"remote-panel.spec.ts","widget policy before module evaluation › redirect",663,28,399,123,0,1
+4,"remote-panel.spec.ts","widget policy before module evaluation › withdrawn policy stops the next mount",1322,615,448,152,1,2
+5,"remote-panel.spec.ts","widget policy before module evaluation › withdrawn module stops the next mount",1250,539,429,167,1,2
+6,"remote-panel.spec.ts","widget policy before module evaluation › refuses a module-only board from an older server",634,16,390,116,1,1
+7,"remote-panel.spec.ts","widget policy before module evaluation › stalled policy leaves the source visible with a timeout warning",716,475,26,84,0,1
+8,"remote-panel.spec.ts","disabled widget client › keeps host evidence without requesting a frame or module when mode is false",559,15,357,76,0,1
+9,"remote-panel.spec.ts","disabled widget client › keeps host evidence without requesting a frame or module when mode is missing",783,17,410,205,0,1
+10,"remote-panel.spec.ts","widget rollback › an open client cannot reload its frame from a disabled server",920,623,85,43,0,1
+11,"remote-panel.spec.ts","signal header leaves most of a 796px panel for the widget",901,493,59,237,0,1
+12,"remote-panel.spec.ts","signal header leaves most of a 360px panel for the widget",856,561,107,74,0,1
+13,"remote-panel.spec.ts","the pinned release showcase fits a laptop panel after an unchanged poll",896,526,6,266,0,1
+14,"remote-panel.spec.ts","the pinned release showcase fits a wall panel after a version change",1309,565,11,279,0,1
+15,"remote-panel.spec.ts","the pinned release showcase fits a compact panel after a version change",1046,541,16,386,0,1
+16,"remote-panel.spec.ts","the authority notice explains which reading the dashboard checked",471,284,110,8,0,1
+17,"remote-panel.spec.ts","a missed pipeline poll keeps the failed status and discloses delayed updates",742,587,17,34,0,1
+18,"remote-panel.spec.ts","refuses execution after denied CORS",658,14,339,195,1,1
+19,"remote-panel.spec.ts","refuses execution after one byte changed",672,16,369,178,1,1
+20,"remote-panel.spec.ts","host discloses throw after evaluation",609,19,318,177,0,1
+21,"remote-panel.spec.ts","host discloses empty render after evaluation",648,40,354,169,0,1
+22,"remote-panel.spec.ts","a stalled mount times out and leaves bounded failure evidence",814,509,161,9,1,1
+23,"remote-panel.spec.ts","a healthy claim cannot cover a failed signal",602,10,291,179,0,1
+24,"remote-panel.spec.ts","a module cannot read dashboard storage",611,22,343,143,0,1
+25,"remote-panel.spec.ts","widget read from module origin by default",564,34,301,122,0,1
+26,"remote-panel.spec.ts","widget read from listed module origin",639,24,386,141,2,1
+27,"remote-panel.spec.ts","widget read from explicit additional origin",791,26,396,260,1,1
+28,"remote-panel.spec.ts","widget read from unlisted CORS-enabled origin",820,26,458,193,1,1
+29,"remote-panel.spec.ts","Development server widgets › the frame served through tsx mounts the pinned release module",994,12,398,423,1,1
+30,"widget-motion.spec.ts","motion in a request page › pause during verification prevents even the first step",979,647,1,253,1,1
+31,"widget-motion.spec.ts","motion in a request page › pause preserves a pending reading and position until both constraints clear",1684,808,69,759,0,1
+32,"widget-motion.spec.ts","motion in a request module › pause during verification prevents even the first step",835,458,1,289,0,1
+33,"widget-motion.spec.ts","motion in a request module › pause preserves a pending reading and position until both constraints clear",1421,561,68,711,1,1
+34,"widget-motion.spec.ts","a resource-only host leaves the page its own pause control and delivers the reading",283,76,139,22,1,0
+35,"widget-motion.spec.ts","a disabled client starts no request frames even with a preview board",419,57,278,40,0,1
+36,"widget-motion.spec.ts","a pause during module download reaches render before animation starts",666,475,1,133,0,1
+37,"widget-requests.spec.ts","private request session with packaged frame › mount requests incidents without a pushed reading",328,101,22,110,1,0
+38,"widget-requests.spec.ts","private request session with packaged frame › selection returns the complete application error on the initiating port",324,176,56,36,1,0
+39,"widget-requests.spec.ts","private request session with packaged frame › closing a session aborts its pending request while the replacement mounts",304,154,29,69,1,0
+40,"widget-requests.spec.ts","private request session with packaged frame › changed module bytes cannot start a request",495,322,23,75,0,0
+41,"widget-requests.spec.ts","private request session with packaged frame › overlapping requests resolve to their own callers in reverse completion order",231,86,26,71,0,0
+42,"widget-requests.spec.ts","private request session with packaged frame › transport rejection keeps private failure details out of the frame",236,83,13,78,1,0
+43,"widget-requests.spec.ts","private request session with packaged frame › the isolated document refuses other publishers even with the bootstrap nonce",105,24,17,2,0,0
+44,"widget-requests.spec.ts","private request session with packaged frame › blocks undeclared import before contact",189,85,13,49,1,0
+45,"widget-requests.spec.ts","private request session with packaged frame › blocks external script using the bootstrap nonce before contact",232,74,13,85,1,0
+46,"widget-requests.spec.ts","private request session with packaged frame › the import map nonce cannot run inline widget scripts",222,79,21,74,1,0
+47,"widget-requests.spec.ts","private request session with packaged frame › module cannot fetch from its own origin",248,117,15,67,1,0
+48,"widget-requests.spec.ts","packaged incident service › a service redirect cannot supply a result from its target",753,639,35,33,1,1
+49,"widget-requests.spec.ts","packaged incident service › an attempted panel override stays on the initiating route",526,11,285,178,1,1
+50,"widget-requests.spec.ts","packaged incident service › a lost exchange discloses the failure alongside the previous response age",753,607,46,53,1,1
+51,"widget-requests.spec.ts","packaged incident service › keyboard severity filter at 390px",748,589,37,74,1,1
+52,"widget-requests.spec.ts","packaged incident service › keyboard severity filter at 1920px",807,662,22,73,1,1
+53,"widget-requests.spec.ts","packaged incident service › downloaded diagnostics exclude the bearer and service response",1005,887,76,2,0,1
+54,"widget-requests.spec.ts","packaged incident service › severity selection updates only checkout while orders is pending",868,714,27,70,0,1
+55,"widget-requests.spec.ts","packaged incident service › domain error retains full JSON and neutral transport evidence",896,693,50,65,1,1
+56,"widget-upgrades-deployments.spec.ts","packaged reading grants › a new deployment without the grant withdraws the frame on the next poll",752,590,15,60,2,1
+57,"widget-upgrades-deployments.spec.ts","packaged reading grants › the current client can poll the private pipeline with incubation off",375,1,239,83,1,1
+58,"widget-upgrades-deployments.spec.ts","directory image access › approved avatar loads without credentials or referrer",541,1,287,194,0,1
+59,"widget-upgrades-deployments.spec.ts","directory image access › withdrawal restores the initial on a fresh board",778,425,175,107,1,2
+60,"widget-upgrades-deployments.spec.ts","directory image access › redirect to an undeclared provider keeps the initial",572,4,295,207,0,1
+61,"widget-upgrades-deployments.spec.ts","directory image access › an image grant cannot fetch, run scripts or load another host",604,512,44,1,0,1
+62,"widget-upgrades-deployments.spec.ts","directory image access › a redirected image frame cannot start an exchange",464,6,305,92,1,1
+63,"widget-upgrades-deployments.spec.ts","display-only publisher › display header leaves most of a 796px panel for the widget",568,399,71,51,0,1
+64,"widget-upgrades-deployments.spec.ts","display-only publisher › display header leaves most of a 360px panel for the widget",566,410,52,62,1,1
+65,"widget-upgrades-deployments.spec.ts","display-only publisher › weather beside a failed pipeline at 1280",443,11,247,145,0,1
+66,"widget-upgrades-deployments.spec.ts","display-only publisher › weather beside a failed pipeline at 3840",508,9,262,193,1,1
+67,"widget-upgrades-deployments.spec.ts","display-only publisher › withdrawal blocks publisher contact on reload",670,364,194,61,1,2
+68,"widget-upgrades-deployments.spec.ts","display-only publisher › publisher cannot post to the proxy",513,399,52,1,0,1
+69,"widget-upgrades-deployments.spec.ts","display-only publisher › an administrator pin checks HTML before loading the display",396,0,266,95,1,1
+70,"widget-upgrades-deployments.spec.ts","display-only publisher › blocks weatherHtml before navigation",392,1,273,79,1,1
+71,"widget-upgrades-deployments.spec.ts","display-only publisher › blocks html before navigation",373,1,261,62,0,1
+72,"widget-upgrades-deployments.spec.ts","administrator-approved module releases › reloads the fixed deployment with its exact grant",697,375,181,96,0,2
+73,"widget-upgrades-deployments.spec.ts","administrator-approved module releases › reloads the restored deployment with its exact grant",869,517,217,92,1,2
+74,"widget-upgrades-deployments.spec.ts","administrator-approved production release cache › reload a retained release",598,394,38,109,0,2
+75,"widget-upgrades-deployments.spec.ts","administrator-approved production release cache › reload after withdrawing error.mjs",721,549,46,77,0,2
+76,"widget-upgrades-deployments.spec.ts","administrator-approved production release cache › reload after withdrawing policy.txt",545,396,31,61,0,2
+77,"widget-upgrades-pages.spec.ts","pinned imports › resolves exact package imports alongside simple and relative imports",480,4,317,112,1,1
+78,"widget-upgrades-pages.spec.ts","pinned imports › rejects an unmapped sibling without fetching it",560,415,75,10,1,1
+79,"widget-upgrades-pages.spec.ts","pinned imports › entry, static and deferred imports preserve exact public queries",544,292,184,16,1,1
+80,"widget-upgrades-pages.spec.ts","pinned imports › blocks substituted bytes at a mapped subpath before execution",450,5,298,106,2,1
+81,"widget-upgrades-pages.spec.ts","pinned imports › blocks unlisted query before execution",426,4,245,124,1,1
+82,"widget-upgrades-pages.spec.ts","pinned imports › blocks substituted bytes at a listed query before execution",435,8,275,88,2,1
+83,"widget-upgrades-pages.spec.ts","publisher pages › missing bearer lets the page explain denied history",531,388,59,34,1,1
+84,"widget-upgrades-pages.spec.ts","publisher pages › history recovers in the same page after upstream rejection",722,576,59,40,0,1
+85,"widget-upgrades-pages.spec.ts","publisher pages › v1 displays the selected history",689,457,66,121,0,1
+86,"widget-upgrades-pages.spec.ts","publisher pages › v2 displays the selected history",773,418,104,203,0,1
+87,"widget-upgrades-pages.spec.ts","publisher pages › approved board needs no warnings",505,1,300,151,1,1
+88,"widget-upgrades-pages.spec.ts","publisher pages › warning access › keyboard",565,367,80,39,1,1
+89,"widget-upgrades-pages.spec.ts","publisher pages › warning access › touch",608,310,191,30,1,1
+90,"widget-upgrades-pages.spec.ts","publisher pages › restoring approval leaves only the overlap after reload",1054,707,165,132,1,3
+91,"widget-upgrades-pages.spec.ts","publisher pages › unapproved page never contacts its publisher",669,457,90,56,0,2
+92,"widget-upgrades-pages.spec.ts","publisher pages › policy mismatch",813,5,455,264,1,1
+93,"widget-upgrades-pages.spec.ts","publisher pages › HTML mismatch",895,21,498,217,1,1
+94,"widget-upgrades-pages.spec.ts","publisher pages › correct HTML without CORS cannot start",1008,1,829,110,1,1
+95,"widget-upgrades-pages.spec.ts","publisher pages › redirect cannot render dashboard HTML beside a working module",387,5,254,97,0,1
+96,"widget-upgrades-pages.spec.ts","publisher pages › ignores a greeting after a redirect to a different origin",425,9,220,164,1,1
+97,"widget-upgrades-pages.spec.ts","publisher pages › ignores a greeting from a sibling on the approved origin",514,400,27,48,1,1
+98,"widget-upgrades-pages.spec.ts","publisher pages › navigation closes the page",417,316,24,8,0,1
+99,"widget-upgrades-pages.spec.ts","publisher pages › public viewers can inspect the exact request resource with the keyboard",471,408,13,14,0,1
+100,"widget-upgrades-pages.spec.ts","publisher pages › failed first request leaves most of a 796px panel for the page",675,475,68,93,1,1
+101,"widget-upgrades-pages.spec.ts","publisher pages › failed first request leaves most of a 360px panel for the page",648,482,45,84,0,1
+102,"widget-upgrades-pages.spec.ts","publisher pages › a reply stays visible when it becomes stale at two minutes",546,481,6,21,0,1
+103,"widget-upgrades.spec.ts","pinned packages › upgrade to Second v1",584,375,34,111,1,2
+104,"widget-upgrades.spec.ts","pinned packages › upgrade to Second v2",800,564,54,117,0,2
+105,"widget-upgrades.spec.ts","pinned packages › cold second release sends no credentials or referrer to the publisher",559,5,338,166,1,1
+106,"widget-upgrades.spec.ts","pinned packages › publisher can serve a pinned module above the old 1 MiB limit",540,0,267,198,1,1
+107,"widget-upgrades.spec.ts","pinned packages › a same-publisher redirect can be followed but cannot replace the runtime",606,423,42,79,0,2
+108,"widget-upgrades.spec.ts","pinned packages › a revalidated runtime must still match the new manifest",525,382,29,60,0,2
+109,"widget-upgrades.spec.ts","pinned packages › warm cache rejects runtime",776,561,46,112,0,2
+110,"widget-upgrades.spec.ts","pinned packages › warm cache rejects policy",1103,784,198,56,0,2
+111,"widget-upgrades.spec.ts","pinned packages › warm cache rejects tamper",1222,827,190,136,0,2
+112,"widget-upgrades.spec.ts","deferred history › a static chart import transfers before readiness",506,1,329,131,1,1
+113,"widget-upgrades.spec.ts","deferred history › summary transfers no chart",414,0,267,101,2,1
+114,"widget-upgrades.spec.ts","deferred history › open, close and reopen share the snapshot and one chart download",537,313,157,37,1,1
+115,"widget-upgrades.spec.ts","deferred history › a label upgrade revalidates the shared chart on expansion",642,534,64,7,0,2
+116,"widget-upgrades.spec.ts","deferred history › foreign leaves the summary and reports unavailable",594,489,44,19,0,2
+117,"widget-upgrades.spec.ts","deferred history › corrupt-chart leaves the summary and reports unavailable",896,681,81,85,1,2
+118,"widget-upgrades.spec.ts","deferred history › redirect-chart leaves the summary and reports unavailable",707,597,38,22,1,2
+119,"widget-upgrades.spec.ts","deferred history › chart leaves the summary and reports unavailable",657,559,46,17,0,2
+120,"widget-upgrades.spec.ts","deferred history › undeclared leaves the summary and reports unavailable",596,500,41,20,1,2
+121,"widget-upgrades.spec.ts","deferred history › changed pin leaves the summary and reports unavailable",585,447,68,39,0,2

@@ -151,6 +151,10 @@ investigate and says nothing by itself about redundancy. The open question
 is which distinct faults require a real browser, which also require a full
 deployment and which are already observable at a smaller interface.
 
-The [next review](../work/active/DASH-77-widget-review.md) will compare
+The [next review](../work/archived/DASH-77-widget-review.md) will compare
 independent maps of widget contracts and existing test evidence before
 choosing which changes to pursue.
+
+The [completed comparison](widget-test-review.md) traces 121 cases to 135
+board starts. It identifies evidence gaps and a pilot for browser checks
+that can run against a packaged frame without launching the dashboard.
