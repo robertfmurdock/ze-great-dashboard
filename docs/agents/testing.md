@@ -76,6 +76,10 @@
   cases overlap and runner reports can omit preparation. Leave unexplained time
   unattributed. Record which failure each expensive check still catches and why a
   cheaper alternative would miss it. Routine changes need no timing report.
+- When a slow test suggests excessive application work, count it over
+  equal observation windows. Include a state where the work should stop.
+  A [finished build](../testmints-case-study.md#why-was-a-finished-build-still-animating)
+  exposed an animation clock that remained active without visible progress.
 
 ## Testmints
 

@@ -237,3 +237,24 @@ ready, and the dashboard had to wait for the archive. We had turned
 setup for two late examples into a prerequisite for all 220.
 We [removed the experiment](logs/browser-test-audit.md#when-sharing-added-a-wait).
 Now when we find duplicated setup we ask when each caller needs it.
+
+## Why was a finished build still animating?
+
+A browser test of ten running pipelines spent 2.2 seconds checking the
+result. We counted React commits during a focused repeat and saw 149
+while the browser drew 65 frames. On a board full of motion, how many
+of those updates did we need?
+
+We gave the same ten panels finished builds. Then we left the page
+alone and counted for one second. **152 commits.** We repeated it. 152
+again. We took the start timestamps out of the finished readings. Zero.
+
+The dashboard knew when each run started. That was enough to keep a
+progress clock ticking every 20 milliseconds. Even turning the animation
+off left the clock running.
+
+Stopping it exposed something else. The “Last update” label had depended
+on those renders to keep time. We gave age labels their own wake-up at
+the minute when the text changes. The [finished board](logs/browser-test-audit.md#one-second-without-test-actions)
+then recorded zero commits in both one-second samples. We kept the
+browser test that led us there. The improvement runs on the wallboard.

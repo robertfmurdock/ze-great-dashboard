@@ -1,7 +1,7 @@
 import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import styles from './GithubChecks.module.css'
 import { PanelHint } from './PanelFrame.tsx'
-import { formatAge, ObservedAt } from './TimeAge.tsx'
+import { formatAge, ObservedAt, useAge } from './TimeAge.tsx'
 
 export function GithubChecks({
   evidence,
@@ -135,7 +135,7 @@ export function GithubChecks({
 }
 
 function CheckEvent({ label, value }: { label: string; value: string }) {
-  const elapsed = Date.now() - Date.parse(value)
+  const elapsed = useAge(Date.parse(value))
   return (
     <PanelHint className={styles.event}>
       {label}

@@ -1,0 +1,243 @@
+suite,file,scenario,classification,116a_ms,117a_ms,116b_ms,117b_ms,116a_x_median,117a_x_median,116b_x_median,117b_x_median,min_paired_increase_x_median
+playwright,running-animations.spec.ts,renders panel-scale running fields behind readable content,load-sensitive candidate,7116,2490,2296,9555,5.4114,4.1849,2.9857,5.3380,1.1531
+playwright,running-animations.spec.ts,cancels an in-flight glide when reduced motion is enabled,load-sensitive candidate,2520,694,655,3456,1.9163,1.1664,0.8518,1.9307,0.7643
+playwright,running-animations.spec.ts,keeps signal-field expanded through a medium-width wallboard card without reserving a timer column,load-sensitive candidate,1983,701,524,3472,1.5080,1.1782,0.6814,1.9397,0.7615
+playwright,running-animations.spec.ts,adapts a running board to resizing and reduced motion,load-sensitive candidate,3149,1517,1261,5831,2.3947,2.5496,1.6398,3.2575,0.7080
+playwright,oidc-session.spec.ts,respects explicit sign-out even when the provider session survives,load-sensitive candidate,3801,950,1701,4108,2.8905,1.5966,2.2120,2.2950,0.6785
+installed,contracts.spec.mjs,Installed request widget › removed bearer prevents delivery,load-sensitive candidate,3754,1044,965,4531,2.0838,1.0010,0.9190,1.6631,0.6621
+playwright,oidc-session.spec.ts,Security prevents background interaction while open,load-sensitive candidate,3510,926,1562,3864,2.6692,1.5563,2.0312,2.1587,0.6024
+playwright,contributors.spec.ts,Contributor frame isolation › removes the old author when a module ignores updates,ordinary,2404,859,1032,3930,1.8281,1.4437,1.3420,2.1955,0.4861
+playwright,running-animations.spec.ts,keeps the focused signal-field demo expanded at panel scale,erratic,2612,678,667,2851,1.9863,1.1395,0.8674,1.5927,0.4532
+playwright,remote-panel.spec.ts,the pinned release showcase fits a laptop panel after an unchanged poll,consistently expensive,3490,1510,1297,5329,2.6540,2.5378,1.6866,2.9771,0.4393
+playwright,github-checks.spec.ts,"commit check progress › fits three check rows beside animation, tests and timing at 1366px",consistently expensive,3020,1524,1452,6023,2.2966,2.5613,1.8882,3.3648,0.4084
+playwright,github-checks.spec.ts,commit check progress › returns to the focused Gradle preview after reading the report,consistently expensive,3686,1187,926,4277,2.8030,1.9950,1.2042,2.3894,0.3944
+playwright,contributors.spec.ts,Contributor frame isolation › a false success leaves the host failure visible,consistently expensive,2830,894,670,3389,2.1521,1.5025,0.8713,1.8933,0.3908
+playwright,oidc-session.spec.ts,Security details for external widgets › signed-in viewers can inspect request details with the keyboard,erratic,2624,514,898,2226,1.9954,0.8639,1.1678,1.2436,0.3797
+playwright,oidc-session.spec.ts,Escape closes Security and restores focus to its opener,ordinary,2456,791,744,3042,1.8677,1.3294,0.9675,1.6994,0.3700
+playwright,github-checks.spec.ts,commit check progress › keeps summaries collapsed when progress is omitted,ordinary,2050,612,919,2827,1.5589,1.0286,1.1951,1.5793,0.3639
+playwright,contributors.spec.ts,Contributor layout › denied slot preserves running evidence at 390,erratic,2770,590,786,2385,2.1065,0.9916,1.0221,1.3324,0.3408
+playwright,running-animations.spec.ts,glides the status and branch when a build starts,ordinary,2315,792,1121,3194,1.7605,1.3311,1.4577,1.7844,0.3027
+playwright,remote-panel.spec.ts,refuses execution after one byte changed,ordinary,1892,504,629,2002,1.4388,0.8471,0.8179,1.1184,0.2714
+playwright,remote-panel.spec.ts,Development server widgets › the frame served through tsx mounts the pinned release module,ordinary,2123,635,1048,3011,1.6144,1.0672,1.3628,1.6821,0.2516
+playwright,contributors.spec.ts,replacement reading access › a mismatched first poll prevents whole-panel publisher contact,ordinary,1474,359,505,1528,1.1209,0.6034,0.6567,0.8536,0.2503
+playwright,remote-panel.spec.ts,a missed pipeline poll keeps the failed status and discloses delayed updates,ordinary,2273,651,1139,3241,1.7285,1.0941,1.4811,1.8106,0.2474
+playwright,contributors.spec.ts,Contributor frame isolation › removes names after source failure,consistently expensive,2491,898,971,3121,1.8943,1.5092,1.2627,1.7436,0.2343
+playwright,widget-motion.spec.ts,page and module finish pending readings but resume only when host and OS allow motion,consistently expensive,2729,1228,1420,4186,2.0753,2.0639,1.8466,2.3385,0.2287
+playwright,github-checks.spec.ts,GitHub checks on a failed workflow › opens the focused report with Enter,ordinary,1824,554,892,2152,1.3871,0.9311,1.1599,1.2022,0.2271
+playwright,widget-upgrades.spec.ts,deferred history › a label upgrade revalidates the shared chart only on expansion,ordinary,1511,527,718,2647,1.1490,0.8857,0.9337,1.4788,0.2154
+playwright,oidc-session.spec.ts,exports a sanitized diagnostic after failed session restoration,consistently expensive,4208,1470,1539,4795,3.2000,2.4706,2.0013,2.6788,0.2082
+playwright,contributors.spec.ts,Contributor layout › keyboard detail preserves long credits after resize,erratic,2618,573,733,2084,1.9909,0.9630,0.9532,1.1642,0.2012
+playwright,widget-requests.spec.ts,push session with packaged frame › widget read from module origin by default,consistently cheap,1001,270,294,1125,0.7612,0.4538,0.3823,0.6285,0.1747
+playwright,oidc-session.spec.ts,recovers an open board after its access token expires and refresh fails,consistently expensive,4807,1311,1206,4249,3.6555,2.2034,1.5683,2.3737,0.1704
+playwright,contributors.spec.ts,Contributor layout › running timing and missing checks stay visible beside the crew,ordinary,2105,670,685,2311,1.6008,1.1261,0.8908,1.2911,0.1650
+playwright,remote-panel.spec.ts,signal header leaves most of a 796px panel for the widget,consistently expensive,3460,1484,1334,4729,2.6312,2.4941,1.7347,2.6419,0.1478
+playwright,board-layout.spec.ts,wide boards increase readable text when root text size increases,ordinary,1841,762,792,2531,1.4000,1.2807,1.0299,1.4140,0.1333
+playwright,widget-upgrades-deployments.spec.ts,directory image access › redirect to an undeclared provider keeps the initial,consistently cheap,939,381,448,1526,0.7141,0.6403,0.5826,0.8525,0.1315
+playwright,board-layout.spec.ts,keeps four independently sourced facts readable inside one compact portrait panel,ordinary,1282,535,560,1840,0.9749,0.8992,0.7282,1.0279,0.1288
+playwright,github-checks.spec.ts,"commit check progress › fits three check rows beside animation, tests and timing at 2560px",consistently expensive,5100,1370,1841,4352,3.8783,2.3025,2.3940,2.4313,0.1288
+playwright,running-animations.spec.ts,updates a build directly to its new layout under reduced motion,ordinary,2047,426,651,1494,1.5567,0.7160,0.8466,0.8346,0.1187
+playwright,hosted-deployments.spec.ts,serves the immutable client for the authenticated hostname,consistently cheap,253,44,58,631,0.1924,0.0739,0.0754,0.3525,0.1170
+playwright,remote-panel.spec.ts,host discloses empty render after evaluation,ordinary,1451,501,537,1699,1.1034,0.8420,0.6983,0.9492,0.1071
+installed,contracts.spec.mjs,Installed request widget › changed static dependency prevents delivery,ordinary,2384,1296,1142,3670,1.3233,1.2426,1.0876,1.3470,0.1045
+playwright,contributors.spec.ts,Contributor layout › withdraws the frame when resizing leaves too little room,consistently expensive,2329,646,1285,2875,1.7711,1.0857,1.6710,1.6061,0.1001
+playwright,widget-requests.spec.ts,private request session with packaged frame › mount loads all incidents before selection returns the complete error on the initiating port,consistently cheap,820,384,408,1785,0.6236,0.6454,0.5306,0.9972,0.0930
+playwright,widget-upgrades-pages.spec.ts,publisher pages › HTML mismatch,consistently cheap,748,358,372,1288,0.5688,0.6017,0.4837,0.7196,0.0851
+playwright,widget-requests.spec.ts,push session with packaged frame › widget read from unlisted CORS-enabled origin,consistently cheap,914,320,298,1107,0.6951,0.5378,0.3875,0.6184,0.0806
+playwright,widget-upgrades.spec.ts,"deferred history › open, close and reopen share the snapshot and one chart download",consistently cheap,1204,543,627,1751,0.9156,0.9126,0.8153,0.9782,0.0656
+installed,contracts.spec.mjs,Installed request widget › untrusted certificate prevents delivery,ordinary,2088,1149,1150,3847,1.1590,1.1016,1.0952,1.4120,0.0638
+playwright,contributors.spec.ts,Contributor layout › the showcase replaces both badges on an author-only poll,ordinary,2252,619,752,1976,1.7125,1.0403,0.9779,1.1039,0.0636
+playwright,hosted-deployments.spec.ts,blocked / returns 503,consistently cheap,170,19,51,277,0.1293,0.0319,0.0663,0.1547,0.0630
+playwright,widget-upgrades-deployments.spec.ts,administrator-approved production release cache › reload after withdrawing policy.txt,consistently cheap,760,422,404,1416,0.5779,0.7092,0.5254,0.7911,0.0526
+playwright,remote-panel.spec.ts,the pinned release showcase fits a wall panel after a version change,consistently expensive,5226,1860,2129,5683,3.9741,3.1261,2.7685,3.1749,0.0488
+playwright,client-startup.spec.ts,the production client loads and renders with CDN modules,consistently cheap,1255,482,629,1530,0.9544,0.8101,0.8179,0.8547,0.0447
+playwright,contributors.spec.ts,Head commit slot › shows both credits in a 4×4 panel at 1280,erratic,1666,1055,942,4113,1.2669,1.7731,1.2250,2.2978,0.0420
+installed,contracts.spec.mjs,Installed request widget › preview off refuses anonymous widget grants,consistently cheap,537,255,271,950,0.2981,0.2445,0.2581,0.3487,0.0400
+playwright,running-animations.spec.ts,keeps the showcase signal-field visual inside its three-row panel,ordinary,1823,541,767,1695,1.3863,0.9092,0.9974,0.9469,0.0377
+playwright,remote-panel.spec.ts,a healthy claim cannot cover a failed signal,ordinary,1466,425,789,1345,1.1148,0.7143,1.0260,0.7514,0.0371
+playwright,github-checks.spec.ts,commit check progress › plain check details › taps the provider to open a long report below the warning,consistently expensive,2109,1073,1079,3279,1.6038,1.8034,1.4031,1.8318,0.0285
+playwright,github-checks.spec.ts,GitHub checks on a failed workflow › keeps the check error and failed workflow in view together,ordinary,1421,370,622,1154,1.0806,0.6218,0.8088,0.6447,0.0228
+playwright,hosted-deployments.spec.ts,public /api/boards/public returns 200,consistently cheap,106,24,34,112,0.0806,0.0403,0.0442,0.0626,0.0222
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › weather beside a failed pipeline at 1280,consistently cheap,933,378,533,1367,0.7095,0.6353,0.6931,0.7637,0.0164
+playwright,hosted-deployments.spec.ts,authenticated /api/boards/authenticated returns 401 for an invalid bearer,consistently cheap,117,33,27,128,0.0890,0.0555,0.0351,0.0715,0.0160
+playwright,hosted-deployments.spec.ts,admits the shared-policy token to authenticated,consistently cheap,45,35,20,167,0.0342,0.0588,0.0260,0.0933,0.0082
+playwright,hosted-deployments.spec.ts,unknown / returns 404,consistently cheap,63,40,31,248,0.0479,0.0672,0.0403,0.1385,0.0076
+playwright,hosted-deployments.spec.ts,ignores the authenticated forwarded host even for a valid token,consistently cheap,39,16,17,165,0.0297,0.0269,0.0221,0.0922,0.0076
+playwright,hosted-deployments.spec.ts,authenticated /api/boards/authenticated returns 401,consistently cheap,127,34,69,355,0.0966,0.0571,0.0897,0.1983,0.0069
+playwright,contributors.spec.ts,Contributor frame isolation › removes the frame when polling is delayed,consistently expensive,2544,1304,1284,3934,1.9346,2.1916,1.6697,2.1978,0.0062
+playwright,hosted-deployments.spec.ts,admits the shared-policy token to private-operations,consistently cheap,84,19,15,59,0.0639,0.0319,0.0195,0.0330,0.0010
+playwright,github-checks.spec.ts,commit check progress › shows two selected reports on a supported laptop board,erratic,2818,713,733,2140,2.1430,1.1983,0.9532,1.1955,-0.0028
+playwright,widget-upgrades.spec.ts,pinned packages › upgrade to Second v2 revalidates without credentials or referrer on either load,ordinary,1100,479,646,1837,0.8365,0.8050,0.8401,1.0263,-0.0036
+playwright,hosted-deployments.spec.ts,widget grants by hostname › preview requesting checkout via checkout returns 200 received,consistently cheap,60,47,38,304,0.0456,0.0790,0.0494,0.1698,-0.0038
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › display header leaves most of a 360px panel for the widget,ordinary,1507,420,679,1249,1.1460,0.7059,0.8830,0.6978,-0.0081
+playwright,widget-requests.spec.ts,push session with packaged frame › refuses module CORS before evaluation,consistently cheap,830,354,371,1045,0.6312,0.5950,0.4824,0.5838,-0.0112
+playwright,hosted-deployments.spec.ts,widget grants by hostname › ungranted requesting checkout via checkout returns 403 error,consistently cheap,86,53,59,266,0.0654,0.0891,0.0767,0.1486,-0.0113
+playwright,oidc-session.spec.ts,Escape closes Update activity and restores focus to its opener,consistently cheap,1121,332,547,975,0.8525,0.5580,0.7113,0.5447,-0.0133
+playwright,hosted-deployments.spec.ts,serves the immutable client for the warning hostname,consistently cheap,99,72,69,564,0.0753,0.1210,0.0897,0.3151,-0.0144
+playwright,widget-upgrades-pages.spec.ts,publisher pages › policy mismatch,consistently cheap,671,336,404,1110,0.5103,0.5647,0.5254,0.6201,-0.0151
+playwright,widget-requests.spec.ts,private request session with packaged frame › the import map nonce cannot run inline widget scripts,consistently cheap,732,397,440,1369,0.5567,0.6672,0.5722,0.7648,-0.0155
+playwright,widget-upgrades-pages.spec.ts,publisher pages › approved page and host disclose a refused exchange without a bearer,consistently cheap,1058,465,631,1760,0.8046,0.7815,0.8205,0.9832,-0.0160
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › blocks weatherHtml before navigation,consistently cheap,592,279,359,936,0.4502,0.4689,0.4668,0.5229,-0.0166
+installed,contracts.spec.mjs,Installed request widget › anonymous proxy checks signed viewer member,consistently cheap,672,499,412,1402,0.3730,0.4784,0.3924,0.5146,-0.0194
+playwright,oidc-session.spec.ts,restores the requested board on reload using a first-party provider session,consistently expensive,3808,1803,1633,5388,2.8958,3.0303,2.1235,3.0101,-0.0202
+playwright,contributors.spec.ts,Contributor frame isolation › hides stale content during a stalled update,consistently expensive,2127,950,846,2820,1.6175,1.5966,1.1001,1.5754,-0.0212
+installed,contracts.spec.mjs,Installed request widget › withdrawing image approval keeps the reading,ordinary,1852,1122,1103,2999,1.0280,1.0757,1.0505,1.1008,-0.0224
+playwright,client-reload.spec.ts,reloads the rendered board when a later poll finds a different client,ordinary,1875,992,1104,2940,1.4259,1.6672,1.4356,1.6425,-0.0248
+playwright,widget-upgrades.spec.ts,pinned packages › warm cache rejects runtime,consistently cheap,1108,409,668,1476,0.8426,0.6874,0.8687,0.8246,-0.0261
+playwright,widget-upgrades-deployments.spec.ts,administrator-approved production release cache › reload after withdrawing error.mjs,consistently cheap,723,419,443,1524,0.5498,0.7042,0.5761,0.8514,-0.0263
+playwright,hosted-deployments.spec.ts,blocked /api/boards/blocked returns 503,consistently cheap,62,15,59,14,0.0471,0.0252,0.0767,0.0078,-0.0296
+playwright,remote-panel.spec.ts,the pinned release showcase fits a compact panel after a version change,consistently expensive,4801,1361,1282,4036,3.6510,2.2874,1.6671,2.2547,-0.0326
+playwright,widget-requests.spec.ts,private request session with packaged frame › blocks undeclared import before contact,consistently cheap,572,246,361,1231,0.4350,0.4134,0.4694,0.6877,-0.0345
+playwright,widget-upgrades-pages.spec.ts,publisher pages › correct HTML without CORS cannot start,consistently cheap,655,329,379,916,0.4981,0.5529,0.4928,0.5117,-0.0412
+playwright,running-animations.spec.ts,keeps the animation demo legible in a portrait panel,ordinary,1627,548,590,1574,1.2373,0.9210,0.7672,0.8793,-0.0417
+playwright,widget-requests.spec.ts,private request session with packaged frame › the isolated document refuses other publishers even with the bootstrap nonce,consistently cheap,189,127,150,336,0.1437,0.2134,0.1951,0.1877,-0.0513
+installed,contracts.spec.mjs,Installed request widget › anonymous proxy checks signed viewer outsider,consistently cheap,540,396,369,2329,0.2998,0.3797,0.3514,0.8548,-0.0517
+playwright,remote-panel.spec.ts,the authority notice explains which reading the dashboard checked,ordinary,1447,579,803,1648,1.1004,0.9731,1.0442,0.9207,-0.0524
+playwright,widget-requests.spec.ts,push session with packaged frame › refuses policy redirect before evaluation,consistently cheap,589,338,386,990,0.4479,0.5681,0.5020,0.5531,-0.0540
+playwright,widget-upgrades-deployments.spec.ts,administrator-approved module releases › reloads the restored deployment with its exact grant,ordinary,1261,596,719,1692,0.9589,1.0017,0.9350,0.9453,-0.0564
+playwright,widget-requests.spec.ts,private request session with packaged frame › closing a session aborts its request and suppresses a late result while the replacement mounts,consistently cheap,628,548,413,1645,0.4776,0.9210,0.5371,0.9190,-0.0595
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › an administrator pin checks HTML but gives the display no Dashboard channel,consistently cheap,850,382,466,1036,0.6464,0.6420,0.6060,0.5788,-0.0632
+installed,contracts.spec.mjs,Installed request widget › anonymous redirect fails visibly without following it,ordinary,2276,1150,1394,4904,1.2634,1.1026,1.3276,1.8000,-0.0642
+playwright,github-checks.spec.ts,GitHub checks on a failed workflow › keeps disclosure focus as a report completes,ordinary,2075,598,627,1676,1.5779,1.0050,0.8153,0.9363,-0.0687
+playwright,hosted-deployments.spec.ts,widget grants by hostname › preview requesting orders via checkout returns 200 error,consistently cheap,54,74,35,87,0.0411,0.1244,0.0455,0.0486,-0.0758
+installed,contracts.spec.mjs,Widget preview › shows the selected resource and answers the original request text,ordinary,2044,1717,1236,4278,1.1346,1.6462,1.1771,1.5702,-0.0760
+playwright,widget-upgrades.spec.ts,deferred history › withdrawal after prior use leaves the summary and reports the chart unavailable,consistently cheap,1017,537,654,1583,0.7734,0.9025,0.8505,0.8844,-0.0771
+playwright,remote-panel.spec.ts,a module cannot read dashboard storage,ordinary,1375,416,714,1113,1.0456,0.6992,0.9285,0.6218,-0.0774
+installed,contracts.spec.mjs,Installed request widget › a failing scenario releases its dashboard listener,consistently cheap,347,310,285,1132,0.1926,0.2972,0.2714,0.4155,-0.0788
+playwright,oidc-session.spec.ts,Security details for external widgets › the packaged release board renders its reading and discloses the pinned author statement,ordinary,1919,644,969,1795,1.4593,1.0824,1.2601,1.0028,-0.0796
+playwright,widget-upgrades.spec.ts,pinned packages › warm cache rejects tamper,consistently cheap,983,440,637,1449,0.7475,0.7395,0.8283,0.8095,-0.0808
+playwright,widget-upgrades-pages.spec.ts,publisher pages › withdrawing approval from a warning-free board stops publisher contact,consistently cheap,890,422,544,1123,0.6768,0.7092,0.7074,0.6274,-0.0819
+installed,contracts.spec.mjs,Installed request widget › preview off refuses bearer widget grants,consistently cheap,276,235,250,904,0.1532,0.2253,0.2381,0.3318,-0.0849
+playwright,widget-requests.spec.ts,packaged incident service › a lost exchange discloses the failure alongside the previous response age,ordinary,1720,760,970,2129,1.3080,1.2773,1.2614,1.1894,-0.0879
+playwright,running-animations.spec.ts,retargets an in-flight glide when a build fails,ordinary,2738,763,928,2137,2.0821,1.2824,1.2068,1.1939,-0.0885
+playwright,widget-upgrades-pages.spec.ts,publisher pages › v2 displays the selected history,ordinary,1241,434,794,1378,0.9437,0.7294,1.0325,0.7698,-0.0888
+playwright,github-checks.spec.ts,keeps completed status and timing aligned when one build adds a check,ordinary,1146,819,739,3282,0.8715,1.3765,0.9610,1.8335,-0.0895
+playwright,widget-upgrades.spec.ts,deferred history › a foreign redirect leaves the summary and reports the chart unavailable,consistently cheap,720,436,499,1260,0.5475,0.7328,0.6489,0.7039,-0.1014
+playwright,oidc-session.spec.ts,Update activity prevents background interaction while open,ordinary,1728,609,888,1647,1.3141,1.0235,1.1547,0.9201,-0.1034
+playwright,widget-upgrades.spec.ts,pinned packages › upgrade to Second v1 revalidates without credentials or referrer on either load,consistently cheap,1201,594,670,1601,0.9133,0.9983,0.8713,0.8944,-0.1039
+playwright,board-interactions.spec.ts,test-count direction › keeps the test count readable from wall to phone and explains it on touch,ordinary,1868,1064,1079,3011,1.4205,1.7882,1.4031,1.6821,-0.1061
+playwright,widget-upgrades-pages.spec.ts,pinned imports › blocks unlisted query before contact,consistently cheap,618,384,406,961,0.4700,0.6454,0.5280,0.5369,-0.1085
+playwright,widget-requests.spec.ts,private request session with packaged frame › changed module bytes cannot start a request,consistently cheap,365,255,299,923,0.2776,0.4286,0.3888,0.5156,-0.1113
+playwright,widget-upgrades.spec.ts,pinned packages › a revalidated runtime must still match the new manifest,ordinary,1172,415,771,1235,0.8913,0.6975,1.0026,0.6899,-0.1113
+playwright,remote-panel.spec.ts,widget policy before module evaluation › refuses a module-only board from an older server,ordinary,1525,754,890,2068,1.1597,1.2672,1.1573,1.1553,-0.1119
+playwright,oidc-session.spec.ts,offers sign-in when the provider requires interaction,consistently expensive,2396,867,1488,3938,1.8221,1.4571,1.9350,2.2000,-0.1129
+playwright,contributors.spec.ts,replacement reading access › names replacement denied before startup,consistently cheap,816,411,565,1564,0.6205,0.6908,0.7347,0.8737,-0.1142
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › publisher cannot post to the proxy,consistently cheap,790,366,551,1477,0.6008,0.6151,0.7165,0.8251,-0.1158
+playwright,widget-upgrades-deployments.spec.ts,"directory image access › an image grant cannot fetch, run scripts or load another host",consistently cheap,984,448,606,1140,0.7483,0.7529,0.7880,0.6369,-0.1161
+playwright,widget-upgrades-deployments.spec.ts,administrator-approved module releases › reloads the fixed deployment with its exact grant,ordinary,1119,600,699,1592,0.8510,1.0084,0.9090,0.8894,-0.1190
+playwright,widget-motion.spec.ts,motion in a request module › pause during verification prevents even the first step,ordinary,1803,1060,1025,2970,1.3711,1.7815,1.3329,1.6592,-0.1223
+playwright,widget-upgrades-pages.spec.ts,publisher pages › redirect cannot render dashboard HTML beside a working module,consistently cheap,623,370,460,1198,0.4738,0.6218,0.5982,0.6693,-0.1244
+playwright,widget-upgrades-pages.spec.ts,publisher pages › v1 displays the selected history,ordinary,1215,430,809,1762,0.9240,0.7227,1.0520,0.9844,-0.1281
+playwright,widget-upgrades-deployments.spec.ts,administrator-approved production release cache › reload a retained release,consistently cheap,625,447,470,1405,0.4753,0.7513,0.6112,0.7849,-0.1359
+installed,queue.spec.mjs,Queue on the dashboard › compact,ordinary,2495,1083,893,2450,1.3850,1.0384,0.8505,0.8992,-0.1391
+playwright,widget-upgrades-deployments.spec.ts,directory image access › a redirected image frame cannot start an exchange,consistently cheap,464,260,382,599,0.3529,0.4370,0.4967,0.3346,-0.1439
+playwright,board-layout.spec.ts,fits populated single-screen team layout without clipping required content,ordinary,1403,704,934,2826,1.0669,1.1832,1.2146,1.5788,-0.1476
+playwright,widget-upgrades-deployments.spec.ts,packaged reading grants › the current client can poll the private pipeline with incubation off,consistently cheap,1009,333,484,737,0.7673,0.5597,0.6294,0.4117,-0.1479
+playwright,contributors.spec.ts,Head commit slot › preserves the failed run on throw,ordinary,1488,922,990,2837,1.1316,1.5496,1.2874,1.5849,-0.1558
+playwright,widget-upgrades.spec.ts,deferred history › a static chart import transfers before readiness,consistently cheap,583,360,462,885,0.4433,0.6050,0.6008,0.4944,-0.1574
+playwright,contributors.spec.ts,replacement reading access › whole revocation removes the old frame on the next reading,ordinary,1955,566,848,1417,1.4867,0.9513,1.1027,0.7916,-0.1596
+playwright,widget-upgrades-pages.spec.ts,publisher pages › ignores a greeting after a redirect to a different origin,consistently cheap,948,440,516,1029,0.7209,0.7395,0.6710,0.5749,-0.1646
+playwright,widget-requests.spec.ts,push session with packaged frame › refuses policy CORS before evaluation,consistently cheap,447,255,390,1291,0.3399,0.4286,0.5072,0.7212,-0.1672
+playwright,widget-upgrades-pages.spec.ts,publisher pages › warning access › keyboard,consistently cheap,730,328,559,886,0.5551,0.5513,0.7269,0.4950,-0.1718
+playwright,remote-panel.spec.ts,host discloses throw after evaluation,ordinary,1984,489,683,1145,1.5087,0.8218,0.8882,0.6397,-0.1822
+playwright,contributors.spec.ts,replacement reading access › names revocation removes the old frame on the next reading,consistently cheap,1224,519,570,1235,0.9308,0.8723,0.7412,0.6899,-0.1823
+playwright,widget-requests.spec.ts,packaged incident service › domain error retains full JSON and neutral transport evidence,consistently expensive,1947,1031,1159,2767,1.4806,1.7328,1.5072,1.5458,-0.1870
+playwright,widget-requests.spec.ts,push session with packaged frame › widget read from explicit additional origin,consistently cheap,636,415,519,927,0.4837,0.6975,0.6749,0.5179,-0.1913
+installed,queue.spec.mjs,Queue on the dashboard › wide,ordinary,2575,880,997,1772,1.4294,0.8437,0.9495,0.6504,-0.1933
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › blocks html before navigation,consistently cheap,487,300,301,553,0.3703,0.5042,0.3914,0.3089,-0.1953
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › weather beside a failed pipeline at 3840,consistently cheap,748,411,589,1437,0.5688,0.6908,0.7659,0.8028,-0.1971
+installed,contracts.spec.mjs,Widget preview › a broken reply fails the fixture even when the widget handles the outage,consistently cheap,1085,885,637,1755,0.6023,0.8485,0.6067,0.6442,-0.2044
+playwright,widget-upgrades-pages.spec.ts,publisher pages › navigation closes the page,consistently cheap,549,372,482,825,0.4175,0.6252,0.6268,0.4609,-0.2093
+playwright,widget-upgrades-pages.spec.ts,publisher pages › restoring approval leaves only the overlap after reload,ordinary,1147,567,834,1825,0.8722,0.9529,1.0845,1.0196,-0.2123
+playwright,remote-panel.spec.ts,signal header leaves most of a 360px panel for the widget,consistently expensive,3785,1226,978,3297,2.8783,2.0605,1.2718,1.8419,-0.2186
+installed,queue.spec.mjs,Queue on the dashboard › service unavailable,ordinary,2177,989,990,1985,1.2084,0.9482,0.9429,0.7286,-0.2197
+playwright,contributors.spec.ts,replacement reading access › whole replacement denied before startup,consistently cheap,831,352,425,664,0.6319,0.5916,0.5527,0.3709,-0.2206
+playwright,widget-upgrades.spec.ts,deferred history › a same-origin redirect leaves the summary and reports the chart unavailable,consistently cheap,726,429,423,888,0.5521,0.7210,0.5501,0.4961,-0.2249
+playwright,widget-requests.spec.ts,private request session with packaged frame › overlapping requests resolve to their own callers in reverse completion order,consistently cheap,439,291,439,1159,0.3338,0.4891,0.5709,0.6475,-0.2370
+playwright,board-layout.spec.ts,keeps HTTP-value portrait tiles symbol-led while restoring an upright pipeline title,ordinary,1038,808,788,2003,0.7894,1.3580,1.0247,1.1190,-0.2390
+playwright,github-checks.spec.ts,GitHub checks on a failed workflow › bounds a refreshed task path without moving focus or replacing its sibling,erratic,2547,540,745,1171,1.9369,0.9076,0.9688,0.6542,-0.2534
+playwright,widget-upgrades-pages.spec.ts,publisher pages › warning access › touch,consistently cheap,709,406,615,844,0.5392,0.6824,0.7997,0.4715,-0.2606
+playwright,widget-upgrades.spec.ts,pinned packages › a same-publisher redirect can be followed but cannot replace the runtime,consistently cheap,807,410,674,1653,0.6137,0.6891,0.8765,0.9235,-0.2628
+playwright,widget-upgrades-pages.spec.ts,pinned imports › blocks substituted bytes at a listed query before execution,consistently cheap,802,436,423,837,0.6099,0.7328,0.5501,0.4676,-0.2652
+playwright,widget-upgrades.spec.ts,deferred history › a substituted chart leaves the summary and reports the chart unavailable,consistently cheap,1084,460,503,905,0.8243,0.7731,0.6541,0.5056,-0.2675
+playwright,widget-upgrades-pages.spec.ts,pinned imports › blocks substituted bytes at a mapped subpath before execution,consistently cheap,756,352,493,580,0.5749,0.5916,0.6411,0.3240,-0.2676
+playwright,remote-panel.spec.ts,a stalled mount times out and leaves bounded failure evidence,erratic,2677,570,761,1234,2.0357,0.9580,0.9896,0.6894,-0.2686
+playwright,board-layout.spec.ts,fits a positioned board inside the desktop viewport,ordinary,1246,766,883,1817,0.9475,1.2874,1.1482,1.0151,-0.2723
+playwright,board-layout.spec.ts,uses a compact two-column scan grid at intermediate widths,ordinary,2275,963,1067,2408,1.7300,1.6185,1.3875,1.3453,-0.2732
+playwright,widget-upgrades-deployments.spec.ts,packaged reading grants › a new deployment without the grant withdraws the frame on the next poll,ordinary,1659,628,920,1392,1.2616,1.0555,1.1964,0.7777,-0.2778
+playwright,contributors.spec.ts,Head commit slot › withdrawn policy stops the slot before any frame request,ordinary,1254,719,947,2726,0.9536,1.2084,1.2315,1.5229,-0.2779
+playwright,github-checks.spec.ts,GitHub checks on a failed workflow › keeps the delay warning beside retained reports,erratic,2298,598,614,1300,1.7475,1.0050,0.7984,0.7263,-0.2788
+playwright,widget-upgrades-pages.spec.ts,pinned imports › rejects an unmapped sibling without fetching it,ordinary,1493,507,725,1024,1.1354,0.8521,0.9428,0.5721,-0.2800
+playwright,widget-motion.spec.ts,a resource-only host lets the page stop its own moving marker and receive the reading,ordinary,766,676,628,1530,0.5825,1.1361,0.8166,0.8547,-0.2814
+playwright,github-checks.spec.ts,commit check progress › moves progress to the scan on a wall,ordinary,2490,836,754,2009,1.8935,1.4050,0.9805,1.1223,-0.2827
+playwright,widget-upgrades-pages.spec.ts,publisher pages › ignores a greeting from a sibling on the approved origin,consistently cheap,870,505,536,1004,0.6616,0.8487,0.6970,0.5609,-0.2878
+installed,contracts.spec.mjs,Widget preview › uses 3 of twelve dashboard columns,consistently cheap,993,808,883,2197,0.5512,0.7747,0.8410,0.8064,-0.2897
+playwright,contributors.spec.ts,Contributor frame isolation › records only a bounded failure when a widget throws personal text,ordinary,2961,934,1011,2287,2.2517,1.5697,1.3147,1.2777,-0.2921
+playwright,board-interactions.spec.ts,update activity › opens update activity as a full-screen inspection without changing the primary grid,consistently expensive,1804,1075,1286,3093,1.3719,1.8067,1.6723,1.7279,-0.3004
+playwright,contributors.spec.ts,Contributor layout › crew decorations stop on live reduced motion,ordinary,1497,463,1110,1557,1.1384,0.7782,1.4434,0.8698,-0.3050
+playwright,widget-upgrades-deployments.spec.ts,directory image access › withdrawing avatar access restores the initial without contacting the provider again,ordinary,1905,732,896,1642,1.4487,1.2303,1.1651,0.9173,-0.3129
+playwright,widget-requests.spec.ts,push session with packaged frame › acknowledging a busy reading delivers only the latest queued update,ordinary,1502,948,1126,2546,1.1422,1.5933,1.4642,1.4223,-0.3220
+playwright,contributors.spec.ts,Contributor layout › scrolling reaches the last credit after long and repeated names,erratic,3106,835,805,1923,2.3620,1.4034,1.0468,1.0743,-0.3291
+playwright,widget-requests.spec.ts,private request session with packaged frame › module cannot fetch from its own origin,consistently cheap,565,317,586,1312,0.4297,0.5328,0.7620,0.7330,-0.3324
+playwright,auth0-token.spec.ts,admits a freshly minted Auth0 user token through the packaged dashboard,ordinary,1298,767,1022,1967,0.9871,1.2891,1.3290,1.0989,-0.3419
+playwright,github-checks.spec.ts,commit check progress › scrolls to the final Gradle line with End,consistently expensive,3276,1601,1418,4201,2.4913,2.6908,1.8440,2.3469,-0.3438
+playwright,board-interactions.spec.ts,attention rail › important failures retain readable panel evidence and expose a reduced-motion attention rail,consistently expensive,1790,1125,1312,3271,1.3612,1.8908,1.7061,1.8274,-0.3449
+playwright,widget-upgrades-pages.spec.ts,publisher pages › a reply stays visible when it becomes stale at two minutes,consistently cheap,560,462,434,738,0.4259,0.7765,0.5644,0.4123,-0.3642
+playwright,widget-requests.spec.ts,private request session with packaged frame › blocks external script using the bootstrap nonce before contact,consistently cheap,506,342,580,1082,0.3848,0.5748,0.7542,0.6045,-0.3694
+playwright,widget-upgrades-pages.spec.ts,"pinned imports › entry, static and deferred imports preserve exact public queries",ordinary,1326,443,664,636,1.0084,0.7445,0.8635,0.3553,-0.3892
+playwright,board-layout.spec.ts,uses readable primary symbols in a narrow tall pull-request tile while retaining normal and wide cards,ordinary,1189,786,1014,2245,0.9042,1.3210,1.3186,1.2542,-0.4144
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › withdrawal blocks publisher contact on reload,ordinary,1050,574,936,1941,0.7985,0.9647,1.2172,1.0844,-0.4187
+playwright,widget-upgrades.spec.ts,pinned packages › warm cache rejects policy,ordinary,874,394,835,995,0.6646,0.6622,1.0858,0.5559,-0.4212
+playwright,remote-panel.spec.ts,widget policy before module evaluation › withdrawn module stops the next mount,consistently expensive,1923,1207,1449,4311,1.4624,2.0286,1.8843,2.4084,-0.4219
+playwright,oidc-session.spec.ts,Security details for external widgets › matches whole-panel deliveries after a crash and keeps Security usable from laptop to wall,consistently expensive,2345,814,1697,3767,1.7833,1.3681,2.2068,2.1045,-0.4235
+installed,contracts.spec.mjs,Installed request widget › anonymous access alone cannot frame a publisher page,erratic,1637,1042,1404,5605,0.9087,0.9990,1.3371,2.0573,-0.4285
+playwright,hosted-deployments.spec.ts,renders a configured board and its upstream release value,ordinary,742,678,768,1555,0.5643,1.1395,0.9987,0.8687,-0.4344
+playwright,widget-upgrades-pages.spec.ts,publisher pages › failed first request leaves most of a 796px panel for the page,ordinary,740,434,778,1133,0.5627,0.7294,1.0117,0.6330,-0.4490
+playwright,contributors.spec.ts,Contributor layout › denied slot preserves running evidence at 3840,erratic,2526,955,697,1999,1.9209,1.6050,0.9064,1.1168,-0.4883
+playwright,widget-upgrades.spec.ts,pinned packages › publisher can serve a pinned module above the old 1 MiB limit,consistently cheap,524,366,688,1158,0.3985,0.6151,0.8947,0.6469,-0.4962
+playwright,contributors.spec.ts,Head commit slot › no external requests with shallow layout,ordinary,1181,640,1073,3046,0.8981,1.0756,1.3953,1.7017,-0.4972
+playwright,board-layout.spec.ts,Compact 3×2 pipeline attribution › keeps failed run timing in view alongside head commit access at 3840px,consistently expensive,2357,943,1761,2715,1.7924,1.5849,2.2900,1.5168,-0.4976
+playwright,widget-upgrades-pages.spec.ts,publisher pages › public viewers can inspect the exact request resource with the keyboard,consistently cheap,595,399,734,1017,0.4525,0.6706,0.9545,0.5682,-0.5020
+playwright,widget-motion.spec.ts,motion in a request page › pause during verification prevents even the first step,consistently expensive,2306,1391,1738,4411,1.7536,2.3378,2.2601,2.4642,-0.5065
+playwright,contributors.spec.ts,Head commit slot › preserves the failed run on empty,consistently expensive,2064,992,1602,2939,1.5696,1.6672,2.0832,1.6419,-0.5136
+playwright,widget-requests.spec.ts,packaged incident service › severity selection updates only checkout while orders is pending,consistently expensive,1937,967,1537,3440,1.4730,1.6252,1.9987,1.9218,-0.5257
+playwright,widget-requests.spec.ts,packaged incident service › a service redirect cannot supply a result from its target,ordinary,1157,776,1089,2467,0.8798,1.3042,1.4161,1.3782,-0.5363
+playwright,widget-upgrades-pages.spec.ts,publisher pages › failed first request leaves most of a 360px panel for the page,ordinary,584,416,770,1157,0.4441,0.6992,1.0013,0.6464,-0.5572
+playwright,widget-requests.spec.ts,a body naming orders keeps the checkout route and binding,ordinary,775,635,895,2578,0.5894,1.0672,1.1638,1.4402,-0.5745
+playwright,github-checks.spec.ts,commit check progress › plain check details › fits plain Gradle identities with success first,consistently expensive,2046,1246,1640,3849,1.5559,2.0941,2.1326,2.1503,-0.5767
+installed,contracts.spec.mjs,Installed request widget › anonymous module renders a changed reply without forwarding viewer credentials,ordinary,1751,1166,1635,5065,0.9720,1.1179,1.5571,1.8591,-0.5852
+playwright,remote-panel.spec.ts,widget policy before module evaluation › withdrawn policy stops the next mount,consistently expensive,2024,1117,1640,4835,1.5392,1.8773,2.1326,2.7011,-0.5935
+installed,contracts.spec.mjs,Installed request widget › approved publisher page reads the public queue,ordinary,1533,1049,1526,3997,0.8510,1.0058,1.4533,1.4671,-0.6024
+playwright,github-checks.spec.ts,commit check progress › fits both provider reports below a missing check warning on a compact build,ordinary,1359,860,1261,2395,1.0335,1.4454,1.6398,1.3380,-0.6063
+playwright,widget-requests.spec.ts,packaged incident service › keyboard severity filter at 390px,ordinary,1516,1150,1280,2344,1.1529,1.9328,1.6645,1.3095,-0.6233
+playwright,contributors.spec.ts,Head commit slot › no external requests with default mode,ordinary,923,716,1021,2675,0.7019,1.2034,1.3277,1.4944,-0.6258
+playwright,board-layout.spec.ts,stacks build and pull-request evidence readably on narrow viewports,ordinary,880,745,997,2147,0.6692,1.2521,1.2965,1.1994,-0.6273
+installed,contracts.spec.mjs,Installed request widget › refreshes the private reading and keeps the approved logo without exposing the bearer,ordinary,2156,1379,1923,5752,1.1968,1.3221,1.8314,2.1112,-0.6346
+playwright,widget-upgrades-deployments.spec.ts,display-only publisher › display header leaves most of a 796px panel for the widget,ordinary,877,425,1006,899,0.6669,0.7143,1.3082,0.5022,-0.6413
+playwright,oidc-session.spec.ts,Security details for external widgets › the packaged head commit slot discloses its names-only grant without identities,ordinary,1845,720,1576,3199,1.4030,1.2101,2.0494,1.7872,-0.6464
+playwright,running-animations.spec.ts,pauses running animation while keeping pipeline status readable,consistently expensive,2706,1211,2083,2569,2.0578,2.0353,2.7087,1.4352,-0.6509
+playwright,widget-requests.spec.ts,private request session with packaged frame › transport rejection keeps private failure details out of the frame,consistently cheap,347,341,707,1177,0.2639,0.5731,0.9194,0.6575,-0.6555
+playwright,board-layout.spec.ts,aligns health-panel state markers while keeping unequal titles upright and contained,ordinary,1354,683,1334,1967,1.0297,1.1479,1.7347,1.0989,-0.7051
+installed,contracts.spec.mjs,Widget preview › uses 9 of twelve dashboard columns,ordinary,1032,694,1362,2176,0.5729,0.6654,1.2971,0.7987,-0.7243
+playwright,remote-panel.spec.ts,a disabled client starts no widgets on a preview board even with the enabling query,ordinary,1829,844,1628,3527,1.3909,1.4185,2.1170,1.9704,-0.7262
+playwright,contributors.spec.ts,Head commit slot › preserves the failed run on oversized document,consistently expensive,1738,994,1579,3567,1.3217,1.6706,2.0533,1.9927,-0.7316
+playwright,widget-upgrades.spec.ts,deferred history › an undeclared chart stays blocked after prior use and keeps the summary,ordinary,709,609,979,1359,0.5392,1.0235,1.2731,0.7592,-0.7339
+playwright,widget-upgrades-pages.spec.ts,publisher pages › history recovers in the same page after upstream rejection,ordinary,728,453,1003,1993,0.5536,0.7613,1.3043,1.1134,-0.7507
+playwright,remote-panel.spec.ts,widget policy before module evaluation › changed byte,ordinary,1307,770,1343,3196,0.9939,1.2941,1.7464,1.7855,-0.7525
+playwright,contributors.spec.ts,Head commit slot › sends only names on mount and author-only update,ordinary,1155,756,1290,2479,0.8783,1.2706,1.6775,1.3849,-0.7992
+playwright,board-layout.spec.ts,Compact 3×2 pipeline attribution › keeps failed run timing in view alongside head commit access at 1280px,ordinary,1323,905,1392,1974,1.0061,1.5210,1.8101,1.1028,-0.8041
+playwright,github-checks.spec.ts,commit check progress › shows the entire reported :tools-tests:tagger:test beside an overdue build's timing,consistently expensive,1387,1052,1434,4538,1.0548,1.7681,1.8648,2.5352,-0.8100
+playwright,remote-panel.spec.ts,widget rollback › an open client cannot reload its frame from a disabled server,consistently expensive,1781,1029,1669,3599,1.3544,1.7294,2.1704,2.0106,-0.8160
+playwright,github-checks.spec.ts,commit check progress › opens Gradle with the first task in view and wraps the long path,consistently expensive,2935,1263,2346,5076,2.2319,2.1227,3.0507,2.8358,-0.8188
+playwright,widget-requests.spec.ts,packaged incident service › keyboard severity filter at 1920px,ordinary,1941,1184,1531,1995,1.4760,1.9899,1.9909,1.1145,-0.8754
+playwright,widget-upgrades.spec.ts,deferred history › a changed pin after prior use leaves the summary and reports the chart unavailable,ordinary,846,625,1168,1282,0.6433,1.0504,1.5189,0.7162,-0.8755
+playwright,remote-panel.spec.ts,widget policy before module evaluation › stalled policy leaves the source visible with a timeout warning,ordinary,1210,871,1386,3148,0.9202,1.4639,1.8023,1.7587,-0.8822
+playwright,contributors.spec.ts,Contributor frame isolation › cannot read parent storage or fetch from an unapproved CORS host,consistently expensive,1709,954,1685,3102,1.2996,1.6034,2.1912,1.7330,-0.8915
+playwright,widget-requests.spec.ts,packaged incident service › downloaded diagnostics exclude the bearer and service response,ordinary,1738,996,1731,2644,1.3217,1.6739,2.2510,1.4771,-0.9293
+playwright,widget-motion.spec.ts,a pause during module download reaches render before animation starts,ordinary,1074,866,1382,2662,0.8167,1.4555,1.7971,1.4872,-0.9804
+installed,contracts.spec.mjs,Installed request widget › credential revocation clears the last reading,erratic,2446,1346,2464,4459,1.3578,1.2905,2.3467,1.6366,-0.9889
+playwright,github-checks.spec.ts,commit check progress › shows the entire reported :tools-tests:tagger:build beside an overdue build's timing,consistently expensive,1706,1021,1761,3459,1.2973,1.7160,2.2900,1.9324,-0.9926
+playwright,github-checks.spec.ts,commit check progress › keeps runway timing separate from age after the first check registers,erratic,972,798,1352,2664,0.7392,1.3412,1.7581,1.4883,-1.0190
+playwright,contributors.spec.ts,Head commit slot › shows both credits in a 4×4 panel at 3840,consistently expensive,1442,1094,1738,3520,1.0966,1.8387,2.2601,1.9665,-1.1635
+playwright,github-checks.spec.ts,commit check progress › plain check details › fits plain Gradle identities with failure first,consistently expensive,1490,1062,1783,3866,1.1331,1.7849,2.3186,2.1598,-1.1855
+playwright,board-layout.spec.ts,"adapts density independently across wide, square, narrow, and tall cells",erratic,890,737,1464,2128,0.6768,1.2387,1.9038,1.1888,-1.2270
+playwright,running-animations.spec.ts,signal and bloom markers reverse without restarting as progress advances,consistently expensive,3993,2090,2394,4058,3.0365,3.5126,3.1131,2.2670,-1.2456

@@ -179,7 +179,10 @@ function PipelineSignalPanel({
   )
   const compact = Boolean(progress?.length && checks)
   const activeRun = signal.status === 'running' && animation !== 'off'
-  const timing = useRunningTiming(signal.runStartedAt, signal.estimatedDurationMs)
+  const timing = useRunningTiming(
+    activeRun ? signal.runStartedAt : undefined,
+    signal.estimatedDurationMs,
+  )
   const usesField = activeRun && isRunningFieldAnimation(animation)
   const usesLegacyProgress = activeRun && isLegacyRunningAnimation(animation)
   return (

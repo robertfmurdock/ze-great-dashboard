@@ -1,11 +1,32 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { renderHook } from '@testing-library/react'
-import { act } from 'react'
+import { act, useLayoutEffect } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { useRunningTiming } from '../../src/running-timing.ts'
 
 afterEach(() => vi.useRealTimers())
 describe('active-run clock', () => {
+  test(
+    'the first visible progress after an idle period uses the current time',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        const startedAt = '2026-08-18T12:00:00.000Z'
+        vi.setSystemTime(new Date(startedAt))
+        const visibleProgress: number[] = []
+        const { rerender } = renderHook((start: string | undefined) => {
+          const { progress, hasEstimate } = useRunningTiming(start, 60_000)
+          useLayoutEffect(() => {
+            if (hasEstimate) visibleProgress.push(progress)
+          }, [hasEstimate, progress])
+        })
+        vi.advanceTimersByTime(30_000)
+        return { startedAt, rerender, visibleProgress }
+      },
+      exercise: ({ rerender, startedAt }) => rerender(startedAt),
+      verify: (_, { visibleProgress }) => expect(visibleProgress[0]).toBe(0.5),
+    }),
+  )
   test(
     'advances local elapsed progress without an upstream poll',
     mint({

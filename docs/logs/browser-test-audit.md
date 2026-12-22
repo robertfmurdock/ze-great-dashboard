@@ -857,3 +857,97 @@ No new runner, persistent cache or service survives the experiment.
 [DASH-120](../work/active/DASH-120-quiet-machine.md) reserves a quiet
 session for five baseline checks, then worker allocation and script reuse
 comparisons if the measurements are stable enough.
+
+## What kept rendering after a build finished?
+
+1. [DASH-121](../work/archived/DASH-121-load-sensitivity.md) ranks the saved cases.
+2. [DASH-122](../work/archived/DASH-122-browser-work.md) measures selected browser work.
+3. [DASH-123](../work/archived/DASH-123-work-ownership.md) separates the observation from the application.
+4. [DASH-124](../work/archived/DASH-124-inactive-pipeline.md) tests the clock fix.
+
+### Screening the four loaded runs
+
+The [inventory](../work/evidence/DASH-121-browser-load.csv) matches all
+220 main and 22 installed JUnit cases by suite, file and title. The
+columns 116a, 117a, 116b and 117b follow the [archive trial](#when-sharing-added-a-wait)
+in order. Main medians were 1315, 595, 769 and 1790ms. Installed medians
+were 1801.5, 1043, 1050 and 2724.5ms. Divide each duration by its own
+suite median, then take the first matching rule using unrounded values.
+
+| Screen                   | Cases | Rule                                                                    |
+| ------------------------ | ----: | ----------------------------------------------------------------------- |
+| Load-sensitive candidate |     7 | Both 116a minus 116b and 117b minus 117a rose by at least half a median |
+| Consistently expensive   |    41 | At least 1.5 medians in three or more runs                              |
+| Erratic                  |    15 | Range of at least one median                                            |
+| Consistently cheap       |    82 | Below the median every time                                             |
+| Ordinary                 |    97 | Remaining cases                                                         |
+
+Pairing the two original runs and the two pilots controls for archive
+strategy. The larger median identifies the slower run in each pair.
+Worker starts, scheduling and time-local pressure could explain some
+differences. Four samples cannot establish sensitivity to CPU load.
+Four of the seven leads shared one animation file. The installed bearer
+removal case also stood out. Its saved setup took 1404, 299, 297 and
+1779ms. Historical main phase files were unavailable.
+
+### Counting work on the animation board
+
+The next available main recording put 2197ms of the geometry case's
+2723ms in verification. Two temporary one-worker Docker runs of five
+[animation cases](../../e2e/running-animations.spec.ts) on the built
+client measured Testmints phases, Playwright API and selected locator
+assertion steps, page requests, Chromium layout and style recalculation
+counts and React root commits through a temporary DevTools hook.
+
+| Case                                 | Requests | Steps | Layouts | Style recalculations | React commits |
+| ------------------------------------ | -------: | ----: | ------: | -------------------: | ------------: |
+| Panel-scale geometry                 |       57 |    36 |     108 |              168–178 |       149–151 |
+| Same board, resize and reduce motion |       57 |    19 |   37–53 |              126–136 |         70–82 |
+| Medium signal demo                   |       47 |     7 |     5–6 |                  8–9 |             8 |
+| Portrait demo                        |       47 |     7 |       5 |                 9–10 |           6–8 |
+| Cancel glide                         |       49 | 16–17 |      10 |                19–29 |         15–23 |
+
+The geometry case verified for 790 and 861ms. A 12-frame observation of
+ground travel took 232ms in the first probe. The test genuinely needs
+rendered movement. The steps include fixture activity and do not count
+wire messages. Longer observations also allow more frames and commits.
+Keep that test intact while testing the clock independently.
+
+### One second without test actions
+
+[GitHub Actions](../../packages/server/src/adapters/github-actions.ts),
+GitLab and Azure use [disclosedRunStart](../../packages/server/src/adapters/run-precedence.ts).
+A finished build can have a start time. The pipeline used that fact to
+enable a 20ms progress clock even when it drew no progress.
+
+A temporary spec used the ten-panel fixture at 1440 × 900 with controlled
+readings. After each status appeared and eight frames elapsed, a page
+callback counted React root commits over the next second, ending on a
+frame (1000–1019ms). We used the same observer in each fresh context and
+kept the built client, real CSS and browser clock. Each cell lists two
+samples. React can batch multiple timer callbacks into one commit.
+
+| Reading on all ten panels      | Original |    Fixed |
+| ------------------------------ | -------: | -------: |
+| Failed with start timestamp    | 152, 152 |     0, 0 |
+| Running with animation off     | 150, 150 |     0, 0 |
+| Failed without start timestamp |     0, 0 |     0, 0 |
+| Running with animations        | 142, 163 | 185, 188 |
+
+The higher active counts prompted four more active samples on the fixed
+build (139, 178, 158, 141). Active rendering remains variable and costly.
+These short samples establish neither an active improvement nor a stable
+regression. They do show the idle work disappears without freezing the
+active control. No CPU, battery or full-gate savings extrapolated.
+
+Stopping the timer alone left relative ages stale. The new
+[panel tests](../../packages/client/test/PipelinePanel.test.tsx#L301)
+advance from two seconds before an age change to one second before,
+then cross it. The original produced an unexpected React commit in the
+first interval. The partial fix missed the second. The shared age label
+and GitHub check events now schedule their own minute changes relative
+to each timestamp. This also keeps other panels using the label current
+between polls. The progress clock reads time on render so the first
+visible update after idle cannot reuse a previous run's clock sample.
+The 20ms cadence for active animations and upstream polling rules stay
+unchanged. All temporary browser probes were removed.

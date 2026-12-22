@@ -2,6 +2,7 @@ import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PipelineStatus } from '@ze-great-dashboard/shared/browser'
+import { act } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { GithubChecks } from '../src/GithubChecks.tsx'
 
@@ -208,6 +209,31 @@ describe('last reported check progress', () => {
         expect(within(row).getByText(second.startedAt)).toBeTruthy()
         expect(within(row).getByText(second.completedAt)).toBeTruthy()
         expect(within(row).getByRole('link').getAttribute('href')).toBe(second.detailsLink)
+      },
+    }),
+  )
+  test(
+    'ages the check read and its events between polls',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(new Date('2026-12-11T12:00:59.000Z'))
+        const check = {
+          ...run('1', null, 'success'),
+          status: 'completed',
+          startedAt: '2026-12-11T11:54:00.000Z',
+          completedAt: '2026-12-11T11:58:00.000Z',
+        }
+        render(<GithubChecks evidence={reports(check)} />)
+      },
+      exercise: () =>
+        act(() => {
+          vi.advanceTimersByTime(1000)
+        }),
+      verify: () => {
+        expect(screen.getByText('Checks read 1m ago')).toBeTruthy()
+        expect(screen.getByText(/Check started 7m ago/)).toBeTruthy()
+        expect(screen.getByText(/Check finished 3m ago/)).toBeTruthy()
       },
     }),
   )

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer } from 'react'
 
 const VISUAL_TICK_MS = 20
 
@@ -24,16 +24,15 @@ export function useRunningTiming(
 }
 
 function useClock(enabled: boolean) {
-  const [now, setNow] = useState(() => Date.now())
+  const [, refresh] = useReducer((tick: number) => tick + 1, 0)
   useEffect(() => {
     if (!enabled) return
-    setNow(Date.now())
     // The timing text rounds to seconds, but progress gets display-cadence intermediate positions.
     // This avoids the visible sawtooth created by a coarse timer and CSS transition.
-    const interval = window.setInterval(() => setNow(Date.now()), VISUAL_TICK_MS)
+    const interval = window.setInterval(refresh, VISUAL_TICK_MS)
     return () => window.clearInterval(interval)
   }, [enabled])
-  return now
+  return Date.now()
 }
 
 export function timingDescription(

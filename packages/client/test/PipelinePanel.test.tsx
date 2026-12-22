@@ -1,6 +1,7 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen } from '@testing-library/react'
 import type { Envelope, Panel, PipelineStatus } from '@ze-great-dashboard/shared/browser'
+import { act, Profiler } from 'react'
 import { afterEach, describe, expect, it, test, vi } from 'vitest'
 import { PipelinePanel } from '../src/PipelinePanel.tsx'
 import type { PanelProps } from '../src/panel-props.ts'
@@ -279,6 +280,66 @@ describe('pipeline running treatment composition', () => {
       },
     }),
   )
+
+  for (const { situation, status, animation, now, age } of [
+    {
+      situation: 'the build finishes',
+      status: 'passed',
+      animation: 'telemetry-bloom',
+      now: '14:00:48',
+      age: 'Last update 1m ago',
+    },
+    {
+      situation: 'animation is disabled',
+      status: 'running',
+      animation: 'off',
+      now: '14:00:58',
+      age: 'Started 3m ago',
+    },
+  ] as const)
+    test(
+      `stops animation updates but keeps the age current when ${situation}`,
+      mint({
+        setup: () => {
+          vi.useFakeTimers()
+          const build = envelope()
+          vi.setSystemTime(new Date(`2026-08-24T${now}.000Z`))
+          const commits = vi.fn()
+          const view = (props: PanelProps) => (
+            <Profiler id="pipeline" onRender={commits}>
+              <PipelinePanel {...props} />
+            </Profiler>
+          )
+          const { rerender } = render(
+            view({
+              panel: { ...panel, running_animation: 'telemetry-bloom' },
+              envelope: build,
+            }),
+          )
+          rerender(
+            view({
+              panel: { ...panel, running_animation: animation },
+              envelope: {
+                ...build,
+                signal: { ...build.signal, status, sourceUpdatedAt: '2026-08-24T13:59:50.000Z' },
+              },
+            }),
+          )
+          commits.mockClear()
+          return { commits }
+        },
+        exercise: ({ commits }) => {
+          act(() => vi.advanceTimersByTime(1000))
+          const idleCommits = commits.mock.calls.length
+          act(() => vi.advanceTimersByTime(1000))
+          return idleCommits
+        },
+        verify: (idleCommits) => {
+          expect(idleCommits).toBe(0)
+          expect(screen.getByText(age)).toBeTruthy()
+        },
+      }),
+    )
 
   it(
     'omits a running treatment when it is configured off',
