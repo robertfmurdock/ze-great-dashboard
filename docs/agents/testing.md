@@ -68,6 +68,10 @@
 - Measure the wait the change is meant to shorten. [Both suites got slower](../testmints-case-study.md#when-both-suites-got-slower)
   while the local gate finished sooner. Overlap measures simultaneous work.
   Estimate savings from repeated elapsed times and include regressions.
+- Before sharing a fixture, record when each consumer first needs it.
+  [Sharing release archives](../logs/browser-test-audit.md#when-sharing-added-a-wait)
+  removed three npm calls but made every dashboard test wait for files
+  that only two examples used late in the run.
 - Report elapsed gate and stage times separately from summed case durations. Parallel
   cases overlap and runner reports can omit preparation. Leave unexplained time
   unattributed. Record which failure each expensive check still catches and why a

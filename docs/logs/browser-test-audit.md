@@ -760,7 +760,7 @@ What would we run for a local commit if we started with the failures a
 release must catch? Treat the scripts, process boundaries and lifetimes
 as choices. Keep the complete gate and the evidence it owes developers.
 
-Start with [DASH-116](../work/active/DASH-116-verification-architecture.md).
+Start with [DASH-116](../work/archived/DASH-116-verification-architecture.md).
 Draw the proposed flow from the evidence first. Have a second reviewer
 challenge it with failures the current gate catches. Compare both designs
 against the existing flow and name the code that could go away.
@@ -774,11 +774,11 @@ one observation, not a forecast.
 
 ### Candidate experiments
 
-| First question                                                                                    | What we know                                                                                                | What could change the order                                                                                        |
-| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [DASH-117 · Which artifacts are identical?](../work/active/DASH-117-verification-packages.md)     | Three callers ask the same helper for client, AWS and tools archives. OIDC reads only the client.           | A common prerequisite could delay main Playwright more than it saves. Measure when each artifact is needed.        |
-| [DASH-118 · What needs a fresh environment?](../work/active/DASH-118-verification-environment.md) | Two image builds use different arguments. Docker can reuse layers. Authentication already overlaps Compose. | Move this first if fresh provisioning dominates the wait and a smaller owner can retain the same trust boundaries. |
-| [DASH-119 · Who owns a scenario's state?](../work/active/DASH-119-verification-fixtures.md)       | Shared publisher modes and logs constrain scheduling. The last two files often finish close together.       | Move this first if changing ownership can eliminate a launch or simplify the fixture itself.                       |
+| First question                                                                                      | What we know                                                                                                | What could change the order                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [DASH-117 · Which artifacts are identical?](../work/archived/DASH-117-verification-packages.md)     | Three callers ask the same helper for client, AWS and tools archives. OIDC reads only the client.           | A common prerequisite could delay main Playwright more than it saves. Measure when each artifact is needed.        |
+| [DASH-118 · What needs a fresh environment?](../work/archived/DASH-118-verification-environment.md) | Two image builds use different arguments. Docker can reuse layers. Authentication already overlaps Compose. | Move this first if fresh provisioning dominates the wait and a smaller owner can retain the same trust boundaries. |
+| [DASH-119 · Who owns a scenario's state?](../work/archived/DASH-119-verification-fixtures.md)       | Shared publisher modes and logs constrain scheduling. The last two files often finish close together.       | Move this first if changing ownership can eliminate a launch or simplify the fixture itself.                       |
 
 These are alternatives. Run one experiment at a time and revisit the
 others after each result. Keep clean-runner timing on DASH-92 and the
@@ -800,3 +800,54 @@ panel layout decision on DASH-98.
   Remove temporary probes and rejected pilots. Run `npm run check`
   on the retained tree. Record the decision here and update the case
   study when a result changes how we review tests.
+
+### When sharing added a wait
+
+The [failure map](../work/evidence/DASH-116-verification-architecture.md)
+led two reviewers to the same pilot. The installed project and two OIDC
+examples consume real release archives. Could we prepare them once while
+authentication and Compose start?
+
+A temporary probe in the second original run saw four calls to `pack`.
+Each staged three packages and ran npm pack three times. Installation
+spent 4.46s packing and 1.26s in npm install. The published checks spent
+4.36s packing and another 2.37s on a distinct snapshot. The OIDC worker
+started packing 36.4s after the installer did. It spent 2.08s packing
+and 11ms extracting widgets. These calls sit outside the individual
+Testmints scenarios.
+
+The pilot gave the browser runner one disposable archive directory and
+joined asynchronous packing with authentication and Compose. Installation
+and OIDC kept private writable directories. Filtered runs still packed
+lazily. Publication stayed independent. We simplified the startup branch
+before the second pilot run without changing the full gate's dependencies.
+
+| Local gate in order | Total  | Published | Main Playwright | Auth / Compose | Shared pack | Wait added before dashboard |
+| ------------------- | ------ | --------- | --------------- | -------------- | ----------- | --------------------------- |
+| Original            | 93.9s  | 58.3s     | 80.2s           | 6.0 / 5.4s     | —           | —                           |
+| Pilot               | 45.6s  | 32.0s     | 36.6s           | 3.7 / 3.6s     | 4.1s        | 0.4s                        |
+| Original with probe | 56.9s  | 35.9s     | 47.3s           | 4.3 / 3.7s     | —           | —                           |
+| Pilot               | 139.5s | 117.8s    | 117.9s          | 9.4 / 4.4s     | 11.7s       | 2.3s                        |
+
+The last column measures the gap from the later prerequisite finishing
+to pack completion on the same clock. It does not estimate total time
+saved or lost. All four used Docker and the same five plus one workers.
+JUnit names and skips matched across 1,303 Vitest, 220 main and 22
+installed cases. Both browser suites passed without skips. Separate
+verbose published runs matched all 22 nested titles and passed packaged
+configuration. Full gates retain only the published stage outcome.
+
+An invalid version stopped the producer before either suite ran and
+Compose removed both containers and the network. Producing 9.8.8 instead
+of 9.8.7 failed the installed manifest assertion. A focused rebuild with
+`npm run test:browser -- oidc-session -g "the packaged"` passed both cases.
+Each trial started with fresh archive, extraction and offline cache
+directories. The checkout and Docker caches stayed warm. These local
+runs under varying load cannot establish cold-host performance.
+
+**Remove the pilot.** Saving three npm invocations added a prerequisite
+for every dashboard scenario and a second way to obtain the client.
+Neither a repeatable local win nor simpler ownership emerged. Keep
+Docker layer reuse and the current publisher groups for the reasons in
+[the comparison](../work/evidence/DASH-116-verification-architecture.md#ranked-alternatives).
+No new runner, persistent cache or service survives the experiment.

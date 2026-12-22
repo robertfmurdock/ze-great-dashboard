@@ -220,3 +220,20 @@ to seven examples that already intercepted requests. They avoided 200
 downloads in a focused run. The upgrade examples kept their real browser
 cache. The URL pattern told us what the helper could intercept. We had
 to run the experiment to find out what else it changed.
+
+## Who had to wait for the archive?
+
+Two browser examples needed widgets from a real npm package. We found
+another test packing the same files 36 seconds earlier. Sharing those
+files saved three npm calls.
+
+The first full check went from 94 seconds to 46. We switched back and
+got 57 seconds. We switched to sharing again and got 140. Even a separate
+package check swung from 32 to 118 seconds across the two trials with
+sharing enabled.
+
+One thing happened both times. Authentication and the browsers were
+ready, and the dashboard had to wait for the archive. We had turned
+setup for two late examples into a prerequisite for all 220.
+We [removed the experiment](logs/browser-test-audit.md#when-sharing-added-a-wait).
+Now when we find duplicated setup we ask when each caller needs it.

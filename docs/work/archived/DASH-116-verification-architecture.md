@@ -20,10 +20,7 @@ disappeared or a credentialed case silently skipped.
 
 ## Feature flow
 
-Start with a developer changing a widget and a server adapter. Trace each
-plausible failure to its closest reliable observer. Then compare that map
-with [current coverage](../../test-architecture.md), the [hook](../../../.githooks/pre-commit),
-[stage graph](../../../scripts/check.mjs) and [runner](../../../scripts/check-runner.mjs).
+Follow a widget and adapter edit through the [failure map](../evidence/DASH-116-verification-architecture.md). The [hook](../../../.githooks/pre-commit) calls the [fixed graph](../../../scripts/check.mjs). The [runner](../../../scripts/check-runner.mjs) collects results and owns temporary logs.
 
 ## Evidence
 
@@ -39,16 +36,22 @@ through nested commands to the developer. Record gaps in the map.
 
 ## Plan
 
-1. Sketch a design from the required observations before reading the stage
-   graph. Decide what could disappear, move closer to its owner or run once.
-2. Draw current and proposed dependencies. Compare the current gate, narrower
-   independent fixtures and one owner for immutable products per invocation.
-   For each, name what gets deleted, which waits it adds and what can go stale.
-3. Measure a small edit and a full run with warm and cold inputs where feasible.
-   Separate elapsed wait from repeated work. Rank by likely local benefit,
-   isolation risk and maintenance. Publish the map and select one pilot or
-   explain why to stop. No runner rewrite in this slice.
+Compared independent fixtures with a single producer and selected [DASH-117](DASH-117-verification-packages.md) for the first pilot. No runner rewrite.
 
 ## Execution log
 
 Opened from the [local verification architecture review](../../logs/browser-test-audit.md#local-verification-architecture-review).
+
+## Closeout review
+
+### Evidence walkthrough
+
+Independent design and challenge converged on packaging. A built CLI is a real prerequisite for AWS tests. The browser and installed cases need distinct mutable state. Only the archive contents looked interchangeable.
+
+### Whole-change review
+
+Keep the graph. The [map](../evidence/DASH-116-verification-architecture.md) distinguishes a successful stage from live-provider and nested case evidence. The loaded local comparisons cannot predict cold CI behavior.
+
+## Result
+
+See the [verification design](../../logs/browser-test-audit.md#local-verification-architecture-review) for measurements and limits.
