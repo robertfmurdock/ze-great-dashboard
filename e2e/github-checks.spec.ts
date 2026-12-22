@@ -4,11 +4,14 @@ import { createApp } from '../packages/server/src/app.ts'
 import { loadConfig } from '../packages/server/src/config.ts'
 import { publicFailureEvidence, runningFieldGeometry, stubDashboard } from './client-support'
 
+const nativeBrowser = process.env.PW_TEST_NATIVE_BROWSER === '1'
 test.use(publicFailureEvidence)
-test.use({
-  launchOptions: async ({ launchOptions }, use) =>
-    use({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] }),
-})
+if (nativeBrowser) {
+  test.use({
+    launchOptions: async ({ launchOptions }, use) =>
+      use({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] }),
+  })
+}
 
 test('keeps completed status and timing aligned when one build adds a check', ({ page }) =>
   mint({
@@ -234,10 +237,9 @@ test.describe('commit check progress', () => {
     await page.goto('/')
     // The remote browser forces hidden scrollbars. Reserve the same width there.
     await page.addStyleTag({
-      content:
-        process.env.PW_TEST_NATIVE_BROWSER === '1'
-          ? '::-webkit-scrollbar { width: 15px; height: 15px } ::-webkit-scrollbar-thumb { background: silver }'
-          : 'section[aria-label="GitHub checks"]:has(details[open]) { border-right: 15px solid transparent }',
+      content: nativeBrowser
+        ? '::-webkit-scrollbar { width: 15px; height: 15px } ::-webkit-scrollbar-thumb { background: silver }'
+        : 'section[aria-label="GitHub checks"]:has(details[open]) { border-right: 15px solid transparent }',
     })
     const checks = build.getByRole('region', { name: 'GitHub checks' })
     const disclosure = checks.locator('summary').filter({ hasText: 'Gradle' })

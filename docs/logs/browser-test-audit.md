@@ -590,3 +590,100 @@ At ab50c12 the local gate passed in 41.9s with the same 22 installed and
 5.1s offline preparation and 18.2s installed run remained inside the
 longer dashboard branch. The [case study](../testmints-case-study.md#why-did-the-browser-need-a-second-user)
 connects these results to the [review questions](../agents/testing.md#verification-cost).
+
+## Worker efficiency review
+
+At d38a4f3 the 39.8s local check spent 31.3s in main Playwright. The
+222 main cases used 13 worker indices across five slots. The last three
+workers ran upgrade deployments, pages and packages. The contributor
+file had the highest summed JUnit time but its last observed attempt
+ended 9.46s before the last upgrade attempt.
+
+1. [DASH-109](../work/archived/DASH-109-worker-turnover.md) explains worker turnover and cold starts.
+2. [DASH-110](../work/archived/DASH-110-compatible-workers.md) reviews which settings could safely agree.
+3. [DASH-111](../work/archived/DASH-111-browser-tail.md) tests whether the late work can finish sooner.
+4. [DASH-112](../work/archived/DASH-112-remaining-browser-cost.md) revisits expensive scenarios.
+
+### Five slots, thirteen processes
+
+A temporary reporter on the same 222 cases with five main workers
+matched the full run's 13 worker indices. It recorded the Playwright
+fixture group, worker index, parallel slot and case timings. Every
+replacement switched groups. No test failed.
+
+| Worker indices | Distinguishing requirement                              | Files |
+| -------------- | ------------------------------------------------------- | ----: |
+| 0–3            | Default, no failure captures                            |     4 |
+| 4–7            | Public screenshots and traces on failure                |     7 |
+| 8              | Public captures plus GitHub scrollbar launch option     |     1 |
+| 9              | OIDC packaged widget fixture                            |     1 |
+| 10–12          | Separate upgrade browser with fixture certificate trust |     3 |
+
+Between the last case in one worker and first in its successor we saw
+280–482ms. These gaps include handoff and overlap activity on other slots.
+They cannot be summed as recoverable time. A separate counter on the
+module helper found eight cold starts in 106 calls, 4,000 hits and 200
+live fallbacks. Workers 0, 1 and 10–12 never used it. Counting worker
+indices alone would overstate the cold loads.
+
+### The scrollbar option
+
+The Docker client forwards launch options but the server filters
+`ignoreDefaultArgs` under our [Compose settings](../../compose.playwright.yml).
+The GitHub scrollbar option therefore changed worker grouping even though
+it couldn't change the remote browser. Native Chromium uses the option.
+The remote layout case reserves its own 15px strip.
+
+Limiting the override to native runs kept all 222 focused titles and five
+slots. The GitHub file shared a public worker. The same 106 helper calls
+made seven cold loads instead of eight and served 4,040 hits instead of
+4,000. The span from first test start to last finish fell from 25.30s
+to 24.83s. A full comparison that failed audit formatting was discarded.
+
+| Local check | Worker indices |    Main | Full gate |
+| ----------- | -------------: | ------: | --------: |
+| Original    |             13 | 31.331s |     39.8s |
+| Native only |             12 | 30.632s |     38.7s |
+| Original    |             13 | 29.893s |     37.7s |
+| Native only |             12 | 29.878s |     37.5s |
+
+All four gates passed with identical browser identities and skips. Keep
+the native scope because it matches where the option works and removes
+a cold load. The last main difference was only 15ms. We cannot assign
+a reliable wall time saving to the change.
+
+### Where the last workers finish
+
+In both focused samples, all three upgrade files finished last. Even a
+zero-cost pages file would buy at most 0.29s and 1.39s respectively if
+the other files finished at the same times. In the four full checks the
+gap between the last two observed attempts was under one second each.
+Attempt timestamps exclude worker cleanup.
+
+Splitting pinned imports from publisher pages would race the resets of
+`pages-mode` and `pages-transfers`. Package and history cases likewise
+share module faults and logs. Deployment cases share pipeline status or
+release withdrawal state. Directory images have separate state but their
+file already finished before both other upgrade files in the focused runs.
+Leave these groups together. Revisit if a single file repeatedly holds
+up the gate or fixture ownership changes.
+
+### Fresh sessions with warm scripts
+
+The OIDC worker was already loading the [module helper](../../e2e/dashboard-modules.ts)
+for two public Update activity cases. The other eleven cases used a
+[different dashboard setup](../../e2e/oidc-session.spec.ts#L56). They need
+browser navigation, cookies, focus and frame behavior. They have no need
+to fetch fresh copies of the same immutable public scripts on each redirect.
+
+One-worker Docker runs with reuse off, on and off again took 13.6s, 9.3s
+and 12.2s for the same 13 titles. Summed setup was 7.06s, 4.06s and
+6.25s. The restored run passed in 21.3s under much higher machine load.
+The elapsed benefit remains uncertain. A temporary probe verified 13
+different contexts with no initial provider cookies, 40 retained scripts,
+960 hits and 48 live fallbacks. Clearing the provider cookie on logout
+failed only the sign-out cookie assertion. No provider traffic is cached.
+
+Keep the two-line opt-in. The OIDC file finished before the upgrade files
+in all four preceding checks, so even a faster focused run may leave the
+developer waiting just as long for the full gate.

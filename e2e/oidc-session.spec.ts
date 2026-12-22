@@ -17,6 +17,7 @@ import {
 import { parse } from 'yaml'
 import { pack, version } from '../scripts/published/fixtures.mjs'
 import { stubDashboard } from './client-support'
+import { reuseDashboardModules } from './dashboard-modules'
 
 const test = base.extend<object, { packagedWidgets: string }>({
   packagedWidgets: [
@@ -53,6 +54,7 @@ const providerSession = {
 } as const
 
 async function serveDashboard(page: Page, request: APIRequestContext, prerelease = false) {
+  await reuseDashboardModules(page)
   await page.addInitScript(
     (env) => {
       window.env = {
