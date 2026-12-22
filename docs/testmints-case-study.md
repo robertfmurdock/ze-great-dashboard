@@ -151,6 +151,15 @@ on the same 24 installed cases. The runs took 14.17, 10.81, 14.46 and
 11.14 seconds. Sorting by either setup or exercise alone would have split
 one opportunity into two piles.
 
+We also found two ways to tell the same story with fewer launches. One
+preview showed the selected resource and captured the exact request that
+produced the reply. One private widget stayed open through its first
+refresh. We watched browser traffic from before navigation through the
+second reading. A deliberately stale reply failed the reading check.
+Leaking the bearer only on refresh passed that check and failed the
+traffic check. We went from [24 installed cases to 22](logs/browser-test-audit.md#one-private-refresh)
+and learned something new about the second request.
+
 ## When both suites got slower
 
 Once the installed examples were cheaper, we asked why the main suite
@@ -165,4 +174,31 @@ to 29.0s. The developer's wait fell from 46.7s to 37.2s.
 Phase timings told us where a scenario spent time. The process start and
 finish times told us which work kept someone waiting. We needed both.
 One of three comparisons got worse under changing load, so we kept the
-individual results alongside the elapsed times.
+individual results alongside the elapsed times. The next two local checks
+took 38.1s and 41.9s. We could get below 40 seconds, but we couldn't
+count on it.
+
+## Why did the browser need a second user?
+
+The packaged server checks need two real users. One can read the board.
+The other must get a 403 without causing a single upstream read. The
+browser test starts with a token for the first user. Both callers used the same
+helper, so both requested two tokens.
+
+We [made the second request throw](logs/browser-test-audit.md#what-still-waits)
+before it could reach Auth0. The browser command failed before a test
+started. We gave it a way to request just the allowed user's token and
+left the fault in place. This time the browser rendered the board and
+both protected requests returned 200. After removing the fault we ran
+the packaged server checks with both users. The denials still held.
+
+That saved one provider call. How many seconds did it save? On the last
+run, authentication finished in 3.4s while Docker took 3.7s to start.
+Making authentication instantaneous would still have left us waiting
+for Docker.
+
+We started with a tap that seemed to take two seconds. We ended up asking
+the same question about a whole build. **What has to be true before this
+can happen?** The chart needed a second reading. The browser needed one
+user. The main suite never needed the installed suite to finish.
+Those answers became our [four questions for test review](agents/testing.md#verification-cost).

@@ -584,3 +584,9 @@ user, the same guard permitted the real browser admission test. The
 packaged endpoint check still used both credentials and passed its live
 allow and deny cases. This removes one provider call per authenticated
 gate. Compose can hide the entire timing difference.
+
+At ab50c12 the local gate passed in 41.9s with the same 22 installed and
+222 main cases. Auth0 took 3.4s alongside 3.7s of Compose startup. The
+5.1s offline preparation and 18.2s installed run remained inside the
+longer dashboard branch. The [case study](../testmints-case-study.md#why-did-the-browser-need-a-second-user)
+connects these results to the [review questions](../agents/testing.md#verification-cost).

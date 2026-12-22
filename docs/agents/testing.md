@@ -2,6 +2,8 @@
 
 ## Verification cost
 
+### What failure requires this test level?
+
 - Sketch the action and expected result beside the closest existing scenario. For each
   added variation, ask what could break while the existing case still passes. A second
   viewport needs a layout risk. If two dimensions can fail independently, vary each
@@ -14,38 +16,55 @@
 - Keep focused and full runs on the same discovery and setup path for the tests they share.
   Reuse expensive preparation where isolation permits. Retire redundant orchestration
   when moving scenarios and verify that existing callers still run the intended tests.
-- For browser tests ask separately whether the behavior needs Chromium, the full
-  application and a fresh application. Prove routing and state transitions at the
-  lowest useful level, then rely on that evidence. Prefer fresh state when it's
-  cheap. When repeated initialization is costly, trace the cost to its owner.
-  Ask whether a simpler fixture or a product improvement would make fresh starts
-  cheaper or let independent interactions share one running board. Weigh the
-  savings against reset complexity and order dependence. Count server starts
-  and browser navigations separately. Neither count measures initialization cost.
+- Ask separately whether the behavior needs Chromium and the full application.
+  Prove routing and state transitions at the lowest useful level, then rely on that evidence.
 - For layout, distinguish fitting a known slot from fitting the space a board
   allocates. Before replacing a board with an isolated panel, compare the actual
   bounds at the relevant viewports and locate the test for the input handoff.
   [The chart pilot](../logs/browser-test-audit.md#what-a-standalone-panel-left-out)
   passed with the real CSS but gave the panel 107 extra pixels of height.
-- Share immutable dependency assets while isolating mutable application state.
-  [stubDashboard](../../e2e/client-support.ts) reuses public esm.sh scripts in
-  one worker. Keep each scenario's own browser context. Use live delivery
-  for tests of network headers, caching and upgrades.
-- Trace changed helpers through all callers. Count how often setup runs per case,
-  worker and invocation, including generated cases and nested runners. A build added
-  to shared setup can cost more than the scenario that prompted it.
-- For costly changes, save stage and runner reports before editing. Repeat comparable
-  runs before and after with the same worker count, browser mode and integrations.
-  Check which scenarios actually ran, including nested runs. Account for moved or
-  removed assertions and show the new owner catches the fault. Compare locally and
-  in CI where available.
+
+### What must be ready before the action?
+
+- Trace a shared helper through its callers. Identify what each consumes and
+  count how often it runs per case, worker and invocation, including generated
+  cases and nested runners. The [browser needed one user](../testmints-case-study.md#why-did-the-browser-need-a-second-user)
+  even though the server checks needed two.
 - For slow Playwright cases, inspect `phase.end` durations in the main run’s
   `check-results/playwright-artifacts/*/attachments/*.ndjson`. Read the costly
   phase before choosing a fix. The [browser audit](../logs/browser-test-audit.md)
   found image capture and unrelated sign-in during setup. After a successful
   local installed run in `npm run check`, compare `check-results/installed-phases.json`
   (milliseconds by title) with `installed.xml` and `installed.json` in the same
-  directory to identify costs outside the measured phases.
+  directory to identify costs outside the measured phases. Look across phases
+  for the same operation. Loading a board can be exercise in a delivery test
+  and setup in a refresh test.
+
+### What needs to be fresh?
+
+- Prefer fresh state when it's cheap. Count server starts and browser navigations
+  separately and measure their cost. If initialization is expensive, ask whether
+  a simpler fixture or product change could make fresh starts cheaper or let
+  independent interactions share a running board. Weigh reset complexity and
+  order dependence.
+- Share immutable dependency assets while isolating mutable application state.
+  The [module helper](../../e2e/dashboard-modules.ts) reuses eligible public scripts
+  within one worker. Keep each scenario's own browser context. Use live delivery
+  for tests of network headers, caching and upgrades.
+
+### What actually has to wait?
+
+- For a slow gate, trace the [stage report](../test-architecture.md#reports)
+  back from the last stage to finish. For each wait, identify the input, shared resource
+  or cleanup constraint that requires it. Before overlapping work, check that
+  failures still fail the gate and interruption leaves no children or services behind.
+- Save reports before costly changes. Alternate comparable runs with the same
+  total worker budget, browser mode and integrations. Match scenario identities
+  and skips, including nested runs. For moved assertions, show the new owner
+  catches the fault. Compare local and CI results separately when available.
+- Measure the wait the change is meant to shorten. [Both suites got slower](../testmints-case-study.md#when-both-suites-got-slower)
+  while the local gate finished sooner. Overlap measures simultaneous work.
+  Estimate savings from repeated elapsed times and include regressions.
 - Report elapsed gate and stage times separately from summed case durations. Parallel
   cases overlap and runner reports can omit preparation. Leave unexplained time
   unattributed. Record which failure each expensive check still catches and why a

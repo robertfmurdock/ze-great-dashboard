@@ -989,6 +989,21 @@ On separating the choice of test interface from the choice of runner, RoB confir
 
 Promoted to [Verification cost](../agents/testing.md#verification-cost).
 
+### Following the cost of local verification · December 22, 2026
+
+During the Testmints investigation, RoB asked to preserve the story.
+
+> if these lead us to a big win, we need to capture that story somewhere because its a good one
+
+RoB identified the immediate priority for the scheduling experiments.
+
+> im more interested in improving local time than ci time for the moment personally
+
+Recorded in the [case study](../testmints-case-study.md#when-both-suites-got-slower).
+Promoted the distinction between local and CI measurements to
+[Verification cost](../agents/testing.md#verification-cost). The local
+priority applies to this investigation.
+
 ## 2026-12-22 — Reuse the running application
 
 After the widget review counted board navigations, RoB clarified the aim
