@@ -107,9 +107,9 @@ a small initial batch. Reassess the remaining order after the frame pilot.
 4. [DASH-82](../work/archived/DASH-82-security-response-order.md) — Reproduce overlapping Security replies before considering a product change.
 5. [DASH-84](../work/archived/DASH-84-widget-exchange-evidence.md) — Separate routing evidence from authorization and contact.
 6. [DASH-88](../work/archived/DASH-88-widget-browser-refusals.md) — Strengthen refusal controls where silence can pass for the wrong reason.
-7. [DASH-85](../work/active/DASH-85-widget-lazy-evidence.md) — Check selection time and data reuse before combining history checks.
-8. [DASH-81](../work/active/DASH-81-widget-chart-setup.md) — Measure which late failures actually require cache warming.
-9. [DASH-89](../work/active/DASH-89-widget-disabled-client.md) — Move disabled client variations where browser coverage survives.
+7. [DASH-85](../work/archived/DASH-85-widget-lazy-evidence.md) — Check selection time and data reuse before combining history checks.
+8. [DASH-81](../work/archived/DASH-81-widget-chart-setup.md) — Measure which late failures actually require cache warming.
+9. [DASH-89](../work/archived/DASH-89-widget-disabled-client.md) — Move disabled client variations where browser coverage survives.
 10. [DASH-87](../work/active/DASH-87-widget-motion-tests.md) — Separate shared animation rules from adapter wiring.
 11. [DASH-86](../work/active/DASH-86-widget-session-lifetime.md) — Characterize queued delivery before considering a production seam.
 12. [DASH-83](../work/active/DASH-83-widget-disclosure-contract.md) — Reconcile the operator guidance and unresolved disclosure choices.
@@ -200,3 +200,37 @@ violation for the intended script. The publisher log now distinguishes
 changed bytes from an ordinary 200. We also made the redirect substitute
 export the function its importer required, so a linking error cannot
 explain the missing evaluation marker. Both cards reuse existing launches.
+
+## Which chart checks need a previous visit?
+
+December 22, 2026 · Starting from 117 widget cases and 125 board starts
+
+| Change                                                                                                      | Browser cases removed | Board starts removed |
+| ----------------------------------------------------------------------------------------------------------- | --------------------: | -------------------: |
+| [85](../work/archived/DASH-85-widget-lazy-evidence.md) · check the cold summary before warming the upgrade  |                     1 |                    1 |
+| [81](../work/archived/DASH-81-widget-chart-setup.md) · test two redirects and changed bytes on first use    |                     0 |                    3 |
+| [89](../work/archived/DASH-89-widget-disabled-client.md) · exercise both launch paths on one disabled board |                     2 |                    2 |
+
+That leaves **114 widget cases and 119 board starts** by the original
+counting method. Two App cases now cover missing and false configuration.
+The mixed board still catches a transient publisher request even if no
+frame survives. The client tests alone could miss it.
+
+The chart experiment illustrates why setup time alone can overstate a
+saving. Five failure paths produced the same post-click transfers with a
+cold or warm browser cache. For the three changed cases the warm-up cost
+2.09 s combined, but the next load benefited from it. The three cases took
+about 3.14 s warm and 2.23 s cold with one worker. Load varied. These are
+summed case times from the paired experiment, not a gate speed estimate.
+
+Keep the real first expansion for a withdrawn chart, removed declaration,
+changed pin and successful revalidation. Substituting a cached success for
+the withdrawal lost the warning. A 404 in place of a revoked declaration
+kept the warning but lost the browser policy event. The cold cases no
+longer exercise failures specific to previously cached dynamic redirects
+or changed bytes. Warm static import cases still cover both.
+
+The successful upgrade now checks transfers at each visible summary and
+after the click. The separate traced example counts data requests alongside
+chart evaluation. A second read can return the same days, so neither the
+rendered list nor the evaluation count alone can establish data reuse.

@@ -1,9 +1,17 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Board, Envelope, PipelineStatus } from '@ze-great-dashboard/shared/browser'
+import {
+  type Board,
+  type Envelope,
+  type PipelineStatus,
+  readClientEnv,
+} from '@ze-great-dashboard/shared/browser'
 import { act } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { parse } from 'yaml'
 import { App } from '../src/App.tsx'
 import { clientTestFixture, env } from './client-test-fixture.tsx'
 import { renderApp as render } from './render-app.tsx'
@@ -48,6 +56,45 @@ function dashboardFixture(
   return { requests }
 }
 describe('the board shell', () => {
+  for (const [mode, config] of [
+    ['missing', env],
+    ['false', { ...env, prerelease: false }],
+  ] as const)
+    test(
+      `keeps the reading and disables both widget types when prerelease is ${mode}`,
+      mint({
+        setup: () => {
+          const release = parse(
+            readFileSync(resolve(import.meta.dirname, '../../../boards/remote.yaml'), 'utf8'),
+          ).boards.releases.panels[0]
+          const checkout = parse(
+            readFileSync(resolve(import.meta.dirname, '../../../boards/incidents.yaml'), 'utf8'),
+          ).boards.requests.panels[0]
+          dashboardFixture(
+            { panels: [release, checkout] },
+            {
+              latest: {
+                panelId: 'latest',
+                state: 'ok',
+                observedAt: '2026-08-18T12:00:00.000Z',
+                link: null,
+                signal: { type: 'http-value', value: '1.0' },
+              },
+            },
+          )
+          return config
+        },
+        exercise: (source) => render(<App env={readClientEnv(source)} />),
+        verify: async (board) => {
+          expect(await screen.findByText('✓ Value read')).toBeTruthy()
+          expect(screen.getByText(/Widget disabled\. Check prerelease/)).toBeTruthy()
+          expect(screen.getByText('⚠ Widget disabled')).toBeTruthy()
+          expect(screen.queryByRole('button', { name: 'Unverified widget data' })).toBeNull()
+          expect(screen.queryByRole('button', { name: 'Details' })).toBeNull()
+          expect(board.querySelector('iframe')).toBeNull()
+        },
+      }),
+    )
   test(
     'identifies the board and its authorities while configuration is pending',
     mint({

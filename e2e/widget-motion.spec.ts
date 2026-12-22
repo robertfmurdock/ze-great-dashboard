@@ -2,7 +2,6 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
-import { stubDashboard } from './client-support.ts'
 
 test.use({
   baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
@@ -177,23 +176,6 @@ test('a resource-only host leaves the page its own pause control and delivers th
     verify: async (_, { frame, button }) => {
       await expect(button).toHaveAttribute('aria-pressed', 'true')
       await expect(frame.getByRole('status')).toHaveText('Incidents: 7')
-    },
-  }))
-
-test('a disabled client starts no request frames even with a preview board', ({ page }) =>
-  mint({
-    setup: async () => {
-      const response = await page.goto('/api/boards/requests')
-      if (!response?.ok()) throw Error('Expected preview board')
-      const config = await response.json()
-      await stubDashboard(page, config, 'requests', undefined, false)
-      return { count: config.panels.length }
-    },
-    exercise: () => page.goto('/boards/requests'),
-    verify: async (_, { count }) => {
-      expect(count).toBeGreaterThan(0)
-      await expect(page.getByText('⚠ Widget disabled')).toHaveCount(count)
-      await expect(page.locator('iframe')).toHaveCount(0)
     },
   }))
 

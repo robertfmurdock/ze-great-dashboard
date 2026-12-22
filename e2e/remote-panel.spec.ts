@@ -27,7 +27,8 @@ async function fixture(
   page: Page,
   body: string,
   options: {
-    prerelease?: boolean | null
+    prerelease?: boolean
+    requestPanels?: { id: string }[]
     legacy?: boolean
     integrity?: string
     signal?: () => Record<string, unknown>
@@ -45,10 +46,10 @@ async function fixture(
   }
   await stubDashboard(
     page,
-    { panels: [panel] },
+    { panels: [panel, ...(options.requestPanels ?? [])] },
     undefined,
     undefined,
-    options.prerelease === null ? undefined : (options.prerelease ?? true),
+    options.prerelease ?? true,
   )
   await page.route(policyUrl, (r) => r.fulfill({ headers: cors, body: statement }))
   await page.route(url, (route) =>
@@ -142,34 +143,48 @@ test.describe('widget policy before module evaluation', () => {
     }))
 })
 
-test.describe('disabled widget client', () => {
-  for (const mode of [false, null] as const)
-    test(`keeps host evidence without requesting a frame or module when mode is ${mode === null ? 'missing' : 'false'}`, ({
-      page,
-    }) =>
-      mint({
-        setup: async () => {
-          await fixture(page, working, { prerelease: mode })
-          const requests: string[] = []
-          page.on('request', (request) => {
-            if (
-              request.url().includes('/widget/v2') ||
-              request.url() === url ||
-              request.url() === policyUrl
-            )
-              requests.push(request.url())
-          })
-          return { requests }
-        },
-        exercise: () => page.goto('/?ENABLE_PRERELEASE_FEATURES=true'),
-        verify: async (_, { requests }) => {
-          await expect(page.getByText('✓ Value read')).toBeVisible()
-          expect(requests).toEqual([])
-          await expect(page.getByRole('alert')).toContainText('Widget disabled')
-          await expect(page.getByRole('button', { name: viewName })).toHaveCount(0)
-        },
-      }))
-})
+test('a disabled client starts no widgets on a preview board even with the enabling query', ({
+  page,
+  request,
+}) =>
+  mint({
+    setup: async () => {
+      const preview = await request.get(`${process.env.PW_TEST_HTTP_ORIGIN}/api/boards/requests`, {
+        headers: { host: 'preview.dashboard.test' },
+      })
+      const { panels } = await preview.json()
+      const publishers = new Set([url, policyUrl])
+      for (const { request_widget } of panels) {
+        const { widget } = JSON.parse(request_widget.manifest)
+        publishers.add(widget.url)
+        publishers.add(widget.security_policy.url)
+      }
+      await fixture(page, working, { prerelease: false, requestPanels: panels })
+      const requests: string[] = []
+      page.on('request', (request) => {
+        const target = new URL(request.url())
+        if (
+          target.pathname === '/widget/v2' ||
+          target.pathname.startsWith('/api/widget/') ||
+          publishers.has(target.href)
+        )
+          requests.push(request.url())
+      })
+      return requests
+    },
+    exercise: () => page.goto('/?ENABLE_PRERELEASE_FEATURES=true'),
+    verify: async (_, requests) => {
+      await expect(page.getByText('✓ Value read')).toBeVisible()
+      for (const id of ['latest', 'checkout', 'orders']) {
+        await expect(page.locator(`#panel-${id}`).getByRole('alert')).toContainText(
+          'Widget disabled',
+        )
+      }
+      await expect(page.getByRole('button', { name: viewName })).toHaveCount(0)
+      await expect(page.locator('iframe')).toHaveCount(0)
+      expect(requests).toEqual([])
+    },
+  }))
 
 test.describe('widget rollback', () => {
   test('an open client cannot reload its frame from a disabled server', ({ page, request }) =>

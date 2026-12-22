@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Page } from '@playwright/test'
+import { expect, type FrameLocator, type Page } from '@playwright/test'
+import { observeEvaluation, observeScriptRefusals } from './widget-probe'
 import {
   file,
   openBoard,
@@ -10,6 +11,15 @@ import {
 } from './widget-upgrade-support'
 
 const transfers = () => readTransfers('modules-transfers')
+function observeReads(page: Page) {
+  const reads: string[] = []
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/widget/')) reads.push(pathname)
+  })
+  return reads
+}
+
 test.beforeEach(() => {
   writeFileSync(file('modules-mode'), '')
   writeFileSync(file('modules-transfers'), '')
@@ -99,11 +109,7 @@ test.describe('pinned packages', () => {
     mint({
       setup: async () => {
         const first = await warm(page)
-        const exchanges: string[] = []
-        page.on('request', (request) => {
-          if (request.url().includes('/api/widget/')) exchanges.push(request.url())
-        })
-        return { first, exchanges }
+        return { first, exchanges: observeReads(page) }
       },
       exercise: () => openBoard(page, 'mismatch'),
       verify: async (_, { first, exchanges }) => {
@@ -157,29 +163,13 @@ test.describe('deferred history', () => {
         console.log({ eager: transfers() })
       },
     }))
-  test('summary transfers no chart', ({ page }) =>
-    mint({
-      setup: () => ({ page }),
-      exercise: ({ page }) => openBoard(page, 'history'),
-      verify: async (frame) => {
-        await expect(frame.getByText('History · 2026-12-18 · 2 incidents')).toBeVisible()
-        expect(
-          transfers()
-            .map((t) => t.name)
-            .sort(),
-        ).toEqual(['entry', 'policy', 'runtime'])
-        console.log({ ready: transfers() })
-      },
-    }))
   test('open, close and reopen share the snapshot and one chart download', ({ page }) =>
     mint({
       setup: async () => {
         writeFileSync(file('modules-mode'), 'trace')
-        const evaluations: string[] = []
-        page.on('console', (message) => {
-          if (message.text() === 'chart evaluated') evaluations.push(message.text())
-        })
-        return { frame: await summary(page, 'trace'), evaluations }
+        const evaluations = observeEvaluation(page, 'chart evaluated')
+        const reads = observeReads(page)
+        return { frame: await summary(page, 'trace'), evaluations, reads }
       },
       exercise: async ({ frame }) => {
         const open = frame.getByRole('button', { name: 'Open chart' })
@@ -188,9 +178,10 @@ test.describe('deferred history', () => {
         await frame.getByRole('button', { name: 'Close chart' }).click()
         await open.click()
       },
-      verify: async (_, { frame, evaluations }) => {
+      verify: async (_, { frame, evaluations, reads }) => {
         const chart = frame.getByRole('list', { name: 'Incidents by day' })
         await expect(chart).toBeVisible()
+        expect(reads).toEqual(['/api/widget/trace/feed'])
         expect(evaluations).toHaveLength(1)
         await expect(chart.getByRole('listitem')).toHaveText([
           '2026-12-16 1',
@@ -205,70 +196,117 @@ test.describe('deferred history', () => {
         expect(transfers().flatMap((t) => t.privateHeaders)).toEqual([])
       },
     }))
-  async function warmChart(page: Page) {
-    const first = await summary(page)
-    await first.getByRole('button', { name: 'Open chart' }).click()
-    await first.getByRole('list', { name: 'Incidents by day' }).waitFor()
-    return transfers().length
+  async function warmChart(frame: FrameLocator) {
+    await frame.getByRole('button', { name: 'Open chart' }).click()
+    await frame.getByRole('list', { name: 'Incidents by day' }).waitFor()
   }
-  test('a label upgrade revalidates the shared chart on expansion', ({ page }) =>
+  test('a label upgrade revalidates the shared chart only on expansion', ({ page }) =>
     mint({
       setup: async () => {
-        const start = await warmChart(page)
-        const frame = await summary(page, 'latest')
-        return { start, frame }
+        const reads = observeReads(page)
+        const first = await openBoard(page, 'history')
+        await first.getByText('History · 2026-12-18 · 2 incidents').waitFor()
+        const cold = transfers()
+        await warmChart(first)
+        const start = transfers().length
+        const frame = await openBoard(page, 'latest')
+        await frame.getByText('Latest · 2026-12-18 · 2 incidents').waitFor()
+        const ready = transfers()
+        return { cold, frame, reads, ready, start }
       },
       exercise: ({ frame }) => frame.getByRole('button', { name: 'Open chart' }).click(),
-      verify: async (_, { start, frame }) => {
+      verify: async (_, { cold, frame, reads, ready, start }) => {
         await expect(frame.getByRole('list', { name: 'Incidents by day' })).toBeVisible()
-        console.log({ expanded: transfers().slice(0, start) })
+        expect(reads).toEqual(['/api/widget/history/feed', '/api/widget/latest/feed'])
+        expect(cold.map((t) => t.name).sort()).toEqual(['entry', 'policy', 'runtime'])
         expect(
-          transfers()
+          ready
             .slice(start)
             .map((t) => [t.name, t.status])
             .sort(),
         ).toEqual([
-          ['chart', 304],
           ['entry', 200],
           ['policy', 200],
           ['runtime', 304],
         ])
+        expect(
+          transfers()
+            .slice(ready.length)
+            .map((t) => [t.name, t.status]),
+        ).toEqual([['chart', 304]])
       },
     }))
-  for (const [id, mode, expected] of [
-    ['history', 'foreign', [['chart', 302]]],
-    ['history', 'corrupt-chart', [['chart', 200]]],
+  async function warmSummary(page: Page, id: string) {
+    await warmChart(await summary(page))
+    return summary(page, id)
+  }
+  for (const [problem, load, id, mode, expected] of [
+    ['a foreign redirect', summary, 'history', 'foreign', [{ name: 'chart', status: 302 }]],
     [
+      'a substituted chart',
+      summary,
+      'history',
+      'corrupt-chart',
+      [{ name: 'chart', status: 200, substituted: true }],
+    ],
+    [
+      'a same-origin redirect',
+      summary,
       'history',
       'redirect-chart',
       [
-        ['chart', 302],
-        ['alternate', 200],
+        { name: 'chart', status: 302 },
+        { name: 'alternate', status: 200 },
       ],
     ],
-    ['history', 'chart', [['chart', 404]]],
-    ['unknown', 'undeclared', []],
-    ['repinned', 'changed pin', [['chart', 304]]],
+    [
+      'withdrawal after prior use',
+      warmSummary,
+      'history',
+      'chart',
+      [{ name: 'chart', status: 404 }],
+    ],
+    [
+      'a changed pin after prior use',
+      warmSummary,
+      'repinned',
+      '',
+      [{ name: 'chart', status: 304, bytes: 0 }],
+    ],
   ] as const)
-    test(`${mode} leaves the summary and reports unavailable`, ({ page }) =>
+    test(`${problem} leaves the summary and reports the chart unavailable`, ({ page }) =>
       mint({
         setup: async () => {
           const evaluations = watchForTampering(page)
-          await warmChart(page)
-          const frame = await summary(page, id)
+          const frame = await load(page, id)
           writeFileSync(file('modules-mode'), mode)
           return { frame, evaluations, start: transfers().length }
         },
         exercise: ({ frame }) => frame.getByRole('button', { name: 'Open chart' }).click(),
         verify: async (_, { frame, start, evaluations }) => {
-          await expect(frame.getByText('⚠ Chart unavailable')).toBeVisible()
-          await expect(frame.getByText(/2026-12-18 · 2 incidents/)).toBeVisible()
+          await expectUnavailable(frame)
           expect(evaluations).toEqual([])
-          expect(
-            transfers()
-              .slice(start)
-              .map((t) => [t.name, t.status]),
-          ).toEqual(expected)
+          expect(transfers().slice(start)).toEqual(
+            expected.map((transfer) => expect.objectContaining(transfer)),
+          )
         },
       }))
+  test('an undeclared chart stays blocked after prior use and keeps the summary', ({ page }) =>
+    mint({
+      setup: async () => {
+        const blocked = await observeScriptRefusals(page)
+        const frame = await warmSummary(page, 'unknown')
+        return { frame, blocked, start: transfers().length }
+      },
+      exercise: ({ frame }) => frame.getByRole('button', { name: 'Open chart' }).click(),
+      verify: async (_, { frame, blocked, start }) => {
+        await expectUnavailable(frame)
+        await expect.poll(() => blocked).toEqual([expect.stringMatching(/\/chart\.js$/)])
+        expect(transfers().slice(start)).toEqual([])
+      },
+    }))
+  async function expectUnavailable(frame: FrameLocator) {
+    await expect(frame.getByText('⚠ Chart unavailable')).toBeVisible()
+    await expect(frame.getByText(/2026-12-18 · 2 incidents/)).toBeVisible()
+  }
 })
