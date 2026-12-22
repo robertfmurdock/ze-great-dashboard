@@ -2,10 +2,25 @@ import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { renderHook } from '@testing-library/react'
 import { act, useLayoutEffect } from 'react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { reconcileProgress } from '../../src/RunningTreatment.tsx'
 import { useRunningTiming } from '../../src/running-timing.ts'
 
 afterEach(() => vi.useRealTimers())
 describe('active-run clock', () => {
+  for (const [situation, animationTime, expected] of [
+    ['leaves a frame slightly behind wall time alone', 125_950, 125_950],
+    ['catches up after a forward clock change', 66_000, 126_000],
+    ['rewinds after a backward clock change', 186_000, 126_000],
+  ] as const)
+    test(
+      situation,
+      mint({
+        setup: () => ({ progress: { currentTime: animationTime } }),
+        exercise: ({ progress }) => reconcileProgress(progress, 126_000),
+        verify: (_, { progress }) => expect(progress.currentTime).toBe(expected),
+      }),
+    )
+
   test(
     'field text reports an exceeded estimate between elapsed seconds',
     mint({

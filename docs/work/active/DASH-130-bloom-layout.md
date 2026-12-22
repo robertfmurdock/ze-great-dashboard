@@ -23,7 +23,7 @@ and [motion preferences](../../motion-design.md) at every panel size.
 uses percentage width on the frontier. [Marker CSS](../../../packages/client/src/PhasedProgressMarker.module.css)
 positions the anchor with a percentage left offset while the body moves
 independently. Isolate these costs using the currently shipped clock.
-This works even if [native timing](DASH-129-bloom-reconciliation.md) is rejected.
+Hold [native timing](../archived/DASH-129-bloom-reconciliation.md) fixed for both measurements.
 
 ## Evidence
 

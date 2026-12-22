@@ -400,6 +400,45 @@ test('adapts a running board to resizing and reduced motion', ({ page }) =>
     },
   }))
 
+test('Bloom catches up with elapsed time after a wall clock change between polls', ({ page }) =>
+  mint({
+    setup: async () => {
+      const run = runningPipelineEnvelope('bloom', {
+        elapsedMs: 126_000,
+        estimatedDurationMs: 600_000,
+      })
+      await stubDashboard(page, {
+        panels: [
+          {
+            id: 'bloom',
+            refresh: '5m',
+            running_refresh: '5m',
+            type: 'pipeline-status',
+            running_animation: 'telemetry-bloom',
+            position: { x: 0, y: 0, w: 12, h: 6 },
+          },
+        ],
+      })
+      await page.route('**/api/panel/**', (route) => route.fulfill({ json: run }))
+      await page.clock.install({ time: new Date(run.observedAt) })
+      await page.goto('/')
+      const panel = page.locator('#panel-bloom')
+      const progress = () =>
+        panel.locator('[data-running-field]').evaluate((field) => {
+          const frontier = field.querySelector('[data-running-part="frontier"]')
+          if (!frontier) throw new Error('Missing Bloom frontier')
+          return frontier.getBoundingClientRect().width / field.getBoundingClientRect().width
+        })
+      await expect.poll(progress).toBeCloseTo(0.21, 2)
+      return { panel, progress }
+    },
+    exercise: () => page.clock.fastForward(60_000),
+    verify: async (_, { panel, progress }) => {
+      await expect(panel).toContainText('Elapsed 3m ')
+      await expect.poll(progress).toBeCloseTo(0.31, 2)
+    },
+  }))
+
 test('signal and bloom markers reverse without restarting as progress advances', ({ page }) =>
   mint({
     setup: async () => {

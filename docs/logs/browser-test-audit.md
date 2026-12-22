@@ -1056,7 +1056,7 @@ only. It establishes neither equivalent behavior nor a local speedup.
 
 Run these sequentially. Each can finish with a useful negative result.
 
-1. [DASH-129 · Reconcile progress with elapsed time](../work/active/DASH-129-bloom-reconciliation.md).
+1. [DASH-129 · Reconcile progress with elapsed time](../work/archived/DASH-129-bloom-reconciliation.md).
    Reproduce the ten-point error first. Decide whether browser interpolation
    can preserve the timestamp contract without constant correction.
 2. [DASH-130 · Reduce layout work](../work/active/DASH-130-bloom-layout.md).
@@ -1075,3 +1075,36 @@ instrumentation out of normal runs. Reserve local wall-time claims for
 
 Stop at Bloom. Before extending either change, identify another treatment
 with the same measured cost and compatible timing and geometry.
+
+### What happens when the clocks disagree?
+
+We repeated the trial on 0085786. The disposable version let a browser
+animation run freely. A simulated wall-clock change put the elapsed text
+at 3:06 of 10:00 while the frontier was at 21.33%. With reconciliation
+the same trial reached 31.00%. Reversing the jump and dispatching a
+visibility change returned it to 21.01%. This exercised the event handler.
+Physical suspension and actual tab throttling remain unverified.
+
+The field and readout independently use the existing seconds schedule.
+On each field update the client compares animation time with elapsed
+wall time. Observed frame offsets reached 62ms, so the trial allowed
+100ms before seeking. No corrective seeks occurred during the second
+set of ordinary four-panel samples. This tolerance is a rendering choice,
+not a guarantee about the machine clock.
+
+Two alternating rounds on Chromium, about one second per cell, gave
+these ranges. Each sample updated eight text nodes and advanced the
+frontier. The second round also observed writes to animation time.
+
+| Four panels       | React commits before → after | Inline writes before → after | Layouts before → after |
+| ----------------- | ---------------------------- | ---------------------------- | ---------------------- |
+| Plain             | 98–101 → 3                   | 201–203 → 0                  | 60–62 → 61–62          |
+| Three checks each | 134–136 → 2                  | 202–204 → 0                  | 37–43 → 42–43          |
+| Reduced motion    | 102–103 → 2                  | 201–202 → 0                  | 60–63 → 60–62          |
+
+Identical polls preserved the same animation. Doubling the estimate put
+the frontier at 20.69% and canceled the previous interpolation while
+retaining the marker phase. Live reduced motion stopped that marker.
+The field capped at the estimate, restarted for a replacement run and
+dropped interpolation when the estimate disappeared. A paused marker still
+allowed elapsed progress to advance. Layout remained a separate cost.

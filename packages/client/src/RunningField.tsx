@@ -1,5 +1,5 @@
 import type { RunningAnimation } from '@ze-great-dashboard/shared/browser'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 import { FallingShapesField } from './FallingShapesField.tsx'
 import { FlightPathField } from './FlightPathField.tsx'
 import { ReleaseTransitField } from './ReleaseTransitField.tsx'
@@ -32,6 +32,7 @@ export function isRunningFieldAnimation(
 }
 
 export function RunningField({
+  bloomRef,
   animation,
   compactChecks,
   progress,
@@ -40,6 +41,7 @@ export function RunningField({
   indeterminate,
   seed,
 }: {
+  bloomRef?: Ref<HTMLDivElement>
   animation: RunningFieldAnimation
   compactChecks?: boolean
   progress: number
@@ -49,12 +51,13 @@ export function RunningField({
   seed?: number
 }) {
   const style = {
-    '--running-progress': `${progress * 100}%`,
+    '--running-progress': bloomRef ? 'var(--bloom-progress)' : `${progress * 100}%`,
   } as CSSProperties
   return (
     <div
       className={`${styles.field} ${overdue ? styles.overdue : ''}`}
       data-animation={animation}
+      ref={bloomRef}
       data-running-field
       data-compact-checks={compactChecks || undefined}
       data-overdue={overdue || undefined}

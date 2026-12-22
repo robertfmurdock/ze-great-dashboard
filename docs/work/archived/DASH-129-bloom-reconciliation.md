@@ -20,12 +20,7 @@ Keep elapsed text and status readable with motion paused or reduced.
 
 ## Feature flow
 
-[RunningTreatment](../../../packages/client/src/RunningTreatment.tsx) gives
-the field and readout separate views of [run time](../../../packages/client/src/running-timing.ts).
-Try native interpolation only for estimated, advancing [Bloom](../../../packages/client/src/TelemetryBloomField.tsx).
-Keep one source of elapsed time. Use existing readout wakes, new readings
-and visibility restoration to compare animation time with wall time.
-Avoid waking the panel or measuring layout to make that comparison.
+[RunningTreatment](../../../packages/client/src/RunningTreatment.tsx) uses the [readout cadence](../../../packages/client/src/running-timing.ts) on estimated Bloom fields. The browser interpolates a [registered percentage](../../../packages/client/src/TelemetryBloomField.module.css) on [RunningField](../../../packages/client/src/RunningField.tsx). Start and estimate changes replace the animation. Polls, elapsed seconds and visibility restoration can seek it in either direction.
 
 ## Evidence
 
@@ -55,12 +50,22 @@ savings with a working fallback. No polling or configuration changes.
 
 ## Plan
 
-1. Capture the current rendering, reproduce the discrepancy, then trial
-   correction on the existing clock with an immediate check on resume.
-2. Compare against the unchanged rendering under the same workload.
-   Keep only the smallest justified change and its regression evidence.
-   Remove temporary probes and record the decision before any wider use.
+Complete. See the review below.
 
 ## Execution log
 
-Starting evidence comes from [the original Bloom trial](../../logs/browser-test-audit.md#can-the-browser-own-progress).
+See [the paired measurements](../../logs/browser-test-audit.md#next-phase-for-bloom).
+
+## Closeout review
+
+### Test walkthrough
+
+[Bloom catches up](../../../e2e/running-animations.spec.ts#L403) jumps one minute between five-minute polls. With correction disabled, the text advanced but measured progress reached only 21.89% against 31%. [Clock examples](../../../packages/client/test/animation/running-timing.test.ts#L9) cover both directions and ordinary jitter. Existing marker and demo tests cover reversal and rollover.
+
+### Whole-change review
+
+The only extra browser scenario checks actual animation time against a controlled wall clock. The field has its own seconds timer so it can reconcile independently of the readout. No new runner, shared board state or polling. See the audit for simulated lifecycle limits.
+
+## Result
+
+Keep reconciliation for Bloom. Other treatments and browsers without native support retain the existing progress path.

@@ -52,7 +52,14 @@ function useClock(startedAt: number, cadence: 'visual' | 'idle' | 'seconds', ove
       )
     }
     scheduleReadout()
-    return () => window.clearTimeout(timer)
+    function resume() {
+      if (!document.hidden) refresh()
+    }
+    document.addEventListener('visibilitychange', resume)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', resume)
+    }
   }, [startedAt, cadence, overdueAt])
 }
 
