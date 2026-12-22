@@ -115,7 +115,7 @@ and CLI process checks for now. They exercise distinct contracts outside the cri
 
 - [DASH-60 review guidance](../work/archived/DASH-60-test-cost-guidance.md) — ask which specific regression each new variation
   detects and how often a shared fixture runs.
-- [DASH-61 browser reporting](../work/active/DASH-61-browser-cost-report.md) — show all three runs alongside elapsed stage time.
+- [DASH-61 browser reporting](../work/archived/DASH-61-browser-cost-report.md) — show all three runs alongside elapsed stage time.
 
 For cleanup, save the stage ledger and native reports before editing. Compare repeated
 equivalent runs with the same worker count, browser mode and enabled integrations.
@@ -131,3 +131,10 @@ can add another place to maintain discovery, setup, cleanup and failure reportin
 paths. [DASH-60](../work/archived/DASH-60-test-cost-guidance.md) covers review of new ones.
 The three browser runs above describe the baseline. Reporting should follow the work
 through consolidation without requiring three invocations.
+
+### 2026-12-22 — Browser time accounting
+
+[DASH-61](../work/archived/DASH-61-browser-cost-report.md) keeps installed results
+separate from the dashboard test-count series. Subtract only measured sequential
+Playwright process durations from browser stage elapsed time. If runs overlap after
+consolidation, revisit that calculation before comparing residuals.

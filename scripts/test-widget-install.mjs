@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { copyFile, mkdir, mkdtempDisposable, readFile, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { timeBrowserSuite } from './browser-cost.mjs'
 import { pack, version } from './published/fixtures.mjs'
 
 await using project = await mkdtempDisposable(join(tmpdir(), 'widget-install-'))
@@ -59,20 +60,28 @@ const testing = join(directory, 'testing')
 for (const file of ['queue.spec.mjs', 'queue.mjs'])
   await copyFile(join(testing, file), join(cwd, file))
 await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
-function run(spec, env) {
-  execFileSync(
-    process.execPath,
-    [
-      resolve('node_modules/@playwright/test/cli.js'),
-      'test',
-      spec,
-      '--workers=1',
-      '--timeout=12000',
-    ],
-    { cwd, stdio: 'inherit', env: { ...env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
-  )
+const directoryForReports = process.env.CHECK_RESULTS_DIR
+function run(name, spec, env) {
+  return timeBrowserSuite(directoryForReports, name, () => {
+    if (directoryForReports)
+      env = { ...env, PLAYWRIGHT_JUNIT_OUTPUT_FILE: resolve(directoryForReports, `${name}.xml`) }
+
+    execFileSync(
+      process.execPath,
+      [
+        resolve('node_modules/@playwright/test/cli.js'),
+        'test',
+        spec,
+        ...(directoryForReports ? ['--reporter=line,junit'] : []),
+        '--workers=1',
+        '--timeout=12000',
+      ],
+      { cwd, stdio: 'inherit', env: { ...env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
+    )
+    return { exitCode: 0 }
+  })
 }
 
 // Only the release scenarios need OpenSSL to exercise real upstream TLS.
-run('queue.spec.mjs', { ...process.env, PATH: cwd })
-run('contracts.spec.mjs', process.env)
+await run('starter', 'queue.spec.mjs', { ...process.env, PATH: cwd })
+await run('contracts', 'contracts.spec.mjs', process.env)

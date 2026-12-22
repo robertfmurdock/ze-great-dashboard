@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, test } from 'vitest'
 
+import { browserCost, omitInstalledSuites } from './browser-cost.mjs'
 import { checkEvidencePaths, playwrightEvidenceOptions } from './check-evidence.mjs'
 
 const runnerUrl = new URL('./check-runner.mjs', import.meta.url).href
@@ -404,3 +405,62 @@ async function waitForFixtureStart({ child, done }, started) {
     await new Promise((resolve) => setTimeout(resolve, 10))
   }
 }
+
+describe('browser cost', () => {
+  test(
+    'distinguishes focused omissions from missing main results',
+    mint({
+      setup: async ({ scope }) => {
+        const directory = await evidenceFixture(scope)
+        await omitInstalledSuites(directory)
+        return directory
+      },
+      exercise: (directory) => browserCost(directory, 100),
+      verify: (result) => {
+        assert.deepEqual(result.suites, [
+          { name: 'starter', status: 'omitted' },
+          { name: 'contracts', status: 'omitted' },
+          { name: 'main', status: 'incomplete' },
+        ])
+      },
+    }),
+  )
+
+  test(
+    'keeps failed child evidence and exposes a missing report without publishing test output',
+    mint({
+      setup: async ({ scope }) => {
+        const reportDirectory = await evidenceFixture(scope)
+        const command = nodeCommand(`
+          import { writeFileSync } from 'node:fs'
+          const save = (name, data) => writeFileSync(${JSON.stringify(reportDirectory)} + '/' + name, data)
+          save('starter.json', '{"durationMs":2,"passed":true}')
+          save('contracts.json', '{"durationMs":3,"passed":false}')
+          save('contracts.xml', '<testsuites tests="2"><testsuite><testcase><failure>private</failure></testcase><testcase><skipped/></testcase></testsuite></testsuites>')
+          process.exit(7)
+        `)
+        return { reportDirectory, stages: [{ id: 'browser', command }] }
+      },
+      exercise: ({ stages, reportDirectory }) => run(stages, { reportDirectory }),
+      verify: (result, { reportDirectory }) => {
+        assert.equal(result.code, 1)
+        const json = readFileSync(join(reportDirectory, 'summary.json'), 'utf8')
+        const markdown = readFileSync(join(reportDirectory, 'summary.md'), 'utf8')
+        const [browser] = JSON.parse(json).stages
+        assert.deepEqual(browser.suites, [
+          { name: 'starter', status: 'incomplete', durationMs: 2 },
+          {
+            name: 'contracts',
+            status: 'failed',
+            durationMs: 3,
+            counts: { total: 2, passed: 0, failed: 1, skipped: 1 },
+          },
+          { name: 'main', status: 'incomplete' },
+        ])
+        assert.equal(browser.unattributedMs, browser.durationMs - 5)
+        assert.match(markdown, /starter \| incomplete/)
+        assert.doesNotMatch(json + markdown, /private/)
+      },
+    }),
+  )
+})

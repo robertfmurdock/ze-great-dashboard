@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { browserCost, browserCostMarkdown } from './browser-cost.mjs'
 import { checkEvidence } from './check-evidence.mjs'
 
 const signals = { SIGINT: 130, SIGTERM: 143 }
@@ -213,6 +214,8 @@ async function writeEvidenceLedger(stages, state, startedAt, reportDirectory, in
       ...(result.reason === undefined ? {} : { reason: result.reason }),
     }
   })
+  const browser = results.find((stage) => stage.id === 'browser' && stage.durationMs !== undefined)
+  if (browser) Object.assign(browser, await browserCost(reportDirectory, browser.durationMs))
   const summary = {
     version: 1,
     totalDurationMs,
@@ -238,6 +241,7 @@ async function writeEvidenceLedger(stages, state, startedAt, reportDirectory, in
         '',
         `Total: ${formatDuration(totalDurationMs)}${interruptedBy ? ` (interrupted by ${interruptedBy})` : ''}`,
         '',
+        ...(browser ? browserCostMarkdown(browser, formatDuration) : []),
         `Native test results: [Vitest](${checkEvidence.vitestJUnit}), [Playwright](${checkEvidence.playwrightJUnit}).`,
         `Playwright failure attachments, when produced, are in [${checkEvidence.playwrightArtifacts}/](${checkEvidence.playwrightArtifacts}/).`,
         '',

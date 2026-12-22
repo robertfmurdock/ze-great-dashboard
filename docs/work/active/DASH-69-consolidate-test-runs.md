@@ -55,7 +55,7 @@ checks where the tested artifact differs. No deployment or publication required.
    existing runner facilities. If isolation requires separate processes, share the
    common orchestration and retain only the distinct setup each needs.
 3. Apply the same review to Vitest and focused versus full paths. Retire redundant
-   wiring, update the command map and reconcile [DASH-61](DASH-61-browser-cost-report.md)
+   wiring, update the command map and reconcile [DASH-61](../archived/DASH-61-browser-cost-report.md)
    reporting with the resulting workload. Avoid adding a new runner abstraction.
 
 ## Execution log

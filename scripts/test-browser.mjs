@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
 import { requestAuth0Tokens } from './auth0-functional-provider.mjs'
+import { omitInstalledSuites, timeBrowserSuite } from './browser-cost.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
 import { fixtureSpki } from './incident-fixture.mjs'
@@ -95,6 +96,7 @@ let composeAttempted = false
 let dashboardFixture
 
 try {
+  if (!runInstalledExample) await omitInstalledSuites(checkResultsDirectory)
   let testEnvironment = process.env
 
   // Ordinary developer and PR checks retain the existing browser suite. Trusted main resolves
@@ -174,9 +176,11 @@ try {
 
   if (exitCode === 0 && !interruptedBy) {
     exitCode = (
-      await run(process.execPath, [playwrightCli, 'test', ...playwrightArguments], {
-        env: browserTestEnvironment(testEnvironment),
-      })
+      await timeBrowserSuite(checkResultsDirectory, 'main', () =>
+        run(process.execPath, [playwrightCli, 'test', ...playwrightArguments], {
+          env: browserTestEnvironment(testEnvironment),
+        }),
+      )
     ).exitCode
   }
 } catch (error) {
