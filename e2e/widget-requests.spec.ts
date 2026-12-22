@@ -3,7 +3,8 @@ import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Page, test } from '@playwright/test'
 import { build } from 'vite'
-import { marker, observeEvaluation, probeModule } from './widget-probe'
+import { stubDashboard } from './client-support'
+import { marker, observeEvaluation, observeScriptRefusals, probeModule } from './widget-probe'
 
 test.use({
   baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
@@ -53,11 +54,15 @@ const policyUrl = `${url}.txt`
 type Protocol =
   { mode: 'request'; integrity?: string } | { mode: 'push'; integrity?: never; connect?: string[] }
 
-async function packagedSession(page: Page, source: string, protocol: Protocol) {
+async function serveModule(page: Page, source: string) {
   await page.route(url, (route) =>
     route.fulfill({ headers: cors, contentType: 'text/javascript', body: source }),
   )
   await page.route(policyUrl, (route) => route.fulfill({ headers: cors, body: policy }))
+}
+
+async function packagedSession(page: Page, source: string, protocol: Protocol) {
+  await serveModule(page, source)
   await page.goto('/api/client')
   await page.setContent('<iframe sandbox="allow-scripts"></iframe>')
   browserSession ??= bundleSession()
@@ -329,20 +334,26 @@ test.describe('private request session with packaged frame', () => {
   test('transport rejection keeps private failure details out of the frame', ({ page }) =>
     mint({
       setup: async () => {
-        await page.route('**/exchange', (route) =>
-          route.fulfill({ body: 'private failure diagnostics' }),
-        )
-        return requestSession(
-          page,
-          `export async function render({container,request}) {
+        const calls: string[] = []
+        await page.route('**/exchange', (route) => {
+          calls.push(route.request().postData() ?? '')
+          return route.fulfill({ body: 'private failure diagnostics' })
+        })
+        return {
+          calls,
+          ...(await requestSession(
+            page,
+            `export async function render({container,request}) {
         try { container.textContent=await request('{}') }
         catch(error) { container.textContent=error.message }
       }`,
-        )
+          )),
+        }
       },
       exercise: ({ mount }) => mount(),
-      verify: async (_, { frame }) => {
+      verify: async (_, { frame, calls }) => {
         await expect(frame.locator('main')).toHaveText('Request failed')
+        expect(calls).toEqual(['{}'])
       },
     }))
 
@@ -400,19 +411,25 @@ test.describe('private request session with packaged frame', () => {
             attempts.push(route.request().url())
             return route.fulfill({ headers: cors, contentType: 'text/javascript', body: 'void 0' })
           })
-          return { ...(await requestSession(page, code)), attempts }
+          return {
+            ...(await requestSession(page, code)),
+            attempts,
+            blocked: await observeScriptRefusals(page),
+          }
         },
         exercise: ({ mount }) => mount(),
-        verify: async (_, { attempts }) => {
+        verify: async (_, { attempts, blocked }) => {
           await expect(page.getByRole('status')).toHaveText(failure)
+          await expect.poll(() => blocked).toContain('https://widgets.example.org/unlisted.mjs')
           expect(attempts).toEqual([])
         },
       }))
 
   test('the import map nonce cannot run inline widget scripts', ({ page }) =>
     mint({
-      setup: () =>
-        requestSession(
+      setup: async () => ({
+        blocked: await observeScriptRefusals(page),
+        ...(await requestSession(
           page,
           `export function render({container}){
         container.textContent='Blocked'
@@ -421,10 +438,13 @@ test.describe('private request session with packaged frame', () => {
         script.textContent="document.querySelector('main').textContent='Executed'"
         document.head.append(script)
       }`,
-        ),
+        )),
+      }),
       exercise: ({ mount }) => mount(),
-      verify: async (_, { frame }) => {
+      verify: async (_, { frame, blocked }) => {
+        await expect(page.getByRole('status')).toHaveText('ready')
         await expect(frame.getByRole('main')).toHaveText('Blocked')
+        await expect.poll(() => blocked).toContain('inline')
       },
     }))
 
@@ -455,6 +475,54 @@ test.describe('private request session with packaged frame', () => {
     }))
 })
 
+test('a body naming orders keeps the checkout route and binding', ({ page }) =>
+  mint({
+    setup: async () => {
+      const body = JSON.stringify({ panel: 'orders' })
+      const code = `export async function render({container, request}) {
+          container.textContent = await request('${body}')
+        }`
+      const manifest = JSON.stringify({
+        widget: {
+          url,
+          integrity: digest(code),
+          security_policy: { url: policyUrl, integrity: digest(policy) },
+        },
+        disclosure: 'full-json',
+      })
+      const binding = {
+        integrity: digest(manifest),
+        endpoint: 'https://api.example.org/graphql',
+        resource: 'checkout-feed',
+      }
+      const checkout = {
+        id: 'checkout',
+        type: 'widget-request',
+        request_widget: { ...binding, manifest },
+      }
+      await stubDashboard(page, { panels: [checkout] }, 'requests', undefined, true)
+      await serveModule(page, code)
+      const calls: unknown[] = []
+      await page.route('**/api/widget/**', (route) => {
+        const request = route.request()
+        calls.push({
+          method: request.method(),
+          path: new URL(request.url()).pathname,
+          payload: request.postDataJSON(),
+        })
+        return route.fulfill({ json: { state: 'received', result: 'Delivered' } })
+      })
+      return { binding, body, calls }
+    },
+    exercise: () => page.goto('/boards/requests'),
+    verify: async (_, { binding, body, calls }) => {
+      await expect(page.frameLocator('iframe').getByRole('main')).toHaveText('Delivered')
+      expect(calls).toEqual([
+        { method: 'POST', path: '/api/widget/requests/checkout', payload: { ...binding, body } },
+      ])
+    },
+  }))
+
 async function showcase(page: Page) {
   for (const file of ['incidents.mjs', 'incidents.txt']) {
     await page.route(`https://widgets.example.org/${file}`, (route) =>
@@ -478,41 +546,6 @@ test.describe('packaged incident service', () => {
       verify: async (_, { orders }) => {
         await expect(orders.getByRole('status')).toHaveText('⚠ Incidents unavailable')
         await expect(page.locator('#panel-orders')).toContainText('⚠ Request failed')
-      },
-    }))
-  test('an attempted panel override stays on the initiating route', ({ page }) =>
-    mint({
-      setup: async () => {
-        const code = `export async function render({container,request}){
-       try { await request(JSON.stringify({panel:'orders'}));container.textContent='Accepted' }
-       catch { container.textContent='Denied' }
-      }`
-        await page.route('**/api/boards/requests', async (route) => {
-          const board = await (await route.fetch()).json()
-          const [checkout] = board.panels
-          const binding = checkout.request_widget
-          const manifest = JSON.parse(binding.manifest)
-          manifest.widget.integrity = digest(code)
-          binding.manifest = JSON.stringify(manifest)
-          binding.integrity = digest(binding.manifest)
-          await route.fulfill({ json: { panels: [checkout] } })
-        })
-        await page.route(url, (route) =>
-          route.fulfill({ headers: cors, contentType: 'text/javascript', body: code }),
-        )
-        await page.route('https://widgets.example.org/incidents.txt', (route) =>
-          route.fulfill({ headers: cors, path: 'examples/widgets/incidents.txt' }),
-        )
-        const paths: string[] = []
-        page.on('request', (r) => {
-          if (r.url().includes('/api/widget/')) paths.push(new URL(r.url()).pathname)
-        })
-        return { paths }
-      },
-      exercise: () => page.goto('/boards/requests'),
-      verify: async (_, { paths }) => {
-        await expect(page.frameLocator('iframe').locator('main')).toHaveText('Denied')
-        expect(paths).toEqual(['/api/widget/requests/checkout'])
       },
     }))
   test('a lost exchange discloses the failure alongside the previous response age', ({ page }) =>

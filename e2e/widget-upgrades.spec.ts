@@ -82,47 +82,57 @@ test.describe('pinned packages', () => {
       setup: async () => {
         const first = await warm(page)
         writeFileSync(file('modules-mode'), 'redirect')
-        return first
+        return { first, evaluations: watchForTampering(page) }
       },
       exercise: () => openBoard(page, 'second'),
-      verify: async (_, first) => {
+      verify: async (_, { first, evaluations }) => {
         await expect(
           page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
         ).toBeVisible()
         const next = transfers().slice(first.length)
         expect(next).toContainEqual(expect.objectContaining({ name: 'runtime', status: 302 }))
-        expect(next.map((t) => t.name)).toContain('alternate')
+        expect(next).toContainEqual(expect.objectContaining({ name: 'alternate', status: 200 }))
+        expect(evaluations).toEqual([])
       },
     }))
   test('a revalidated runtime must still match the new manifest', ({ page }) =>
     mint({
-      setup: () => warm(page),
+      setup: async () => {
+        const first = await warm(page)
+        const exchanges: string[] = []
+        page.on('request', (request) => {
+          if (request.url().includes('/api/widget/')) exchanges.push(request.url())
+        })
+        return { first, exchanges }
+      },
       exercise: () => openBoard(page, 'mismatch'),
-      verify: async (_, first) => {
+      verify: async (_, { first, exchanges }) => {
         await expect(
           page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
         ).toBeVisible()
+        expect(exchanges).toEqual([])
         expect(transfers().slice(first.length)).toContainEqual(
           expect.objectContaining({ name: 'runtime', status: 304, bytes: 0 }),
         )
       },
     }))
-  for (const [mode, reason] of [
-    ['runtime', 'Widget module unavailable'],
-    ['policy', 'Widget policy download failed'],
-    ['tamper', 'Widget module unavailable'],
+  for (const [mode, reason, transfer] of [
+    ['runtime', 'Widget module unavailable', { name: 'runtime', status: 404 }],
+    ['policy', 'Widget policy download failed', { name: 'policy', status: 404 }],
+    ['tamper', 'Widget module unavailable', { name: 'runtime', status: 200, substituted: true }],
   ] as const)
     test(`warm cache rejects ${mode}`, ({ page }) =>
       mint({
         setup: async () => {
-          await warm(page)
+          const first = await warm(page)
           writeFileSync(file('modules-mode'), mode)
-          await watchForTampering(page)
+          return { first, evaluations: watchForTampering(page) }
         },
         exercise: () => openBoard(page, 'second'),
-        verify: async () => {
+        verify: async (_, { first, evaluations }) => {
           await expect(page.getByRole('alert').filter({ hasText: reason })).toBeVisible()
-          expect(await page.title()).not.toBe('tampered')
+          expect(transfers().slice(first.length)).toContainEqual(expect.objectContaining(transfer))
+          expect(evaluations).toEqual([])
         },
       }))
 })
@@ -243,17 +253,17 @@ test.describe('deferred history', () => {
     test(`${mode} leaves the summary and reports unavailable`, ({ page }) =>
       mint({
         setup: async () => {
-          await watchForTampering(page)
+          const evaluations = watchForTampering(page)
           await warmChart(page)
           const frame = await summary(page, id)
           writeFileSync(file('modules-mode'), mode)
-          return { frame, start: transfers().length }
+          return { frame, evaluations, start: transfers().length }
         },
         exercise: ({ frame }) => frame.getByRole('button', { name: 'Open chart' }).click(),
-        verify: async (_, { frame, start }) => {
+        verify: async (_, { frame, start, evaluations }) => {
           await expect(frame.getByText('⚠ Chart unavailable')).toBeVisible()
           await expect(frame.getByText(/2026-12-18 · 2 incidents/)).toBeVisible()
-          expect(await page.title()).not.toBe('tampered')
+          expect(evaluations).toEqual([])
           expect(
             transfers()
               .slice(start)

@@ -19,7 +19,7 @@ alone cannot establish order.
 ## Feature flow
 
 [Summary](../../../examples/widgets/history/summary.js#L17) fills the snapshot. [Cases
-112–115](../../../e2e/widget-upgrades.spec.ts#L136) observe eager, deferred, reopened and
+112–115](../../../e2e/widget-upgrades.spec.ts#L146) observe eager, deferred, reopened and
 upgraded charts.
 
 ## Evidence

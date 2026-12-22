@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
 import { expect, type Locator, type Page } from '@playwright/test'
+import { observeScriptRefusals } from './widget-probe'
 import { expectWidgetSpace, sizeWidget } from './widget-space'
 import {
   file,
@@ -54,25 +55,41 @@ test.describe('pinned imports', () => {
         ])
       },
     }))
-  for (const [id, mode, reason] of [
-    ['names', 'replace-jsx', 'substituted bytes at a mapped subpath'],
-    ['unlisted', '', 'unlisted query'],
-    ['variants', 'substitute', 'substituted bytes at a listed query'],
+  for (const [id, mode, reason, target] of [
+    ['names', 'replace-jsx', 'substituted bytes at a mapped subpath', '/jsx.js'],
+    ['variants', 'substitute', 'substituted bytes at a listed query', '/variant.js?k=b&k=a%2Fb'],
   ] as const)
     test(`blocks ${reason} before execution`, ({ page }) =>
       mint({
         setup: async () => {
           writeFileSync(file('pages-mode'), mode)
-          await watchForTampering(page)
+          return watchForTampering(page)
         },
         exercise: () => openBoard(page, id),
-        verify: async () => {
+        verify: async (_, evaluations) => {
           await expect(
             page.getByRole('alert').filter({ hasText: 'Widget module unavailable' }),
           ).toBeVisible()
-          expect(await page.title()).not.toBe('tampered')
+          expect(transfers()).toContainEqual(
+            expect.objectContaining({ target, status: 200, substituted: true }),
+          )
+          expect(evaluations).toEqual([])
         },
       }))
+  test('blocks unlisted query before contact', ({ page }) =>
+    mint({
+      setup: async () => ({
+        blocked: await observeScriptRefusals(page),
+        evaluations: watchForTampering(page),
+      }),
+      exercise: () => openBoard(page, 'unlisted'),
+      verify: async (_, { blocked, evaluations }) => {
+        await expect(page.getByRole('alert')).toContainText('Widget module unavailable')
+        await expect.poll(() => blocked).toEqual([expect.stringMatching(/\/variant\.js\?k=other$/)])
+        expect(transfers().map((t) => t.target)).toEqual(['/policy-query.txt', '/entry.js?build=2'])
+        expect(evaluations).toEqual([])
+      },
+    }))
 })
 
 test.describe('publisher pages', () => {
@@ -81,21 +98,25 @@ test.describe('publisher pages', () => {
   test.beforeEach(() => {
     writeFileSync(file('history-responses'), '')
   })
-  test('missing bearer lets the page explain denied history', ({ page, baseURL }) =>
+  test('approved page and host disclose a refused exchange without a bearer', ({ page, baseURL }) =>
     mint({
       setup: async () => {
+        const config = page.waitForResponse('**/api/boards/v1')
         await page.goto(new URL('/boards/v1', baseURL?.replace('preview.', 'avatars.')).href)
         await show(page).waitFor()
-        return { reply: page.waitForResponse('**/api/widget/v1/page') }
+        const board = await (await config).json()
+        const approval = board.panels.find((p: { id: string }) => p.id === 'page').request_widget
+          .pageApproved
+        return { approval, reply: page.waitForResponse('**/api/widget/v1/page') }
       },
       exercise: () => show(page).click(),
       verify: async (_, context) => {
+        expect(context.approval).toBe(true)
         expect((await context.reply).status()).toBe(403)
         await expect(history(page).getByRole('status')).toHaveText('⚠ History unavailable')
         const panel = page.locator('#panel-page')
         await expect(panel).toContainText('⚠ Request failed')
         await expect(panel).not.toContainText('No response yet')
-        expect(readFileSync(file('history-responses'), 'utf8')).toBe('')
       },
     }))
   test('history recovers in the same page after upstream rejection', ({ page }) =>

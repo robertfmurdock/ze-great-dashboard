@@ -105,8 +105,8 @@ a small initial batch. Reassess the remaining order after the frame pilot.
 2. [DASH-79](../work/archived/DASH-79-widget-duplicate-launches.md) — Consolidate existing positives. Four candidate registrations and up to four board starts, including one unnecessary setup navigation in 90. Case 37 already starts no board.
 3. [DASH-80](../work/archived/DASH-80-widget-session-boundary.md) — Pilot a push session without the dashboard. Preserve the real browser and the separate request protocol.
 4. [DASH-82](../work/archived/DASH-82-security-response-order.md) — Reproduce overlapping Security replies before considering a product change.
-5. [DASH-84](../work/active/DASH-84-widget-exchange-evidence.md) — Separate routing evidence from authorization and contact.
-6. [DASH-88](../work/active/DASH-88-widget-browser-refusals.md) — Strengthen refusal controls where silence can pass for the wrong reason.
+5. [DASH-84](../work/archived/DASH-84-widget-exchange-evidence.md) — Separate routing evidence from authorization and contact.
+6. [DASH-88](../work/archived/DASH-88-widget-browser-refusals.md) — Strengthen refusal controls where silence can pass for the wrong reason.
 7. [DASH-85](../work/active/DASH-85-widget-lazy-evidence.md) — Check selection time and data reuse before combining history checks.
 8. [DASH-81](../work/active/DASH-81-widget-chart-setup.md) — Measure which late failures actually require cache warming.
 9. [DASH-89](../work/active/DASH-89-widget-disabled-client.md) — Move disabled client variations where browser coverage survives.
@@ -182,3 +182,21 @@ Access approved. A stale failure could display an error beside a current
 grant. Both cases failed on the previous component and passed once only
 the current opening could publish a result. The server's access decision
 and the authentication callback are unchanged.
+
+## What an empty log can prove
+
+[84](../work/archived/DASH-84-widget-exchange-evidence.md) separated the
+host's request from the server's decision. Changing a browser manifest
+also invalidated its grant, so a denial could tell us little about the
+body. The host now gets a successful stubbed reply while the test checks
+the entire outbound POST. At the server, two approved destinations make
+a wrong turn observable even when both return 200. Only the server spy
+can rule out an unauthenticated upstream attempt in the missing-bearer case.
+
+[88](../work/archived/DASH-88-widget-browser-refusals.md) applied the same
+principle to blocked scripts. A skipped append left the old screen unchanged
+and an early throw produced the expected error. Neither produced Chromium's
+violation for the intended script. The publisher log now distinguishes
+changed bytes from an ordinary 200. We also made the redirect substitute
+export the function its importer required, so a linking error cannot
+explain the missing evaluation marker. Both cards reuse existing launches.

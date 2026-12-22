@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test as base, type Page } from '@playwright/test'
 
+import { observeEvaluation } from './widget-probe'
+
 export const test = base.extend({
   ...(process.env.PW_UPGRADE_ENDPOINT
     ? { connectOptions: { wsEndpoint: process.env.PW_UPGRADE_ENDPOINT } }
@@ -29,11 +31,7 @@ export function transfers(log: string) {
     .map((line) => JSON.parse(line))
 }
 export function watchForTampering(page: Page) {
-  return page.addInitScript(() =>
-    window.addEventListener('message', (e) => {
-      if (e.data === 'tampered') document.title = 'tampered'
-    }),
-  )
+  return observeEvaluation(page, 'tampered')
 }
 export async function openBoard(page: Page, id: string) {
   await page.goto(`/boards/${id}`)

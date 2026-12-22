@@ -18,7 +18,7 @@ real cached response. Keep real origin, transfer and execution observations.
 
 ## Feature flow
 
-[Six failure cases](../../../e2e/widget-upgrades.spec.ts#L231) load a working chart and
+[Six failure cases](../../../e2e/widget-upgrades.spec.ts#L238) load a working chart and
 another board before expansion. [Publisher
 behavior](../../../scripts/widget-upgrades.mjs#L264) distinguishes redirects, changed
 content, missing files and conditional replies. Review the [original failure

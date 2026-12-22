@@ -563,18 +563,31 @@ describe('widget grant refusals', () => {
 
 describe('widget request admission', () => {
   test(
-    'direct viewer can send unrelated text verbatim with the approved credential',
+    'a viewer body naming another panel reaches the approved endpoint verbatim with its credential',
     mint({
       setup: () => {
         const f = fixture()
-        const body = '  { "service": "orders", "action": "change" }  '
-        return { ...server(f, undefined, { protectedBoard: true }), call: { ...f.call, body } }
+        const body = '  { "panel": "second", "service": "orders", "action": "change" }  '
+        const second = { ...f.grant, endpoint: 'https://other.example.org/graphql' }
+        const panels = f.boardConfig.boards.ops.panels
+        panels[1] = {
+          ...f.panel,
+          id: 'second',
+          request_widget: { ...f.panel.request_widget, endpoint: second.endpoint },
+        }
+        return {
+          ...server(f, undefined, { protectedBoard: true, grants: [f.grant, second] }),
+          call: { ...f.call, body },
+        }
       },
       exercise: ({ send, call }) => send(call, { authorization: 'Bearer viewer' }),
       verify: (response, { fetcher, call }) => {
         expect(response.status).toBe(200)
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+          call.endpoint,
+          expect.objectContaining({ body: call.body }),
+        )
         const init = fetcher.mock.calls[0]?.[1]
-        expect(init?.body).toBe(call.body)
         expect(new Headers(init?.headers).get('authorization')).toBe(`Bearer ${token}`)
       },
     }),

@@ -48,7 +48,7 @@ function fixtureRelease(origin, id) {
   const unlisted = id === 'unlisted'
   const first = publish('variant.js?k=b&k=a%2Fb', 'export default "static"')
   const second = publish('variant.js?k=a%2Fb&k=b', 'export default "deferred"')
-  publish('variant.js?k=other', 'parent.postMessage("tampered","*");export default "other"')
+  publish('variant.js?k=other', 'console.debug("tampered");export default "other"')
   const entry = publish(
     `entry.js?build=${unlisted ? 2 : 1}`,
     `
@@ -243,7 +243,7 @@ export function upgrades(directory) {
       res
         .writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'text/javascript' })
         .end(
-          'parent.postMessage("tampered","*");export const version="changed";export function chart(){return "changed"}',
+          'console.debug("tampered");export const version="changed";export function render(){};export function chart(){return "changed"}',
         )
       return true
     }
@@ -276,7 +276,7 @@ export function upgrades(directory) {
       fault === 'trace' && file.traced
         ? file.traced
         : tamper
-          ? `${file.body};parent.postMessage("tampered","*")`
+          ? `${file.body}\n;console.debug("tampered")`
           : file.body
     const body = status === 200 ? content : ''
     const before = res.socket.bytesWritten
@@ -301,6 +301,7 @@ export function upgrades(directory) {
         name,
         status,
         target: req.url,
+        substituted: status === 200 && body !== file.body,
         privateHeaders: ['cookie', 'authorization', 'referer'].filter((key) => key in req.headers),
         bytes: Buffer.byteLength(body),
         total: socket.bytesWritten - before,
