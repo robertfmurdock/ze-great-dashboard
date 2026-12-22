@@ -530,7 +530,7 @@ and Vitest (7.4s) already overlapped the browser path. Preparation was
 
 1. [DASH-105](../work/archived/DASH-105-browser-overlap.md) measures overlapping intervals once.
 2. [DASH-106](../work/archived/DASH-106-browser-preparation.md) joins Auth0 and Compose before their consumers.
-3. [DASH-107](../work/active/DASH-107-browser-budget.md) tests sharing six workers across the existing runs.
+3. [DASH-107](../work/archived/DASH-107-browser-budget.md) tests sharing six workers across the existing runs.
 4. [DASH-108](../work/active/DASH-108-remaining-preparation.md) checks what still delays completion.
 
 The dashboard needs the Compose network and authentication decision.
@@ -544,3 +544,27 @@ The unchanged serial schedule at ed7aff4 ran the same 22 installed and
 19.4s installed and 38.1s main. Even published checks changed from 22.0s
 to 33.4s. Compare overlapping intervals directly as well as repeating the
 gate. Subtracting two gate totals alone confounds scheduling with load.
+
+### Sharing six workers
+
+The first Auth0 and Compose join overlapped 3.6s. A rejected authentication
+attempt waited for Compose and cleaned up without starting tests. We then
+alternated serial and concurrent suites with that same preparation.
+Playwright's default on this machine is six workers. Serial uses one then
+six. Concurrent uses one plus five. All six checks matched the baseline's
+22 installed and 222 main identities, with no skips or failures.
+
+| Schedule   | Installed |  Main | Overlap including preparation | Full gate |
+| ---------- | --------: | ----: | ----------------------------: | --------: |
+| Serial     |     12.4s | 30.2s |                          3.6s |     56.6s |
+| Concurrent |     22.9s | 46.3s |                         34.7s |     59.1s |
+| Serial     |     22.9s | 34.9s |                          3.4s |     72.9s |
+| Concurrent |     25.2s | 46.5s |                         37.2s |     56.7s |
+| Serial     |     11.6s | 24.0s |                          3.3s |     46.7s |
+| Concurrent |     16.4s | 29.0s |                         24.5s |     37.2s |
+
+Keep the local overlap. Two pairs improved by 16.2s and 9.5s. The first
+regressed 2.5s as even the preceding package build rose from 2.2s to
+3.9s. Load varied considerably. This demonstrates a sub-40s run without
+establishing a reliable ceiling. On the last pair the individual browser
+suites both took longer. Summing their times would reverse the conclusion.

@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
+import { cpus } from 'node:os'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
@@ -43,7 +44,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
   })
 }
 
-function run(command, args, { captureOutput = false, env = process.env } = {}) {
+function run(command, args, { captureOutput = false, env = process.env, drain = false } = {}) {
   return new Promise((resolveRun, rejectRun) => {
     const child = spawn(command, args, {
       cwd: root,
@@ -51,7 +52,7 @@ function run(command, args, { captureOutput = false, env = process.env } = {}) {
       stdio: captureOutput ? ['ignore', 'pipe', 'inherit'] : 'inherit',
     })
     let output = ''
-    activeChild = child
+    if (!drain) activeChild = child
     if (captureOutput) {
       child.stdout.on('data', (chunk) => {
         output += chunk
@@ -170,15 +171,22 @@ try {
     if (exitCode === 0 && !interruptedBy && useDocker) exitCode = (await startBrowsers()).exitCode
   }
 
-  if (exitCode === 0 && !interruptedBy && runInstalledSuite) {
-    exitCode = (
+  // Match Playwright's default local budget, including the installed worker.
+  const workers = Math.floor(cpus().length / 2)
+  const overlap =
+    noBuild && checkResultsDirectory && !process.env.CI && runInstalledSuite && workers >= 2
+
+  async function installed() {
+    return (
       await run(process.execPath, ['scripts/test-widget-install.mjs'], {
         env: browserTestEnvironment(testEnvironment),
+        // Let the synchronous wrapper reap its nested Playwright process before cleanup.
+        drain: overlap,
       })
     ).exitCode
   }
 
-  if (exitCode === 0 && !interruptedBy) {
+  async function main() {
     await timeBrowserStep(checkResultsDirectory, 'dashboard', async () => {
       dashboardFixture = await startBrowserFixture({
         auth0: Boolean(auth0Bootstrap),
@@ -187,7 +195,8 @@ try {
         signal: interruption.signal,
       })
     })
-    testEnvironment = {
+    if (interruptedBy) return 1
+    const environment = {
       ...testEnvironment,
       FIXTURE_SPKI: fixtureSpki,
       PW_TEST_DIRECTORY: dashboardFixture.directory,
@@ -200,16 +209,26 @@ try {
       PW_AUTH0_BROWSER_ORIGIN: dashboardFixture.auth0Origin,
       PW_AUTH0_OIDC_BOOTSTRAP: auth0Bootstrap,
     }
-  }
-
-  if (exitCode === 0 && !interruptedBy) {
-    exitCode = (
+    const args = overlap
+      ? [...playwrightArguments, `--workers=${workers - 1}`]
+      : playwrightArguments
+    return (
       await timeBrowserStep(checkResultsDirectory, 'main', () =>
-        run(process.execPath, [playwrightCli, 'test', ...playwrightArguments], {
-          env: browserTestEnvironment(testEnvironment),
+        run(process.execPath, [playwrightCli, 'test', ...args], {
+          env: browserTestEnvironment(environment),
         }),
       )
     ).exitCode
+  }
+
+  if (exitCode === 0 && !interruptedBy) {
+    if (overlap) {
+      const [consumerCode, mainCode] = await joinSteps(installed(), main())
+      exitCode = consumerCode || mainCode
+    } else {
+      if (runInstalledSuite) exitCode = await installed()
+      if (exitCode === 0 && !interruptedBy) exitCode = await main()
+    }
   }
 } catch (error) {
   console.error(error)

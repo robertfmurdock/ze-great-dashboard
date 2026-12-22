@@ -55,11 +55,16 @@ be reproduced, record the missing condition and the closest representative evide
   location. `npm run test:published` prepares that fixture, and its `no-build` variant
   reuses the gate build. `npm run test:installed -- ./package.tgz 1.2.3` checks a
   supplied AWS package in a fresh consumer directory.
-- Full browser runs first [install client and tools offline](../scripts/test-widget-install.mjs)
+- Full browser runs [install client and tools offline](../scripts/test-widget-install.mjs)
   outside the checkout. One Playwright worker runs the packaged queue example and
   contract specs with PATH restricted to that directory. Only the contract fixture's
   OpenSSL subprocess restores PATH to generate certificates. The main run uses the
   [dashboard configuration](../playwright.config.ts) and its own hosted fixtures.
+  In the local full check, the two suites share Playwright's default worker
+  budget (half the logical CPUs, rounded down). With at least two workers,
+  the installed suite gets one and the main suite gets the rest. Smaller
+  machines, CI and standalone browser commands run the suites sequentially.
+  If interrupted, cleanup can wait for the installed process to finish.
   Passing Playwright arguments such as `npm run test:browser -- client-startup`
   skips installation and forwards the arguments to that same main run.
 - Browser checks use a Docker-hosted Playwright browser by default. A contributor with a
@@ -116,10 +121,11 @@ public availability.
 ## Reports
 
 The check runner writes stage results and available runner reports under `check-results/`.
-The browser stage measures two sequential processes. Use `installed.xml` for both
+The browser stage measures preparation and both test processes. Use `installed.xml` for both
 installed specs and `playwright.xml` for the main suite. The dashboard count includes
-only `vitest.xml` and `playwright.xml`. Browser stage time outside the two Playwright processes remains
-unattributed.
+only `vitest.xml` and `playwright.xml`. The report counts overlapping intervals
+once when calculating unattributed time. Overlap shows simultaneous work.
+Compare elapsed times at the same worker budget to estimate actual savings.
 CI publishes the Markdown stage summary and uploads that directory as `check-evidence`.
 It also generates a bounded `test-summary.json` and uploads it separately as `ci-evidence`
 for the dashboard's test-count reader. Use the stage results and raw runner reports to
