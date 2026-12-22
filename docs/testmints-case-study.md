@@ -16,6 +16,10 @@ run.
 Setup accounted for 48% of the recorded phase time. Sorting by setup put
 this little chart first.
 
+The chart led us to a wait we could skip in the test. Later, a long
+verification phase led us to [a clock that kept ticking on the
+wallboard](#why-was-a-finished-build-still-animating).
+
 ## Our first guess was expensive screenshots
 
 The test wrote a 1920 × 1080 screenshot before resizing and a phone screenshot
@@ -240,21 +244,86 @@ Now when we find duplicated setup we ask when each caller needs it.
 
 ## Why was a finished build still animating?
 
-A browser test of ten running pipelines spent 2.2 seconds checking the
-result. We counted React commits during a focused repeat and saw 149
-while the browser drew 65 frames. On a board full of motion, how many
-of those updates did we need?
+Those four noisy runs were good for one more question. When the whole
+suite slowed down, which tests got disproportionately slower?
 
-We gave the same ten panels finished builds. Then we left the page
-alone and counted for one second. **152 commits.** We repeated it. 152
-again. We took the start timestamps out of the finished readings. Zero.
+We divided each test's time by the median for its suite in that run.
+Four of the [seven leads](logs/browser-test-audit.md#screening-the-four-loaded-runs)
+came from the same file. One [browser test](../e2e/running-animations.spec.ts#L138)
+put ten running builds on a wallboard. It checked that the animations fit
+their panels, the status stayed readable and the ground actually moved
+under a little airplane. Across the four runs it took 3.0 to 5.4 times
+as long as the median test.
 
-The dashboard knew when each run started. That was enough to keep a
-progress clock ticking every 20 milliseconds. Even turning the animation
-off left the clock running.
+### What was happening during verification?
 
-Stopping it exposed something else. The “Last update” label had depended
-on those renders to keep time. We gave age labels their own wake-up at
-the minute when the text changes. The [finished board](logs/browser-test-audit.md#one-second-without-test-actions)
-then recorded zero commits in both one-second samples. We kept the
-browser test that led us there. The improvement runs on the wallboard.
+Playwright told us which test to open. We pulled the Testmints phase
+timings from the next recording we had for it.
+
+| Phase    | What the test did                              |    Time |
+| -------- | ---------------------------------------------- | ------: |
+| Setup    | Arrange the ten readings and size the viewport |    18ms |
+| Exercise | Navigate to the board                          |   508ms |
+| Verify   | Check visibility, geometry and motion          | 2,197ms |
+| Teardown | Finish the scenario                            |     0ms |
+
+**81% of the recorded time was in verification.** That included waiting
+for the fields to appear. It also included twelve animation frames spent
+watching the ground move. We could have started by trimming those waits.
+Instead we asked what the dashboard was doing while we watched.
+
+We added temporary counters. In one focused run we counted 65 browser
+frames and 149 React commits, the moments when React applies an update.
+A second test loaded the same board, made the same 57 requests and
+recorded 82 commits. It also finished sooner. We'd given the first board
+more time to do work.
+
+### Give both boards one second
+
+We kept the built dashboard and its real browser clock. Once all ten
+statuses appeared, we let eight frames pass. Then we left the page alone
+and counted commits for one second. We tried each condition twice.
+
+| What the ten panels showed                          | First sample | Second sample |
+| --------------------------------------------------- | -----------: | ------------: |
+| Running builds with animations                      |          142 |           163 |
+| Finished builds, all failed                         |      **152** |       **152** |
+| Running builds with animations switched off         |          150 |           150 |
+| The same failures with the start timestamps omitted |            0 |             0 |
+
+The airplane was gone. Its clock was still running.
+
+Our [adapters](../packages/server/src/adapters/run-precedence.ts#L20)
+preserve when a build started, even after it finishes. The
+[progress clock](../packages/client/src/running-timing.ts#L13) took a
+start time as its cue to wake up every 20ms. The panel already knew
+whether it had an animation to show. We used that same decision to
+tell the clock when to run.
+
+### The first fix broke “Last update”
+
+We wrote a [component test](../packages/client/test/PipelinePanel.test.tsx#L301)
+that starts two seconds before an age label should change. Advance one
+second. Has React committed an update while nothing visible changed?
+Advance one more. Does the label now say “Last update 1m ago”?
+
+The original code failed the first check. Switching off the progress
+clock passed the first and failed the second. **The label had been
+borrowing the animation's clock.** GitHub's check ages depended on
+those updates too.
+
+We gave [age labels](../packages/client/src/TimeAge.tsx#L72) their own
+wake-up at the next minute boundary for each timestamp. We also checked
+what happened when progress came back. A [run already halfway through](../packages/client/test/animation/running-timing.test.ts#L10)
+first appeared at 0%. Reading the time when rendering brought that first
+update to 50%.
+
+We repeated the [one-second experiment](logs/browser-test-audit.md#one-second-without-test-actions).
+The finished board recorded **zero commits in both samples**. So did the
+board with animations switched off. Active boards kept moving and their
+counts varied widely. We haven't shown that the browser suite runs faster.
+
+The chart at the beginning of this story needed a second reading. We
+could save the developer a second by advancing the test clock. This time
+we kept the browser test intact. The clock we needed to stop was running
+on the wallboard.
