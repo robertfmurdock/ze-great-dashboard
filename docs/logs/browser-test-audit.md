@@ -753,3 +753,50 @@ two package upgrade examples broke both assertions for two zero-byte
 304 responses. Removing it restored both upgrades and the neighboring
 history revalidation. The scope of routing matters even when the URL
 pattern matches nothing.
+
+## Local verification architecture review
+
+What would we run for a local commit if we started with the failures a
+release must catch? Treat the scripts, process boundaries and lifetimes
+as choices. Keep the complete gate and the evidence it owes developers.
+
+Start with [DASH-116](../work/active/DASH-116-verification-architecture.md).
+Draw the proposed flow from the evidence first. Have a second reviewer
+challenge it with failures the current gate catches. Compare both designs
+against the existing flow and name the code that could go away.
+
+At 0115acb the gate took 41.5s. The 2.1s package build preceded 39.4s
+of browser work. Published checks took 29.1s and container checks took
+14.1s concurrently. Within browser work, the 5.3s consumer setup and
+17.8s installed run fit inside the longer dashboard branch. A shorter
+install could save work without shortening the wait. These figures are
+one observation, not a forecast.
+
+### Candidate experiments
+
+| First question                                                                                    | What we know                                                                                                | What could change the order                                                                                        |
+| ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [DASH-117 · Which artifacts are identical?](../work/active/DASH-117-verification-packages.md)     | Three callers ask the same helper for client, AWS and tools archives. OIDC reads only the client.           | A common prerequisite could delay main Playwright more than it saves. Measure when each artifact is needed.        |
+| [DASH-118 · What needs a fresh environment?](../work/active/DASH-118-verification-environment.md) | Two image builds use different arguments. Docker can reuse layers. Authentication already overlaps Compose. | Move this first if fresh provisioning dominates the wait and a smaller owner can retain the same trust boundaries. |
+| [DASH-119 · Who owns a scenario's state?](../work/active/DASH-119-verification-fixtures.md)       | Shared publisher modes and logs constrain scheduling. The last two files often finish close together.       | Move this first if changing ownership can eliminate a launch or simplify the fixture itself.                       |
+
+These are alternatives. Run one experiment at a time and revisit the
+others after each result. Keep clean-runner timing on DASH-92 and the
+panel layout decision on DASH-98.
+
+### How to judge a pilot
+
+- Capture the workload before editing. Include nested runs, identities and
+  skips. For a moved check, demonstrate that its new owner catches the
+  original fault. Preserve standalone focused commands and failure reports.
+- Compare repeated local checks at the same worker ceiling and browser
+  mode. Alternate versions. Separate warm edits, cold starts and machine
+  load. Use isolated temporary inputs for cold trials. Keep user caches intact.
+- Measure elapsed time, duplicated work and lifecycle complexity separately.
+  Aim for repeatable checks below 40s, with 35s a stretch. Record regressions
+  and the cost of setup, invalidation, interruption and cleanup.
+- Prefer deletion. Keep a change only with equivalent evidence and a
+  repeatable local gain or a concrete simplification worth its costs.
+  Remove temporary probes and rejected pilots. Run `npm run check`
+  on the retained tree. Record the decision here and update the case
+  study when a result changes how we review tests.
