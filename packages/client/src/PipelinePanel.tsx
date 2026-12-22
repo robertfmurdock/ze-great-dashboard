@@ -16,10 +16,8 @@ import styles from './PipelinePanel.module.css'
 import type { PanelProps } from './panel-props.ts'
 import { statusPresentation } from './panel-status.ts'
 import { formatPipelineActivity } from './pipeline-activity.ts'
-import { isRunningFieldAnimation, RunningField } from './RunningField.tsx'
-import { RunningFieldTiming } from './RunningFieldTiming.tsx'
-import { isLegacyRunningAnimation, RunningProgress } from './RunningProgress.tsx'
-import { useRunningTiming } from './running-timing.ts'
+import { isRunningFieldAnimation } from './RunningField.tsx'
+import { LiveRunningField, RunningReadout } from './RunningTreatment.tsx'
 import { projectTestEvidence, RunTestResults } from './TestEvidence.tsx'
 import { LastConfirmedAge, PipelineAge, UpdateHealth } from './TimeAge.tsx'
 import { visualSeed } from './visual-seed.ts'
@@ -179,12 +177,7 @@ function PipelineSignalPanel({
   )
   const compact = Boolean(progress?.length && checks)
   const activeRun = signal.status === 'running' && animation !== 'off'
-  const timing = useRunningTiming(
-    activeRun ? signal.runStartedAt : undefined,
-    signal.estimatedDurationMs,
-  )
-  const usesField = activeRun && isRunningFieldAnimation(animation)
-  const usesLegacyProgress = activeRun && isLegacyRunningAnimation(animation)
+  const run = { runStartedAt: signal.runStartedAt, estimatedDurationMs: signal.estimatedDurationMs }
   return (
     <PanelFrame
       panel={panel}
@@ -196,16 +189,13 @@ function PipelineSignalPanel({
         )
       }
       layoutMotionKey={signal.status}
-      layout={usesField || usesLegacyProgress || checks ? undefined : 'status-band'}
+      layout={activeRun || checks ? undefined : 'status-band'}
       field={
-        usesField ? (
-          <RunningField
+        activeRun && isRunningFieldAnimation(animation) ? (
+          <LiveRunningField
             compactChecks={compact}
             animation={animation}
-            progress={timing.progress}
-            estimatedDurationMs={timing.estimatedDurationMs}
-            overdue={timing.overdue}
-            indeterminate={!timing.hasEstimate}
+            {...run}
             seed={visualSeed(panel.id)}
           />
         ) : undefined
@@ -234,14 +224,7 @@ function PipelineSignalPanel({
               title={`Branch: ${signal.branch}`}
             />
           )}
-          {usesField && (
-            <RunningFieldTiming
-              elapsedMs={timing.elapsedMs}
-              estimatedDurationMs={signal.estimatedDurationMs}
-              overdue={timing.overdue}
-            />
-          )}
-          {usesLegacyProgress && <RunningProgress animation={animation} timing={timing} />}
+          {activeRun && <RunningReadout animation={animation} {...run} />}
           {signal.status !== 'running' && signal.durationMs !== undefined && (
             <PanelMetadata
               glyph="◷"

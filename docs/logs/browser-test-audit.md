@@ -941,7 +941,7 @@ regression. They do show the idle work disappears without freezing the
 active control. No CPU, battery or full-gate savings extrapolated.
 
 Stopping the timer alone left relative ages stale. The new
-[panel tests](../../packages/client/test/PipelinePanel.test.tsx#L301)
+[panel tests](../../packages/client/test/PipelinePanel.test.tsx#L334)
 advance from two seconds before an age change to one second before,
 then cross it. The original produced an unexpected React commit in the
 first interval. The partial fix missed the second. The shared age label
@@ -956,8 +956,8 @@ unchanged. All temporary browser probes were removed.
 
 1. [DASH-125 · Count active panel work](../work/archived/DASH-125-motion-cost.md)
 2. [DASH-126 · Update capped and unknown progress at elapsed seconds](../work/archived/DASH-126-progress-cadence.md)
-3. [DASH-127 · Keep animation ticks inside the running treatment](../work/active/DASH-127-progress-ownership.md)
-4. [DASH-128 · Try browser interpolation on a running field](../work/active/DASH-128-native-progress.md)
+3. [DASH-127 · Keep animation ticks inside the running treatment](../work/archived/DASH-127-progress-ownership.md)
+4. [DASH-128 · Try browser interpolation on a running field](../work/archived/DASH-128-native-progress.md)
 
 ### Which updates actually change a panel?
 
@@ -1001,3 +1001,53 @@ still made 202 style writes. The focused test started at 2250ms elapsed.
 The old clock reported 2999ms both before and at the next second. The
 new clock held 2250ms then reported 3000ms. Disabling the cadence switch
 on an extended estimate left progress at 75% instead of 76%.
+
+### How much work hides inside a commit?
+
+A [component test](../../packages/client/test/PipelinePanel.test.tsx#L176)
+advanced 100ms with a real Gradle report on screen. In both Bloom and
+Signal Field, React batched the ticks and rendered the report twice
+including mount. After moving the clock to the
+[running treatment](../../packages/client/src/RunningTreatment.tsx),
+progress advanced with one report render total. The panel and demo pass
+the run timestamps down. Field text wakes at elapsed seconds and when
+the estimate is exceeded. Removing that second condition left a 1550ms
+estimate looking current at 1551ms.
+
+Four unknown, overdue or unknown-with-checks Bloom panels each cost one
+root commit per sample with eight text changes. Four advancing panels
+with checks still produced 211 style writes in 1054ms. We reduced the
+work inside a commit. Counting root commits alone would miss that change.
+
+### Can the browser own progress?
+
+A disposable Bloom prototype animated a registered percentage with the
+Web Animations API. Its delay came from the run start. Changing the
+estimate recreated the animation. We repeated the same Chromium probe
+against the isolated React implementation, measuring frontier width to
+rule out a stationary bar. Both screenshots showed the branch, elapsed
+time and all three reports. These are single loaded-machine samples.
+
+| Four Bloom panels | React commits / style writes / layouts | Native commits / style writes / layouts |
+| ----------------- | -------------------------------------: | --------------------------------------: |
+| Regular           |                          88 / 205 / 57 |                              1 / 0 / 45 |
+| Three checks each |                         118 / 200 / 35 |                              2 / 0 / 30 |
+| Reduced motion    |                         150 / 201 / 64 |                              2 / 0 / 60 |
+
+All six windows lasted 1003–1027ms and changed eight text nodes each.
+Zero inline writes still left layout work. Reduced motion removed the
+marker animation while the frontier kept advancing. In a separate
+one-panel run, doubling the estimate from five to ten minutes moved
+both frontiers from roughly 41% to 21%. Pausing froze the marker while
+elapsed progress continued.
+
+Then we advanced only the page wall clock by 60 seconds. Both readouts
+said 3:06 of 10:00. The React frontier showed 31.01%, the native one
+21.01%. The same estimate kept arriving every second. The animation
+timeline had no reason to correct itself. This simulates clock divergence,
+not a physical sleep or background-tab test.
+
+We removed the prototype and probes. A future trial should resynchronize
+with the run timestamp on drift and resume, preserve marker phase, and
+check the overdue transition. This trial measured estimated progress
+only. It establishes neither equivalent behavior nor a local speedup.

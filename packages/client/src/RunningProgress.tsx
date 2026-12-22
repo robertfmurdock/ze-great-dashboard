@@ -87,9 +87,3 @@ export type LegacyRunningAnimation = Extract<
   RunningAnimation,
   'radial' | 'runway' | 'orbit' | 'signal-field'
 >
-
-export function isLegacyRunningAnimation(
-  animation: RunningAnimation,
-): animation is LegacyRunningAnimation {
-  return ['radial', 'runway', 'orbit', 'signal-field'].includes(animation)
-}

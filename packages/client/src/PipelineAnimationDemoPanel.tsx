@@ -2,10 +2,8 @@ import { type Panel, parseDuration } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useState } from 'react'
 import { PanelEvidence, PanelFrame, PanelStatus } from './PanelFrame.tsx'
 import styles from './PipelineAnimationDemoPanel.module.css'
-import { isRunningFieldAnimation, RunningField } from './RunningField.tsx'
-import { RunningFieldTiming } from './RunningFieldTiming.tsx'
-import { RunningProgress } from './RunningProgress.tsx'
-import { useRunningTiming } from './running-timing.ts'
+import { isRunningFieldAnimation } from './RunningField.tsx'
+import { LiveRunningField, RunningReadout } from './RunningTreatment.tsx'
 import { visualSeed } from './visual-seed.ts'
 
 const DEFAULT_RUN_DURATION_MS = 20_000
@@ -72,21 +70,16 @@ function DemoRun({
   runStartedAt: number
   estimatedDurationMs: number
 }) {
-  const startedAt = new Date(runStartedAt).toISOString()
-  const timing = useRunningTiming(startedAt, estimatedDurationMs)
-  const usesField = isRunningFieldAnimation(animation)
+  const run = { runStartedAt: new Date(runStartedAt).toISOString(), estimatedDurationMs }
   return (
     <PanelFrame
       panel={panel}
       field={
-        usesField ? (
-          <RunningField
+        isRunningFieldAnimation(animation) ? (
+          <LiveRunningField
             key={`${animation}-${runStartedAt}`}
             animation={animation}
-            progress={timing.progress}
-            estimatedDurationMs={timing.estimatedDurationMs}
-            overdue={timing.overdue}
-            indeterminate={!timing.hasEstimate}
+            {...run}
             seed={visualSeed(panel.id)}
           />
         ) : undefined
@@ -98,15 +91,7 @@ function DemoRun({
           <span className={styles.variantPrefix}>Demo treatment · </span>
           {animation}
         </p>
-        {usesField ? (
-          <RunningFieldTiming
-            elapsedMs={timing.elapsedMs}
-            estimatedDurationMs={estimatedDurationMs}
-            overdue={timing.overdue}
-          />
-        ) : (
-          <RunningProgress animation={animation} timing={timing} />
-        )}
+        <RunningReadout animation={animation} {...run} />
       </PanelEvidence>
     </PanelFrame>
   )

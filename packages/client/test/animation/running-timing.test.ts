@@ -6,6 +6,27 @@ import { useRunningTiming } from '../../src/running-timing.ts'
 
 afterEach(() => vi.useRealTimers())
 describe('active-run clock', () => {
+  test(
+    'field text reports an exceeded estimate between elapsed seconds',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(1000)
+        const start = new Date(0).toISOString()
+        return renderHook(() => useRunningTiming(start, 1550, 'readout'))
+      },
+      exercise: ({ result }) => {
+        act(() => vi.advanceTimersByTime(550))
+        const before = result.current
+        act(() => vi.advanceTimersByTime(1))
+        return { before, after: result.current }
+      },
+      verify: ({ before, after }) => {
+        expect(before).toMatchObject({ elapsedMs: 1000, overdue: false })
+        expect(after).toMatchObject({ elapsedMs: 1551, overdue: true })
+      },
+    }),
+  )
   for (const [state, estimate] of [
     ['unknown', undefined],
     ['overdue', 1000],

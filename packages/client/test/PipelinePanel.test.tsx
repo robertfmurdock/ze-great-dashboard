@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import type { Envelope, Panel, PipelineStatus } from '@ze-great-dashboard/shared/browser'
 import { act, Profiler } from 'react'
 import { afterEach, describe, expect, it, test, vi } from 'vitest'
+import * as reports from '../src/GithubChecks.tsx'
 import { PipelinePanel } from '../src/PipelinePanel.tsx'
 import type { PanelProps } from '../src/panel-props.ts'
 
@@ -148,43 +149,93 @@ describe('pipeline running treatment composition', () => {
       estimatedDurationMs: 300_000,
     },
   })
+  function gradleReport(observedAt: string) {
+    const commit = 'a'.repeat(40)
+    const check = {
+      id: '1',
+      name: 'Gradle',
+      commit,
+      status: 'in_progress',
+      conclusion: null,
+      provider: null,
+      title: null,
+      summary: 'Compiling',
+      detailsLink: null,
+      startedAt: '2026-08-24T13:54:00.000Z',
+      completedAt: null,
+    }
+    return {
+      state: 'ok' as const,
+      observedAt,
+      commit,
+      checks: [check],
+      missingNames: [],
+      ambiguousWorkflowRuns: false,
+      moreRunsReported: false,
+    }
+  }
+
+  for (const animation of ['telemetry-bloom', 'signal-field'] as const)
+    test(
+      `${animation} advances without rendering the GitHub report again`,
+      mint({
+        setup: () => {
+          vi.useFakeTimers()
+          const build = envelope()
+          vi.setSystemTime(new Date(build.observedAt))
+          const renders = vi.spyOn(reports, 'GithubChecks')
+          const { container } = render(
+            <PipelinePanel
+              panel={{
+                ...panel,
+                running_animation: animation,
+                github_checks: { names: ['Gradle'], progress: ['Gradle'] },
+              }}
+              envelope={{
+                ...build,
+                signal: { ...build.signal, githubChecks: gradleReport(build.observedAt) },
+              }}
+            />,
+          )
+          const field = container.querySelector<HTMLElement>(
+            '[data-running-field], [data-running-progress]',
+          )
+          const progress = () =>
+            Number.parseFloat(field?.style.getPropertyValue('--running-progress') ?? '')
+          return {
+            renders,
+            initialRenders: renders.mock.calls.length,
+            progress,
+            initial: progress(),
+          }
+        },
+        exercise: ({ progress }) => {
+          act(() => vi.advanceTimersByTime(100))
+          return progress()
+        },
+        verify: (current, { initial, renders, initialRenders }) => {
+          expect(current).toBeGreaterThan(initial)
+          expect(screen.getByRole('note').textContent).toBe('Compiling')
+          expect(initialRenders).toBeGreaterThan(0)
+          expect(renders).toHaveBeenCalledTimes(initialRenders)
+        },
+      }),
+    )
   test(
     'refreshes the check read without dating the report or moving either start',
     mint({
       setup: () => {
         const build = envelope()
         vi.setSystemTime(new Date(build.observedAt))
-        const commit = 'a'.repeat(40)
-        const check = {
-          id: '1',
-          name: 'Gradle',
-          commit,
-          status: 'in_progress',
-          conclusion: null,
-          provider: null,
-          title: null,
-          summary: 'Compiling',
-          detailsLink: null,
-          startedAt: '2026-08-24T13:54:00.000Z',
-          completedAt: null,
-        }
         const reading = (observedAt: string) => (
           <PipelinePanel
-            panel={{ ...panel, github_checks: { names: [check.name], progress: [check.name] } }}
+            panel={{ ...panel, github_checks: { names: ['Gradle'], progress: ['Gradle'] } }}
             envelope={{
               ...build,
               signal: {
                 ...build.signal,
                 runStartedAt: '2026-08-24T13:52:00.000Z',
-                githubChecks: {
-                  state: 'ok',
-                  observedAt,
-                  commit,
-                  checks: [check],
-                  missingNames: [],
-                  ambiguousWorkflowRuns: false,
-                  moreRunsReported: false,
-                },
+                githubChecks: gradleReport(observedAt),
               },
             }}
           />
@@ -194,11 +245,10 @@ describe('pipeline running treatment composition', () => {
           view,
           initial: view.container.textContent,
           refreshed: reading(build.observedAt),
-          check,
         }
       },
       exercise: ({ view, refreshed }) => view.rerender(refreshed),
-      verify: (_, { initial, check }) => {
+      verify: (_, { initial }) => {
         expect(initial).toContain('Checks read 2m ago')
         expect(screen.getByText('Checks read just now')).toBeTruthy()
         expect(initial).toContain('Check started 6m ago')
@@ -206,7 +256,7 @@ describe('pipeline running treatment composition', () => {
         expect(screen.getByText('Started 8m ago')).toBeTruthy()
         expect(screen.getByText(/Check started 6m ago/)).toBeTruthy()
         expect(screen.getByText('Report time unknown')).toBeTruthy()
-        expect(screen.getByRole('note').textContent).toBe(check.summary)
+        expect(screen.getByRole('note').textContent).toBe('Compiling')
       },
     }),
   )
