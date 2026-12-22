@@ -40,7 +40,7 @@ Ask whether that isolation needs a separate invocation or fits an existing fixtu
 
 ## Plan
 
-Review guidance delivered. [DASH-69](../active/DASH-69-consolidate-test-runs.md) owns runner consolidation.
+Review guidance delivered. [DASH-69](../archived/DASH-69-consolidate-test-runs.md) owns runner consolidation.
 
 ## Execution log
 

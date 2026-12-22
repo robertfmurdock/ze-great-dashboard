@@ -61,27 +61,30 @@ for (const file of ['queue.spec.mjs', 'queue.mjs'])
   await copyFile(join(testing, file), join(cwd, file))
 await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
 const directoryForReports = process.env.CHECK_RESULTS_DIR
-function run(name, spec, env) {
-  return timeBrowserSuite(directoryForReports, name, () => {
-    if (directoryForReports)
-      env = { ...env, PLAYWRIGHT_JUNIT_OUTPUT_FILE: resolve(directoryForReports, `${name}.xml`) }
+await timeBrowserSuite(directoryForReports, 'installed', () => {
+  const env = {
+    ...process.env,
+    PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>',
+    // Keep the installed starter independent of OpenSSL. Only certificate generation
+    // in the contract fixture restores the executable search path.
+    WIDGET_OPENSSL_PATH: process.env.PATH,
+    PATH: cwd,
+  }
+  if (directoryForReports)
+    env.PLAYWRIGHT_JUNIT_OUTPUT_FILE = resolve(directoryForReports, 'installed.xml')
 
-    execFileSync(
-      process.execPath,
-      [
-        resolve('node_modules/@playwright/test/cli.js'),
-        'test',
-        spec,
-        ...(directoryForReports ? ['--reporter=line,junit'] : []),
-        '--workers=1',
-        '--timeout=12000',
-      ],
-      { cwd, stdio: 'inherit', env: { ...env, PW_TEST_CONNECT_EXPOSE_NETWORK: '<loopback>' } },
-    )
-    return { exitCode: 0 }
-  })
-}
-
-// Only the release scenarios need OpenSSL to exercise real upstream TLS.
-await run('starter', 'queue.spec.mjs', { ...process.env, PATH: cwd })
-await run('contracts', 'contracts.spec.mjs', process.env)
+  execFileSync(
+    process.execPath,
+    [
+      resolve('node_modules/@playwright/test/cli.js'),
+      'test',
+      'queue.spec.mjs',
+      'contracts.spec.mjs',
+      ...(directoryForReports ? ['--reporter=line,junit'] : []),
+      '--workers=1',
+      '--timeout=12000',
+    ],
+    { cwd, stdio: 'inherit', env },
+  )
+  return { exitCode: 0 }
+})

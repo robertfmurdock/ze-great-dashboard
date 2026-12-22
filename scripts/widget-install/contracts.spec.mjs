@@ -145,7 +145,7 @@ basicConstraints=critical,CA:TRUE
       '-out',
       caFile,
     ],
-    { stdio: 'pipe' },
+    { stdio: 'pipe', env: { ...process.env, PATH: process.env.WIDGET_OPENSSL_PATH } },
   )
   const server = createServer({ key, cert: await readFile(caFile) }, handler)
   resources.use(server)

@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
 import { requestAuth0Tokens } from './auth0-functional-provider.mjs'
-import { omitInstalledSuites, timeBrowserSuite } from './browser-cost.mjs'
+import { omitInstalledSuite, timeBrowserSuite } from './browser-cost.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
 import { fixtureSpki } from './incident-fixture.mjs'
@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url)
 const useDocker = process.env.PLAYWRIGHT_DOCKER !== '0'
 const noBuild = process.argv.includes('--no-build')
 const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== '--no-build')
-const runInstalledExample = playwrightArguments.length === 0
+const runInstalledSuite = playwrightArguments.length === 0
 const checkResultsDirectory = process.env.CHECK_RESULTS_DIR
 const playwrightVersion = require('@playwright/test/package.json').version
 const composeProject = `ze-great-dashboard-browser-${process.pid}`
@@ -96,7 +96,7 @@ let composeAttempted = false
 let dashboardFixture
 
 try {
-  if (!runInstalledExample) await omitInstalledSuites(checkResultsDirectory)
+  if (!runInstalledSuite) await omitInstalledSuite(checkResultsDirectory)
   let testEnvironment = process.env
 
   // Ordinary developer and PR checks retain the existing browser suite. Trusted main resolves
@@ -144,7 +144,7 @@ try {
     }
   }
 
-  if (exitCode === 0 && !interruptedBy && runInstalledExample) {
+  if (exitCode === 0 && !interruptedBy && runInstalledSuite) {
     exitCode = (
       await run(process.execPath, ['scripts/test-widget-install.mjs'], {
         env: browserTestEnvironment(testEnvironment),

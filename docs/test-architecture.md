@@ -41,15 +41,27 @@ be reproduced, record the missing condition and the closest representative evide
 ## Local and CI execution
 
 - `npm run check` starts lint, typechecking, the package build, the container endpoint check,
-  and the standalone Lambda build independently. Node tests, Vitest, Playwright, example-board CLI
+  and the standalone Lambda build independently. Vitest, Playwright, example-board CLI
   validation, and the package smoke test depend on the shared build. The package smoke stage consumes a fixed
   test release version. [Stage graph](../scripts/check.mjs)
 - The installed pre-commit hook and CI invoke `npm run check`. `npm run verify` is an alias.
   [Commands](../package.json) and [hook](../.githooks/pre-commit)
 - `npm run test:unit` and `npm run test:browser` are narrower entry points that build their
-  prerequisites. Their `no-build` variants reuse existing artifacts. The standalone unit script
-  and the gate use the same Node test list. [Node suite list](../scripts/node-test-files.mjs),
-  [commands](../package.json), and [gate](../scripts/check.mjs)
+  prerequisites. Their `no-build` variants reuse existing artifacts. `npm test` runs unit
+  then browser with one build. The gate runs them concurrently after its versioned build.
+- Unit, watch and gate runs share [six Vitest projects](../vitest.config.ts).
+  [Published tests](../scripts/test-published-packages.mjs) run separately under
+  `scripts/published` with only PATH, HOME, TMPDIR and the temporary release fixture
+  location. `npm run test:published` prepares that fixture, and its `no-build` variant
+  reuses the gate build. `npm run test:installed -- ./package.tgz 1.2.3` checks a
+  supplied AWS package in a fresh consumer directory.
+- Full browser runs first [install client and tools offline](../scripts/test-widget-install.mjs)
+  outside the checkout. One Playwright worker runs the packaged queue example and
+  contract specs with PATH restricted to that directory. Only the contract fixture's
+  OpenSSL subprocess restores PATH to generate certificates. The main run uses the
+  [dashboard configuration](../playwright.config.ts) and its own hosted fixtures.
+  Passing Playwright arguments such as `npm run test:browser -- client-startup`
+  skips installation and forwards the arguments to that same main run.
 - Browser checks use a Docker-hosted Playwright browser by default. A contributor with a
   native Playwright installation can set `PLAYWRIGHT_DOCKER=0`. The packaged endpoint check
   still uses Docker. CI runs the gate on Node 26 with npm 11.19.0. [Browser runner](../scripts/test-browser.mjs)
@@ -104,6 +116,10 @@ public availability.
 ## Reports
 
 The check runner writes stage results and available runner reports under `check-results/`.
+The browser stage measures two sequential processes. Use `installed.xml` for both
+installed specs and `playwright.xml` for the main suite. The dashboard count includes
+only `vitest.xml` and `playwright.xml`. Browser stage time outside the two Playwright processes remains
+unattributed.
 CI publishes the Markdown stage summary and uploads that directory as `check-evidence`.
 It also generates a bounded `test-summary.json` and uploads it separately as `ci-evidence`
 for the dashboard's test-count reader. Use the stage results and raw runner reports to

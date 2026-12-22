@@ -29,7 +29,7 @@ Vitest and main Playwright to the [dashboard counts](../../../scripts/test-summa
 
 Run the full gate and reconcile each suite with its native output. At audit time the three
 counts were 3, 25 and 245. Exercise a failing child and a focused run that intentionally omits
-installation. If [DASH-69](../active/DASH-69-consolidate-test-runs.md) combines runs, reconcile
+installation. If [DASH-69](../archived/DASH-69-consolidate-test-runs.md) combines runs, reconcile
 the same workloads within the combined results. Dropping a result must leave incomplete
 evidence visible and a failure must still fail the gate.
 
@@ -40,7 +40,7 @@ commands. Avoid new Testmints infrastructure.
 
 ## Plan
 
-Complete. Reconcile any future runner consolidation on [DASH-69](../active/DASH-69-consolidate-test-runs.md).
+Complete. Reconcile any future runner consolidation on [DASH-69](../archived/DASH-69-consolidate-test-runs.md).
 
 ## Execution log
 

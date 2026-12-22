@@ -3,15 +3,10 @@ import { join } from 'node:path'
 import { checkEvidence } from './check-evidence.mjs'
 import { junitCounts } from './test-summary.mjs'
 
-const installed = ['starter', 'contracts']
-
-export async function omitInstalledSuites(directory) {
-  if (directory) {
-    await mkdir(directory, { recursive: true })
-    await Promise.all(
-      installed.map((name) => writeFile(join(directory, `${name}.json`), '{"omitted":true}')),
-    )
-  }
+export async function omitInstalledSuite(directory) {
+  if (!directory) return
+  await mkdir(directory, { recursive: true })
+  await writeFile(join(directory, 'installed.json'), '{"omitted":true}')
 }
 
 export async function timeBrowserSuite(directory, name, run) {
@@ -33,7 +28,7 @@ async function suiteResult(directory, name) {
   try {
     const timing = JSON.parse(await readFile(join(directory, `${name}.json`), 'utf8'))
     if (!timing) return result
-    if (installed.includes(name) && timing.omitted === true) return { name, status: 'omitted' }
+    if (name === 'installed' && timing.omitted === true) return { name, status: 'omitted' }
     if (
       !Number.isSafeInteger(timing.durationMs) ||
       timing.durationMs < 0 ||
@@ -60,7 +55,7 @@ async function suiteResult(directory, name) {
 
 export async function browserCost(directory, durationMs) {
   const suites = await Promise.all(
-    [...installed, 'main'].map((name) => suiteResult(directory, name)),
+    ['installed', 'main'].map((name) => suiteResult(directory, name)),
   )
   const measured = suites.reduce((sum, suite) => sum + (suite.durationMs ?? 0), 0)
   return { suites, unattributedMs: durationMs - measured }

@@ -127,7 +127,7 @@ Report elapsed gate time separately from case totals and disclose unavailable CI
 
 The initial audit treated the current set of runners as given. Even a fast parallel run
 can add another place to maintain discovery, setup, cleanup and failure reporting.
-[DASH-69](../work/active/DASH-69-consolidate-test-runs.md) owns consolidating existing
+[DASH-69](../work/archived/DASH-69-consolidate-test-runs.md) owns consolidating existing
 paths. [DASH-60](../work/archived/DASH-60-test-cost-guidance.md) covers review of new ones.
 The three browser runs above describe the baseline. Reporting should follow the work
 through consolidation without requiring three invocations.
@@ -138,3 +138,11 @@ through consolidation without requiring three invocations.
 separate from the dashboard test-count series. Subtract only measured sequential
 Playwright process durations from browser stage elapsed time. If runs overlap after
 consolidation, revisit that calculation before comparing residuals.
+
+### 2026-12-22 — Installed Playwright consolidation
+
+[DASH-69](../work/archived/DASH-69-consolidate-test-runs.md#result) replaces the
+starter and contracts timings with one installed row. The difference in executable
+lookup belongs to the certificate subprocess alone. Both specs can therefore run
+under the starter's restricted PATH. Installed and main remain sequential, so the
+residual calculation and dashboard count boundary hold.
