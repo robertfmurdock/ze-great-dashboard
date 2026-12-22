@@ -435,7 +435,7 @@ Work sequentially in this order, revisiting priority after measurement.
 
 1. [DASH-101](../work/archived/DASH-101-installed-timings.md) recovers phase
    timings and ranks the costs inside installed cases.
-2. [DASH-102](../work/active/DASH-102-preview-request.md) tries one preview
+2. [DASH-102](../work/archived/DASH-102-preview-request.md) tries one preview
    round trip for resource selection and request fidelity.
 3. [DASH-103](../work/active/DASH-103-private-poll.md) tries one private
    delivery through refresh, checking bearer isolation throughout.
@@ -495,3 +495,17 @@ through, for 600 hits and no reuse of rejected responses. The changed
 publisher dependency still blocked delivery with zero upstream calls.
 Consumer preparation separately took 2.15, 2.18, 2.28 and 3.18s. Including
 that step, the two savings were 3.33s and 2.42s.
+
+The next full local check with reuse took 50.2s versus 54.4s immediately
+before. The installed child changed from 17.24s to 12.89s. Main Playwright
+took 24.1s in both checks. This pair is consistent with the native experiment.
+Gate variability makes it a poor prediction of the next commit.
+
+### One preview request
+
+The selected resource and raw body now come from the same preview call.
+Forcing the default resource lost “Review orders”. Re-encoding the JSON
+lost the space after the colon and failed the exact body assertion.
+With reuse enabled, the two original native cases totaled 0.75s and
+1.10s in the two samples. The combined cold case took 0.66s in a 10.62s
+run of 23 cases. One fewer page is certain. The timing difference is small.

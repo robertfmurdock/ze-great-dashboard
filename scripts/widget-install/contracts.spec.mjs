@@ -24,13 +24,27 @@ const test = base.extend({
 })
 
 test.describe('Widget preview', () => {
-  test('passes the selected resource to the widget and grants its request', ({ showWidget }) =>
+  test('shows the selected resource and answers the original request text', ({ showWidget }) =>
     mint({
-      setup: () => ({ widget: './queue.mjs', resource: 'orders', respond: () => ({ count: 4 }) }),
-      exercise: (options) => showWidget(options),
-      verify: async (panel, { resource }) => {
-        await expect(panel.getByText(`Review ${resource}`)).toBeVisible()
-        await expect(panel.getByRole('status')).toHaveText('4 open')
+      setup: () => {
+        const bodies = []
+        return {
+          bodies,
+          options: {
+            widget: './queue.mjs',
+            resource: 'orders',
+            respond: (body) => {
+              bodies.push(body)
+              return { count: 7 }
+            },
+          },
+        }
+      },
+      exercise: ({ options }) => showWidget(options),
+      verify: async (panel, { options, bodies }) => {
+        await expect(panel.getByText(`Review ${options.resource}`)).toBeVisible()
+        await expect(panel.getByRole('status')).toHaveText('7 open')
+        expect(bodies).toEqual(['{"queue": "open"}'])
       },
     }))
 
@@ -54,28 +68,6 @@ test.describe('Widget preview', () => {
         throw Error('The fixture swallowed the callback error')
       },
       verify: (error, failure) => expect(error).toBe(failure),
-    }))
-
-  test('passes the original request text to the reply function', ({ showWidget }) =>
-    mint({
-      setup: () => {
-        const bodies = []
-        return {
-          bodies,
-          options: {
-            widget: './queue.mjs',
-            respond: (body) => {
-              bodies.push(body)
-              return { count: 7 }
-            },
-          },
-        }
-      },
-      exercise: ({ options }) => showWidget(options),
-      verify: async (panel, { bodies }) => {
-        await expect(panel.getByRole('status')).toHaveText('7 open')
-        expect(bodies).toEqual(['{"queue": "open"}'])
-      },
     }))
 
   for (const [size, minimum, maximum] of [

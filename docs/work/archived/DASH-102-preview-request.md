@@ -19,9 +19,9 @@ handles an outage.
 
 ## Feature flow
 
-The [preview contracts](../../../scripts/widget-install/contracts.spec.mjs#L19)
-use the [queue widget](../../../examples/widget-test/queue.mjs) once for resource
-selection and again to capture the request.
+One [preview](../../../scripts/widget-install/contracts.spec.mjs#L27)
+passes orders to the [queue widget](../../../examples/widget-test/queue.mjs)
+and records the body received by the callback before returning seven.
 
 ## Evidence
 
@@ -36,12 +36,27 @@ callback error identity and the shipped starter examples.
 
 ## Plan
 
-1. Check where default-resource behavior and varying replies are proved before
-   deleting either example. Keep distinct evidence if needed.
-2. Capture the request in the selected-resource reply and exercise showWidget
-   once. Keep it only if the story stays clear and saves a page.
-3. Compare the combined predecessors with the replacement on the installed path.
+Complete. One preview launch removed without changing the shipped starter.
 
 ## Execution log
 
 Opened from the [local installed test plan](../../logs/browser-test-audit.md#local-installed-test-plan).
+
+## Closeout review
+
+### Evidence walkthrough
+
+The label and status prove that the selected resource and reply reached the
+widget. The body list proves exact text and multiplicity. Dropping orders
+and normalizing whitespace independently broke the intended assertions.
+
+### Whole-change review
+
+The deleted case omitted the resource without asserting its label. The
+[starter](../../../examples/widget-test/queue.spec.mjs) still exercises
+the default and distinct counts of 0 and 12345. Both size ratios and
+callback failure identity retain independent examples.
+
+## Result
+
+See the [installed run findings](../../logs/browser-test-audit.md#inside-the-installed-run) for measurements and limits.
