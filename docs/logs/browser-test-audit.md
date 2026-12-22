@@ -377,3 +377,36 @@ Three one-worker repetitions took 6.1s with separate signed-in boards
 and 3.6s with one per repetition. The original layout fault and a wall-only
 clipping fault still failed independently. The trade-off is losing a
 separate first opening at wall size.
+
+## The first CI preparation breakdown
+
+December 22, 2026 · Compared the [previous push](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51147196128)
+with [the first push with preparation timers](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51156221545).
+The latter matched the local gate by JUnit name, multiplicity and skip status
+for 1,302 Vitest, 24 installed and 222 main cases. The packaged Auth0 case ran.
+
+| Elapsed                                  | ab8889d | 946f993 |
+| ---------------------------------------- | ------: | ------: |
+| Full check                               |  132.7s |  178.1s |
+| Browser stage                            |  128.5s |  173.2s |
+| Installed Playwright                     |   15.8s |   23.7s |
+| Main Playwright                          |   61.5s |   80.5s |
+| Browser time outside those two processes |   51.3s |   68.9s |
+
+Of the new 68.9s, Compose took 51.2s, Auth0 setup 12.1s, consumer setup
+2.9s and dashboard fixture creation 1.5s. Only 1.3s remained unattributed
+(individual durations rounded). Compose includes startup through readiness
+and endpoint discovery. It does not distinguish image transfer, extraction
+or service startup. Its resemblance to the previous 51.3s residual is
+coincidental. We lack that breakdown for the previous push.
+
+The slowdown extended to 105 of 114 matched cases in the nine unchanged
+main spec files. Their summed JUnit time rose from 47.61s to 63.18s.
+This makes the overall difference hard to attribute to any one edit.
+Across the four glide cases, summed Testmints exercise fell from 1.70s
+to 0.45s and summed JUnit from 4.60s to 3.13s. The consolidated Security
+example took 1.52s against 1.39s for its predecessors combined. Its local
+elapsed gain did not repeat on this runner.
+
+[DASH-92](../work/active/DASH-92-browser-preparation.md) stays open for
+a second clean-runner sample before choosing a preparation change.

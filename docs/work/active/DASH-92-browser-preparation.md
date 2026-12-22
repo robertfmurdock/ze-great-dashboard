@@ -41,8 +41,9 @@ of installed preparation. No deployment or workflow dispatch.
 
 ## Plan
 
-Read the preparation rows from the next authorized CI pushes. Compare with the
-local gate and [earlier push](../../logs/browser-test-audit.md#what-changed-on-ci).
+Compare the next authorized push with the [first timed CI run](../../logs/browser-test-audit.md#the-first-ci-preparation-breakdown).
+Start with Compose and Auth0. Neither the previous aggregate nor a warm
+local run can tell us which cost repeats on a clean runner.
 Check workload parity before interpreting differences. Keep this card open until
 we can identify repeatable clean-runner cost or explain why it varies. No
 speculative cache changes.
@@ -62,3 +63,8 @@ Native runs omit Compose. Missing evidence is incomplete.
 result through the real timer and stage process. Marking exit 7 successful failed
 the status check. Ignoring 11ms of consumer preparation failed the remaining-time
 check. Only status and duration survive from the timed callback.
+
+The first timed CI check spent 51.2s in Compose and 12.1s in Auth0 setup.
+Dashboard creation took 1.5s. The report accounted for all but 1.3s of the
+173.2s browser stage. Compose timing alone cannot identify an image pull
+as the cause. No cache or runner change proposed from one observation.
