@@ -133,3 +133,20 @@ needed time to finish.
 We [alternated both versions twice](logs/browser-test-audit.md#skip-the-wait-before-the-glide).
 The same twelve executions took 15.4, 7.1, 15.5 and 6.9 seconds. Four clock
 calls changed. The most useful clue came from the test where nothing moved.
+
+## When the same cost changes phase
+
+Three installed widget tests spent about 2ms each advancing the clock.
+Getting ready to do that took 718–858ms. Their neighbors spent much less
+in setup but about 410ms navigating in exercise. Both groups loaded a
+dashboard. The refresh tests needed the first reading before the tick.
+
+Counting requests exposed the common cost. Eleven delivery pages fetched
+the same 42 script URLs apiece. We let the first page load normally and
+reused only eligible public, immutable scripts in the worker. Each test
+kept its own browser context and service state.
+
+We [alternated live loads and reuse](logs/browser-test-audit.md#reusing-immutable-scripts-in-installed-contracts)
+on the same 24 installed cases. The runs took 14.17, 10.81, 14.46 and
+11.14 seconds. Sorting by either setup or exercise alone would have split
+one opportunity into two piles.

@@ -71,6 +71,7 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
   for (const file of ['queue.spec.mjs', 'queue.mjs'])
     await copyFile(join(testing, file), join(cwd, file))
   await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
+  await copyFile('e2e/dashboard-modules.ts', join(cwd, 'dashboard-modules.ts'))
 })
 await timeBrowserStep(directoryForReports, 'installed', () => {
   const env = {

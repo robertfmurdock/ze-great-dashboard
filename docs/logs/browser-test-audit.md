@@ -439,7 +439,7 @@ Work sequentially in this order, revisiting priority after measurement.
    round trip for resource selection and request fidelity.
 3. [DASH-103](../work/active/DASH-103-private-poll.md) tries one private
    delivery through refresh, checking bearer isolation throughout.
-4. [DASH-104](../work/active/DASH-104-installed-assets.md) tests immutable
+4. [DASH-104](../work/archived/DASH-104-installed-assets.md) tests immutable
    asset reuse only if repeated eligible requests explain appreciable time.
    Move it up if transfers dominate.
 
@@ -469,3 +469,29 @@ A second probe saw a median 368ms span from first esm.sh request to
 last completion on those delivery pages. Removing the probes yielded
 13.78s elapsed for the same 24 titles, including 12.96s in JUnit.
 The new local phase file lets us repeat the breakdown after cleanup.
+
+### Reusing immutable scripts in installed contracts
+
+The full local check after restoring timings took 54.4s, including 17.24s
+installed under Docker. All 24 titles and four phases survived the main
+run. We then alternated the same 24 titles on one native worker with the
+existing [module helper](../../e2e/dashboard-modules.ts) off and on.
+Times below are seconds. Phase columns sum cases, elapsed includes startup.
+
+| Native installed worker | Setup | Exercise | Verify | Teardown | Child elapsed |
+| ----------------------- | ----: | -------: | -----: | -------: | ------------: |
+| Live                    |  4.23 |     6.65 |   1.35 |     0.06 |         14.17 |
+| Reuse                   |  3.88 |     4.14 |   1.15 |     0.05 |         10.81 |
+| Live                    |  4.41 |     6.92 |   1.30 |     0.06 |         14.46 |
+| Reuse                   |  3.80 |     4.06 |   1.32 |     0.05 |         11.14 |
+
+The installed child saved 3.36s and 3.33s. Most of the difference was in
+exercise. The three public starter examples still run without the helper.
+The five cases without a page still avoid the page fixture.
+
+A separate probe saw 16 distinct contract page contexts. The first page
+loaded live. Each subsequent page reused 40 scripts and let two requests
+through, for 600 hits and no reuse of rejected responses. The changed
+publisher dependency still blocked delivery with zero upstream calls.
+Consumer preparation separately took 2.15, 2.18, 2.28 and 3.18s. Including
+that step, the two savings were 3.33s and 2.42s.

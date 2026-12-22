@@ -13,8 +13,15 @@ import {
   publishFiles,
 } from '@continuous-excellence/ze-great-dashboard-tools/testing/fixture.mjs'
 import { test as base, expect } from '@playwright/test'
+import { reuseDashboardModules } from './dashboard-modules.ts'
 
-const test = base.extend({ showWidget })
+const test = base.extend({
+  showWidget,
+  page: async ({ page }, use) => {
+    await reuseDashboardModules(page)
+    await use(page)
+  },
+})
 
 test.describe('Widget preview', () => {
   test('passes the selected resource to the widget and grants its request', ({ showWidget }) =>
