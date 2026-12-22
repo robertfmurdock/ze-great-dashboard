@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { parse } from 'yaml'
@@ -13,6 +13,32 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
+
+function requestGrant() {
+  const example = JSON.parse(
+    readFileSync(resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'), 'utf8'),
+  )
+  const dependency = {
+    url: 'https://cdn.example.org/runtime.mjs',
+    integrity: example.widget.integrity,
+  }
+  example.widget.imports = [dependency]
+  const manifest = JSON.stringify(example)
+  const request_widget = {
+    endpoint: 'https://api.example.org/graphql',
+    resource: 'checkout',
+    manifest,
+    integrity: `sha256-${'A'.repeat(43)}=`,
+  }
+  const panel = { id: 'Feed', type: 'widget-request', request_widget }
+  const grant = {
+    panel: panel.id,
+    integrity: request_widget.integrity,
+    resource: request_widget.resource,
+    endpoint: request_widget.endpoint,
+  }
+  return { panel, grant, dependency }
+}
 
 describe('Widget permissions', () => {
   for (const [pinned, state, detail] of [
@@ -146,33 +172,8 @@ describe('Widget permissions', () => {
       `request disclosure for ${scenario} shows ${decision}`,
       mint({
         setup: () => {
-          const example = JSON.parse(
-            readFileSync(
-              resolve(import.meta.dirname, '../../../examples/widgets/incidents.json'),
-              'utf8',
-            ),
-          )
-          const dependency = {
-            url: 'https://cdn.example.org/runtime.mjs',
-            integrity: example.widget.integrity,
-          }
-          example.widget.imports = [dependency]
-          const manifest = JSON.stringify(example)
-          const request_widget = {
-            endpoint: 'https://api.example.org/graphql',
-            resource: 'checkout',
-            manifest,
-            integrity: `sha256-${'A'.repeat(43)}=`,
-          }
-          const panel = { id: 'Feed', type: 'widget-request', request_widget }
-          const grant = {
-            panel: panel.id,
-            integrity: request_widget.integrity,
-            resource: request_widget.resource,
-            endpoint: request_widget.endpoint,
-            ...change,
-          }
-          return { panel, grant, dependency }
+          const { panel, grant, dependency } = requestGrant()
+          return { panel, grant: { ...grant, ...change }, dependency }
         },
         exercise: ({ panel, grant }) =>
           render(
@@ -228,7 +229,70 @@ describe('Widget permissions', () => {
     }),
   )
 })
+
+async function reopenSecurity(panel: ReturnType<typeof requestGrant>['panel'], current: Response) {
+  clientTestFixture()
+  let finishFirst!: (response: Response) => void
+  const first = new Promise<Response>((resolve) => {
+    finishFirst = resolve
+  })
+  vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(first).mockResolvedValueOnce(current))
+  render(
+    <SecurityDetails env={{ ...env, prerelease: true }} auth={{}} board={{ panels: [panel] }} />,
+  )
+  const user = userEvent.setup()
+  const security = screen.getByRole('button', { name: 'Security' })
+  await user.click(security)
+  await user.click(screen.getByRole('button', { name: 'Close' }))
+  await user.click(security)
+  return finishFirst
+}
+
+function securityReplies() {
+  const { panel, grant } = requestGrant()
+  const approved = Response.json({
+    oidc: true,
+    policy: { mode: 'authenticated' },
+    widgetRequests: [grant],
+  })
+  const unavailable = new Response(null, { status: 500 })
+  return { panel, approved, unavailable }
+}
+
 describe('SecurityDetails', () => {
+  test(
+    'a late grant cannot replace the reopened dialog’s unavailable result',
+    mint({
+      setup: async () => {
+        const { panel, approved, unavailable } = securityReplies()
+        const finishFirst = await reopenSecurity(panel, unavailable)
+        await screen.findByRole('alert')
+        return { finishFirst, approved }
+      },
+      exercise: ({ finishFirst, approved }) => act(async () => finishFirst(approved)),
+      verify: () => {
+        expect(screen.getByRole('dialog').textContent).not.toContain('Access approved')
+        expect(screen.getByRole('alert').textContent).toContain('Security details are unavailable')
+      },
+    }),
+  )
+  test(
+    'a late failure cannot mark current grants as unavailable',
+    mint({
+      setup: async () => {
+        const { panel, approved, unavailable } = securityReplies()
+        const finishFirst = await reopenSecurity(panel, approved)
+        await screen.findByText(/Access approved/)
+        return { finishFirst, unavailable }
+      },
+      exercise: ({ finishFirst, unavailable }) => act(async () => finishFirst(unavailable)),
+      verify: () => {
+        expect(screen.queryByRole('alert')).toBeNull()
+        expect(screen.getByRole('dialog').textContent).toContain('Access approved')
+      },
+    }),
+  )
+
   test(
     'identifies disabled widgets without claiming reading or connection permissions',
     mint({

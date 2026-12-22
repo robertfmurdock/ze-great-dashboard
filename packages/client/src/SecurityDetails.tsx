@@ -30,8 +30,10 @@ export function SecurityDetails({
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle')
   const [details, setDetails] = useState<SecurityDetailsResponse>()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const currentRequest = useRef<symbol | null>(null)
 
   function dismiss() {
+    currentRequest.current = null
     dialogRef.current?.close()
     setOpen(false)
   }
@@ -44,6 +46,8 @@ export function SecurityDetails({
   }, [open])
 
   async function show() {
+    const request = Symbol()
+    currentRequest.current = request
     setOpen(true)
     setState('loading')
     setDetails(undefined)
@@ -58,10 +62,11 @@ export function SecurityDetails({
       if (!response.ok) throw new Error(`Security details returned ${response.status}`)
       const result = securityDetailsResponseSchema.safeParse(await response.json())
       if (!result.success) throw new Error('Security details were malformed')
+      if (currentRequest.current !== request) return
       setDetails(result.data)
       setState('idle')
     } catch {
-      setState('error')
+      if (currentRequest.current === request) setState('error')
     }
   }
 

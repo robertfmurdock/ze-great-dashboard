@@ -104,7 +104,7 @@ a small initial batch. Reassess the remaining order after the frame pilot.
 1. [DASH-78](../work/archived/DASH-78-display-channel.md) — Give a display a real opportunity to receive a channel.
 2. [DASH-79](../work/archived/DASH-79-widget-duplicate-launches.md) — Consolidate existing positives. Four candidate registrations and up to four board starts, including one unnecessary setup navigation in 90. Case 37 already starts no board.
 3. [DASH-80](../work/archived/DASH-80-widget-session-boundary.md) — Pilot a push session without the dashboard. Preserve the real browser and the separate request protocol.
-4. [DASH-82](../work/active/DASH-82-security-response-order.md) — Reproduce overlapping Security replies before considering a product change.
+4. [DASH-82](../work/archived/DASH-82-security-response-order.md) — Reproduce overlapping Security replies before considering a product change.
 5. [DASH-84](../work/active/DASH-84-widget-exchange-evidence.md) — Separate routing evidence from authorization and contact.
 6. [DASH-88](../work/active/DASH-88-widget-browser-refusals.md) — Strengthen refusal controls where silence can pass for the wrong reason.
 7. [DASH-85](../work/active/DASH-85-widget-lazy-evidence.md) — Check selection time and data reuse before combining history checks.
@@ -171,3 +171,14 @@ give a local estimate of its effect. The full gate runs concurrent workers.
 Keep the next review focused on overlapping Security responses (82), then
 exchange evidence (84) and browser refusals (88). Use the same session
 fixture for queued readings (86) before considering a new interface.
+
+## Test miss · overlapping Security replies
+
+[82](../work/archived/DASH-82-security-response-order.md) confirmed a
+viewer-visible defect. The prior metadata test opened Security once.
+The modal test covered Escape and focus. Neither completed an old fetch
+after reopening. A stale success could replace an unavailable result with
+Access approved. A stale failure could display an error beside a current
+grant. Both cases failed on the previous component and passed once only
+the current opening could publish a result. The server's access decision
+and the authentication callback are unchanged.
