@@ -851,3 +851,9 @@ Neither a repeatable local win nor simpler ownership emerged. Keep
 Docker layer reuse and the current publisher groups for the reasons in
 [the comparison](../work/evidence/DASH-116-verification-architecture.md#ranked-alternatives).
 No new runner, persistent cache or service survives the experiment.
+
+### Quiet local follow-up
+
+[DASH-120](../work/active/DASH-120-quiet-machine.md) reserves a quiet
+session for five baseline checks, then worker allocation and script reuse
+comparisons if the measurements are stable enough.
