@@ -1,10 +1,14 @@
 import { expect, type Locator } from '@playwright/test'
 
-export async function sizeWidget(panel: Locator, reading: Locator, width: number) {
+export async function sizeWidgetSlot(panel: Locator, width: number) {
   await panel.evaluate((node, width) => {
     node.style.width = `${width}px`
     node.style.height = '194px'
   }, width)
+}
+
+export async function sizeWidget(panel: Locator, reading: Locator, width: number) {
+  await sizeWidgetSlot(panel, width)
   await reading.evaluate((node) => {
     Object.assign(node.style, { position: 'fixed', bottom: '2px', left: '20px' })
   })

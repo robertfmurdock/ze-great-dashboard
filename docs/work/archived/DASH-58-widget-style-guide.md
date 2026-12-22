@@ -46,10 +46,38 @@ preview contract and off/on evidence. No consumer migration or adoption gate.
 
 ## Plan
 
-1. Compare unstyled and styled fixtures, verify the snippet under existing
-   frame policies and publish the smallest recipe that works in both contexts.
+Complete. Publishers can adopt or remove the recipe independently.
 
 ## Execution log
 
 Opened as an opt-in authoring improvement. Automatic theme synchronization
 has no demonstrated requirement.
+
+## Closeout review
+
+### Evidence walkthrough
+
+Temporary Chromium fixtures on the packaged names and lobby boards used
+the [recipe](../../widget-author.md#match-the-dashboard-palette) in a
+pinned request module and a standalone display. Both added a button and
+a 45-character word. In 796 × 194 and 360 × 194 slots the 794px and 358px
+frames used 16.73px and 16px type. The word wrapped without horizontal
+overflow. Tab showed a white 2px outline and the entire control remained
+visible. Computed white on the raised surface gave 17.4:1 contrast, the
+page warning 10.1:1 and white on the publisher override 18.5:1.
+
+Using only the host’s `--surface-raised` failed the module surface assertion
+at 360px with transparent instead of #1a1a19. Restoring the local fallback
+passed all four comparisons. Removing the stylesheet restored the original
+colors, font size and bounds in each frame.
+
+### Whole-change review
+
+Short readings initially left a strip of white below the dark surface.
+A viewport minimum height with padding inside it and zero page margin
+filled the frame in all four views. Host disclosures remained separate.
+
+## Result
+
+Publishers can copy the dark palette without a dependency or new grant.
+They control updates and remain responsible for contrast after edits.

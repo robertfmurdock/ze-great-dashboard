@@ -1036,3 +1036,22 @@ RoB endorsed this scope after the [freshness study](application-freshness.md).
 > yes that is what i want
 
 Promoted to [Verification cost](../agents/testing.md#verification-cost).
+
+### Evidence at equal panel sizes · December 22, 2026
+
+For [DASH-98](../work/archived/DASH-98-panel-layout-consistency.md), RoB
+answered whether equal panel sizes at the same density should show the same
+evidence across screen sizes.
+
+> Yes, preserve evidence when it fits and respect explicit text scaling
+
+Promoted to [Visual review](../agents/panels.md#visual-review).
+
+### Page release delegation · December 22, 2026
+
+For [DASH-132](../work/archived/DASH-132-page-release-approval.md), RoB
+set the limit for future administrator delegation of page releases.
+
+> Allow a future opt-in design only when the administrator trusts every deployer on the dedicated origin with the full reply
+
+Promoted to [Widgets](../agents/widgets.md).

@@ -1,9 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type Route } from '@playwright/test'
 import { reuseDashboardModules } from './dashboard-modules'
 import { observeScriptRefusals } from './widget-probe'
-import { expectWidgetSpace, sizeWidget } from './widget-space'
+import { expectWidgetSpace, sizeWidget, sizeWidgetSlot } from './widget-space'
 import {
   file,
   openBoard,
@@ -382,6 +382,53 @@ test.describe('publisher pages', () => {
         await expect(page.getByText(/Widget navigated away/)).toBeVisible()
       },
     }))
+  async function waitingHistoryPanel(page: Page, width: number) {
+    await openBoard(page, 'v1')
+    await show(page).waitFor()
+    const panel = page.locator('#panel-page')
+    await sizeWidgetSlot(panel, width)
+    await panel.getByText('… No response yet').waitFor()
+    return panel
+  }
+
+  test('combined warnings leave the wrapped Details button above the page', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.clock.install()
+        const panel = await waitingHistoryPanel(page, 360)
+        await show(page).click()
+        await history(page).getByText('1 · 3 · 2').waitFor()
+        await page.route('**/api/widget/v1/page', (route) => route.fulfill({ status: 403 }))
+        await show(page).click()
+        await panel.getByText('⚠ Request failed').waitFor()
+        return panel
+      },
+      exercise: () => page.clock.fastForward(130_000),
+      verify: async (_, panel) => {
+        await expect(panel.getByText('⚠ Exchange stale')).toBeInViewport({ ratio: 1 })
+        await expect(panel.getByText('⚠ Request failed')).toBeInViewport({ ratio: 1 })
+        const details = await panel.getByRole('button', { name: 'Details' }).boundingBox()
+        const frame = await panel.locator('iframe').boundingBox()
+        if (!details || !frame) throw Error('Missing Details or widget')
+        expect(details.y + details.height).toBeLessThanOrEqual(frame.y)
+      },
+    }))
+  for (const width of [796, 360])
+    test(`the first response keeps the ${width}px page in place`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const panel = await waitingHistoryPanel(page, width)
+          const frame = panel.locator('iframe')
+          return { panel, frame, waiting: await frame.boundingBox() }
+        },
+        exercise: () => show(page).click(),
+        verify: async (_, { panel, frame, waiting }) => {
+          await expect(panel.getByText('Response just now')).toBeAttached()
+          await expect(history(page).getByText('1 · 3 · 2')).toBeVisible()
+          expect(waiting).not.toBeNull()
+          expect(await frame.boundingBox()).toEqual(waiting)
+        },
+      }))
   async function openHistoryPanel(page: Page) {
     await reuseDashboardModules(page)
     const resource = 'f64cd872-01cd-4f27-b932-09d763bff158'
@@ -452,6 +499,68 @@ test.describe('publisher pages', () => {
         await expect(status.getByText('⚠ Exchange stale')).toBeVisible()
         await expect(status).toContainText('Response 2m ago')
         await expect(history(page).getByText('1 · 3 · 2')).toBeVisible()
+      },
+    }))
+})
+
+test.describe('compact two-row request panel', () => {
+  const refreshedName = 'Gia'
+  const groups = [
+    ['Amira', 'Byron'],
+    ['Carlos', 'Diana'],
+    ['Evelyn', 'Felix'],
+  ] as const
+  const laptop = { width: 1366, height: 768 }
+  const desktop = { width: 1720, height: 1440 }
+  const roster = (page: Page) => page.frameLocator('iframe[title="Widget for On call"]')
+  const endpoint = '**/api/widget/roster/page'
+  test.beforeEach(async ({ page }) => {
+    await page.route(endpoint, (r) => r.fulfill({ json: { state: 'received', result: groups } }))
+  })
+
+  test('all three groups fit without scrolling on a laptop', ({ page }) =>
+    mint({
+      setup: () => page.setViewportSize(laptop),
+      exercise: () => page.goto('/boards/roster'),
+      verify: async () => {
+        for (const name of groups.flat()) {
+          await expect(roster(page).getByText(name, { exact: true })).toBeInViewport({ ratio: 1 })
+        }
+      },
+    }))
+
+  test('a pending refresh stays connected through a round trip to laptop size', ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize(desktop)
+        await page.goto('/boards/roster')
+        await roster(page).getByText(groups[0][0]).waitFor()
+        const frame = page.frame({ url: /roster\.html$/ })
+        if (!frame) throw Error('Missing roster')
+        const pending = Promise.withResolvers<Route>()
+        await page.route(endpoint, (route) => pending.resolve(route), { times: 1 })
+        await frame.getByRole('button', { name: 'Refresh' }).click()
+        return {
+          frame,
+          reply: await pending.promise,
+          desktopWidth: await frame.evaluate(() => innerWidth),
+        }
+      },
+      exercise: async ({ frame, reply }) => {
+        await page.setViewportSize({ width: laptop.width, height: desktop.height })
+        const tallWidth = await frame.evaluate(() => innerWidth)
+        await page.setViewportSize(laptop)
+        const laptopWidth = await frame.evaluate(() => innerWidth)
+        const retained = await frame.getByRole('main').innerText()
+        await page.setViewportSize(desktop)
+        await reply.fulfill({ json: { state: 'received', result: [[refreshedName]] } })
+        return { tallWidth, laptopWidth, retained }
+      },
+      verify: async ({ tallWidth, laptopWidth, retained }, { frame, desktopWidth }) => {
+        expect(laptopWidth).toBeLessThan(tallWidth)
+        for (const name of groups.flat()) expect(retained).toContain(name)
+        await expect(frame.getByText(refreshedName)).toBeInViewport({ ratio: 1 })
+        expect(await frame.evaluate(() => innerWidth)).toBe(desktopWidth)
       },
     }))
 })

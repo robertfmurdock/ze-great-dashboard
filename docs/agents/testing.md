@@ -23,6 +23,10 @@
   bounds at the relevant viewports and locate the test for the input handoff.
   [The chart pilot](../logs/browser-test-audit.md#what-a-standalone-panel-left-out)
   passed with the real CSS but gave the panel 107 extra pixels of height.
+  Full viewport intersection catches clipping by an ancestor. If a sibling
+  can cover the reading or control, check the competing edges or hit target.
+  [Details passed the viewport check](../logs/remote-panels.md#2026-12-22--request-status-and-the-live-page)
+  with 9.4px hidden behind the widget.
 
 ### What must be ready before the action?
 

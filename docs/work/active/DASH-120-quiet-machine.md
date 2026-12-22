@@ -40,7 +40,7 @@ from elapsed gate time.
 
 `[none]` Record findings in the [browser audit](../../logs/browser-test-audit.md).
 Remove temporary probes. Leave defaults unchanged and add no routine run.
-Keep CI timing on [DASH-92](DASH-92-browser-preparation.md).
+Keep CI timing on [DASH-92](../archived/DASH-92-browser-preparation.md).
 
 ## Plan
 

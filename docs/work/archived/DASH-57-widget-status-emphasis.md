@@ -41,12 +41,12 @@ scale in grayscale with motion paused and inspect accessible names.
 ## Delivery
 
 `[patch]` for presentation using existing evidence and thresholds.
-[Viewport stability](../active/DASH-59-widget-viewport-stability.md) is independently
+[Viewport stability](DASH-59-widget-viewport-stability.md) is independently
 measurable. Never hide a warning to keep a frame still.
 
 ## Plan
 
-Complete. See [viewport stability](../active/DASH-59-widget-viewport-stability.md)
+Complete. See [viewport stability](DASH-59-widget-viewport-stability.md)
 for header movement.
 
 ## Execution log

@@ -68,8 +68,36 @@ disabled refusal and enabled deployment evidence.
 
 ## Plan
 
-1. Compare the existing approvals and run the navigation trial. If the
-   requested integrity guarantee requires control of later execution,
-   record the module option and the page limitation for review. Otherwise
-   bring the paired deployment evidence and remaining risks to RoB for
-   a decision. Keep the issue open until the agreed scope is resolved.
+Review complete. [DASH-134](../active/DASH-134-page-job-design.md)
+owns the future opt-in design. Keep #124 open.
+
+## Execution log
+
+The [local trial](../../logs/remote-panels.md#2026-12-22--delegating-a-page-release)
+advanced and restored exact pairs on packaged hosts. Four candidate
+refusals and a revoked rollback preserved the active file. Different
+HTML on navigation received the synthetic reply after the original
+download verified. No trial code, delegation or allowlist change shipped.
+
+## Closeout review
+
+### Evidence walkthrough
+
+[Pairing a board and grant](../../logs/remote-panels.md#pairing-a-board-and-grant)
+distinguishes a local atomic selection from a production rollout.
+[The navigation comparison](../../logs/remote-panels.md#which-document-got-the-reply)
+shows why the receiving origin matters even with immutable release URLs.
+
+### Whole-change review
+
+The existing module job correctly refuses pages. Extending a module
+approval would give a different group access to the full response.
+The trial establishes feasibility under dedicated origin trust only.
+No operational controls or production cutover were proven.
+
+## Result
+
+RoB accepted a future opt-in design only when the administrator trusts
+every deployer on the dedicated origin with the full reply. Manual exact
+approval remains the only current page path. Use modules where the host
+must enforce executable pins.

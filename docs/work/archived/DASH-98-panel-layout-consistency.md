@@ -10,13 +10,12 @@ review: design
 
 Decide when two equally sized panels showing the same reading should display
 the same information. Preserve legibility at viewing distance and the board
-author’s density choice. Deferred by RoB while test performance is the priority.
+author’s density choice.
 
 ## Trust boundary
 
 The board allocates a rectangle. A viewer may need larger text on a wall.
-Decide with RoB whether that preference should also affect which evidence
-fits. Forcing a chart to appear can push it onto another line.
+Respect explicit text scaling even when less evidence fits. Forcing a chart to appear can push it onto another line.
 
 ## Feature flow
 
@@ -51,11 +50,8 @@ against the agreed behavior, owner review and a separately verified change.
 
 ## Plan
 
-When resumed, agree which inputs should control information density. Repeat
-the measurements at the threshold and review wall, compact and phone layouts.
-Check clipping, wrapping and access to the explanation alongside the chart.
-Keep a real grid example for allocation and use fixed slots for independent
-panel behavior where appropriate.
+Review complete. [DASH-133](../active/DASH-133-test-count-chart-fit.md)
+owns the test-count correction.
 
 ## Execution log
 
@@ -64,3 +60,31 @@ changed the available space. A second experiment held outer size steady on
 the actual board and reproduced the table above twice. No layout change
 was made. [DASH-59](DASH-59-widget-viewport-stability.md) separately tracks
 movement inside a live widget as host warnings change.
+
+The [threshold review](../../logs/shape-adaptive-panels-log.md#2026-12-22--when-the-test-count-gains-a-chart)
+reproduced the table. The 22rem boundary changes both chart visibility and
+type size. The second line fit without clipping in the tall example. Explicit
+compact density kept the chart inline at both widths. No product change.
+
+## Closeout review
+
+### Evidence walkthrough
+
+The grid comparison above isolates the difference at equal outer size.
+The threshold review varied the width across 22rem and then repeated with
+explicit compact density. Tapping the count opened the explanation fully
+inside the viewport even without the chart.
+
+### Whole-change review
+
+On the tall panel the chart could wrap without clipping the observation
+age. The phone had only 96px of panel height. A fixed inset or a forced
+chart everywhere would ignore that difference. The probe measured fit,
+leaving verification with explicit text scaling for the correction.
+
+## Result
+
+RoB decided that equal panels at the same density should preserve the same
+evidence across screens when it fits, respecting explicit text scaling.
+The [panel guide](../../agents/panels.md#visual-review) records the rule.
+Existing users see no change from this review.

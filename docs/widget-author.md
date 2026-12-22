@@ -86,6 +86,79 @@ Give the operator the files and manifest for [independent approval](board-config
 A digest checks one download. It cannot guarantee what executes during
 navigation or what a later import returns.
 
+## Match the dashboard palette
+
+Pages and modules can keep their own design. To echo the dark dashboard,
+copy this CSS into your frame. It needs no downloads. The frame inherits
+no dashboard styles, so the colors are a snapshot. Future theme changes
+and the viewer’s board density won’t update them. A visual match conveys
+no approval. Leave host status and security details to Dashboard.
+
+```css
+.reading {
+  box-sizing: border-box;
+  min-height: 100vh;
+  color-scheme: dark;
+  color: white;
+  background: var(--reading-surface, #1a1a19);
+  font:
+    clamp(1rem, 1.1vw + 0.5rem, 1.75rem) / 1.4 ui-sans-serif,
+    system-ui,
+    sans-serif;
+  padding: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.reading .warning {
+  background: #fab219;
+  color: #12140f;
+  padding: 0.06em 0.32em;
+  border-radius: 0.2em;
+  font-weight: bold;
+}
+.reading button {
+  margin: 0.35em;
+}
+.reading :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+```
+
+In a standalone display page, put the CSS in the style block if your
+page policy permits inline styles. Otherwise use your own stylesheet.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>Dispatch</title>
+<style>
+  body { margin: 0; }
+  /* Paste CSS here */
+</style>
+<main class="reading">
+  <span class="warning">⚠ Delayed</span> Northbound train
+</main>
+```
+
+In a module, include the CSS in the pinned entry.
+
+```js
+export function render({ container }) {
+  const style = document.createElement('style')
+  style.textContent = `/* Paste CSS here */`
+  const reading = document.createElement('div')
+  reading.className = 'reading'
+  reading.textContent = 'Next train in 5 minutes'
+  container.replaceChildren(style, reading)
+}
+```
+
+Here `vw` measures the frame width. Two panels on one wall can have
+different type sizes. Try long names at the smallest size you support.
+Reserve status colors for meaning and pair each with a symbol and words.
+To change the surface, add `.reading { --reading-surface: #12140f; }`
+and recheck text and focus contrast. Remove the copied CSS to opt out.
+
 ## Follow Pause motion
 
 Preview request widgets can share the board's **Pause motion** control.

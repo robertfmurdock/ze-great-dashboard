@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Roster</title>
+<style>
+  body { margin: 0; background: #192438; color: white; font: 16px/1.3 system-ui; }
+  main { display: flex; align-items: center; justify-content: space-evenly; min-height: 100vh; gap: .5em; }
+  span { display: block; }
+</style>
+<main><button type="button" disabled>Refresh</button></main>
+<script type="module">
+  const button = document.querySelector('button')
+  const { port1, port2 } = new MessageChannel()
+  let id = 0
+  function refresh() {
+    button.disabled = true
+    port1.postMessage({ type: 'request', id: ++id, body: '{}' })
+  }
+  port1.onmessage = () => {
+    button.onclick = refresh
+    port1.onmessage = ({ data }) => {
+      button.disabled = false
+      if (!data.result) return
+      const groups = data.result.map(names => {
+        const group = document.createElement('div')
+        for (const name of names) {
+          const label = document.createElement('span')
+          label.textContent = name
+          group.append(label)
+        }
+        return group
+      })
+      document.querySelector('main').replaceChildren(button, ...groups)
+    }
+    port1.postMessage('ready')
+    refresh()
+  }
+  parent.postMessage('widget-page-v1', '*', [port2])
+</script>
+</html>

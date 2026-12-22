@@ -5,6 +5,13 @@
   gap: 0.12em 0.4em;
   font-size: 0.85em;
 }
+.evidence:has(> .requestStatus) {
+  /* Fit one bordered pending badge. Let additional warning lines grow. */
+  min-height: 1.5em;
+  flex-shrink: 0;
+  align-self: stretch;
+  align-items: center;
+}
 .frame {
   margin-top: 0.18em;
   border-radius: 0.35em;
@@ -75,4 +82,36 @@
   font-size: clamp(1rem, 7cqi, 1.2em);
   overflow-wrap: anywhere;
   text-wrap: balance;
+}
+
+@container panel (min-width: 30rem) and (max-height: 8rem) {
+  [data-panel-content]:has(> .evidence .requestStatus):has(> .frame) {
+    display: grid;
+    grid-template-columns: min(9em, 36%) 1fr auto;
+    grid-template-rows: auto auto;
+    align-items: end;
+    column-gap: 0.4em;
+    margin-block-start: var(--outset);
+
+    .evidence {
+      display: contents;
+    }
+    .requestStatus {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      align-self: start;
+      grid-area: 2 / 1;
+    }
+    .frame {
+      grid-area: 1 / 2 / 3;
+      margin: 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .notice {
+      grid-area: 1 / 3 / 3;
+      align-self: center;
+    }
+  }
 }

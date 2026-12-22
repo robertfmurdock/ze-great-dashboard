@@ -16,6 +16,8 @@
 
 ## Visual review
 
+- At equal panel size and density, preserve the same evidence across screen sizes
+  when it fits. Respect explicit text scaling even when less fits.
 - Review new panel evidence alongside competing content at realistic panel sizes. For pipelines,
   include test results, age, duration and animation. Prefer tapping existing content for details.
 - Keep panel-scale running animations filling the panel. They can run behind readable

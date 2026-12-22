@@ -36,3 +36,6 @@
   exact approval by default. Co-maintenance gives no authority. A protected job
   can issue each exact grant within that approval. Keep policy, release selection
   and activation outside the ordinary deployer's control.
+  A future page job requires separate opt-in and administrator trust in
+  every deployer on the dedicated origin with the full reply. A verified
+  HTML download cannot constrain navigation. Module approval never carries over.

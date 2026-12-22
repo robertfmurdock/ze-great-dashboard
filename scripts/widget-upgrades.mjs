@@ -152,11 +152,8 @@ export function upgrades(directory) {
         ],
       }
     }
-    const pageFile = (filename, name) => {
-      const body = readFileSync(
-        new URL(`../examples/widgets/pages/${filename}`, import.meta.url),
-        'utf8',
-      )
+    const pageFile = (filename, name, source = 'examples/widgets/pages') => {
+      const body = readFileSync(new URL(`../${source}/${filename}`, import.meta.url), 'utf8')
       files.set(`/pages/${filename}`, {
         body,
         name,
@@ -166,16 +163,21 @@ export function upgrades(directory) {
     }
     const security_policy = pageFile('policy.txt', 'policy')
     pageFile('chart.js', 'pageChart')
-    for (const version of ['v1', 'v2']) {
+    function requestPage(id, html, layout = {}) {
       const endpoint = `${origin}/pages/graphql`
-      const widget = { mode: 'page', ...pageFile(`${version}.html`, 'html'), security_policy }
+      const widget = {
+        mode: 'page',
+        ...html,
+        security_policy,
+      }
       const manifest = JSON.stringify({ widget, disclosure: 'full-json' })
       const integrity = pin(manifest)
       grants.push({ ...grant, endpoint, integrity, page_origin: publisher })
-      boards[version] = {
+      boards[id] = {
         panels: [
           {
             id: 'page',
+            ...layout,
             type: 'widget-request',
             request_widget: { manifest, integrity, endpoint, resource: grant.resource },
           },
@@ -183,6 +185,12 @@ export function upgrades(directory) {
         ],
       }
     }
+    for (const version of ['v1', 'v2']) requestPage(version, pageFile(`${version}.html`, 'html'))
+    requestPage('roster', pageFile('roster.html', 'html', 'e2e'), {
+      label: 'On call',
+      position: { x: 0, y: 10, w: 5, h: 2 },
+      density: 'compact',
+    })
     {
       const weather = pageFile('weather.html', 'html')
       const pinned = { ...weather, url: `${weather.url}?pinned` }

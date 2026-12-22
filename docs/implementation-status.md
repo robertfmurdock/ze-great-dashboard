@@ -247,6 +247,10 @@ header to signal widgets and display pages. Long titles and update warnings
 can still need taller panels.
 [DASH-57](work/archived/DASH-57-widget-status-emphasis.md) highlights failed and stale
 exchanges beside the last response age and places startup errors in the vacant body.
+[DASH-59](work/archived/DASH-59-widget-viewport-stability.md) keeps the request frame steady
+across single-line status changes. Combined warnings can still wrap.
+[DASH-131](work/archived/DASH-131-shallow-request-widgets.md) puts request
+status beside the frame in short panels with at least 30rem of content width.
 [DASH-49](work/archived/DASH-49-widget-motion.md) lets cooperating preview request
 modules and pages [follow Pause motion](widget-author.md#follow-pause-motion).
 [DASH-39](work/archived/DASH-39-public-widget-requests.md) adds explicit anonymous

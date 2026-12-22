@@ -20,11 +20,11 @@ Do not include credentials, command output, paths or URLs in timings.
 ## Feature flow
 
 [Check](../../../scripts/check.mjs) starts [browser preparation](../../../scripts/test-browser.mjs)
-after the packages build. Auth0 setup and Compose precede
-[consumer preparation](../../../scripts/test-widget-install.mjs). The installed
+after the packages build. Auth0 setup and Compose now overlap on prebuilt Docker checks before
+[consumer preparation](../../../scripts/test-widget-install.mjs). On CI the installed
 child exits before dashboard fixture creation and the main child. The
-[browser report](../../../scripts/browser-cost.mjs) subtracts these six
-sequential intervals once. Startup outside them and cleanup remain unattributed.
+[browser report](../../../scripts/browser-cost.mjs) counts overlapping
+intervals only once. Startup outside them and cleanup remain unattributed.
 
 ## Evidence
 
@@ -41,12 +41,7 @@ of installed preparation. No deployment or workflow dispatch.
 
 ## Plan
 
-Compare the next authorized push with the [first timed CI run](../../logs/browser-test-audit.md#the-first-ci-preparation-breakdown).
-Start with Compose and Auth0. Neither the previous aggregate nor a warm
-local run can tell us which cost repeats on a clean runner.
-Check workload parity before interpreting differences. Keep this card open until
-we can identify repeatable clean-runner cost or explain why it varies. No
-speculative cache changes.
+Closed after a second matching clean-runner check.
 
 ## Execution log
 
@@ -68,3 +63,29 @@ The first timed CI check spent 51.2s in Compose and 12.1s in Auth0 setup.
 Dashboard creation took 1.5s. The report accounted for all but 1.3s of the
 173.2s browser stage. Compose timing alone cannot identify an image pull
 as the cause. No cache or runner change proposed from one observation.
+
+The [second comparison](../../logs/browser-test-audit.md#which-preparation-cost-repeated-on-ci)
+excluded a skipped token case and separated the later concurrent setup
+from the two matching sequential runs.
+
+## Closeout review
+
+### Evidence walkthrough
+
+The [failed Compose scenario](../../../scripts/check.test.mjs#L459)
+checks the gate fails, later steps remain incomplete and private output
+stays out of reports. The [overlap scenario](../../../scripts/check.test.mjs#L411)
+guards against subtracting the same time twice. JUnit establishes whether
+the packaged token case actually ran.
+
+### Whole-change review
+
+The reports distinguish the recurring wait from authentication even after
+[DASH-106](DASH-106-browser-preparation.md) overlapped them. Further timers
+would only help a narrower investigation inside Compose.
+
+## Result
+
+Compose took 51.2s and 67.9s on matching workloads. It deserves attention
+first if preparation becomes a priority. The evidence cannot isolate image
+transfer or justify a cache change.

@@ -189,7 +189,7 @@ The second report times 24 installed cases in 15.8s and the main process in
 packages took 4.2s and the first installed suite started at 19:20:32.
 That puts roughly 51s before the first installed test, including runner startup.
 The first main suite began at 19:20:49. These timestamps locate the delay
-approximately. [DASH-92](../work/active/DASH-92-browser-preparation.md) will
+approximately. [DASH-92](../work/archived/DASH-92-browser-preparation.md) will
 distinguish the causes within the existing check.
 
 ## Which behavior needs which environment?
@@ -218,7 +218,7 @@ mutable page or a new fast gate.
 
 ### Where the examples differ from that design
 
-- **Before any example runs.** [DASH-92](../work/active/DASH-92-browser-preparation.md)
+- **Before any example runs.** [DASH-92](../work/archived/DASH-92-browser-preparation.md)
   is first. The unexplained CI interval rivals the whole main Playwright run.
   The next measurement belongs in the existing browser runner.
 - **One approval, then loss of access.** Contributors were the largest main file
@@ -258,7 +258,7 @@ justify a new setup path on its own.
 
 ## Where preparation time went locally
 
-December 22, 2026 · [DASH-92](../work/active/DASH-92-browser-preparation.md)
+December 22, 2026 · [DASH-92](../work/archived/DASH-92-browser-preparation.md)
 separated four intervals from the installed and main Playwright processes.
 The first local check with those timers took 86.8s. Its browser stage took
 84.2s. Auth0 setup took 5.0s, Compose startup 3.5s, consumer preparation
@@ -408,7 +408,7 @@ to 0.45s and summed JUnit from 4.60s to 3.13s. The consolidated Security
 example took 1.52s against 1.39s for its predecessors combined. Its local
 elapsed gain did not repeat on this runner.
 
-[DASH-92](../work/active/DASH-92-browser-preparation.md) stays open for
+[DASH-92](../work/archived/DASH-92-browser-preparation.md) stays open for
 a second clean-runner sample before choosing a preparation change.
 
 ## Local installed test plan
@@ -1151,3 +1151,37 @@ poll to one second like its running poll and awaited the replacement
 estimate before measuring. The run restarted near 10%, resizing kept the
 same marker animation and removing the estimate returned the field to
 indeterminate. Production polling was unchanged. All probes were removed.
+
+## Which preparation cost repeated on CI?
+
+December 22, 2026 · Compose took most of the preparation time on both
+clean runners. The [first timed check](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51156221545)
+and the [dependency update](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51179683034)
+matched by JUnit class, name, multiplicity and outcome across 1,302 Vitest,
+24 installed and 222 main cases. Both exercised packaged Auth0 admission.
+We excluded the [intervening push](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51179104290)
+because that case skipped despite a successful setup step.
+
+| Elapsed              | 946f993 | d42245d |
+| -------------------- | ------: | ------: |
+| Auth0                |   12.1s |    2.6s |
+| Compose              |   51.2s |   67.9s |
+| Consumer setup       |    2.9s |    3.7s |
+| Installed Playwright |   23.7s |   25.4s |
+| Dashboard setup      |    1.5s |    1.6s |
+| Main Playwright      |   80.5s |   94.9s |
+| Unattributed         |    1.3s |    1.3s |
+| Browser stage        |  173.2s |  197.3s |
+| Full check           |  178.1s |  204.8s |
+
+The [later check](https://github.com/robertfmurdock/ze-great-dashboard/actions/runs/51190750322)
+ran the token case and overlapped all 1.8s of Auth0 setup with 47.3s of
+Compose. Only 0.9s of its 127.8s browser stage remained unattributed.
+Its 1,316 Vitest, 22 installed and 221 main cases differ from the pair
+above, so the elapsed change cannot establish savings from overlap.
+
+Leave caching and admission alone. The Compose timer covers image retrieval
+when needed, startup, readiness and endpoint discovery together. If the wait
+warrants further investigation, distinguish those costs on clean runners
+before choosing a remedy. Dependency and runner differences prevent attributing
+the slowdown to a specific change.

@@ -1360,3 +1360,105 @@ inside the frame. Square the two lower panel corners for full-panel
 widgets so publishers can use the last pixel without guessing a host
 radius. Keep the header inset resolved at panel font size because
 container queries can independently scale its children.
+
+## 2026-12-22 — Clipped names on a two-row board
+
+[DASH-131](../work/archived/DASH-131-shallow-request-widgets.md) exposed a
+gap in the [194px slot check](../../e2e/widget-space.ts). A reading fixed
+to the bottom of that frame stayed visible. On the packaged 1366 × 768
+board a compact five-column panel at row 11 measured 546.5 × 85.7px.
+The header left 36px of an 82.9px frame visible. Both rows of names fit
+inside the frame from y=20.7 to 62.3, yet even the first name failed
+Chromium’s full intersection check through the clipping host. The board
+uses twelve equal tracks with gaps, so its slightly taller allocation than
+the reported 81px still reproduces the failure. Keeping the real grid
+and moving the header beside the frame exposed all six names.
+
+The longer title “Today’s live support rotation” wrapped to two lines
+and names including Alexandra and Florence still fit. The unbroken
+FlorenceMarieSmith needed horizontal scrolling inside the publisher
+frame and became fully visible. A hyphenated version wrapped to three
+lines and read clearly, though its box intersected at 99.8% after
+scrolling. The six-name regression keeps the full intersection requirement.
+
+## 2026-12-22 — Request status and the live page
+
+[DASH-59](../work/archived/DASH-59-widget-viewport-stability.md) used the
+[history page](../../examples/widgets/pages/v1.html) alone in a 194px high
+slot. The first reply moved the frame up 3.86px at 796px wide and 3.06px
+at 360px. The pending border disappeared and the baseline changed.
+
+A temporary packaged Chromium probe added a second button inside the
+page. Show history disables itself during requests, so the probe focused
+Help and invoked Show history without moving focus. A controlled clock
+and replies took the waiting page through success, one minute, failure,
+both warnings at two minutes and recovery. History unavailable changed
+back to 1 · 3 · 2 and both warnings cleared. The original Help button
+retained focus. Resizing to 500px reached the page as 498px inside the borders.
+
+With one badge line reserved, mutation and resize observations showed
+no extra jumps. At 796px the frame stayed 794 × 151.4 throughout. At
+360px and 369px the frame height changed from 134.5 to 116.7 only when
+Details needed another line, then returned on recovery. At 370px all
+states fit one line. These are fixture measurements. Longer titles or
+different fonts can wrap earlier.
+
+An early minimum height let the flex row shrink under pressure. Chromium
+reported Details fully in the viewport even as the iframe covered the
+bottom 9.4px. Comparing the two edges caught it. Preventing shrink kept
+both warnings and the whole button visible without reserving a second
+line on healthy panels.
+
+## 2026-12-22 — Delegating a page release
+
+[DASH-132](../work/archived/DASH-132-page-release-approval.md) asks whether a
+protected job can advance an exact page grant. The existing
+[module job](../../examples/widgets/production-release.mjs) rejected a
+parseable page with a matching manifest digest and approved policy before
+reading its HTML. It excludes page mode and its artifact list admits
+JavaScript and text. A page needs a separate administrator decision and
+a grant naming its origin.
+
+### Pairing a board and grant
+
+A temporary local copy of the job accepted page mode, HTML and policy
+files under one version directory, required full JSON disclosure and
+fixed the resource to checkout. It used an in-memory promotion and
+artifact map, the existing local archive and atomic file replacement,
+and synthetic data. Each version had inline JavaScript, no subresources
+and the same reviewed policy. The job checked the manifest, HTML and
+policy bytes. It had no inventory of subsequent browser requests.
+
+Starting from version 11, we varied only one input to version 12 each
+time. A different HTML origin with updated manifest pin, changed
+disclosure with updated pin, altered HTML under its original pin and
+resource `orders` each left the active file byte-for-byte unchanged.
+The resource trial changed a fixture input against a fixed expected
+scope. Production must keep the entire approval outside deployer control.
+The intact candidate advanced. Revoking 11 blocked rollback and kept 12
+active. Restoring eligibility recovered the original file with production
+lookup unavailable.
+
+The [reload scenarios](../../e2e/widget-upgrades-deployments.spec.ts#L378)
+used two packaged deployments built from those files. Switching API
+routing at reload changed “No incidents” to “Incident feed incomplete”
+on the same GraphQL error. Switching back restored the earlier message.
+This demonstrates the two exact pairs. It cannot establish fleet cutover,
+production permissions or cache behavior. The fixture shared a local
+server for publishing and API traffic. A real page needs a dedicated
+trusted origin.
+
+### Which document got the reply?
+
+On a separate load the fixture served version 12 unchanged for verification
+and changed only the navigation response at the same URL. Chromium saw
+two bodies. The first read the error message. The second read
+`extensions.trace` and displayed “public fixture detail” from the reply.
+That required a successful handshake and request. Even a verified HTML
+download cannot constrain the next document or its dependencies.
+
+We removed the trial and reran both module reload directions and both
+[manually granted pages](../../e2e/widget-upgrades-pages.spec.ts#L151).
+All four passed. Keep manual approval by default. Consider delegation
+only where every deployer on the origin may receive the full reply.
+Choose pinned modules when Dashboard must enforce executable integrity.
