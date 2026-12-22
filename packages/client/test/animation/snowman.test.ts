@@ -375,31 +375,19 @@ describe('attached-snow toppling', () => {
   )
 
   it(
-    'carries the hat through a toppled pose',
+    'rotates a tilted hat a quarter turn around the toppling pivot',
     mint({
       setup: () => {
-        const schedule = snowmanSchedule(10000)
-        const launch = advanceTo(Math.ceil(schedule.hopStart / 25) * 25, 0.8)
-        const mid = advanceSnowmanSimulation(launch, {
-          ...estimated,
-          elapsed: (schedule.hopStart + schedule.land) / 2,
-          progress: 0.9,
-          overdue: false,
-        })
-        const done = advanceSnowmanSimulation(mid, {
-          ...estimated,
-          elapsed: 9500,
-          progress: 0.95,
-          overdue: false,
-        })
-        done.toppling = { startedAt: 9500, angle: Math.PI / 2, pivotX: 40, pivotY: 40 }
-        return { done }
+        const scene = createSnowmanSimulation(dimensions)
+        scene.hat = { x: 23, y: 22, angle: Math.PI / 4 }
+        scene.toppling = { startedAt: 9500, angle: Math.PI / 2, pivotX: 20, pivotY: 30 }
+        return scene
       },
-      exercise: ({ done }) => resolvedHat(done),
-      verify: (hat, { done }) => {
-        expect(hat?.angle).toBeCloseTo(Math.PI / 2)
-        expect(hat?.x).toBeCloseTo(80 - (done.hat?.y ?? 0))
-        expect(hat?.y).toBeCloseTo(done.hat?.x ?? 0)
+      exercise: (scene) => resolvedHat(scene),
+      verify: (hat) => {
+        expect(hat?.x).toBeCloseTo(28)
+        expect(hat?.y).toBeCloseTo(33)
+        expect(hat?.angle).toBeCloseTo((3 * Math.PI) / 4)
       },
     }),
   )
@@ -574,7 +562,7 @@ describe('pose projection', () => {
   )
 
   it(
-    'hops above the direct path, seats exactly, and carries the hat through toppling',
+    'hops above the direct path, seats the head on the body and attaches an upright hat',
     mint({
       setup: () => {
         const schedule = snowmanSchedule(10000)

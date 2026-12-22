@@ -52,7 +52,7 @@ leave a later navigation unconfirmed. See [the rationale](../../logs/widget-test
 ## Result
 
 Corrected migration guidance and clarified the design. No change to approval,
-execution, proxy access or disclosure. [DASH-96](../active/DASH-96-disclosure-failures.md)
+execution, proxy access or disclosure. [DASH-96](../archived/DASH-96-disclosure-failures.md)
 records two missing direct assertions.
 
 ## Closeout review

@@ -617,12 +617,13 @@ test.describe('GitHub checks on a failed workflow', () => {
         }),
       )
   }
-  async function arrange(page: Page) {
+  const longTask = `:app:${'module:'.repeat(15)}test`
+  async function arrange(page: Page, summary = 'Starting') {
     const now = new Date()
     await page.clock.install({ time: now })
     const respond = await failedWorkflow(page, now)
     const first = {
-      ...run('1', 'Starting'),
+      ...run('1', summary),
       title: 'Scanning files',
       detailsLink: 'https://example.com/check/1',
     }
@@ -666,15 +667,14 @@ test.describe('GitHub checks on a failed workflow', () => {
     mint({
       setup: async () => {
         const { respond, reports, first, sibling, disclosure } = await arrange(page)
-        const summary = `:app:${'module:'.repeat(15)}test`
-        await respond({ ...reports, checks: [{ ...first, summary }, sibling] })
-        return { disclosure, summary, sibling }
+        await respond({ ...reports, checks: [{ ...first, summary: longTask }, sibling] })
+        return { disclosure, sibling }
       },
       exercise: () => page.clock.fastForward(60000),
-      verify: async (_, { disclosure, summary, sibling }) => {
+      verify: async (_, { disclosure, sibling }) => {
         const checks = page.getByRole('region', { name: 'GitHub checks' })
         await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveText([
-          `${summary.slice(0, 80)}…`,
+          `${longTask.slice(0, 80)}…`,
           sibling.summary,
         ])
         expect(await checks.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
@@ -685,14 +685,14 @@ test.describe('GitHub checks on a failed workflow', () => {
   test('keeps disclosure focus as a report completes', ({ page }) =>
     mint({
       setup: async () => {
-        const { respond, reports, first, sibling, disclosure } = await arrange(page)
-        const updated = { ...first, summary: `:app:${'module:'.repeat(15)}test` }
-        await respond({ ...reports, checks: [updated, sibling] })
-        await page.clock.fastForward(60000)
-        await page.getByText(/module:.*…/).waitFor()
+        const { respond, reports, first, sibling, disclosure } = await arrange(page, longTask)
+        await disclosure
+          .getByRole('note', { name: 'Last reported' })
+          .filter({ hasText: /module:.*…/ })
+          .waitFor()
         await respond({
           ...reports,
-          checks: [{ ...updated, status: 'completed', conclusion: 'success' }, sibling],
+          checks: [{ ...first, status: 'completed', conclusion: 'success' }, sibling],
         })
         return { disclosure, sibling }
       },

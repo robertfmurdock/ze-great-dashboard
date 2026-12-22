@@ -22,6 +22,11 @@
   cheaper or let independent interactions share one running board. Weigh the
   savings against reset complexity and order dependence. Count server starts
   and browser navigations separately. Neither count measures initialization cost.
+- For layout, distinguish fitting a known slot from fitting the space a board
+  allocates. Before replacing a board with an isolated panel, compare the actual
+  bounds at the relevant viewports and locate the test for the input handoff.
+  [The chart pilot](../logs/browser-test-audit.md#what-a-standalone-panel-left-out)
+  passed with the real CSS but gave the panel 107 extra pixels of height.
 - Share immutable dependency assets while isolating mutable application state.
   [stubDashboard](../../e2e/client-support.ts) reuses public esm.sh scripts in
   one worker. Keep each scenario's own browser context. Use live delivery

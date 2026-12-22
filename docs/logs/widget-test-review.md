@@ -269,6 +269,11 @@ A previous download cannot establish which bytes the viewer now sees.
 The [component tests](../../packages/client/test/SecurityDetails.test.tsx)
 cover unverified text and a pending HTML check. They could still pass if
 a failed statement exposed a live link or a later navigation kept a match.
-[DASH-96](../work/active/DASH-96-disclosure-failures.md) targets those
+[DASH-96](../work/archived/DASH-96-disclosure-failures.md) targets those
 states without repeating sign-in. Grant withdrawal and secret removal remain
 distinct. Only withdrawal stops new approvals for the publisher page.
+
+[DASH-96](../work/archived/DASH-96-disclosure-failures.md) now checks both
+transitions on the same panel in the client project. Keeping the stale HTML
+match and exposing the old statement link each failed its own assertion.
+The display's explicitly unverified policy remains available.

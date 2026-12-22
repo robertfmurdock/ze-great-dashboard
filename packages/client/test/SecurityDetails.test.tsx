@@ -3,10 +3,12 @@ import { resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Panel } from '@ze-great-dashboard/shared/browser'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { parse } from 'yaml'
 import { SecurityDetails } from '../src/SecurityDetails.tsx'
 import { WidgetPermissions } from '../src/widget-presentation.tsx'
+import type { WidgetEvidence } from '../src/widget-session.ts'
 import { clientTestFixture, env } from './client-test-fixture.tsx'
 
 afterEach(() => {
@@ -40,7 +42,85 @@ function requestGrant() {
   return { panel, grant, dependency }
 }
 
+function permissions(panel: Panel, evidence: WidgetEvidence) {
+  return (
+    <WidgetPermissions
+      prerelease
+      board={{ panels: [panel] }}
+      widgetEvidence={new Map([[panel, evidence]])}
+    />
+  )
+}
+
+function displayBoard(pinned: boolean) {
+  const board = parse(
+    readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'),
+  ).boards.lobby
+  const [approval] = JSON.parse(
+    readFileSync(
+      resolve(import.meta.dirname, '../../../examples/widgets/pages/weather-grants.json'),
+      'utf8',
+    ),
+  )
+  const panel = board.panels[0]
+  panel.page.approval = {
+    ...approval,
+    integrity: pinned ? 'sha256-5JH+w46aFJ2yAT3NmYfLleDTpXdcq/4j0BZsd5TZF0Q=' : undefined,
+  }
+  return { board, panel, approval }
+}
+
 describe('Widget permissions', () => {
+  test(
+    'navigation failure invalidates the display match but retains its unverified policy link',
+    mint({
+      setup: () => {
+        const { panel, approval } = displayBoard(true)
+        const { rerender } = render(permissions(panel, { state: 'ready', policy: undefined }))
+        const initial = screen.getByRole('region').textContent
+        return { rerender, panel, initial, approval }
+      },
+      exercise: ({ rerender, panel }) =>
+        rerender(permissions(panel, { state: 'failed', failure: 'navigation', policy: undefined })),
+      verify: (_, { initial, approval }) => {
+        expect(initial).toContain('HTML download matched')
+        const entry = screen.getByRole('region').textContent
+        expect(entry).toContain('Widget navigated away')
+        expect(entry).toContain('HTML match unconfirmed')
+        expect(entry).not.toContain('HTML download matched')
+        expect(
+          screen.getByRole('link', { name: /Publisher policy .*unverified/ }).getAttribute('href'),
+        ).toBe(approval.policy_url)
+      },
+    }),
+  )
+  test(
+    'failed verification on remount removes the previous statement and live link',
+    mint({
+      setup: () => {
+        const { panel } = requestGrant()
+        const policy = 'Previously verified statement'
+        const { rerender } = render(permissions(panel, { state: 'ready', policy }))
+        const initial = screen.getByRole('region').textContent
+        const link = screen.getByRole('link', { name: /Live author policy/ }).getAttribute('href')
+        return { rerender, panel, initial, link, policy }
+      },
+      exercise: ({ rerender, panel }) =>
+        rerender(
+          permissions(panel, { state: 'failed', failure: 'policyIntegrity', policy: undefined }),
+        ),
+      verify: (_, { initial, link, panel, policy }) => {
+        expect(initial).toContain(policy)
+        expect(link).toBe(JSON.parse(panel.request_widget.manifest).widget.security_policy.url)
+        const entry = screen.getByRole('region').textContent
+        expect(entry).toContain('No author policy has been verified')
+        expect(entry).not.toContain(policy)
+        expect(
+          screen.queryAllByRole('link').map((item) => item.getAttribute('href')),
+        ).not.toContain(link)
+      },
+    }),
+  )
   for (const [pinned, state, detail] of [
     [false, 'ready', 'HTML check off'],
     [true, 'ready', 'HTML download matched'],
@@ -51,20 +131,7 @@ describe('Widget permissions', () => {
       `display explains publisher control and shows ${detail}`,
       mint({
         setup: () => {
-          const board = parse(
-            readFileSync(resolve(import.meta.dirname, '../../../boards/weather.yaml'), 'utf8'),
-          ).boards.lobby
-          const [approval] = JSON.parse(
-            readFileSync(
-              resolve(import.meta.dirname, '../../../examples/widgets/pages/weather-grants.json'),
-              'utf8',
-            ),
-          )
-          const panel = board.panels[0]
-          panel.page.approval = {
-            ...approval,
-            integrity: pinned ? 'sha256-5JH+w46aFJ2yAT3NmYfLleDTpXdcq/4j0BZsd5TZF0Q=' : undefined,
-          }
+          const { board, panel, approval } = displayBoard(pinned)
           const evidence =
             state === 'failed'
               ? { state, failure: 'pageCheck' as const, policy: undefined }

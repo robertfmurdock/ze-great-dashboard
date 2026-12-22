@@ -196,18 +196,13 @@ test.describe('test-count direction', () => {
         await test.step('Tap the test count', () => direction.summary.tap())
         return narrow
       },
-      verify: async (narrow, { direction, wide }) => {
+      verify: async (narrow, { wide }) => {
         expect(wide.contained).toBe(true)
         expect(narrow.chartVisible).toBe(false)
         expect(narrow.summary.contained).toBe(true)
         const explanation = page.getByRole('tooltip')
         await expect(explanation).toBeVisible()
-        const bounds = await explanation.boundingBox()
-        expect(bounds).not.toBeNull()
-        expect((bounds?.x ?? -1) >= 0).toBe(true)
-        expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(
-          direction.narrowViewport.width,
-        )
+        await expect(explanation).toBeInViewport({ ratio: 1 })
       },
     }))
 })

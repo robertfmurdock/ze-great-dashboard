@@ -98,3 +98,19 @@ No scenario’s setup could explain that wait. It happened before Testmints
 started timing the first scenario. The stage report showed us where to
 look next. The two runs covered several changes, so we still can’t put a
 CI savings figure on the chart fix.
+
+## Could we skip the board entirely?
+
+We tried it. We handed the real panel a count and its direction, used the
+same grid styles and ran the same resize and tap. Once warm, setup took
+about half as long. Every assertion passed.
+
+Then we measured the panel. It was 107 pixels taller on the wall. The
+phone tooltip opened 72 pixels higher. Leaving out the dashboard header
+and footer had given the panel more space. We could answer “does it fit
+in this box?” but the viewer needs to know whether it fits in the space
+the dashboard gives it.
+
+We [kept the board](logs/browser-test-audit.md#what-a-standalone-panel-left-out).
+The earlier clock change removed a wait while preserving the conditions
+that could make the test fail. This change altered those conditions.

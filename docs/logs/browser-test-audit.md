@@ -224,18 +224,18 @@ mutable page or a new fast gate.
 - **One approval, then loss of access.** Contributors were the largest main file
   at 17.34s summed. A slot and a whole panel have different recipients. Both
   deserve a real frame. Both already show the approved value while arranging
-  revocation. [DASH-93](../work/active/DASH-93-contributor-revocation.md) moves
+  revocation. [DASH-93](../work/archived/DASH-93-contributor-revocation.md) moves
   the stronger landmark check into that journey while retaining startup denial.
 - **One viewer following a report.** GitHub checks took 12.37s summed.
-  [DASH-95](../work/active/DASH-95-check-report-refresh.md) asks whether the
+  [DASH-95](../work/archived/DASH-95-check-report-refresh.md) asks whether the
   long refresh and completion can share the focused element. An intermediate
   overflow or focus loss must remain observable even if completion repairs it.
 - **One geometric transformation.** Even the cheapest environment can have
-  expensive setup. [DASH-94](../work/active/DASH-94-snowman-projection.md)
+  expensive setup. [DASH-94](../work/archived/DASH-94-snowman-projection.md)
   starts with a known hat pose. The existing simulation still has to put the
   hat on the snowman. The rotation example can use numbers a reader can check
   by hand. Vitest finished well before the browser stage on this push.
-- **One disclosure decision.** [DASH-96](../work/active/DASH-96-disclosure-failures.md)
+- **One disclosure decision.** [DASH-96](../work/archived/DASH-96-disclosure-failures.md)
   covers the two confirmed Security choices at the component. Repeating the
   signed-in journey for every label would tell us little about authentication.
 
@@ -251,7 +251,89 @@ receive that direction directly. Chromium still owns resizing and touch.
 
 There is a catch. The [polling and renderer examples](../../packages/client/test/test-direction-polling.test.tsx)
 can both pass if [App](../../packages/client/src/App.tsx#L161) drops the prop
-between them. The board also supplies the grid. [DASH-97](../work/active/DASH-97-panel-browser-pilot.md)
+between them. The board also supplies the grid. [DASH-97](../work/archived/DASH-97-panel-browser-pilot.md)
 makes those the controls for a panel-only experiment. I'd run it after
 DASH-92 and before expanding layout work. A single fast panel demo cannot
 justify a new setup path on its own.
+
+## Where preparation time went locally
+
+December 22, 2026 · [DASH-92](../work/active/DASH-92-browser-preparation.md)
+separated four intervals from the installed and main Playwright processes.
+The first local check with those timers took 86.8s. Its browser stage took
+84.2s. Auth0 setup took 5.0s, Compose startup 3.5s, consumer preparation
+3.3s and dashboard fixture creation 1.7s. Installed Playwright took 20.0s
+and main took 49.3s. The report left 1,533ms unattributed.
+The 24 installed and 225 main case names, multiplicities and skip states
+matched the previous gate. Vitest added one report failure case.
+
+The dashboard fixture starts once per main run. Saving a board navigation
+does not recover those 1.7s. Likewise a local Docker start says little about
+a clean runner pulling an image. Compare the preparation rows on future
+pushes before assigning the earlier 51s to any of these steps.
+
+## What a standalone panel left out
+
+December 22, 2026 · [DASH-97](../work/archived/DASH-97-panel-browser-pilot.md)
+tried the chart and tooltip three ways. One Playwright worker interleaved
+fresh pages at 1920 × 1080 and resized each to 360 × 900. The setup timer
+ran through the wide text measurement. These are local observations in
+milliseconds, including preparation paid by the first example of each kind.
+
+| Input                                                  | First | Later samples |
+| ------------------------------------------------------ | ----: | ------------- |
+| Packaged board, two readings and a controlled clock    |   659 | 386, 335, 294 |
+| Standalone panel with direction supplied               |   679 | 182, 161, 165 |
+| Packaged board with previous reading in browser memory |   458 | 497, 286, 288 |
+
+The standalone experiment built a temporary Vite entry in memory once per
+worker (362ms). It rendered the real PanelRenderer with the envelope and
+direction under the board and grid classes from App, using the production
+styles. Every existing assertion passed. Yet at wall size the panel was
+693px high instead of 586px. On the phone the tooltip started at y=64
+instead of y=136. The surrounding header and footer participate in layout.
+We had given the panel extra room to pass.
+
+Seeding the previous observation through BrowserPanelMemory preserved the
+geometry. The warm samples overlap the controlled poll, and the test would
+now have to prepare storage before navigation. Kept the original test and
+removed both experimental fixtures. For a question about fit inside a
+known slot, a standalone panel can still be useful. For this question the
+amount of space the board actually assigns is part of the evidence.
+
+That comparison did change the test. Pushing the tooltip 200px upward
+left 57% in view and still passed because we checked only left and right.
+A full viewport assertion caught this and the old horizontal fault.
+The board also caught a missing direction handoff after all 18 focused
+client cases passed without it. The current total appeared, but no chart
+did.
+
+## When two observations belong together
+
+December 22, 2026 · A contributor frame that disappears proves little unless
+we know what it displayed first. [DASH-93](../work/archived/DASH-93-contributor-revocation.md)
+uses the exact approved reading as the starting observation for revocation.
+A stray word and a surviving frame failed different assertions. Two separate
+approvals went away.
+
+[The report checks](../work/archived/DASH-95-check-report-refresh.md) looked
+similar. But moving both polls into one exercise would require saving focus,
+text, overflow and the visibility of three warnings before completion
+could erase them. The completion example can simply begin with a long task.
+We retained both [crowded task endings](../work/archived/DASH-35-running-task-legibility.md)
+at the original timing. The observed clipping report left the suffix unknown.
+
+One worker ran the same selection before and after. Eleven cases took 6.1s
+and nine took 6.0s. Two board starts and one poll disappeared. Elapsed
+savings remain inconclusive. The retained contributor cases spent 409ms
+and 341ms in setup. The report cases spent 229ms and 236ms there.
+
+## A simpler starting state can catch more
+
+[DASH-94](../work/archived/DASH-94-snowman-projection.md) removed a replay
+of snowman assembly from a test about the position of a hat. The assembled
+hat always started upright. A calculation that threw away its initial
+angle would still give the expected answer. Starting with a 45° hat and
+rotating it 90° made that mistake visible. The old setup took most of
+the case’s 116ms. The new case rounded to 0ms in the focused run. The
+real hop still has to put an upright hat on the snowman.

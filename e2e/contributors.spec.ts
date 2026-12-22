@@ -531,15 +531,20 @@ test.describe('replacement reading access', () => {
           await page.clock.install()
           const { run } = await board(page, { whole, body })
           await page.goto('/')
-          await page
+          const expected = whole ? 'private-branch' : initial.author
+          const reading = page
             .frameLocator('iframe')
-            .getByText(whole ? 'private-branch' : initial.author)
-            .waitFor()
+            .getByRole('main')
+            .filter({ hasText: expected })
+          await reading.waitFor()
+          const approved = await reading.textContent()
           run.binding = null
           run.names = next
+          return { approved, expected }
         },
         exercise: () => page.clock.fastForward(60000),
-        verify: async () => {
+        verify: async (_, { approved, expected }) => {
+          expect(approved).toBe(expected)
           await expect(page.getByText('⚠ Widget access denied')).toBeVisible()
           await expect(page.locator('iframe')).toHaveCount(0)
           await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
@@ -554,16 +559,6 @@ test.describe('replacement reading access', () => {
           await expect(page.getByText('Took 30s', { exact: true })).toBeVisible()
           if (!whole) await host(page)
           expect(requests).toEqual([])
-        },
-      }))
-    test(`${scope} replacement can read with approval`, ({ page }) =>
-      mint({
-        setup: () => board(page, { whole, body }),
-        exercise: () => page.goto('/'),
-        verify: async () => {
-          await expect(page.frameLocator('iframe').getByRole('main')).toHaveText(
-            whole ? 'private-branch' : initial.author,
-          )
         },
       }))
   }
