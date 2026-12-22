@@ -33,6 +33,14 @@ with context and promotion status to the [archive](docs/logs/agent-guidance-prin
 Promote settled rules to the owning guide in the same change. For norms reviews read
 both this file and the archive. Unpromoted guidance still applies.
 
+## Sequential card work
+
+When RoB asks for one agent per card in sequence, give each agent ownership
+from reproduction through closeout. The orchestrator reviews the design and
+Testmints examples, including which fault each negative control exposed.
+Bring consequential decisions to RoB with the evidence. Run the full gate,
+commit the reviewed card and check status before starting the next.
+
 ## Checks and commits
 
 - Run **`npm run check` before declaring work done and for every commit**. Pre-commit and CI

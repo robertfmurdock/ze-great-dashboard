@@ -146,6 +146,26 @@ problem behind phase labels or native tests.
   animations on frames or events. Scope scenarios by behavior and setup, never retry granularity.
   Share one packaged dashboard process except when testing startup or distinct packaging.
 
+## Visual review in Rex
+
+When RoB asks to review screenshots in Rex, show labeled PNG pairs inline
+with the [viewer](../../scripts/rex-review.mjs). Use the same viewport and
+reading for before and after. Choose the target with `rex ls --json` and
+assign its full session ID to `session`. Run this from the repository root
+with the paths to your captures.
+
+```sh
+rex window new -s "$session" -c "$PWD" "Panel review" -- node scripts/rex-review.mjs \
+  Before /tmp/before.png After /tmp/after.png \
+  Wrapped /tmp/wrapped.png Phone /tmp/phone.png
+```
+
+Each group of four arguments adds a comparison. The viewer uses Kitty
+graphics and fits both images at a shared scale, rounded to terminal cells.
+Resize the pane to enlarge them. Use ← and → to switch pairs, 1–9 to jump
+and q to close. Tell RoB the tab name and keys. A captured label alone
+cannot confirm the images rendered. No Remote Control or external app is needed.
+
 ## Focused browser runs
 
 - For focused browser tests use `npm run test:browser -- github-checks` with the relevant

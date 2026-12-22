@@ -1067,3 +1067,19 @@ origin with the full reply.
 > Approve this contract for the preview example
 
 Promoted to the [widget guide](../agents/widgets.md).
+
+### Sequential card ownership and visual review · December 22, 2026
+
+RoB asked for one agent at a time and clarified the commit boundary
+after six cards shared a single commit.
+
+> yeah if they're worked sequentially and all ran full checks, may as well commit lol. tell me about the spin off cards
+
+Promoted to [Sequential card work](../../AGENTS.md#sequential-card-work).
+
+During the DASH-133 review RoB asked for the screenshots in Rex.
+
+> i need to see these better - send them to rex
+
+After comparing the inline PNGs, RoB approved retaining the viewer and
+its instructions. Promoted to [Visual review in Rex](../agents/testing.md#visual-review-in-rex).

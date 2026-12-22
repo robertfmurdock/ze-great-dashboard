@@ -136,3 +136,18 @@ Moving whole sections first made it easy to compare the specialist rules line by
 Reading the entry point alongside closeout then exposed duplicate planning instructions.
 The smaller entry point measures less mandatory reading. It says little about whether
 someone finds the right guide on their next task.
+
+## 2026-12-22 — Reviewing sequential cards
+
+The first six cards shared one commit. A reviewer looking for the
+[widget layout fix](../work/archived/DASH-59-widget-viewport-stability.md)
+also had to sort through unrelated CI findings. Separate checks and commits
+for [DASH-133](../work/archived/DASH-133-test-count-chart-fit.md) and
+[DASH-134](../work/archived/DASH-134-page-job-design.md) kept the chart
+review independent of the release approval decision.
+
+Visual review caught [9.4px of overlap](remote-panels.md#2026-12-22--request-status-and-the-live-page)
+on a Details button that passed the viewport check. Comparing edges caught
+the fault in the regression test. For the chart review, a link in Rex left
+RoB without images. Sending the PNGs inline let him compare the layouts
+and approve the change in the same tab.
