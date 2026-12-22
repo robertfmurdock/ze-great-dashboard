@@ -93,6 +93,9 @@ problem behind phase labels or native tests.
 
 - Await actual completion when available, otherwise use bounded waits on live results.
   Never retry subject actions or wait on stale snapshots. Control time for retries and polling.
+  When only the next poll matters, jump to it. Step through intervening callbacks
+  when their sequence matters. [The glide example](../logs/browser-test-audit.md#skip-the-wait-before-the-glide)
+  separates reaching the poll from observing real motion.
   Await unrelated I/O separately. Sleeps, ticks, microtask flushes, empty `act` and generic
   `settle` pumps cannot prove completion.
 - Render presentational components directly and hooks via `renderHook`. Parents prove composition.

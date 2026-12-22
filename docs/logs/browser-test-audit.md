@@ -337,3 +337,43 @@ angle would still give the expected answer. Starting with a 45° hat and
 rotating it 90° made that mistake visible. The old setup took most of
 the case’s 116ms. The new case rounded to 0ms in the focused run. The
 real hop still has to put an upright hat on the snowman.
+
+## Skip the wait before the glide
+
+[DASH-99](../work/archived/DASH-99-build-glide-poll.md) started with an odd
+pair of Testmints observations. Retargeting a build glide was expensive
+in setup and exercise. Even an update with reduced motion already enabled
+spent around half a second in exercise. Both were advancing the clock to
+a one-second poll with `runFor`. The interruption example did it twice.
+
+The tests already observe the DOM commit, pause the real browser animation
+and measure its position. Switching four calls to `fastForward` reached
+the same polls without stepping through the intervening callbacks.
+
+| Clock    | Playwright elapsed | Summed setup | Summed exercise | Summed verify |
+| -------- | -----------------: | -----------: | --------------: | ------------: |
+| Original |              15.4s |        6.86s |           6.07s |         0.48s |
+| Jump     |               7.1s |        3.51s |           1.19s |         0.24s |
+| Original |              15.5s |        7.00s |           6.25s |         0.14s |
+| Jump     |               6.9s |        3.42s |           1.22s |         0.14s |
+
+Each row ran four cases three times in one worker. All 48 passed.
+Elapsed includes the Playwright worker and excludes Docker and builds.
+The paired reduction was about 55% for this selection. A normal gate
+runs each case once and other files overlap. Four deliberate faults still
+failed, including a lost interruption midpoint. The adjacent marker test
+still samples real frames because the path through the turn is its subject.
+
+## One authenticated board, two dialog sizes
+
+[DASH-100](../work/archived/DASH-100-security-viewport-reuse.md) kept the
+first keyboard opening at 1280 × 720, where Close originally fell below
+the fold. Both long statements must be present before the dialog grows
+to 3840 × 2160. At each size observe horizontal fit and full intersection
+of Close. The browser still records both real receipts and policy request
+headers, including the widget that crashes.
+
+Three one-worker repetitions took 6.1s with separate signed-in boards
+and 3.6s with one per repetition. The original layout fault and a wall-only
+clipping fault still failed independently. The trade-off is losing a
+separate first opening at wall size.

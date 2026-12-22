@@ -9,6 +9,7 @@ import {
   type APIRequestContext,
   test as base,
   expect,
+  type Locator,
   type Page,
   type Request,
   type Route,
@@ -610,106 +611,129 @@ test.describe('Security details for external widgets', () => {
       },
     }))
 
-  for (const viewport of [
-    { width: 1280, height: 720 },
-    { width: 3840, height: 2160 },
-  ])
-    test(`matches whole-panel deliveries and allowed connections even after a crash at ${viewport.width}px`, ({
-      page,
-      request,
-      context,
-    }) =>
-      mint({
-        setup: async () => {
-          await page.setViewportSize(viewport)
-          await serveWidgetDashboard(page, request)
-          const deliveries = [
-            await reportingWidget(
-              page,
-              'release',
-              'http-value',
-              [],
-              'container.textContent = "Delivered"',
-            ),
-            await reportingWidget(
-              page,
-              'build',
-              'pipeline-status',
-              ['https://metrics.example.test'],
-              'throw Error()',
-            ),
-          ]
-          await context.addCookies([
-            {
-              url: 'https://policy.example.test',
-              name: 'author',
-              value: 'marker',
-              sameSite: 'None',
-              secure: true,
-            },
-          ])
-          const policyRequests: Request[] = []
-          page.on('request', (r) => {
-            if (r.url().startsWith('https://policy.example.test/')) policyRequests.push(r)
+  test('matches whole-panel deliveries after a crash and keeps Security usable from laptop to wall', ({
+    page,
+    request,
+    context,
+  }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        await serveWidgetDashboard(page, request)
+        const deliveries = [
+          await reportingWidget(
+            page,
+            'release',
+            'http-value',
+            [],
+            'container.textContent = "Delivered"',
+          ),
+          await reportingWidget(
+            page,
+            'build',
+            'pipeline-status',
+            ['https://metrics.example.test'],
+            'throw Error()',
+          ),
+        ]
+        await context.addCookies([
+          {
+            url: 'https://policy.example.test',
+            name: 'author',
+            value: 'marker',
+            sameSite: 'None',
+            secure: true,
+          },
+        ])
+        const policyRequests: Request[] = []
+        page.on('request', (r) => {
+          if (r.url().startsWith('https://policy.example.test/')) policyRequests.push(r)
+        })
+        const panels = deliveries.map(({ panel }) => panel)
+        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: { panels } }))
+        await page.route(`**/api/boards/${board}/security`, (r) =>
+          r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+        )
+        await page.goto(boardUrl)
+        await page.getByText(/Widget crashed/).waitFor()
+        await Promise.all(deliveries.map(({ receipt }) => receipt))
+        for (const { panel } of deliveries)
+          await page.route(panel.widget.security_policy.url, (r) =>
+            r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'Changed' }),
+          )
+        return { deliveries, policyRequests }
+      },
+      exercise: async () => {
+        await page.getByRole('button', { name: 'Security', exact: true }).press('Enter')
+        const dialog = page.getByRole('dialog', { name: 'Security details' })
+        await dialog.getByText('Any verified API access token').waitFor()
+        const statements = await dialog.locator('pre').allTextContents()
+        const laptop = await dialogFit(dialog)
+        await page.setViewportSize({ width: 3840, height: 2160 })
+        return { dialog, laptop, statements }
+      },
+      verify: async ({ dialog, laptop, statements }, { deliveries, policyRequests }) => {
+        expect(laptop).toEqual({ width: 1280, fits: true, closeRatio: 1 })
+        expect(statements.sort()).toEqual(deliveries.map(({ statement }) => statement).sort())
+        await expect(dialog).toContainText('Any verified API access token')
+        await expect(dialog.getByRole('region', { name: 'build · Whole panel' })).toContainText(
+          'Widget crashed',
+        )
+        await expect(
+          dialog.getByRole('region', { name: 'release · Whole panel' }),
+        ).not.toContainText('Widget crashed')
+        for (const { panel, origin, reading, receipt, statement } of deliveries) {
+          expect((await receipt).postDataJSON()).toEqual({
+            config: panel.widget.config,
+            reading,
           })
-          const panels = deliveries.map(({ panel }) => panel)
-          await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: { panels } }))
-          await page.route(`**/api/boards/${board}/security`, (r) =>
-            r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
+          const entry = dialog.getByRole('region', { name: `${panel.id} · Whole panel` })
+          await expect(entry.locator('pre')).toHaveJSProperty('textContent', statement)
+          await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
+            'href',
+            panel.widget.security_policy.url,
           )
-          await page.goto(boardUrl)
-          await page.getByText(/Widget crashed/).waitFor()
-          for (const { panel } of deliveries)
-            await page.route(panel.widget.security_policy.url, (r) =>
-              r.fulfill({ headers: { 'access-control-allow-origin': '*' }, body: 'Changed' }),
-            )
-          return { deliveries, policyRequests }
-        },
-        exercise: () => page.getByRole('button', { name: 'Security', exact: true }).press('Enter'),
-        verify: async (_, { deliveries, policyRequests }) => {
-          const dialog = page.getByRole('dialog', { name: 'Security details' })
-          await expect(dialog).toContainText('Any verified API access token')
-          await expect(dialog.getByRole('region', { name: 'build · Whole panel' })).toContainText(
-            'Widget crashed',
-          )
-          await expect(
-            dialog.getByRole('region', { name: 'release · Whole panel' }),
-          ).not.toContainText('Widget crashed')
-          for (const { panel, origin, reading, receipt, statement } of deliveries) {
-            expect((await receipt).postDataJSON()).toEqual({
-              config: panel.widget.config,
-              reading,
-            })
-            const entry = dialog.getByRole('region', { name: `${panel.id} · Whole panel` })
-            await expect(entry.locator('pre')).toHaveJSProperty('textContent', statement)
-            await expect(entry.getByRole('link', { name: /Live author policy/ })).toHaveAttribute(
-              'href',
-              panel.widget.security_policy.url,
-            )
-            await expect(entry).toContainText(`Code from ${origin}`)
-            await expect(entry.getByRole('listitem')).toHaveText([origin, ...panel.widget.connect])
-            await expect(entry).toContainText('public configuration')
-            await expect(entry).toContainText('full reading')
-            await expect(entry).toContainText('source links and error details')
-          }
-          await expect(dialog).not.toContainText(
-            /config-marker|error-marker|module-marker|source.example.test/,
-          )
-          for (const policyRequest of policyRequests) {
-            const headers = await policyRequest.allHeaders()
-            expect(headers.cookie).toBeUndefined()
-            expect(headers.authorization).toBeUndefined()
-            expect(headers.referer).toBeUndefined()
-          }
-          expect(policyRequests.map((r) => r.url()).sort()).toEqual(
-            deliveries.map((d) => d.panel.widget.security_policy.url).sort(),
-          )
-          expect(
-            await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth),
-          ).toBe(true)
-          await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({
-            ratio: 1,
-          })
-        },
-      }))
+          await expect(entry).toContainText(`Code from ${origin}`)
+          await expect(entry.getByRole('listitem')).toHaveText([origin, ...panel.widget.connect])
+          await expect(entry).toContainText('public configuration')
+          await expect(entry).toContainText('full reading')
+          await expect(entry).toContainText('source links and error details')
+        }
+        await expect(dialog).not.toContainText(
+          /config-marker|error-marker|module-marker|source.example.test/,
+        )
+        for (const policyRequest of policyRequests) {
+          const headers = await policyRequest.allHeaders()
+          expect(headers.cookie).toBeUndefined()
+          expect(headers.authorization).toBeUndefined()
+          expect(headers.referer).toBeUndefined()
+        }
+        expect(policyRequests.map((r) => r.url()).sort()).toEqual(
+          deliveries.map((d) => d.panel.widget.security_policy.url).sort(),
+        )
+        const wall = await dialogFit(dialog)
+        expect(wall).toEqual({ width: 3840, fits: true, closeRatio: 1 })
+      },
+    }))
 })
+
+async function dialogFit(dialog: Locator) {
+  const closeRatio = await dialog.getByRole('button', { name: 'Close' }).evaluate(
+    (button) =>
+      new Promise<number>((resolve) => {
+        const observer = new IntersectionObserver(([entry]) => {
+          observer.disconnect()
+          resolve(entry.intersectionRatio)
+        })
+        observer.observe(button)
+      }),
+  )
+  return dialog.evaluate(
+    (el, closeRatio) => ({
+      width: window.innerWidth,
+      fits: el.scrollWidth <= el.clientWidth,
+      closeRatio,
+    }),
+    closeRatio,
+  )
+}

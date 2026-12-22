@@ -792,7 +792,7 @@ async function arrangeBuildMidGlide(page: Page) {
   const build = await arrangeBuildMotion(page, 'no-preference')
   await observeBuildCommit(build, runningBuild)
   build.response.status = runningBuild.status
-  await page.clock.runFor(1000)
+  await page.clock.fastForward(1000)
   const { samples: running } = await buildCommitSamples(build)
   return { build, running }
 }
@@ -806,7 +806,7 @@ test('glides the status and branch when a build starts', ({ page }) =>
     },
     exercise: async (build) => {
       build.response.status = runningBuild.status
-      await page.clock.runFor(1000)
+      await page.clock.fastForward(1000)
       const commit = await buildCommitSamples(build)
       return { ...commit, destination: await finishBuildGlide(build) }
     },
@@ -830,7 +830,7 @@ test('retargets an in-flight glide when a build fails', ({ page }) =>
     },
     exercise: async ({ build }) => {
       build.response.status = failedBuild.status
-      await page.clock.runFor(1000)
+      await page.clock.fastForward(1000)
       const commit = await buildCommitSamples(build)
       return { ...commit, destination: await finishBuildGlide(build) }
     },
@@ -868,7 +868,7 @@ test('updates a build directly to its new layout under reduced motion', ({ page 
     },
     exercise: async (build) => {
       build.response.status = runningBuild.status
-      await page.clock.runFor(1000)
+      await page.clock.fastForward(1000)
       return buildCommitSamples(build)
     },
     verify: ({ samples, sourceFocused }, build) => {

@@ -114,3 +114,22 @@ the dashboard gives it.
 We [kept the board](logs/browser-test-audit.md#what-a-standalone-panel-left-out).
 The earlier clock change removed a wait while preserving the conditions
 that could make the test fail. This change altered those conditions.
+
+## What if the clock is already controlled?
+
+A build can fail while its status is still moving into place. To test that,
+we start a build, catch the glide halfway and deliver a failure. Testmints
+showed the cost twice, once in setup to start the build and again in exercise
+to interrupt it. The clue was a neighboring case. With motion disabled,
+delivering a reading still took 535–643ms.
+
+We were stepping through a second of callbacks to reach each poll. We could
+jump to the poll because a separate observer already caught the animation
+at the exact moment the reading changed. We kept the real motion and measured
+the same midpoint. Cancelling the glide too early still broke the test.
+The motion-disabled exercise now took 18–43ms. The actual glides still
+needed time to finish.
+
+We [alternated both versions twice](logs/browser-test-audit.md#skip-the-wait-before-the-glide).
+The same twelve executions took 15.4, 7.1, 15.5 and 6.9 seconds. Four clock
+calls changed. The most useful clue came from the test where nothing moved.
