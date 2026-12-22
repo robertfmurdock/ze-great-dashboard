@@ -3,19 +3,21 @@ import { join } from 'node:path'
 import { checkEvidence } from './check-evidence.mjs'
 import { junitCounts } from './test-summary.mjs'
 
-export async function omitInstalledSuite(directory) {
+const preparationSteps = ['auth0', 'compose', 'consumer', 'dashboard']
+
+export async function omitBrowserStep(directory, name) {
   if (!directory) return
   await mkdir(directory, { recursive: true })
-  await writeFile(join(directory, 'installed.json'), '{"omitted":true}')
+  await writeFile(join(directory, `${name}.json`), '{"omitted":true}')
 }
 
-export async function timeBrowserSuite(directory, name, run) {
+export async function timeBrowserStep(directory, name, run) {
   if (!directory) return run()
   const start = performance.now()
   let passed = false
   try {
     const result = await run()
-    passed = result.exitCode === 0
+    passed = result === undefined || result.exitCode === 0
     return result
   } finally {
     const durationMs = Math.round(performance.now() - start)
@@ -23,12 +25,12 @@ export async function timeBrowserSuite(directory, name, run) {
   }
 }
 
-async function suiteResult(directory, name) {
+async function stepResult(directory, name, suite = false) {
   const result = { name, status: 'incomplete' }
   try {
     const timing = JSON.parse(await readFile(join(directory, `${name}.json`), 'utf8'))
     if (!timing) return result
-    if (name === 'installed' && timing.omitted === true) return { name, status: 'omitted' }
+    if (name !== 'main' && timing.omitted === true) return { name, status: 'omitted' }
     if (
       !Number.isSafeInteger(timing.durationMs) ||
       timing.durationMs < 0 ||
@@ -36,6 +38,7 @@ async function suiteResult(directory, name) {
     )
       return result
     result.durationMs = timing.durationMs
+    if (!suite) return { ...result, status: timing.passed ? 'passed' : 'failed' }
     const xml = await readFile(
       join(directory, name === 'main' ? checkEvidence.playwrightJUnit : `${name}.xml`),
       'utf8',
@@ -54,15 +57,28 @@ async function suiteResult(directory, name) {
 }
 
 export async function browserCost(directory, durationMs) {
+  const preparation = await Promise.all(preparationSteps.map((name) => stepResult(directory, name)))
   const suites = await Promise.all(
-    ['installed', 'main'].map((name) => suiteResult(directory, name)),
+    ['installed', 'main'].map((name) => stepResult(directory, name, true)),
   )
-  const measured = suites.reduce((sum, suite) => sum + (suite.durationMs ?? 0), 0)
-  return { suites, unattributedMs: durationMs - measured }
+  const measured = [...preparation, ...suites].reduce(
+    (sum, step) => sum + (step.durationMs ?? 0),
+    0,
+  )
+  return { preparation, suites, unattributedMs: durationMs - measured }
 }
 
-export function browserCostMarkdown({ suites, unattributedMs }, formatDuration) {
+export function browserCostMarkdown({ preparation, suites, unattributedMs }, formatDuration) {
   return [
+    '### Browser preparation',
+    '',
+    '| Step | Status | Elapsed |',
+    '| --- | --- | --- |',
+    ...preparation.map(
+      ({ name, status, durationMs }) =>
+        `| ${name} | ${status} | ${durationMs === undefined ? '—' : formatDuration(durationMs)} |`,
+    ),
+    '',
     '### Browser child processes',
     '',
     '| Suite | Status | Elapsed | Tests | Passed | Failed | Skipped |',

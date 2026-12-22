@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
 import { requestAuth0Tokens } from './auth0-functional-provider.mjs'
-import { omitInstalledSuite, timeBrowserSuite } from './browser-cost.mjs'
+import { omitBrowserStep, timeBrowserStep } from './browser-cost.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
 import { fixtureSpki } from './incident-fixture.mjs'
@@ -96,52 +96,60 @@ let composeAttempted = false
 let dashboardFixture
 
 try {
-  if (!runInstalledSuite) await omitInstalledSuite(checkResultsDirectory)
+  if (!runInstalledSuite) {
+    await omitBrowserStep(checkResultsDirectory, 'installed')
+    await omitBrowserStep(checkResultsDirectory, 'consumer')
+  }
+  if (!useDocker) await omitBrowserStep(checkResultsDirectory, 'compose')
   let testEnvironment = process.env
 
   // Ordinary developer and PR checks retain the existing browser suite. Trusted main resolves
   // the encrypted credentials and treats any retrieval or minting failure as release-breaking.
-  const auth0 =
-    process.env.AUTH0_FUNCTIONAL_SKIP === 'true'
-      ? { available: false, reason: 'disabled for this ref' }
-      : await resolveAuth0FunctionalEnvironment()
   let auth0Bootstrap
   let sensitiveValues = []
-  if (auth0.available) {
-    const tokens = await requestAuth0Tokens(auth0.credentials)
-    auth0Bootstrap = JSON.stringify(tokens.allowedToken)
-    sensitiveValues = [...auth0.credentials.secretValues, tokens.allowedToken.accessToken]
-  } else if (!process.env.AUTH0_FUNCTIONAL_SKIP && auth0.reason) {
-    console.log(`SKIP Auth0 token browser acceptance: ${auth0.reason}`)
-  }
-
+  await timeBrowserStep(checkResultsDirectory, 'auth0', async () => {
+    const auth0 =
+      process.env.AUTH0_FUNCTIONAL_SKIP === 'true'
+        ? { available: false, reason: 'disabled for this ref' }
+        : await resolveAuth0FunctionalEnvironment()
+    if (auth0.available) {
+      const tokens = await requestAuth0Tokens(auth0.credentials)
+      auth0Bootstrap = JSON.stringify(tokens.allowedToken)
+      sensitiveValues = [...auth0.credentials.secretValues, tokens.allowedToken.accessToken]
+    } else if (!process.env.AUTH0_FUNCTIONAL_SKIP && auth0.reason) {
+      console.log(`SKIP Auth0 token browser acceptance: ${auth0.reason}`)
+    }
+  })
   if (!noBuild && !interruptedBy) {
     exitCode = (await run(npmCommand, [...(npmCli ? [npmCli] : []), 'run', 'build:packages']))
       .exitCode
   }
 
   if (exitCode === 0 && !interruptedBy && useDocker) {
-    composeAttempted = true
-    exitCode = (
-      await run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'], {
-        env: composeEnvironment,
-      })
-    ).exitCode
-    if (exitCode === 0) {
-      async function endpoint(service) {
-        const port = await run('docker', [...composeArgs, 'port', service, '3000'], {
-          captureOutput: true,
+    await timeBrowserStep(checkResultsDirectory, 'compose', async () => {
+      composeAttempted = true
+      exitCode = (
+        await run('docker', [...composeArgs, 'up', '--detach', '--wait', '--wait-timeout', '60'], {
           env: composeEnvironment,
         })
-        if (port.exitCode) throw Error(`Cannot locate ${service} browser`)
-        return websocketEndpoint(port.output)
+      ).exitCode
+      if (exitCode === 0) {
+        async function endpoint(service) {
+          const port = await run('docker', [...composeArgs, 'port', service, '3000'], {
+            captureOutput: true,
+            env: composeEnvironment,
+          })
+          if (port.exitCode) throw Error(`Cannot locate ${service} browser`)
+          return websocketEndpoint(port.output)
+        }
+        testEnvironment = {
+          ...process.env,
+          PW_TEST_CONNECT_WS_ENDPOINT: await endpoint('playwright'),
+          PW_UPGRADE_ENDPOINT: await endpoint('widget-upgrades'),
+        }
       }
-      testEnvironment = {
-        ...process.env,
-        PW_TEST_CONNECT_WS_ENDPOINT: await endpoint('playwright'),
-        PW_UPGRADE_ENDPOINT: await endpoint('widget-upgrades'),
-      }
-    }
+      return { exitCode }
+    })
   }
 
   if (exitCode === 0 && !interruptedBy && runInstalledSuite) {
@@ -153,11 +161,13 @@ try {
   }
 
   if (exitCode === 0 && !interruptedBy) {
-    dashboardFixture = await startBrowserFixture({
-      auth0: Boolean(auth0Bootstrap),
-      sensitiveValues,
-      network: useDocker ? composeNetwork : undefined,
-      signal: interruption.signal,
+    await timeBrowserStep(checkResultsDirectory, 'dashboard', async () => {
+      dashboardFixture = await startBrowserFixture({
+        auth0: Boolean(auth0Bootstrap),
+        sensitiveValues,
+        network: useDocker ? composeNetwork : undefined,
+        signal: interruption.signal,
+      })
     })
     testEnvironment = {
       ...testEnvironment,
@@ -176,7 +186,7 @@ try {
 
   if (exitCode === 0 && !interruptedBy) {
     exitCode = (
-      await timeBrowserSuite(checkResultsDirectory, 'main', () =>
+      await timeBrowserStep(checkResultsDirectory, 'main', () =>
         run(process.execPath, [playwrightCli, 'test', ...playwrightArguments], {
           env: browserTestEnvironment(testEnvironment),
         }),

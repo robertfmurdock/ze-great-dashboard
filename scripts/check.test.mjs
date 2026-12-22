@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { describe, test } from 'vitest'
 
-import { browserCost, omitInstalledSuite } from './browser-cost.mjs'
+import { browserCost, omitBrowserStep } from './browser-cost.mjs'
 import { checkEvidencePaths, playwrightEvidenceOptions } from './check-evidence.mjs'
 
 const runnerUrl = new URL('./check-runner.mjs', import.meta.url).href
@@ -412,15 +412,65 @@ describe('browser cost', () => {
     mint({
       setup: async ({ scope }) => {
         const directory = await evidenceFixture(scope)
-        await omitInstalledSuite(directory)
+        await omitBrowserStep(directory, 'installed')
+        await omitBrowserStep(directory, 'consumer')
         return directory
       },
       exercise: (directory) => browserCost(directory, 100),
       verify: (result) => {
+        assert.deepEqual(
+          result.preparation.find((step) => step.name === 'consumer'),
+          { name: 'consumer', status: 'omitted' },
+        )
         assert.deepEqual(result.suites, [
           { name: 'installed', status: 'omitted' },
           { name: 'main', status: 'incomplete' },
         ])
+      },
+    }),
+  )
+
+  test(
+    'records failed Compose startup without exposing private preparation results',
+    mint({
+      setup: async ({ scope }) => {
+        const reportDirectory = await evidenceFixture(scope)
+        const command = nodeCommand(`
+          import { timeBrowserStep } from '${new URL('./browser-cost.mjs', import.meta.url).href}'
+          const directory = ${JSON.stringify(reportDirectory)}
+          await timeBrowserStep(directory, 'auth0', async () => {})
+          const result = await timeBrowserStep(directory, 'compose', async () => ({
+            exitCode: 7, output: 'private'
+          }))
+          process.exitCode = result.exitCode
+        `)
+        return { reportDirectory, stages: [{ id: 'browser', command }] }
+      },
+      exercise: ({ stages, reportDirectory }) => run(stages, { reportDirectory }),
+      verify: (result, { reportDirectory }) => {
+        assert.equal(result.code, 1)
+        const json = readFileSync(join(reportDirectory, 'summary.json'), 'utf8')
+        const markdown = readFileSync(join(reportDirectory, 'summary.md'), 'utf8')
+        const [browser] = JSON.parse(json).stages
+        assert.deepEqual(
+          browser.preparation.map(({ name, status }) => [name, status]),
+          [
+            ['auth0', 'passed'],
+            ['compose', 'failed'],
+            ['consumer', 'incomplete'],
+            ['dashboard', 'incomplete'],
+          ],
+        )
+        const [auth0, compose] = browser.preparation
+        assert.equal(
+          browser.unattributedMs,
+          browser.durationMs - auth0.durationMs - compose.durationMs,
+        )
+        assert.match(markdown, /compose \| failed/)
+        assert.doesNotMatch(
+          json + markdown + readFileSync(join(reportDirectory, 'compose.json'), 'utf8'),
+          /private/,
+        )
       },
     }),
   )
@@ -433,6 +483,7 @@ describe('browser cost', () => {
         const command = nodeCommand(`
           import { writeFileSync } from 'node:fs'
           const save = (name, data) => writeFileSync(${JSON.stringify(reportDirectory)} + '/' + name, data)
+          save('consumer.json', '{"durationMs":11,"passed":true}')
           save('main.json', '{"durationMs":2,"passed":true}')
           save('installed.json', '{"durationMs":3,"passed":false}')
           save('installed.xml', '<testsuites tests="2"><testsuite><testcase><failure>private</failure></testcase><testcase><skipped/></testcase></testsuite></testsuites>')
@@ -455,7 +506,7 @@ describe('browser cost', () => {
           },
           { name: 'main', status: 'incomplete', durationMs: 2 },
         ])
-        assert.equal(browser.unattributedMs, browser.durationMs - 5)
+        assert.equal(browser.unattributedMs, browser.durationMs - 16)
         assert.match(markdown, /main \| incomplete/)
         assert.doesNotMatch(json + markdown, /private/)
       },

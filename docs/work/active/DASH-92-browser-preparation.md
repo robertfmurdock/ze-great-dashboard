@@ -20,9 +20,11 @@ Do not include credentials, command output, paths or URLs in timings.
 ## Feature flow
 
 [Check](../../../scripts/check.mjs) starts [browser preparation](../../../scripts/test-browser.mjs)
-after the packages build. Token acquisition and Compose precede
-[consumer preparation](../../../scripts/test-widget-install.mjs). Only the installed
-and main Playwright processes are timed in the [browser report](../../../scripts/browser-cost.mjs).
+after the packages build. Auth0 setup and Compose precede
+[consumer preparation](../../../scripts/test-widget-install.mjs). The installed
+child exits before dashboard fixture creation and the main child. The
+[browser report](../../../scripts/browser-cost.mjs) subtracts these six
+sequential intervals once. Startup outside them and cleanup remain unattributed.
 
 ## Evidence
 
@@ -39,12 +41,24 @@ of installed preparation. No deployment or workflow dispatch.
 
 ## Plan
 
-Time Auth0 preparation as a single opaque step, Compose startup, offline consumer
-preparation and dashboard fixture creation. Avoid counting child processes twice.
-Use existing stage tests. Follow the largest repeatable cost before proposing a
-cache or a change in isolation. Remove measurements that do not help the decision.
+Read the preparation rows from the next authorized CI pushes. Compare with the
+local gate and [earlier push](../../logs/browser-test-audit.md#what-changed-on-ci).
+Check workload parity before interpreting differences. Keep this card open until
+we can identify repeatable clean-runner cost or explain why it varies. No
+speculative cache changes.
 
 ## Execution log
 
 Opened after comparing two successful push checks. The earlier run lacks installed
 timings, so subtraction cannot identify the source of its improvement.
+
+Added four monotonic intervals to the existing report without changing the
+invocations. Auth0 measures the decision and any required token work together.
+A passed step alone does not establish that the token case ran. Check its JUnit
+entry. Focused runs mark consumer setup and the installed suite omitted.
+Native runs omit Compose. Missing evidence is incomplete.
+
+[Report tests](../../../scripts/check.test.mjs) pass a simulated nonzero Compose
+result through the real timer and stage process. Marking exit 7 successful failed
+the status check. Ignoring 11ms of consumer preparation failed the remaining-time
+check. Only status and duration survive from the timed callback.
