@@ -1,10 +1,19 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFile, mkdir, mkdtempDisposable, readFile, symlink, writeFile } from 'node:fs/promises'
+import {
+  copyFile,
+  glob,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { timeBrowserStep } from './browser-cost.mjs'
 import { pack, version } from './published/fixtures.mjs'
+import { junitCounts } from './test-summary.mjs'
 
 await using project = await mkdtempDisposable(join(tmpdir(), 'widget-install-'))
 const cwd = project.path
@@ -90,3 +99,36 @@ await timeBrowserStep(directoryForReports, 'installed', () => {
   )
   return { exitCode: 0 }
 })
+
+if (directoryForReports && !process.env.CI) {
+  try {
+    const timings = new Map()
+    const phases = ['setup', 'exercise', 'verify', 'teardown']
+    for await (const path of glob('test-results/*/attachments/testmints-events-*.ndjson', {
+      cwd,
+    })) {
+      const events = await readFile(join(cwd, path), 'utf8')
+      for (const line of events.trim().split('\n')) {
+        const { kind, title, phase, durationMs } = JSON.parse(line)
+        if (kind !== 'phase.end' || !phases.includes(phase) || !Number.isFinite(durationMs))
+          continue
+        if (!timings.has(title)) timings.set(title, {})
+        timings.get(title)[phase] = Math.round(durationMs)
+      }
+    }
+    const { passed } = junitCounts(
+      await readFile(join(directoryForReports, 'installed.xml'), 'utf8'),
+    )
+    if (
+      timings.size !== passed ||
+      Array.from(timings.values()).some((row) => Object.keys(row).length !== phases.length)
+    )
+      console.warn('Incomplete installed Testmints timings')
+    await writeFile(
+      join(directoryForReports, 'installed-phases.json'),
+      JSON.stringify(Object.fromEntries(timings), null, 2),
+    )
+  } catch {
+    console.warn('Could not save installed Testmints timings')
+  }
+}

@@ -19,9 +19,10 @@ Leave CI uploads and the public starter unchanged.
 
 ## Feature flow
 
-[Browser checks](../../../scripts/test-browser.mjs) run the
-[installed child](../../../scripts/test-widget-install.mjs) before main Playwright.
-The installed JUnit attachment paths die with the temporary project.
+[Browser checks](../../../scripts/test-browser.mjs) still skip installed when
+filtered. After local success the [installed child launcher](../../../scripts/test-widget-install.mjs)
+reads phase ends before disposal and writes only titles and milliseconds to
+`check-results/installed-phases.json`, outside main Playwright's artifact tree.
 
 ## Evidence
 
@@ -36,13 +37,26 @@ case still fails the command. Check focused browser runs still skip installed.
 
 ## Plan
 
-1. Reuse Testmints events in the existing invocation. Separate installed output
-   from paths cleaned by main Playwright. Add no suite or permanent extra run.
-2. Compare matched local one-worker runs. Probe service setup, host startup
-   and repeated module requests only where the phases warrant it.
-3. Record the largest recoverable costs in the audit and reorder the round.
-   Remove temporary probes.
+Complete. Repeated module loads moved DASH-104 ahead of consolidation.
 
 ## Execution log
 
 Opened from the [local installed test plan](../../logs/browser-test-audit.md#local-installed-test-plan).
+
+## Closeout review
+
+### Evidence walkthrough
+
+Matched all 24 titles to JUnit including the three starter cases. Omitting
+starter attachments triggered the incomplete warning. Expecting 9999 instead
+of 4 open failed the preview assertion and the child exited 1.
+
+### Whole-change review
+
+The optional local diagnostic uses the existing attachments and JUnit count.
+It cannot turn a failed run green. No second runner, retained project or CI
+upload change. Filtered execution still branches before the installed child.
+
+## Result
+
+See the [installed run findings](../../logs/browser-test-audit.md#inside-the-installed-run) for measurements and limits.

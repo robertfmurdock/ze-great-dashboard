@@ -433,7 +433,7 @@ and child elapsed time cannot explain where the cases spend their time.
 
 Work sequentially in this order, revisiting priority after measurement.
 
-1. [DASH-101](../work/active/DASH-101-installed-timings.md) recovers phase
+1. [DASH-101](../work/archived/DASH-101-installed-timings.md) recovers phase
    timings and ranks the costs inside installed cases.
 2. [DASH-102](../work/active/DASH-102-preview-request.md) tries one preview
    round trip for resource selection and request fidelity.
@@ -447,3 +447,25 @@ Use the existing installed command with current packages for focused comparisons
 Filtered main Playwright runs omit installed. Compare like workloads at the
 same worker count and report both installed and full local gate elapsed time.
 Keep fresh mutable state. No new suite, extra default run or CI tuning.
+
+## Inside the installed run
+
+The first instrumented local run used one native Chromium worker with
+the packaged consumer. All 24 titles matched JUnit. Of 15.10s elapsed,
+JUnit accounted for 14.06s. Testmints accounted for 13.15s of that
+(4.45s setup, 7.34s exercise, 1.30s verify, 0.06s teardown). That leaves
+0.91s inside the cases outside mint and 1.04s outside the cases.
+Don't compare this directly with Docker timings from the full check.
+
+Three refresh cases spent 718–858ms in setup and just 2ms each advancing
+the clock. They loaded the initial page in setup. Other delivery cases
+usually spent about 410ms navigating in exercise. A temporary listener
+saw the same 42 esm.sh URLs complete on each of 11 delivery pages.
+Those 462 requests moved the asset experiment ahead of consolidation.
+Concurrent transfers overlap, so only a controlled comparison can tell
+how much elapsed time they cost.
+
+A second probe saw a median 368ms span from first esm.sh request to
+last completion on those delivery pages. Removing the probes yielded
+13.78s elapsed for the same 24 titles, including 12.96s in JUnit.
+The new local phase file lets us repeat the breakdown after cleanup.

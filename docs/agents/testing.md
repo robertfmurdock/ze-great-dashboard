@@ -42,8 +42,10 @@
 - For slow Playwright cases, inspect `phase.end` durations in the main run’s
   `check-results/playwright-artifacts/*/attachments/*.ndjson`. Read the costly
   phase before choosing a fix. The [browser audit](../logs/browser-test-audit.md)
-  found image capture and unrelated sign-in during setup. Use JUnit for installed
-  cases and check for costs outside the measured phases.
+  found image capture and unrelated sign-in during setup. After a successful
+  local installed run in `npm run check`, compare `check-results/installed-phases.json`
+  (milliseconds by title) with `installed.xml` and `installed.json` in the same
+  directory to identify costs outside the measured phases.
 - Report elapsed gate and stage times separately from summed case durations. Parallel
   cases overlap and runner reports can omit preparation. Leave unexplained time
   unattributed. Record which failure each expensive check still catches and why a
