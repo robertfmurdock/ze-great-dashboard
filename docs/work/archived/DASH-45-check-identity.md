@@ -38,7 +38,7 @@ can share running status and show same-name providers before expansion.
   text. Include queued and running checks so shortening cannot imply completion.
 - Compare two same-name providers with different results in plain and progress
   layouts. Verify each result stays with its provider when lines wrap. Reuse
-  the [compact browser case](../../../e2e/github-checks.spec.ts#L225) for fit.
+  the [compact browser case](../../../e2e/github-checks.spec.ts#L160) for fit.
 
 ## Delivery
 
@@ -68,6 +68,6 @@ Compared packaged Chromium before and after beside a failed deployment at
 405 × 407 and 620 × 405. The repeated plain title disappeared. The longer
 provider wrapped with its success row at compact size and fit on one line
 at wall size. Both progress rows fit beneath the warning, consistent with the
-[compact preview check](../../../e2e/github-checks.spec.ts#L225). With timestamps
+[compact preview check](../../../e2e/github-checks.spec.ts#L160). With timestamps
 and summaries, the compact plain list still scrolls. Scrolling to the distinct
 title revealed it and the full provider row together. Kept the existing layout.

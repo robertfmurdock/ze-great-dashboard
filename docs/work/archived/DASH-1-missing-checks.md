@@ -76,6 +76,6 @@ A viewer can tell which selected check was absent even when the workflow passed.
 
 DASH-8 reviewed the fix retrospectively. The adapter already has both inputs and the
 display needs no second fetch or inference. Keep the paired assertions together because
-the omission matters precisely when another result is present. The [opens check activity and source details on a pipeline panel](../../../e2e/github-checks.spec.ts#L5) scenario
-supplies an empty missing list, so it cannot establish the warning. The two named
+the omission matters precisely when another result is present. The original opens check activity and source details on a pipeline panel scenario
+(now [consolidated](DASH-73-browser-arrangement.md)) supplied an empty missing list, so it cannot establish the warning. The two named
 scenarios cover the route and component separately.

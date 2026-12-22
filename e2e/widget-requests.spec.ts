@@ -414,19 +414,6 @@ test.describe('packaged incident service', () => {
         await expect(checkout.getByRole('status')).toHaveText('⚠ Incidents unavailable')
       },
     }))
-  test('silent widget exchanges become stale after two minutes', ({ page }) =>
-    mint({
-      setup: async () => {
-        await page.clock.install()
-        await showcase(page)
-        return { panel: page.locator('#panel-checkout') }
-      },
-      exercise: () => page.clock.fastForward(130000),
-      verify: async (_, { panel }) => {
-        await expect(panel).toContainText('⚠ Exchange stale')
-        await expect(panel).toContainText('Response 2m ago')
-      },
-    }))
   for (const width of [390, 1920])
     test(`keyboard severity filter at ${width}px`, ({ page }) =>
       mint({

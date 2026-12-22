@@ -71,11 +71,11 @@ projection will enter the session. The same frame policy applies without extra o
 - Can a module load and sign in? The [two-engine probe](../../logs/remote-panels.md#2026-12-14--whole-panel-isolation-spike)
   observed cookie headers in both contexts under interception. Provider acceptance and
   ordinary tracking protection remain unproven. Offer no host login relay or guarantee.
-- Can failure look healthy? In [host discloses ${scenario.name}](../../../e2e/remote-panel.spec.ts#L213)
+- Can failure look healthy? In [host discloses ${scenario.name}](../../../e2e/remote-panel.spec.ts#L435)
   the denied CORS and empty render rows require distinct alerts alongside the source
-  reading. [a healthy claim cannot cover a failed signal](../../../e2e/remote-panel.spec.ts#L256)
-  checks the opposite direction. [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L276)
-  and [widget read from ${scenario.name}](../../../e2e/remote-panel.spec.ts#L311)
+  reading. [a healthy claim cannot cover a failed signal](../../../e2e/remote-panel.spec.ts#L493)
+  checks the opposite direction. [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L513)
+  and [widget read from ${scenario.name}](../../../e2e/remote-panel.spec.ts#L548)
   distinguish SecurityError and zero unlisted requests from successful allowed reads.
   [Earlier fault injections](../../logs/remote-panels.md#packaged-frame-evidence)
   broke these assertions. These are whole-panel tests.

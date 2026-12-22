@@ -165,22 +165,23 @@ test.describe('test-count direction', () => {
       })
     })
     const renderedPanel = page.locator(`[data-panel-id="${panel.id}"]`)
+    const firstTotal = renderedPanel.getByText(`${earlier.total} tests`, { exact: true })
     const summary = renderedPanel.getByRole('button', { name: `${current.total} tests` })
     const chart = renderedPanel.locator('svg')
-    return { wideViewport, narrowViewport, summary, chart }
+    return { wideViewport, narrowViewport, firstTotal, summary, chart }
   }
 
-  test('keeps the test count readable from wall to phone and explains it on touch', ({
-    page,
-  }, testInfo) =>
+  test('keeps the test count readable from wall to phone and explains it on touch', ({ page }) =>
     mint({
       setup: async () => {
         const direction = await arrangeDirection(page)
+        await page.clock.install()
         await page.setViewportSize(direction.wideViewport)
         await page.goto('/')
+        await direction.firstTotal.waitFor()
+        await page.clock.fastForward(1000)
         await direction.chart.waitFor()
         const wide = await renderedTextGeometry(direction.summary)
-        await page.screenshot({ path: testInfo.outputPath('test-direction-wide.png') })
         return { direction, wide }
       },
       exercise: async ({ direction }) => {
@@ -207,7 +208,6 @@ test.describe('test-count direction', () => {
         expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(
           direction.narrowViewport.width,
         )
-        await page.screenshot({ path: testInfo.outputPath('test-direction-narrow.png') })
       },
     }))
 })

@@ -418,17 +418,30 @@ test.describe('publisher pages', () => {
           await expect(panel).not.toContainText(/Page ready|No response yet/)
         },
       }))
-  test('an old reply stays visible with a stale warning', ({ page }) =>
+  test('a reply stays visible when it becomes stale at two minutes', ({ page }) =>
     mint({
       setup: async () => {
         await page.clock.install()
         await openBoard(page, 'v1')
-        await show(page).click()
+        await show(page).waitFor()
+        const received = Date.now()
+        await page.clock.setFixedTime(received)
+        await show(page).press('Enter')
         await history(page).getByText('1 · 3 · 2').waitFor()
+        const status = page.locator('#panel-page').getByRole('status', { name: 'Request status' })
+        async function refreshAtAge(milliseconds: number) {
+          await page.clock.setFixedTime(received + milliseconds)
+          await page.clock.fastForward(10_000)
+        }
+        await refreshAtAge(110_000)
+        await status.getByText('Response 1m ago').waitFor()
+        return { refreshAtAge, status, previous: await status.textContent() }
       },
-      exercise: () => page.clock.fastForward(130000),
-      verify: async () => {
-        await expect(page.getByText('⚠ Exchange stale')).toBeVisible()
+      exercise: ({ refreshAtAge }) => refreshAtAge(120_000),
+      verify: async (_, { status, previous }) => {
+        expect(previous).not.toContain('Exchange stale')
+        await expect(status.getByText('⚠ Exchange stale')).toBeVisible()
+        await expect(status).toContainText('Response 2m ago')
         await expect(history(page).getByText('1 · 3 · 2')).toBeVisible()
       },
     }))

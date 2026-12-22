@@ -96,13 +96,13 @@ branch moved down 122 px on the first check. See the
 
 ### Test walkthrough
 
-[keeps completed status and timing aligned when one build adds a check](../../../e2e/github-checks.spec.ts#L78)
+[keeps completed status and timing aligned when one build adds a check](../../../e2e/github-checks.spec.ts#L13)
 renders two equal tiles with the same passed build. Only one adds Gradle.
 With that check visible, the old status tops differed by 100.3 px in packaged
 Chromium. The new status and duration tops match. Earlier tests checked
 individual readings in isolation and missed the change between neighbors.
 
-[The overdue task cases](../../../e2e/github-checks.spec.ts#L207) still require
+[The overdue task cases](../../../e2e/github-checks.spec.ts#L142) still require
 the task, activity, timing and age over a full field. The
 [glide and retargeting tests](../../../e2e/running-animations.spec.ts#L800)
 use two columns because the old eight-column example now stays still.

@@ -53,7 +53,7 @@ and scroll offset. Head commit detail stays with the host.
 
 ### Test walkthrough
 
-- [the packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L476)
+- [the packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L500)
   exercises the extracted example. Appending one space to the module failed
   [staging](../../../scripts/publish-packages.mjs#L151) against the unchanged pin.
 - [shows both credits in a 4×4 panel](../../../e2e/contributors.spec.ts#L124)

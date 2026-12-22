@@ -55,7 +55,7 @@ Opened from the request-panel review. Measurements for other panel types are pen
 
 ## Closeout review
 
-The [signal](../../../e2e/remote-panel.spec.ts#L265) and
+The [signal](../../../e2e/remote-panel.spec.ts#L237) and
 [display](../../../e2e/widget-upgrades-deployments.spec.ts#L196) cases failed the wide
 row assertion before the change. Sharing the grid alone let the source
 target extend five pixels into the frame. The signal case caught that

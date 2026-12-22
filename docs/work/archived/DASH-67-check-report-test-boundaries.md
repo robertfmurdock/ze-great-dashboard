@@ -60,9 +60,9 @@ See the [audit and measurement procedure](../../logs/test-architecture-log.md#20
   checks both the workflow label and the error for running and failed workflows.
   Substituting running in the failed input lost Failed while the lookup error remained.
   Both temporary test faults were restored and both files passed.
-- [Keeps the check error and failed workflow in view together](../../../e2e/github-checks.spec.ts#L786)
+- [Keeps the check error and failed workflow in view together](../../../e2e/github-checks.spec.ts#L726)
   opens a failed workflow directly with an unavailable check. This measures visibility
-  of the resulting layout. The [delay case](../../../e2e/github-checks.spec.ts#L769)
+  of the resulting layout. The [delay case](../../../e2e/github-checks.spec.ts#L709)
   still exercises a failed poll with retained reports and focus, a distinct transition.
 
 ### Whole-change review

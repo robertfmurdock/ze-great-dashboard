@@ -15,6 +15,7 @@ import {
 } from '@playwright/test'
 import { parse } from 'yaml'
 import { pack, version } from '../scripts/published/fixtures.mjs'
+import { stubDashboard } from './client-support'
 
 const test = base.extend<object, { packagedWidgets: string }>({
   packagedWidgets: [
@@ -304,21 +305,26 @@ test('respects explicit sign-out even when the provider session survives', ({
     },
   }))
 
-async function openDashboardModal(page: Page, request: APIRequestContext, name: string) {
-  await serveDashboard(page, request)
-  await serveProvider(page)
-  await page.context().addCookies([providerSession])
-  await page.route(`**/api/boards/${board}`, (route) =>
-    route.fulfill({
-      json: {
-        panels: Array.from({ length: 12 }, (_, index) => ({
-          id: `build-${index}`,
-          type: 'pipeline-status',
-        })),
-      },
-    }),
-  )
-  await page.goto(boardUrl)
+async function openDashboardModal(
+  page: Page,
+  request: APIRequestContext,
+  name: 'Security' | 'Update activity',
+) {
+  const panels = Array.from({ length: 12 }, (_, index) => ({
+    id: `build-${index}`,
+    type: 'pipeline-status',
+  }))
+  if (name === 'Security') {
+    await serveDashboard(page, request)
+    await serveProvider(page)
+    await page.context().addCookies([providerSession])
+    await page.route(`**/api/boards/${board}`, (route) => route.fulfill({ json: { panels } }))
+    await page.goto(boardUrl)
+  } else {
+    await stubDashboard(page, { panels })
+    await page.route('**/api/panel/**', (route) => route.fulfill({ status: 503 }))
+    await page.goto('/')
+  }
   const trigger = page.getByRole('button', { name, exact: true })
   await trigger.click()
   const dialog = page.getByRole('dialog')
@@ -326,7 +332,7 @@ async function openDashboardModal(page: Page, request: APIRequestContext, name: 
   return { trigger, dialog }
 }
 
-for (const name of ['Security', 'Update activity']) {
+for (const name of ['Security', 'Update activity'] as const) {
   test(`${name} prevents background interaction while open`, ({ page, request }) =>
     mint({
       setup: async () => {

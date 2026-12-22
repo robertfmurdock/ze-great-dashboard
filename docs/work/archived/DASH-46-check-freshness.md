@@ -74,7 +74,7 @@ warning even though the build was confirmed one minute ago.
 Compared packaged Chromium at 405 × 407 and 620 × 406 with progress on and
 off. “Checks read just now” alongside “Report time unknown” makes the limit
 visible even when the publisher writes “Running now”. The [missing warning
-and both previews](../../../e2e/github-checks.spec.ts#L225) still fit. A long
+and both previews](../../../e2e/github-checks.spec.ts#L160) still fit. A long
 expanded report or the second plain summary can require scrolling.
 
 ## Result

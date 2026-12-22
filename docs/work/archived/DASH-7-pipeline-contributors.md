@@ -115,7 +115,7 @@ uses session evidence for the verified statement and board grants for permission
   [Bounded failure](../../../e2e/contributors.spec.ts#L317) checks downloaded diagnostics.
 - [Extracted artifacts](../../../scripts/published/client.test.mjs#L56) check both
   pins and versioned URLs. A one-byte animation edit stopped staging.
-  [The packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L476)
+  [The packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L500)
   serves those files from a controlled second origin. Substituting whole-panel
   permissions failed the disclosure assertion.
 
@@ -128,7 +128,7 @@ inside the showcase and remain available in full through the host. The review
 found the missing subscription case and kept update acknowledgement in the
 shared session. Another frame or polling abstraction would duplicate that ownership.
 
-The [development frame regression](../../../e2e/remote-panel.spec.ts#L594)
+The [development frame regression](../../../e2e/remote-panel.spec.ts#L575)
 exposed a loader difference that packaged browser scenarios cannot reproduce.
 The original code left the host reading visible but never mounted the module.
 The fix passes the overflow check explicitly into the frame. The existing

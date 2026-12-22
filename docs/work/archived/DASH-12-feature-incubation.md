@@ -107,17 +107,17 @@ belong to mounted panels. Proxy authority is unchanged.
 - [Extracted client](../../../scripts/published/client.test.mjs#L56) checks bytes,
   digest and modeline. [Packaged editor schemas](../../../scripts/published/client.test.mjs#L108)
   exercises the extracted schemas against ordinary and widget boards.
-  [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L154)
+  [The pinned release showcase fits a laptop panel after a version change](../../../e2e/remote-panel.spec.ts#L284)
   also covers wall and compact sizes. A separate local run used the extracted
   candidate board and module in those same scenarios with intercepted origins.
-- [Keeps host evidence without requesting a frame or module](../../../e2e/remote-panel.spec.ts#L67)
+- [Keeps host evidence without requesting a frame or module](../../../e2e/remote-panel.spec.ts#L170)
   covers missing and false mode against an enabled server. The previous renderer
-  requested the frame. [An open client cannot reload its frame from a disabled server](../../../e2e/remote-panel.spec.ts#L91)
+  requested the frame. [An open client cannot reload its frame from a disabled server](../../../e2e/remote-panel.spec.ts#L198)
   observes the actual refusal after a successful mount.
-- [Host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L289),
-  [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L352),
-  [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L387)
-  and [matches whole-panel deliveries and allowed connections even after a crash](../../../e2e/oidc-session.spec.ts#L410)
+- [Host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L414),
+  [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L513),
+  [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L546)
+  and [matches whole-panel deliveries and allowed connections even after a crash](../../../e2e/oidc-session.spec.ts#L617)
   retain isolation and disclosure evidence with preview enabled.
 - [The supported contract refuses the widget even on a loose panel](../../../packages/shared/test/config/widget.test.ts#L13)
   failed when the disabled field admitted widgets. [Prerelease accepts the reviewed module with a canonical extra origin](../../../packages/shared/test/config/widget.test.ts#L28)

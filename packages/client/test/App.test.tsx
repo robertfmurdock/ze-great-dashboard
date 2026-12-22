@@ -28,7 +28,10 @@ function observation(panelId: string, status: PipelineStatus['status'] = 'passed
     },
   }
 }
-function dashboardFixture(board: Board, observations: Record<string, Envelope>) {
+function dashboardFixture(
+  board: Board,
+  observations: Record<string, Envelope | Promise<Envelope>>,
+) {
   const requests: string[] = []
   const fetcher = vi.fn(async (input: string | URL) => {
     const path = String(input)
@@ -37,7 +40,7 @@ function dashboardFixture(board: Board, observations: Record<string, Envelope>) 
     if (path === `${env.proxyPath}/client`)
       return Response.json({ ...env, serverVersion: 'test-server' })
     const id = decodeURIComponent(path.split('/').at(-1) ?? '')
-    const envelope = observations[id]
+    const envelope = await observations[id]
     if (!envelope) throw new Error(`Unexpected request ${path}`)
     return Response.json(envelope)
   })
@@ -277,16 +280,17 @@ describe('board-to-panel composition', () => {
   )
 })
 describe('polling composition', () => {
+  function pendingResult<T>() {
+    let resolve!: (response: T) => void
+    let reject!: (error: Error) => void
+    const promise = new Promise<T>((accept, deny) => {
+      resolve = accept
+      reject = deny
+    })
+    return { resolve, reject, promise }
+  }
   async function pollingFixture(priorResponses: Array<Response | Error>) {
-    const pending = (() => {
-      let resolve: (response: Response) => void = () => {}
-      let reject: (error: Error) => void = () => {}
-      const promise = new Promise<Response>((accept, deny) => {
-        resolve = accept
-        reject = deny
-      })
-      return { resolve, reject, promise }
-    })()
+    const pending = pendingResult<Response>()
     const responses = [...priorResponses, pending.promise]
     const laterResponse = new Promise<Response>(() => {})
     let markPendingRequested = () => {}
@@ -315,6 +319,35 @@ describe('polling composition', () => {
     await act(() => pendingRequested)
     return { pending }
   }
+  test(
+    'a failed first widget request replaces the pending signal with an unavailable warning',
+    mint({
+      setup: async () => {
+        const panel = {
+          id: 'latest',
+          type: 'http-value',
+          readingBinding: 'approved',
+          widget: {
+            url: 'https://widgets.example.org/release.mjs',
+            integrity: 'pin',
+            security_policy: { url: 'https://widgets.example.org/policy', integrity: 'policy' },
+          },
+        }
+        const pending = pendingResult<Envelope>()
+        dashboardFixture({ panels: [panel] }, { [panel.id]: pending.promise })
+        render(<App env={{ ...env, prerelease: true }} />)
+        await screen.findByText('… Loading signal')
+        return pending
+      },
+      exercise: async (pending) => {
+        await act(async () => pending.reject(new Error('offline')))
+      },
+      verify: async () => {
+        expect(await screen.findByText('⚠ Signal unavailable')).toBeTruthy()
+        expect(screen.queryByText('… Loading signal')).toBeNull()
+      },
+    }),
+  )
   test(
     'forwards a refreshed signal to the rendered panel',
     mint({

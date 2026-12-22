@@ -30,7 +30,6 @@ async function fixture(
     prerelease?: boolean | null
     headers?: Record<string, string>
     legacy?: boolean
-    policyIntegrity?: string
     integrity?: string
     connect?: string[]
     signal?: () => Record<string, unknown>
@@ -42,12 +41,7 @@ async function fixture(
     readingBinding: 'accepted',
     widget: {
       ...example.widget,
-      security_policy: options.legacy
-        ? undefined
-        : {
-            url: policyUrl,
-            integrity: options.policyIntegrity ?? example.widget.security_policy.integrity,
-          },
+      security_policy: options.legacy ? undefined : example.widget.security_policy,
       integrity: options.integrity ?? digest(body),
       connect: options.connect,
     },
@@ -97,11 +91,6 @@ test.describe('widget policy before module evaluation', () => {
       response: { status: 302, headers: { ...cors, location: url } },
       failure: 'download failed (network, redirect or CORS)',
     },
-    {
-      name: 'oversize',
-      response: { headers: cors, body: 'x'.repeat(65537) },
-      failure: 'exceeds 64 KiB',
-    },
   ] as const) {
     test(scenario.name, ({ page }) =>
       mint({
@@ -122,24 +111,6 @@ test.describe('widget policy before module evaluation', () => {
         },
       }),
     )
-  }
-  for (const [name, body] of [
-    ['blank', Buffer.from('   ')],
-    ['invalid UTF-8', Buffer.from([255])],
-  ] as const) {
-    test(`rejects pinned ${name} policy`, ({ page }) =>
-      mint({
-        setup: async () => {
-          await fixture(page, working, {
-            policyIntegrity: `sha256-${createHash('sha256').update(body).digest('base64')}`,
-          })
-          await page.route(policyUrl, (r) => r.fulfill({ headers: cors, body }))
-          return observeEvaluation(page)
-        },
-        exercise: () => page.goto('/'),
-        verify: (_, evaluations) =>
-          expectRefusal(page, evaluations, 'Widget policy must be nonempty UTF-8 text'),
-      }))
   }
   for (const [artifact, target, failure] of [
     ['policy', policyUrl, 'Widget policy download failed (network, redirect or CORS)'],
@@ -302,37 +273,48 @@ function observeEvaluation(page: Page) {
   return evaluations
 }
 
-async function releaseBoard(page: Page, position = example.position) {
-  const first = '5.8.1'
-  const next = '5.9.2'
-  let value = first
-  const frame = await fixture(page, showcase, {
-    ...example.widget,
-    panel: { ...example, position },
-    signal: () => reading(value),
-  })
-  await page.clock.install()
-  await page.goto('/')
-  await frame.getByText(first).waitFor()
-  value = next
-  return { frame, first, next }
+const first = '5.8.1'
+const changed = {
+  poll: 'a version change',
+  next: '5.9.2',
+  comparison: `Previous reading · ${first}`,
 }
-
 for (const size of [
-  { name: 'laptop', width: 1280, height: 720, position: example.position },
-  { name: 'wall', width: 3840, height: 2160, position: example.position },
-  { name: 'compact', width: 1280, height: 720, position: { x: 0, y: 0, w: 4, h: 4 } },
+  {
+    name: 'laptop',
+    width: 1280,
+    height: 720,
+    position: example.position,
+    poll: 'an unchanged poll',
+    next: first,
+    comparison: 'Same as last reading',
+  },
+  { name: 'wall', width: 3840, height: 2160, position: example.position, ...changed },
+  { name: 'compact', width: 1280, height: 720, position: { x: 0, y: 0, w: 4, h: 4 }, ...changed },
 ]) {
-  test(`the pinned release showcase fits a ${size.name} panel after a version change`, ({ page }) =>
+  test(`the pinned release showcase fits a ${size.name} panel after ${size.poll}`, ({ page }) =>
     mint({
       setup: async () => {
         await page.setViewportSize({ width: size.width, height: size.height })
-        return releaseBoard(page, size.position)
+        let value = first
+        const frame = await fixture(page, showcase, {
+          ...example.widget,
+          panel: { ...example, position: size.position },
+          signal: () => reading(value),
+        })
+        await page.clock.install()
+        await page.goto('/')
+        await frame.getByText('Published version').waitFor()
+        value = size.next
+        return frame
       },
       exercise: () => page.clock.fastForward(60000),
-      verify: async (_, { frame, first, next }) => {
+      verify: async (_, frame) => {
         const version = frame.getByRole('status')
-        await expect(version).toHaveText(next)
+        const comparison = frame.getByText(size.comparison)
+        await expect(comparison).toBeVisible()
+        await expect(comparison).toBeInViewport({ ratio: 1 })
+        await expect(version).toHaveText(size.next)
         const source = page.getByRole('link', { name: /View source for latest/ })
         const notice = page.getByRole('button', { name: viewName })
         await expect(source).toHaveAttribute('href', example.link)
@@ -345,7 +327,6 @@ for (const size of [
         for (const element of [
           version,
           frame.getByRole('heading', { name: example.widget.config.product }),
-          frame.getByText(`Previous reading · ${first}`),
           source,
           notice,
           page.getByText('✓ Value read'),
@@ -363,22 +344,6 @@ for (const size of [
       },
     }))
 }
-
-test('an unchanged poll clears the previous release comparison', ({ page }) =>
-  mint({
-    setup: async () => {
-      const { frame, first, next } = await releaseBoard(page)
-      await page.clock.fastForward(60000)
-      await frame.getByText(`Previous reading · ${first}`).waitFor()
-      return { frame, next }
-    },
-    exercise: () => page.clock.fastForward(60000),
-    verify: async (_, { frame, next }) => {
-      await expect(frame.getByText('Same as last reading')).toBeVisible()
-      await expect(frame.getByRole('status')).toHaveText(next)
-      await expect(frame.getByText(/Previous reading ·/)).toHaveCount(0)
-    },
-  }))
 
 test('the authority notice explains which reading the dashboard checked', ({ page }) =>
   mint({
@@ -605,18 +570,6 @@ for (const scenario of [
       },
     }))
 }
-
-test('a failed first proxy request cannot leave a widget apparently loading forever', ({ page }) =>
-  mint({
-    setup: async () => {
-      await fixture(page, working)
-      await page.route('**/api/panel/ze-great-team/latest', (route) => route.abort())
-    },
-    exercise: () => page.goto('/'),
-    verify: async () => {
-      await expect(page.getByText('⚠ Signal unavailable')).toBeVisible()
-    },
-  }))
 
 test.describe('Development server widgets', () => {
   test('the frame served through tsx mounts the pinned release module', ({ page }) =>

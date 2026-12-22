@@ -76,13 +76,13 @@ both timestamps sit below the report. On Tools the Gradle task and Browser
 tests shard follow their respective labels. On Release the missing Browser
 tests warning stays above two Gradle providers. Long open reports still scroll.
 
-[Compact provider regression](../../../e2e/github-checks.spec.ts#L225)
+[Compact provider regression](../../../e2e/github-checks.spec.ts#L160)
 uses the crowded build with a wrapped label. The second provider's preview
 had zero viewport intersection before. The first spacing pass still clipped
 its last line. Moving padding between rows and tightening line height brought
 both previews fully into view. Kept that tighter spacing local to stacked
-rows after the wide three-row case gained two pixels of vertical overflow. The [long task cases](../../../e2e/github-checks.spec.ts#L207)
-check horizontal fit separately. [Opening and keyboard navigation](../../../e2e/github-checks.spec.ts#L283)
+rows after the wide three-row case gained two pixels of vertical overflow. The [long task cases](../../../e2e/github-checks.spec.ts#L142)
+check horizontal fit separately. [Opening and keyboard navigation](../../../e2e/github-checks.spec.ts#L274)
 cover the first task, long path wrapping, End and focus return. These checks
 protect geometry and access. The hierarchy assessment is visual and specific
 to the compared layouts.

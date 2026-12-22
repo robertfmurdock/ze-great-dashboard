@@ -200,3 +200,10 @@ account for three fewer cases, and omitting repeated avatar widths accounts for 
 The other browser groups kept their counts. One baseline, varying host load and the
 changed workload limit attribution. These measurements exclude installation and
 fixture startup. No comparable CI run of this local change was available.
+
+### 2026-12-22 — Where browser tests spend their time
+
+The [Playwright inventory and case study notes](browser-test-audit.md) separate
+Testmints phase totals from elapsed time. They trace setup-heavy interactions
+and installed polling to different causes and record the controls for moving
+assertions closer to their owners.

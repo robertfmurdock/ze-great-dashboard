@@ -33,7 +33,7 @@ share the progress chevron and focus cue. Warnings remain outside the rows.
 
 ## Evidence
 
-- Recreate the [crowded build](../../../e2e/github-checks.spec.ts#L228) in plain
+- Recreate the [crowded build](../../../e2e/github-checks.spec.ts#L160) in plain
   mode with two completed Gradle checks, reports and both timestamps. Pair
   failure with “Provider” and success with “Build service integration team”.
   At 405 × 407 show the clipping first, then verify both full identities fit
@@ -67,10 +67,10 @@ describes the change. Readings, diagnostics and progress selection are unchanged
 
 ### Test walkthrough
 
-The [plain Gradle cases](../../../e2e/github-checks.spec.ts#L270) saw no
+The [plain Gradle cases](../../../e2e/github-checks.spec.ts#L202) saw no
 part of the second identity on prior code. They now require both complete
-labels and the missing warning in view at 405 × 407. [Enter](../../../e2e/github-checks.spec.ts#L13)
-keeps focus and exposes the expected destination. [Touch](../../../e2e/github-checks.spec.ts#L244)
+labels and the missing warning in view at 405 × 407. [Enter](../../../e2e/github-checks.spec.ts#L652)
+keeps focus and exposes the expected destination. [Touch](../../../e2e/github-checks.spec.ts#L176)
 reveals the first task beneath the warning while the sibling stays closed.
 The [provider and event cases](../../../packages/client/test/GithubChecks.test.tsx#L177)
 failed against the old component when tapping the identity. They check the

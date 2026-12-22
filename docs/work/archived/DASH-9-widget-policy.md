@@ -115,17 +115,17 @@ The host keeps policy evidence separate from diagnostic reasons and connection p
   removes the policy from an accepted example. The [built validator](../../../scripts/test-packaged-configuration.mjs#L32)
   must explain the repair. [Tarball checks](../../../scripts/published/client.test.mjs#L56)
   compare generated URLs and digests with the reviewed pair.
-- **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L540)
+- **Verify and run.** [the packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L563)
   serves the extracted board, module and statement through controlled routes in an
   authenticated browser. Substituting a different ready statement broke exact text comparison.
   This verifies the local tarball. See Result for public delivery.
-- **Refuse unsafe startup.** [changed byte](../../../e2e/remote-panel.spec.ts#L79)
+- **Refuse unsafe startup.** [changed byte](../../../e2e/remote-panel.spec.ts#L77)
   and [refuses execution after one byte changed](../../../e2e/remote-panel.spec.ts#L420)
-  check the policy and module independently. [withdrawn policy stops the next mount](../../../e2e/remote-panel.spec.ts#L140)
+  check the policy and module independently. [withdrawn policy stops the next mount](../../../e2e/remote-panel.spec.ts#L119)
   and its module row start from visible output, reload and require silence from the
-  evaluation probe, a warning, source status and link. [host discloses throw after evaluation](../../../e2e/remote-panel.spec.ts#L438)
+  evaluation probe, a warning, source status and link. [host discloses throw after evaluation](../../../e2e/remote-panel.spec.ts#L435)
   and the empty render row require the marker once.
-- **Disclose.** [matches whole-panel deliveries and allowed connections even after a crash at 1280px](../../../e2e/oidc-session.spec.ts#L531)
+- **Disclose.** [matches whole-panel deliveries and allowed connections even after a crash at 1280px](../../../e2e/oidc-session.spec.ts#L617)
   and the 3840px row compare actual deliveries, allowed origins and inert text after
   the live policy changes. Dropping the statement on failure broke the crashed entry.
   [a replacement board reusing a panel ID cannot inherit the prior statement](../../../packages/client/test/SecurityDetails.test.tsx#L15)
@@ -141,13 +141,13 @@ session and supplies only complete names.
 
 **Test clarity.** One table asserted silence even for renderers that had to run.
 Splitting the cases made both outcomes observable. The packaged example now connects
-the release and browser checks. The existing [showcase layout cases](../../../e2e/remote-panel.spec.ts#L292)
+the release and browser checks. The existing [showcase layout cases](../../../e2e/remote-panel.spec.ts#L283)
 cover compact, laptop and wall sizing. This refactor changes no styling and adds
 no new visual baseline.
 
 The change meets the operator-control and evidence objectives in incubation.
 Public verification found a development-only serialization failure shared by
-both views. [The frame served through tsx mounts the pinned release module](../../../e2e/remote-panel.spec.ts#L594)
+both views. [The frame served through tsx mounts the pinned release module](../../../e2e/remote-panel.spec.ts#L575)
 now tests the development response in Chromium. Both delivery paths use the
 same explicit bootstrap inputs. No new gate or transport was needed.
 

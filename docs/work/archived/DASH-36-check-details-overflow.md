@@ -50,7 +50,7 @@ Accepted on 2026-12-19 after review of the recording and expanded view.
 ## Result
 
 In d3fb028 the first task fits above the overrun warning without sideways
-scrolling. The [replay](../../../e2e/github-checks.spec.ts#L211) uses a
+scrolling. The [replay](../../../e2e/github-checks.spec.ts#L274) uses a
 405 × 407 panel at 8:37 against an 8:14 estimate. The original open capture
 was at 8:18. Both are overdue. Longer names and additional warnings can
 still require vertical scrolling.
@@ -83,13 +83,13 @@ configuration decision changed.
 - [opens the full report and attribution by tapping the activity itself](../../../packages/client/test/GithubChecks.test.tsx#L127)
   checks the complete text, provider, time and link. Review removed a DOM-only
   expectation that treated the hidden preview as accessible after opening.
-- [opens Gradle with the first task in view and wraps the long path](../../../e2e/github-checks.spec.ts#L211)
+- [opens Gradle with the first task in view and wraps the long path](../../../e2e/github-checks.spec.ts#L274)
   checks panel size, the accessible preview's removal, horizontal overflow
   and text ranges. The original layout failed visibility and width. Forcing
   the duplicate preview back exposed one accessible note instead of zero.
-- [scrolls to the final Gradle line with End](../../../e2e/github-checks.spec.ts#L241)
+- [scrolls to the final Gradle line with End](../../../e2e/github-checks.spec.ts#L304)
   compares the line before and after the keypress. Home left it offscreen.
-- [returns to the focused Gradle preview after reading the report](../../../e2e/github-checks.spec.ts#L257)
+- [returns to the focused Gradle preview after reading the report](../../../e2e/github-checks.spec.ts#L320)
   closes from the bottom and checks focus, preview content, task visibility
   and panel position. Keeping the preview hidden failed the accessible query.
 
@@ -98,10 +98,10 @@ configuration decision changed.
 Earlier native Chromium measurements showed zero horizontal overflow with
 a visible 15 px scrollbar after the fix. Docker forces hidden scrollbars,
 so the closeout replay reserved 15 px and verified open, scrolled and
-folded views with the timing warning in place. The [three-row replay](../../../e2e/github-checks.spec.ts#L283)
+folded views with the timing warning in place. The [three-row replay](../../../e2e/github-checks.spec.ts#L346)
 at 1366 and 2560 px showed the folded rows beside tests and timing.
-[keeps the delay warning beside retained reports](../../../e2e/github-checks.spec.ts#L635)
-and [replaces both reports when the check read fails](../../../e2e/github-checks.spec.ts#L650)
+[keeps the delay warning beside retained reports](../../../e2e/github-checks.spec.ts#L709)
+and [replaces both reports when the check read fails](../../../e2e/github-checks.spec.ts#L726)
 showed the failed workflow with retained and unavailable evidence respectively.
 Native disclosure already owns keyboard behavior and focus. No additional
 state or layout refactor was needed.

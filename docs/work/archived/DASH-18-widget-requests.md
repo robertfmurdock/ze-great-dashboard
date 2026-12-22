@@ -211,8 +211,8 @@ The [graduation requirements](#plan) remain unchanged.
 
 The original push display reports a signal verdict. The request panel keeps
 source, failures and interpretation separate. The scenarios
-[a lost exchange discloses the failure alongside the previous response age](../../../e2e/widget-requests.spec.ts#L316)
-and [silent widget exchanges become stale after two minutes](../../../e2e/widget-requests.spec.ts#L331) cover failure and age.
+[a lost exchange discloses the failure alongside the previous response age](../../../e2e/widget-requests.spec.ts#L402)
+and [silent widget exchanges become stale after two minutes](../../../e2e/widget-upgrades-pages.spec.ts#L421) cover failure and age.
 The [keyboard severity filter](../../../e2e/widget-requests.spec.ts#L345) at 390 and 1920 pixels
 kept the control, result and disclosure visible during the earlier layout
 review. We checked accessible labels and keyboard use without a live

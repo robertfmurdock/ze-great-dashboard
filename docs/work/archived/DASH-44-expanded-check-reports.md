@@ -65,5 +65,5 @@ requests to the fixture's leak URL occurred.
 failed on the literal baseline. They check both reading orders, inert markup,
 ambiguous punctuation and exact original text including CRLF and trailing
 whitespace. Clipboard normalization by the OS is outside that evidence.
-[Browser scenarios](../../../e2e/github-checks.spec.ts#L285) now measure text
+[Browser scenarios](../../../e2e/github-checks.spec.ts#L346) now measure text
 inside emphasis too. They cover wrapping, End and focus on collapse.

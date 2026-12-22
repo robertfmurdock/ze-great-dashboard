@@ -81,7 +81,8 @@ A deliberately failed synthetic page in the [OIDC file](../../../e2e/oidc-sessio
 produced neither capture. All probes were removed. The passing public suite including
 [the production client loads and renders with CDN modules](../../../e2e/client-startup.spec.ts#L7)
 left no trace ZIP or automatic failure PNG. The existing
-[manual touch screenshots](../../../e2e/board-interactions.spec.ts#L182) remained in both runs.
+manual touch screenshots remained in both runs. [DASH-73](DASH-73-browser-arrangement.md)
+later removed those unconditional captures.
 
 ### Whole-change review
 

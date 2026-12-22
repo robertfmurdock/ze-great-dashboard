@@ -10,74 +10,6 @@ test.use({
     use({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] }),
 })
 
-test('opens check activity and source details on a pipeline panel', ({ page }) =>
-  mint({
-    setup: async () => {
-      const check = {
-        id: '1',
-        name: 'Analysis',
-        commit: 'a'.repeat(40),
-        status: 'in_progress',
-        conclusion: null,
-        provider: { id: '2', slug: 'example', name: 'Example' },
-        title: 'Scanning files',
-        summary: 'Examining the project',
-        startedAt: '2026-12-11T12:00:00.000Z',
-        completedAt: null,
-        detailsLink: 'https://example.com/check/1',
-      }
-      await stubDashboard(page, {
-        panels: [
-          {
-            id: 'build',
-            type: 'pipeline-status',
-            running_animation: 'off',
-            position: { x: 0, y: 0, w: 12, h: 8 },
-          },
-        ],
-      })
-      await page.route('**/api/panel/ze-great-team/build', (route) =>
-        route.fulfill({
-          json: {
-            panelId: 'build',
-            state: 'ok',
-            observedAt: '2026-12-11T12:00:00.000Z',
-            link: null,
-            signal: {
-              type: 'pipeline-status',
-              status: 'running',
-              rawStatus: 'in_progress',
-              name: 'Build',
-              githubChecks: {
-                state: 'ok',
-                observedAt: '2026-12-11T12:00:00.000Z',
-                commit: check.commit,
-                checks: [check],
-                missingNames: [],
-                moreRunsReported: false,
-                ambiguousWorkflowRuns: false,
-              },
-            },
-          },
-        }),
-      )
-      await page.goto('/')
-      const disclosure = page.locator('summary').filter({ hasText: check.name })
-      await disclosure.focus()
-      return { check, disclosure }
-    },
-    exercise: () => page.keyboard.press('Enter'),
-    verify: async (_, { check, disclosure }) => {
-      await expect(disclosure).toBeFocused()
-      await expect(page.getByText(check.title)).toBeVisible()
-      await expect(page.getByText(check.summary)).toBeVisible()
-      await expect(page.getByRole('link', { name: `View ${check.name} details` })).toHaveAttribute(
-        'href',
-        check.detailsLink,
-      )
-    },
-  }))
-
 test('keeps completed status and timing aligned when one build adds a check', ({ page }) =>
   mint({
     setup: async () => {
@@ -689,7 +621,11 @@ test.describe('GitHub checks on a failed workflow', () => {
     const now = new Date()
     await page.clock.install({ time: now })
     const respond = await failedWorkflow(page, now)
-    const first = run('1', 'Starting')
+    const first = {
+      ...run('1', 'Starting'),
+      title: 'Scanning files',
+      detailsLink: 'https://example.com/check/1',
+    }
     const sibling = run('2', 'Collecting')
     const reports = {
       state: 'ok',
@@ -719,7 +655,11 @@ test.describe('GitHub checks on a failed workflow', () => {
       exercise: () => page.keyboard.press('Enter'),
       verify: async (_, { first, disclosure }) => {
         await expect(disclosure).toBeFocused()
+        await expect(page.getByText(first.title)).toBeVisible()
         await expect(page.locator('details > p').filter({ hasText: first.summary })).toBeVisible()
+        await expect(
+          page.getByRole('link', { name: `View ${first.name} details` }),
+        ).toHaveAttribute('href', first.detailsLink)
       },
     }))
   test('bounds a refreshed task path without moving focus or replacing its sibling', ({ page }) =>

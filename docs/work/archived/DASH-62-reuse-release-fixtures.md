@@ -19,9 +19,9 @@ independent staging checks and mutable project directories isolated.
 ## Feature flow
 
 [pack](../../../scripts/published/fixtures.mjs) supplies the published smoke run, installed
-widget tests and a lazy [OIDC worker fixture](../../../e2e/oidc-session.spec.ts#L19).
+widget tests and a lazy [OIDC worker fixture](../../../e2e/oidc-session.spec.ts#L20).
 The fixture extracts the client widgets once. Both disclosures read the files and
-[parse fresh boards](../../../e2e/oidc-session.spec.ts#L460) per scenario.
+[parse fresh boards](../../../e2e/oidc-session.spec.ts#L466) per scenario.
 
 ## Evidence
 
@@ -49,10 +49,10 @@ support stopping at the worker boundary.
 
 ### Test walkthrough
 
-- [The packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L494)
+- [The packaged head commit slot discloses its names-only grant without identities](../../../e2e/oidc-session.spec.ts#L500)
   waits for the author image, opens Security and checks the grant, origin, policy link,
   exact packaged statement and absence of the author's name.
-- [The packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L557)
+- [The packaged release board renders its reading and discloses the pinned author statement](../../../e2e/oidc-session.spec.ts#L563)
   opens Security and checks the product, reading, success label, policy link and exact statement.
 
 Returning 404 for the policy blocked rendering too early to isolate the disclosure.

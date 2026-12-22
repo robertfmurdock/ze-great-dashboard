@@ -167,21 +167,21 @@ not a fresh upstream change. An independent author has yet to try the guide.
 
 A viewer can distinguish the current release from a change and tell whose evidence it is.
 
-- [the pinned release showcase fits a compact panel after a version change](../../../e2e/remote-panel.spec.ts#L78)
+- [the pinned release showcase fits a compact panel after a version change](../../../e2e/remote-panel.spec.ts#L295)
   checks the new and previous values, host status and separated controls. The laptop
-  and wall rows repeat the same task. [an unchanged poll clears the previous release comparison](../../../e2e/remote-panel.spec.ts#L119)
+  and wall rows repeat the same task. [an unchanged poll clears the previous release comparison](../../../packages/client/test/release-widget.test.mjs#L10)
   catches a stale comparison on the next delivery.
-- [a healthy claim cannot cover a failed signal](../../../e2e/remote-panel.spec.ts#L256)
+- [a healthy claim cannot cover a failed signal](../../../e2e/remote-panel.spec.ts#L493)
   requires the misleading module and host warning together.
-  [a missed pipeline poll keeps the failed status and discloses delayed updates](../../../e2e/remote-panel.spec.ts#L151)
-  preserves prior evidence. [a failed first proxy request cannot leave a widget apparently loading forever](../../../e2e/remote-panel.spec.ts#L337)
+  [a missed pipeline poll keeps the failed status and discloses delayed updates](../../../e2e/remote-panel.spec.ts#L364)
+  preserves prior evidence. [a failed first proxy request cannot leave a widget apparently loading forever](../../../packages/client/test/App.test.tsx#L323)
   has no prior evidence to preserve.
-- [a stalled mount times out and leaves bounded failure evidence](../../../e2e/remote-panel.spec.ts#L226)
+- [a stalled mount times out and leaves bounded failure evidence](../../../e2e/remote-panel.spec.ts#L463)
   checks both the alert and downloaded timeout event.
-  [host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L213) requires
+  [host discloses one byte changed](../../../e2e/remote-panel.spec.ts#L414) requires
   an integrity warning while the host still reports success for its own reading.
-- [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L276)
-  observes a security error. [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L311)
+- [a module cannot read dashboard storage](../../../e2e/remote-panel.spec.ts#L513)
+  observes a security error. [widget read from unlisted CORS-enabled origin](../../../e2e/remote-panel.spec.ts#L548)
   sees a blocked read and zero requests where the explicitly allowed row gets one.
   [Fault injections](../../logs/remote-panels.md#packaged-frame-evidence) exposed
   weakened isolation, skipped integrity and lost updates.

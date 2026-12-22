@@ -72,7 +72,7 @@ and checking both lower corners exposed the actual visible area.
   and clipped the bottom reading. The test checks full width, no host scroll,
   corner hit targets and the reading itself.
 - [Public](../../../e2e/widget-upgrades-pages.spec.ts#L391) and
-  [signed-in](../../../e2e/oidc-session.spec.ts#L460) keyboard scenarios
+  [signed-in](../../../e2e/oidc-session.spec.ts#L477) keyboard scenarios
   open Details with Enter. Blocking the module still leaves host evidence available.
 - Reviewed waiting, fresh, stale, rejected and blocked states with local fixtures.
   [Lost exchange and silent module](../../../e2e/widget-requests.spec.ts#L402)

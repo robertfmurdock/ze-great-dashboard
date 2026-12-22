@@ -313,11 +313,10 @@ function observeBrowserTraffic(page) {
   }
 }
 
-async function loadedQueue(scope, page) {
-  const panel = await queue(scope, page)
+async function loadInitialReading(page, panel) {
+  await page.clock.install()
   await page.goto(panel.host.url)
   await panel.output.getByText('3 open', { exact: true }).waitFor()
-  return panel
 }
 
 test.describe('Installed request widget', () => {
@@ -347,13 +346,11 @@ test.describe('Installed request widget', () => {
       setup: async ({ scope }) => {
         const panel = await queue(scope, page, publicQueue)
         await page.context().addCookies([{ url: panel.host.url, name: 'viewer', value: 'private' }])
-        await page.goto(panel.host.url)
-        await expect(panel.output).toHaveText('3 open')
+        await loadInitialReading(page, panel)
+        panel.api.count = 9
         return panel
       },
-      exercise: ({ api }) => {
-        api.count = 9
-      },
+      exercise: () => page.clock.fastForward(1000),
       verify: async (_, { api, output }) => {
         await expect(output).toHaveText('9 open')
         expect(api.calls.length).toBeGreaterThanOrEqual(2)
@@ -404,22 +401,31 @@ test.describe('Installed request widget', () => {
     }))
   test('polling replaces the reading', ({ page }) =>
     mint({
-      setup: ({ scope }) => loadedQueue(scope, page),
-      exercise: ({ api }) => {
-        api.count = 7
+      setup: async ({ scope }) => {
+        const panel = await queue(scope, page)
+        await loadInitialReading(page, panel)
+        panel.api.count = 7
+        return panel
       },
-      verify: async (_, { output }) => {
+      exercise: () => page.clock.fastForward(1000),
+      verify: async (_, { output, api }) => {
         await expect(output).toHaveText('7 open')
+        expect(api.calls.length).toBeGreaterThanOrEqual(2)
       },
     }))
   test('credential revocation clears the last reading', ({ page }) =>
     mint({
-      setup: ({ scope }) => loadedQueue(scope, page),
-      exercise: ({ api }) => {
-        api.revoked = true
+      setup: async ({ scope }) => {
+        const panel = await queue(scope, page)
+        await loadInitialReading(page, panel)
+        panel.api.revoked = true
+        return panel
       },
-      verify: async (_, { output }) => {
+      exercise: () => page.clock.fastForward(1000),
+      verify: async (_, { output, api }) => {
         await expect(output).toHaveText('Queue unavailable')
+        expect(api.calls.length).toBeGreaterThanOrEqual(2)
+        expect(api.calls.at(-1).authorized).toBe(true)
       },
     }))
   for (const [name, change, message] of [
