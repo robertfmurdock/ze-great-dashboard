@@ -33,6 +33,12 @@ incidents” changes to “Incident feed incomplete”. Rolling back deliberatel
 restores the misleading message. The browser switches API traffic between
 prepared hosts to simulate cutover.
 
+The cache tests use ordinary reloads on the fixed deployment without
+interception. A retained release shows the same error after revalidation.
+Withdrawing the helper produces “Widget module unavailable”. Withdrawing
+the statement alone produces “Widget policy download failed” before any
+code request.
+
 ### Follow the files
 
 The [walkthrough](../scripts/production-walkthrough.mjs) plays all roles in
@@ -96,15 +102,18 @@ serialization and traffic switching.
    for that exact publisher and widget. Return the latest eligible positive
    integer `version` and SHA-256 `integrity` of the exact manifest text.
    Protect that channel separately from ordinary builds. Do not accept a
-   board-supplied tag, URL or digest. Serve immutable files under
-   `https://<origin-host>/<widget>/<version>/` with long-lived caching.
+   board-supplied tag, URL or digest. Never change bytes under
+   `https://<origin-host>/<widget>/<version>/`. Follow the publisher’s
+   [cache procedure](widget-author.md#cache-and-withdraw-a-request-module).
+   Serve code with strong ETags and `Cache-Control: no-cache`. Serve the
+   statement and the job’s manifest with `Cache-Control: no-store`.
    Supply `artifact(url)` to read manifest.json as UTF-8 text and other files
    as bytes. Require successful downloads without redirects or credentials.
    Keep entry, import and policy files directly in that directory. Use
    letters (ASCII), digits, underscores or hyphens followed by one of
    `.js`, `.mjs` or `.txt`. The job creates a new one-panel board named
    `requests`. It cannot merge into an existing layout.
-   Retain all released files. The job checks the entry, imports and pinned
+   Retain the files for every version eligible for rollback. The job checks the entry, imports and pinned
    statement before issuing a grant. Browsers independently verify downloads.
 4. Give the job a private directory on a filesystem supporting hard links
    and atomic rename. Serialize runs and policy changes per destination.
@@ -125,8 +134,14 @@ current approval and retained files. It never resolves latest. Deploy the
 result through the same switch. Use a fresh directory for a newly approved
 scope. A version cannot be rebound to different settings in the same directory.
 
+To stop new loads, the publisher can withdraw the statement or required
+code, purge intermediary caches and return 404 or 410 even for matching
+ETags. Older fresh copies can survive a purge. Open frames can keep running
+and retain delivered data. A missing release file also prevents rollback
+to that version.
+
 Remove opt-in to stop automatic releases, or add a version to `revoked` to
 block its selection in either direction. Neither action changes running
 instances. To withdraw active access, remove the grant and replace those
-instances immediately. For manual operation, review the desired board and
+instances immediately. Confirm the old request is denied. For manual operation, review the desired board and
 exact grant independently and resume deploying them together without the job.

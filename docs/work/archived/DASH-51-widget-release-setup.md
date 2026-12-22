@@ -54,7 +54,7 @@ approval change or graduation decision.
 
 Assessment complete. Keep the preview job as an example. Make its integration
 steps runnable in [DASH-52](DASH-52-widget-job-walkthrough.md) and
-resolve conflicting withdrawal instructions in [DASH-53](../active/DASH-53-widget-release-caching.md).
+resolve conflicting withdrawal instructions in [DASH-53](DASH-53-widget-release-caching.md).
 
 ## Execution log
 
@@ -126,7 +126,7 @@ is no guide-only command from a production record to a running candidate.
 
 ### Whole-change review
 
-The fixture's [year-long freshness](../../../scripts/incident-fixture.mjs#L111)
+At review time the fixture’s year-long freshness
 includes policy and code. That follows the job guide but conflicts with the
 [author instructions](../../widget-author.md#publish-and-pin). The manual
 run held headers constant to isolate approval. Neither reload proves that

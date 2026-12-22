@@ -227,15 +227,25 @@ A rejected entry or static dependency shows “Widget module unavailable”.
 Serve JavaScript with a module MIME type such as `text/javascript` and
 `Referrer-Policy: no-referrer` on all code responses.
 
+### Cache and withdraw a request module
+
+Keep each version URL bound to the reviewed bytes. Publish changes at new URLs.
 Allow credential-free CORS on all responses, including 304. Serve code
 with a strong ETag for each representation and `Cache-Control: no-cache`.
 Honor `If-None-Match` only while the file is available. A retained browser
 copy can then pass validation without another body transfer. Eviction or a
 missing validator can cause a full download. Serve the policy with
 `Cache-Control: no-store`. Purge intermediary caches on withdrawal and
-return 404 or 410 for the removed URL. A fresh cached copy can still load until its freshness
-period expires. Running frames continue, and server grants
-remain under [operator control](board-configuration.md#approve-a-widget-request).
+return 404 or 410 for the removed URL, even on conditional requests.
+
+On a new load the dashboard fetches the statement first. If it fails, the
+widget cannot start. The browser then checks the entry and static imports.
+A missing required helper also blocks startup. Deferred imports are checked
+when requested. Earlier long-lived responses can remain fresh in browser
+caches even after you change headers. Open frames can keep running loaded
+code. Only the [administrator](board-configuration.md#approve-a-widget-request)
+can remove the dashboard grant and replace all serving instances to stop
+new API calls. Neither step recalls data already delivered.
 
 ### Measure an entry-only update
 

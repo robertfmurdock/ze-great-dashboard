@@ -300,6 +300,8 @@ the host must enforce executable pins and network restrictions.
 preview request modules. Each release still needs an exact runtime grant.
 The [local walkthrough](widget-production-releases.md#try-the-workflow-locally)
 launches packaged candidates from a synthetic promotion and a saved release.
+[Warm reload checks](work/archived/DASH-53-widget-release-caching.md) cover code
+revalidation and independent helper and statement withdrawal in Chromium.
 
 ### The roadmap is execution-oriented here
 

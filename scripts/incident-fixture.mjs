@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, generateKeyPairSync } from 'node:crypto'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:https'
 import { join } from 'node:path'
@@ -35,6 +35,8 @@ export const fixtureSpki = createHash('sha256')
   .digest('base64')
 
 export async function incidentFixture(directory, assets) {
+  const withdrawal = join(directory, 'withdrawal')
+  await writeFile(withdrawal, '')
   const key = join(directory, 'key.pem')
   const cert = join(directory, 'cert.pem')
   const config = join(directory, 'tls.cnf')
@@ -107,14 +109,25 @@ basicConstraints=critical,CA:TRUE
       if (redirect && req.url === '/incidents/2/entry.mjs')
         return res.writeHead(302, { location: '/incidents/2/entry.mjs?mirror' }).end()
       const file = files.get(origin + req.url.split('?')[0])
-      if (!file) return res.writeHead(404).end()
+      const name = req.url.split('/').at(-1)
+      const validator = req.headers['if-none-match']
+      const code = name.endsWith('.mjs')
+      const etag = code && file ? `"${createHash('sha256').update(file).digest('hex')}"` : undefined
+      const missing = !file || readFileSync(withdrawal, 'utf8') === req.url
+      const status = missing ? 404 : etag && validator === etag ? 304 : 200
+      appendFileSync(
+        join(directory, 'release-log'),
+        `${JSON.stringify({ name, validator, status })}\n`,
+      )
+      res.setHeader('access-control-allow-origin', '*')
+      if (missing) return res.writeHead(404).end()
       return res
-        .writeHead(200, {
-          'content-type': req.url.endsWith('.mjs') ? 'text/javascript' : 'text/plain',
-          'access-control-allow-origin': '*',
-          'cache-control': 'public,max-age=31536000,immutable',
+        .writeHead(status, {
+          'content-type': code ? 'text/javascript' : 'text/plain',
+          'cache-control': code ? 'no-cache' : 'no-store',
+          ...(etag && { etag, 'referrer-policy': 'no-referrer' }),
         })
-        .end(file)
+        .end(status === 200 ? file : undefined)
     }
     if (packages.serve(req, res, `https://host.docker.internal:${alternate.address().port}`)) return
     if (req.url === '/reading.mjs' || req.url === '/reading.txt') {

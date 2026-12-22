@@ -1328,3 +1328,18 @@ packaged startup because the old browser helper supplied a schema modeline
 after the job returned. The caller now derives the prerelease header from
 the same asset path it passes to the host. Keep the packaged reload as the
 check on that handoff. Schema validation of the object alone cannot see it.
+
+## 2026-12-22 — Warm request module withdrawal
+
+[DASH-53](../work/archived/DASH-53-widget-release-caching.md) repeated ordinary
+Chromium reloads on the packaged fixed deployment without routing. With a
+year of freshness, the publisher saw only the statement request, without
+If-None-Match. Even after removing the helper the widget rendered “Incident
+feed incomplete”. Removing just the statement returned 404 and blocked
+startup because the client already bypasses the policy cache.
+
+Keep version contents fixed but require code revalidation. With strong ETags
+and no-cache, both code requests carried If-None-Match and received 304
+while retained. The same conditional helper request got 404 on withdrawal.
+The no-store statement still fetched unconditionally. This procedure cannot
+shorten freshness already granted to browsers or revoke service access.

@@ -23,8 +23,8 @@ function file(name: string) {
   if (!directory) throw Error('Run through npm run test:browser')
   return join(directory, name)
 }
-function transfers() {
-  return readFileSync(file('transfers'), 'utf8')
+function transfers(log = 'transfers') {
+  return readFileSync(file(log), 'utf8')
     .trim()
     .split('\n')
     .map((line) => JSON.parse(line))
@@ -1032,6 +1032,64 @@ test.describe('administrator-approved module releases', () => {
         },
         verify: async (frame) => {
           await expect(frame.getByText(after, { exact: true })).toBeVisible()
+        },
+      }))
+  }
+})
+
+test.describe('administrator-approved production release cache', () => {
+  test.afterEach(() => {
+    writeFileSync(file('withdrawal'), '')
+  })
+  const message = 'Incident feed incomplete'
+  async function warmRelease(page: Page) {
+    await page.goto(
+      process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'fixed.dashboard.test') +
+        '/boards/requests',
+    )
+    const reading = page
+      .frameLocator('iframe[title="Widget for checkout"]')
+      .getByText(message, { exact: true })
+    await reading.waitFor({ timeout: 12000 })
+    writeFileSync(file('release-log'), '')
+    return reading
+  }
+  const validator = expect.stringMatching(/^".+"$/)
+  const policy = { name: 'policy.txt', status: 200 }
+  const entry = { name: 'entry.mjs', validator, status: 304 }
+  test('reload a retained release', ({ page }) =>
+    mint({
+      setup: () => warmRelease(page),
+      exercise: () => page.reload(),
+      verify: async (_, reading) => {
+        await expect(reading).toBeVisible()
+        expect(transfers('release-log')).toEqual([
+          policy,
+          entry,
+          { name: 'error.mjs', validator, status: 304 },
+        ])
+      },
+    }))
+  for (const [name, warning, requests] of [
+    [
+      'error.mjs',
+      'Widget module unavailable',
+      [policy, entry, { name: 'error.mjs', validator, status: 404 }],
+    ],
+    ['policy.txt', 'Widget policy download failed', [{ name: 'policy.txt', status: 404 }]],
+  ] as const) {
+    test(`reload after withdrawing ${name}`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const reading = await warmRelease(page)
+          writeFileSync(file('withdrawal'), `/incidents/2/${name}`)
+          return reading
+        },
+        exercise: () => page.reload(),
+        verify: async (_, reading) => {
+          await expect(page.getByRole('alert')).toContainText(warning)
+          await expect(reading).toHaveCount(0)
+          expect(transfers('release-log')).toEqual(requests)
         },
       }))
   }

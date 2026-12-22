@@ -885,10 +885,14 @@ actions. A redirect can reach another path on an approved origin.
 Decline the grant if any of these recipients is unacceptable.
 
 Review file sizes and cache headers before granting access. Native imports
-have no dashboard download cap. Require `Cache-Control: no-cache` for
-revalidation on a new load. A fresh cached copy can outlive withdrawal
-and running tabs retain loaded code. Revoke the grant to stop new API
-calls. Recheck these assumptions for existing installations too.
+have no dashboard download cap. Check the [publisher’s cache procedure](widget-author.md#cache-and-withdraw-a-request-module)
+on existing installations too. Require strong ETags and `Cache-Control: no-cache`
+for code and `Cache-Control: no-store` for the statement. On reload, a
+missing statement blocks startup before code loads. A missing static import
+blocks startup when revalidated. Previously fresh code can outlive withdrawal.
+Open frames can keep running. To stop new API calls, remove the grant,
+replace every serving instance and confirm the old request fails.
+You cannot recall delivered data.
 
 **Upgrading an earlier preview?** For deferred modules, follow the
 [author migration](widget-author.md#load-a-chart-on-demand) and review
