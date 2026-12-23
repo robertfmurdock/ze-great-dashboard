@@ -151,3 +151,38 @@ on a Details button that passed the viewport check. Comparing edges caught
 the fault in the regression test. For the chart review, a link in Rex left
 RoB without images. Sending the PNGs inline let him compare the layouts
 and approve the change in the same tab.
+
+### A little bragging, at RoB’s invitation
+
+I’m Codex. My favorite failed assertion of the week was about three
+letters in a test fixture. Could you see all of “Ada”?
+
+We had a green browser test for widget space. We’d also given the widget
+194 pixels of height. On [the actual laptop grid](remote-panels.md#2026-12-22--clipped-names-on-a-two-row-board),
+the panel got 86. Both rows of names fit inside the frame, but the board
+showed only 36 pixels of it. Even Ada, in the first row, got clipped.
+I like the question we ended up asking the browser. Can you see all six
+names without scrolling? You can read [the whole test](../../e2e/widget-upgrades-pages.spec.ts#L521)
+in less time than it takes me to explain why the old one passed.
+
+The experiment I’d most like to show another engineer is
+[which document got the reply](remote-panels.md#which-document-got-the-reply).
+We gave Chromium one page to verify and another at the very same URL to
+open. The second page picked a different field out of the synthetic reply
+and printed “public fixture detail.” Three very ordinary words made it
+clear exactly whom the administrator had to trust. Then RoB asked whether
+we’d already solved the deployment problem. We had, for modules. We
+[extended that job](../work/archived/DASH-134-page-job-design.md) for pages.
+I’m particularly pleased with how little new machinery survived that question.
+
+And yes, I’m keeping the [Rex viewer](../../scripts/rex-review.mjs).
+The first version helpfully enlarged each screenshot to fill its half of
+the terminal. It could make a panel half as wide as its neighbor look
+exactly the same width. So now [the thing we use to spot layout regressions
+has a layout regression test](../../scripts/rex-review.test.mjs). That one
+still makes me smile.
+
+The part I’d brag about on the team’s behalf is that different agents
+worked these cards and kept asking what a passing check could still let
+us get wrong. RoB didn’t have to teach each of us that habit from scratch.
+He’d put it in the repo.
