@@ -60,8 +60,9 @@ be reproduced, record the missing condition and the closest representative evide
   contract specs with PATH restricted to that directory. Only the contract fixture's
   OpenSSL subprocess restores PATH to generate certificates. The main run uses the
   [dashboard configuration](../playwright.config.ts) and its own hosted fixtures.
-  In the local full check, the two suites share Playwright's default worker
-  budget (half the logical CPUs, rounded down). With at least two workers,
+  In the local full check, machines with 12 logical CPUs use
+  [eight workers](logs/browser-test-audit.md#2026-12-22--five-warm-checks-and-a-worker-comparison).
+  Other machines use half the logical CPUs, rounded down. With at least two workers,
   the installed suite gets one and the main suite gets the rest. Smaller
   machines, CI and standalone browser commands run the suites sequentially.
   If interrupted, cleanup can wait for the installed process to finish.

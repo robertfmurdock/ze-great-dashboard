@@ -1267,3 +1267,11 @@ the allocation. Real cache and revalidation tests stayed in place.
 Published checks always finished before browsers. The ledger cannot
 isolate packing stalls inside workers, and there was no evidence of
 repeated packing delays to justify reopening archive sharing.
+
+### Local default after review
+
+RoB approved eight total workers for local full checks on machines with
+12 logical CPUs. This extends the M2 Pro result to other machines with
+that CPU count. Their performance under normal development load remains
+unmeasured. Keep one installed worker, leaving seven for main. Other CPU
+counts, CI and standalone commands retain their previous behavior.

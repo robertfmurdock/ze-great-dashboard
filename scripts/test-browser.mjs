@@ -171,8 +171,8 @@ try {
     if (exitCode === 0 && !interruptedBy && useDocker) exitCode = (await startBrowsers()).exitCode
   }
 
-  // Match Playwright's default local budget, including the installed worker.
-  const workers = Math.floor(cpus().length / 2)
+  const logicalCpus = cpus().length
+  const workers = logicalCpus === 12 ? 8 : Math.floor(logicalCpus / 2)
   const overlap =
     noBuild && checkResultsDirectory && !process.env.CI && runInstalledSuite && workers >= 2
 
