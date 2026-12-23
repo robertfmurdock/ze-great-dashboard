@@ -854,7 +854,7 @@ No new runner, persistent cache or service survives the experiment.
 
 ### Quiet local follow-up
 
-[DASH-120](../work/active/DASH-120-quiet-machine.md) reserves a quiet
+[DASH-120](../work/archived/DASH-120-quiet-machine.md) reserves a quiet
 session for five baseline checks, then worker allocation and script reuse
 comparisons if the measurements are stable enough.
 
@@ -1071,7 +1071,7 @@ and the intended reports before comparing work over equal windows.
 Record window duration, frames, commits, style writes, style recalculations
 and layouts. Compare repeated samples and explain variation. Keep temporary
 instrumentation out of normal runs. Reserve local wall-time claims for
-[quiet measurements](../work/active/DASH-120-quiet-machine.md).
+[quiet measurements](../work/archived/DASH-120-quiet-machine.md).
 
 Stop at Bloom. Before extending either change, identify another treatment
 with the same measured cost and compatible timing and geometry.
@@ -1213,3 +1213,57 @@ The documentation check (42.7s) matched all three JUnit case lists and
 skips plus the nested titles. Neither run qualifies for the quiet series.
 Without evidence of repeated packing delays or a stable baseline, leave
 archive sharing and worker defaults unchanged.
+
+## 2026-12-22 — Five warm checks and a worker comparison
+
+On `833acb76` the default missed both targets in all five baseline runs.
+After applications closed, CPU idle sampled 65%, then 79% three times
+before warm-up. Codex and Spotlight remained active. Treat this as a
+quieter developer session, not an idle host. Same 12-core M2 Pro, AC,
+low power off, warm caches, Docker, headless Chromium, integrations,
+isolation and retain-on-failure tracing. One full check at a time.
+Exclude the separate 41.736s warm-up.
+
+| Baseline (seconds) |   Gate | Browser stage |   Main | Installed | Published |
+| ------------------ | -----: | ------------: | -----: | --------: | --------: |
+| 1                  | 41.137 |        39.374 | 31.659 |    16.214 |    26.639 |
+| 2                  | 40.912 |        39.084 | 32.373 |    16.296 |    26.349 |
+| 3                  | 41.315 |        39.506 | 33.097 |    16.217 |    26.733 |
+| 4                  | 41.029 |        39.149 | 32.738 |    16.243 |    26.582 |
+| 5                  | 41.266 |        39.416 | 33.014 |    16.997 |    27.276 |
+
+Median 41.137s, range 40.912–41.315s. Browsers always finished last.
+Main finished 12.87–13.68s after installed. Five concurrent main slots
+used 12 worker indices per run. The last two workers' final Testmints
+attempts ended 2.37–3.39s apart. Setup summed to 50.58–51.24s main and
+5.21–5.41s installed. These sums include concurrent work.
+
+Changed only the runner's local worker budget, reserving one installed
+slot. In order, 5, 8, 3, 6 and 4 total workers took 41.591, 38.386,
+58.532, 41.529 and 48.501s. Exclude an earlier 46.339s four-worker
+attempt because a log discovery race restored the source mid-run.
+
+| Pair in order | Eight first | Six second |  Saved |
+| ------------- | ----------: | ---------: | -----: |
+| 1             |     38.842s |    39.786s | 0.944s |
+| 2             |     37.133s |    40.209s | 3.076s |
+| 3             |     37.094s |    39.897s | 2.803s |
+
+Eight beat 40s in 3/3 pairs (median 37.133s), six in 2/3 (median
+39.897s). Neither beat 35s. Every paired saving exceeded the 0.403s
+baseline spread, though later controls also ran faster and eight always
+went first. Eight shortened the main tail to 1.01–1.20s from 2.62–3.04s
+and left 6.82–7.33s after installed. It cost another main worker start
+(13 vs 12), more summed main setup (62–63s vs 49–50s), slower installed
+checks (18.2–18.7s vs 15.9–16.2s) and slower publishing checks
+(27.5–29.1s vs 25.7s). A repeatable local gain here gives no basis
+for changing defaults across machines or CI.
+
+Compared each run to warm-up using private summaries, phase reports,
+JUnit names and skips, plus browser and nested published logs. All passed
+with the same 1,334 Vitest, 230 main, 22 installed and 22 nested cases,
+zero skips and packaged configuration success. Browser logs confirmed
+the allocation. Real cache and revalidation tests stayed in place.
+Published checks always finished before browsers. The ledger cannot
+isolate packing stalls inside workers, and there was no evidence of
+repeated packing delays to justify reopening archive sharing.

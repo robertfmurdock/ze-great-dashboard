@@ -25,7 +25,7 @@ Observe real check rendering and changing progress together. Preserve layout, re
 
 ## Delivery
 
-`[patch]` Client rendering only. Keep quiet timing on [DASH-120](../active/DASH-120-quiet-machine.md).
+`[patch]` Client rendering only. Keep quiet timing on [DASH-120](DASH-120-quiet-machine.md).
 
 ## Plan
 

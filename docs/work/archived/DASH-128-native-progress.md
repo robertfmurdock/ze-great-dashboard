@@ -25,7 +25,7 @@ Compare one treatment before and after isolation with a reversible native protot
 
 ## Delivery
 
-`[none]` Investigation only. Keep quiet timing on [DASH-120](../active/DASH-120-quiet-machine.md).
+`[none]` Investigation only. Keep quiet timing on [DASH-120](DASH-120-quiet-machine.md).
 
 ## Plan
 

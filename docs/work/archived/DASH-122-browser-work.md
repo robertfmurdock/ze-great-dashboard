@@ -25,7 +25,7 @@ Record Testmints phases, Playwright operations, requests, React commits and brow
 
 ## Delivery
 
-`[none]` Investigation only. Leave quiet-machine timing on [DASH-120](../active/DASH-120-quiet-machine.md).
+`[none]` Investigation only. Leave quiet-machine timing on [DASH-120](DASH-120-quiet-machine.md).
 
 ## Plan
 

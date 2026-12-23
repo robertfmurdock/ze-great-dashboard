@@ -25,7 +25,7 @@ Compare 1, 4 and 10 panels in the existing browser runner. Count commits, DOM mu
 
 ## Delivery
 
-`[none]` Investigation only. Keep quiet timing on [DASH-120](../active/DASH-120-quiet-machine.md).
+`[none]` Investigation only. Keep quiet timing on [DASH-120](DASH-120-quiet-machine.md).
 
 ## Plan
 
