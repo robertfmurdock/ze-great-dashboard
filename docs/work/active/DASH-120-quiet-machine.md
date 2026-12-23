@@ -66,3 +66,8 @@ Keep CI timing on [DASH-92](../archived/DASH-92-browser-preparation.md).
 
 Opened after the loaded trials swung from 45.6s to 139.5s with the same
 archive strategy. No quiet baseline yet.
+
+2026-12-22 — [Warm-up under load](../../logs/browser-test-audit.md#2026-12-22--dash-120-warm-up-under-load)
+passed in 44.2s. Competing work persisted before and after the check.
+Resume at step 1 with all five quiet runs outstanding. Capture the temporary
+published log during each run to compare the nested cases.

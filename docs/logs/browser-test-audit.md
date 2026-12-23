@@ -1185,3 +1185,31 @@ when needed, startup, readiness and endpoint discovery together. If the wait
 warrants further investigation, distinguish those costs on clean runners
 before choosing a remedy. Dependency and runner differences prevent attributing
 the slowdown to a specific change.
+
+## 2026-12-22 — DASH-120 warm-up under load
+
+Exclude the 44.2s warm-up at `169cfb96` from both target counts. On a
+12-core M2 Pro (Mac14,10, AC, low power off), IDEA, Codex, Spotlight
+and the VM together used about four cores before the run and 4.5 afterward.
+Four one-second CPU samples after the gate showed 48–63% idle. With no
+quiet samples, the frequency below 40s or 35s remains unknown.
+
+The unchanged local `npm run check` passed. Package build took 2.1s,
+then browsers finished last at 42.1s against 28.2s for published packages.
+Docker and retain-on-failure tracing stayed enabled. Headless Playwright
+ran five main workers plus one installed. Main took 35.1s and finished
+14.9s after installed (17.4s). Within main, Testmints recorded 12 distinct
+worker indices across 230 attempts. The last two workers' final attempt
+ends were 3.0s apart. These events bound test activity, not process startup
+or exit. Summed setup was 55.0s main and 5.6s installed, overlapping
+across workers.
+
+Saved the summary, JUnit and phase reports privately. All 1,334 Vitest,
+230 main and 22 installed cases passed without skips. The summary lacks
+nested identities. Before cleanup, a hard link to the runner's temporary
+`8-published-packages.log` preserved all 22 passing nested titles and the
+packaged configuration success. Repeat that capture for each comparison.
+The documentation check (42.7s) matched all three JUnit case lists and
+skips plus the nested titles. Neither run qualifies for the quiet series.
+Without evidence of repeated packing delays or a stable baseline, leave
+archive sharing and worker defaults unchanged.
