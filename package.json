@@ -64,7 +64,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@continuous-excellence/digger": "^5.25.2",
-    "@continuous-excellence/testmints-js": "0.0.14",
+    "@continuous-excellence/testmints-js": "0.0.16",
     "@continuous-excellence/work-cards": "^5.25.2",
     "@playwright/test": "^1.64.0",
     "@testing-library/react": "^16.3.3",
