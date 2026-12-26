@@ -1295,7 +1295,7 @@ That result belongs to the tested machine and workload.
 The saved December 26 local check ending around 20:49 UTC took 65.1s.
 The browser stage took 63.0s, with 230 main cases in 52.9s overlapping
 23 installed in 36.1s. This is a different sample from
-[DASH-137](../work/active/DASH-137-test-setup-reuse.md). Neither the
+[DASH-137](../work/archived/DASH-137-test-setup-reuse.md). Neither the
 difference nor comparison with the warm runs establishes a regression.
 
 I used the local Testmints JS checkout at f680416 to summarize the pinned
@@ -1321,3 +1321,132 @@ These are test hypotheses, with no observed product failure. Keep setup
 reuse on DASH-137. Security isolation and focus restoration were already
 on its list and took 2.21s and 2.00s of setup here. No new runner or
 worker change follows from this sample.
+
+## Which setup earned its cost?
+
+December 26, 2026 · [DASH-137](../work/archived/DASH-137-test-setup-reuse.md)
+at d533e65. The best return was a stronger example on an existing board.
+The most promising repeated preparation outside the timed phases proved
+dispensable, but removing it did not reliably shorten the gate.
+
+### Ranked decisions
+
+1. **Fix the starting state for keyboard detail.**
+   [DASH-140](../work/active/DASH-140-keyboard-after-resize.md) follows
+   [DASH-14's independent plain text](../work/archived/DASH-14-contributors-showcase.md#test-walkthrough).
+   The existing test passed, yet a temporary check in verify saw a viewport
+   height of 720 before and after resizing and one frame still present.
+   Desktop Chrome already starts at 1280×720. A 4×4 panel at that size,
+   shrinking to 1280×480 and awaiting detachment before Enter, gave
+   720 → 480 and zero frames. The complete 90-character co-author and
+   failed-run checks passed. Keep the independent resize action in its
+   own scenario. This is a gap in the test, with no observed product failure.
+2. **Keep the release archive local to its consumer.** Three identical
+   [pack calls](../../scripts/published/fixtures.mjs#L15) each produce
+   client, AWS and tools together. The installed project uses client and
+   tools. The OIDC worker extracts client widgets for two examples.
+   Published checks use the release set plus a separate snapshot pack.
+   The publisher requires all three outputs, so a selective mode would
+   add a release interface. The trial below removed three npm invocations
+   without making the last browser work reliably finish earlier.
+3. **Keep fresh modal and contributor pages.** In the first control,
+   [four dialog tests](../../e2e/oidc-session.spec.ts#L338) summed to
+   2.49s of setup. Narrow focus and scroll attempts change the preconditions
+   for Escape on a newly opened desktop dialog. Sharing would drop a
+   viewport or introduce a resize between actions. In a focused 8.5s
+   one-worker OIDC run, 11 fresh authenticated-fixture contexts started
+   without provider cookies. Their 26 document reads summed to 55ms and
+   52 local JS/CSS fetches to 102ms at the request helper. Keep live
+   responses. These sums exclude browser parsing and rendering.
+
+   [Contributors](../../e2e/contributors.spec.ts#L22) used 29 boards in
+   29 cases (6.82s setup, 4.85s exercise, 4.48s verify summed in the first
+   control). Each builds an in-process app for a real projection and
+   reading binding, then loads one page. Denial, withdrawal and isolation
+   need uncontaminated request logs and origins. Refresh examples need
+   their own previous reading. Fit, scrolling, keyboard and reduced motion
+   primarily need real layout and input, but also depend on the slot
+   receiving space from its parent. Reuse the same fixture code and
+   packaged server. Sharing the live page could carry scroll, media or
+   focus state forward. No timing here isolates app construction.
+4. **Keep grid checks out of the published starter.** The [eight previews](../../examples/widget-test/dashboard.mjs#L33)
+   each start an in-process host. Four are starter examples and four are
+   contract tests. The two [grid cases](../../scripts/widget-install/contracts.spec.mjs#L73)
+   use the same sizes as compact and wide and totaled 1.26s across
+   phases in the first control. Both readings could fit at the wrong
+   width. Moving viewport ratios into the copied example would make
+   publishers maintain dashboard geometry to demonstrate queue text.
+5. **Keep service and issuer identities independent.** The remaining
+   15 installed cases each attempt a [child launch](../../examples/widget-test/dashboard.mjs#L7).
+   Three cover disposal or startup refusal. Twelve create a fresh
+   [HTTPS fixture](../../scripts/widget-install/contracts.spec.mjs#L96),
+   including two signed viewers. The key signs both the certificate and
+   viewer tokens. Sharing it could let a stale verification key appear
+   correct. Removing the CA must still prevent delivery before any
+   request. No measurement isolated generation as a bottleneck and
+   installed finished before main in every comparison.
+6. **Keep CLI process evidence.** [Four AWS examples](../../packages/aws/test/cli-format.test.ts)
+   invoked tsx five times (3.56s summed cases in the first control).
+   The two guide formats share inputs but each owns its argument list
+   and stdout. Shell-only handoff excludes extra output. Upgrade reads
+   the file after exit. The template command overlaps the [packaged
+template check](../../scripts/published/aws-cli.test.mjs#L46), which
+   proves the shipped path. The source example additionally parses the
+   remediation and safety note. Moving it would remove that evidence
+   from the unit run for one process off the critical path.
+
+### A late reader for the installed client
+
+Unlike the [earlier trial](#when-sharing-added-a-wait), the temporary
+browser runner created an empty private directory. After packing, the
+installer copied the client there under a temporary name and renamed
+it atomically. At first use the OIDC worker extracted an available
+archive into its own directory or packed independently. No waiting.
+The runner disposed of the directory after both children. Filtered runs
+kept the independent path. The installed consumer still used a fresh
+offline cache, install, three validator calls and one Playwright worker.
+
+Local Docker checks alternated original and trial at seven main workers
+plus one installed. Seconds below. Gap measures time from the previous
+OIDC attempt ending to the first packaged example starting, including
+other fixture work. Remaining measures from the final OIDC attempt to
+the final main attempt. Neither includes worker shutdown.
+
+| Run        |   Gate | Browser |   Main | Installed | Published | OIDC gap | Remaining |
+| ---------- | -----: | ------: | -----: | --------: | --------: | -------: | --------: |
+| Original 1 | 37.599 |  35.790 | 28.971 |    19.524 |    28.203 |    2.075 |     6.360 |
+| Trial 1    | 36.202 |  34.425 | 27.626 |    19.125 |    25.850 |    0.062 |     6.735 |
+| Original 2 | 43.079 |  41.316 | 33.809 |    23.807 |    30.539 |    2.273 |     5.722 |
+| Trial 2    | 44.233 |  42.377 | 35.643 |    23.385 |    31.240 |    0.080 |     7.499 |
+
+Both trials logged one handoff and one reuse. The gate finished 1.397s
+earlier then 1.154s later. Load rose between pairs. Even published
+checks varied more than the first saving. Exclude a formatting failure
+and the separate fault run. No CI extrapolation. The two production
+build modes, endpoint container (13.5–14.5s), Vitest (7.3–9.5s) and
+packaged checks stayed independent. The [packaged runtime](../../scripts/test-packaged-configuration.mjs#L414)
+already shares one extraction while starting separate processes for
+12 malformed inputs, preview, stable and recovery. Only recovery needs
+the same instance for both requests. A shared warm module could hide
+a broken cold start.
+
+Compared JUnit names and skips across 1,334 Vitest, 230 main and 23
+installed cases. Matched all installed timing titles and 22 nested
+published titles from temporary verbose logs, plus packaged configuration
+success. No skips or changed assertions. The newer Testmints reader
+found 230 distinct successful attempts with four phases from 13 producers
+each time. Summed main setup was 63.1, 61.9, 78.7 and 79.3s respectively.
+The avoided packing sits outside those phases. The first control's last
+attempt was in [publisher pages](../../e2e/widget-upgrades-pages.spec.ts),
+where fresh first requests distinguish success from refusal and a
+pending resize cannot establish a cold laptop load.
+
+Appending a space to the extracted release module without changing the
+pin failed the TypeScript heading assertion in verify. Seven other main
+browser cases and one installed case failed under heavy load. A focused
+independent extraction reproduced the same heading failure alone while
+the packaged head commit case passed. Restoring the bytes passed both.
+The fault checks the consumed bytes, not handoff timing. No early-reader
+race was forced. Keep the existing independent path and remove the
+trial. Another process boundary and fallback are hard to justify for
+work that already finished several seconds early.

@@ -24,12 +24,12 @@ about which part is expensive or whether sharing it is safe.
 
 ## Feature flow
 
-Follow the [gate](../../../scripts/check.mjs) through each suite and nested
-runner using the [reports](../../test-architecture.md#reports). Trace costly
-builds, installs, processes, navigations and fixtures to their callers.
-Count instances per run, worker and scenario. For each significant cost,
-record what consumes the result, which distinct failures it can reveal
-and what gets discarded unused.
+The [gate](../../../scripts/check.mjs) starts both browser suites after
+the build, authentication and browser preparation on this machine. The
+installer packs a fresh client. The main worker packs again when two
+OIDC cases need client widgets. The [review](../../logs/browser-test-audit.md#which-setup-earned-its-cost)
+traces the decision to keep that work independent and the observations
+that warrant changing the contributor example.
 
 ## Evidence
 
@@ -71,13 +71,8 @@ changes in this review.
 
 ## Plan
 
-1. Capture the current stage and phase reports before the next run replaces
-   them. Check [prior measurements](../archived/DASH-120-quiet-machine.md)
-   and the [browser audit](../../logs/browser-test-audit.md) for work already tried.
-2. Rank candidates by evidence gained, repeated cost, effect on elapsed
-   time and maintenance risk. Test the most promising safe change.
-3. Record the decisions, measurements and gaps. Link each recommendation
-   to an independently deliverable card with its own regression evidence.
+Complete. Keep the existing gate and pursue the keyboard example in
+[DASH-140](../active/DASH-140-keyboard-after-resize.md).
 
 ## Execution log
 
@@ -89,3 +84,28 @@ expects saved runs. For existing main attachments, group by attempt and
 reconcile titles with JUnit first. Installed timings retain only rounded
 phases by title. Count actual launches independently where resource events
 are unavailable.
+
+## Closeout review
+
+### Evidence walkthrough
+
+[Two alternating pairs](../../logs/browser-test-audit.md#a-late-reader-for-the-installed-client)
+matched all four suite inventories. A late archive reader removed three
+npm calls. The gap before the first packaged example shrank by about
+two seconds, but the worker already finished early. A changed module
+failed the heading check. Filtered extraction passed independently after
+restoration. The effect on elapsed time was inconsistent under varying load.
+
+### Whole-change review
+
+Preserve fresh services, identity and browser state. The [ranked review](../../logs/browser-test-audit.md#which-setup-earned-its-cost)
+identifies what each repeated setup buys. Strengthen the keyboard example
+on its existing board. A disposable trial demonstrated that the previous
+resize kept both dimensions unchanged and that long credits remained
+available after a real shrink. All trial edits were removed.
+
+## Result
+
+No runner, dependency, product or test changes. [DASH-140](../active/DASH-140-keyboard-after-resize.md)
+owns the evidence gap. Revisit archive reuse if the packaged widget
+fixture repeatedly determines the wait.
