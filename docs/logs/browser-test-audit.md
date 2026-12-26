@@ -1275,3 +1275,49 @@ RoB approved eight total workers for local full checks on machines with
 that CPU count. Their performance under normal development load remains
 unmeasured. Keep one installed worker, leaving seven for main. Other CPU
 counts, CI and standalone commands retain their previous behavior.
+
+## December 26 verification review
+
+The [initial CI audit](test-architecture-log.md#2026-12-22--test-cost-audit)
+found that only 35.5s of an 81.2s increase was in main Playwright.
+That led to separate preparation and installed timings. The
+[boundary review](#integrated-comparison) moved five remote cases to Vitest
+and kept a positive control at exactly 64 KiB. The
+[touch example](../testmints-case-study.md) saved 74% of focused setup by
+advancing a poll after the first reading. The screenshots explained little.
+The same investigation exposed rendering work after a build finished.
+[Sharing archives](#when-sharing-added-a-wait) made unrelated tests wait,
+so keep preparation close to its first use. In the
+[warm local comparison](#2026-12-22--five-warm-checks-and-a-worker-comparison)
+eight workers beat six in three pairs despite higher summed setup.
+That result belongs to the tested machine and workload.
+
+The saved December 26 local check ending around 20:49 UTC took 65.1s.
+The browser stage took 63.0s, with 230 main cases in 52.9s overlapping
+23 installed in 36.1s. This is a different sample from
+[DASH-137](../work/active/DASH-137-test-setup-reuse.md). Neither the
+difference nor comparison with the warm runs establishes a regression.
+
+I used the local Testmints JS checkout at f680416 to summarize the pinned
+0.0.13 producer's main Playwright attachments. Decode each NDJSON line
+under `check-results/playwright-artifacts` and pass the combined events to
+[summarizeRun](https://github.com/robertfmurdock/testmints-js/blob/f680416/src/run-summary.ts).
+All 230 unique passed attempts matched JUnit by file and full title after
+normalizing separators. Each had four phases and there were no reader
+diagnostics. Across workers setup summed to 120.3s, exercise 71.1s,
+verification 57.3s and teardown 0.3s. Old streams lack
+resource acquisition and shared preparation breakdown.
+
+1. [DASH-138](../work/active/DASH-138-running-field-order.md) addresses
+   the clearest gap first. The longest verification (3.14s) checks many
+   fields but never compares paint order. That duration covers the whole
+   scenario's verification. It cannot price the two layering assertions.
+2. [DASH-139](../work/active/DASH-139-checks-fit.md) tests whether the
+   three-row checks can prove simultaneous fit. Verification took 2.08s
+   at 2560px and 1.65s at 1366px. Separate browser calls are a candidate
+   cost. The phase includes waiting for rendering too.
+
+These are test hypotheses, with no observed product failure. Keep setup
+reuse on DASH-137. Security isolation and focus restoration were already
+on its list and took 2.21s and 2.00s of setup here. No new runner or
+worker change follows from this sample.

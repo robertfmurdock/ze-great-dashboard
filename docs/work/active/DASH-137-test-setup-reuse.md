@@ -78,3 +78,14 @@ changes in this review.
    time and maintenance risk. Test the most promising safe change.
 3. Record the decisions, measurements and gaps. Link each recommendation
    to an independently deliverable card with its own regression evidence.
+
+## Execution log
+
+The [December 26 sample](../../logs/browser-test-audit.md#december-26-verification-review)
+also puts the two Security examples near the top for setup. Compare all
+four phases so moving a wait into exercise cannot count as savings. The
+[Testmints comparison example](https://github.com/robertfmurdock/testmints-js/blob/f680416/examples/compare.mts)
+expects saved runs. For existing main attachments, group by attempt and
+reconcile titles with JUnit first. Installed timings retain only rounded
+phases by title. Count actual launches independently where resource events
+are unavailable.
