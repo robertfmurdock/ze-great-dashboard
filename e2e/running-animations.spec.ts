@@ -1,5 +1,5 @@
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { publicFailureEvidence, runningFieldGeometry, stubDashboard } from './client-support'
 
 test.use(publicFailureEvidence)
@@ -156,7 +156,7 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
       })
       expect(large.field.left).toBeGreaterThanOrEqual(large.panel.left)
       expect(large.field.bottom).toBeLessThanOrEqual(large.panel.bottom)
-      expect(large.contentZIndex).not.toBe('auto')
+      await expectStatusInFrontOf(field)
       expect(packetAnimation).not.toBe('none')
 
       // The compact decision must follow the panel's rendered width, not the viewport width.
@@ -219,7 +219,7 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
       expect(mediumWeather.panel.height).toBeGreaterThan(6 * 16)
       expect(mediumWeather.field.left).toBeGreaterThanOrEqual(mediumWeather.panel.left)
       expect(mediumWeather.field.right).toBeLessThanOrEqual(mediumWeather.panel.right)
-      expect(mediumWeather.contentZIndex).not.toBe('auto')
+      await expectStatusInFrontOf(weather.nth(0))
       expect(narrowWeather.panel.width).toBeLessThan(10 * 16)
       expect(narrowWeather.panel.height).toBeGreaterThan(6 * 16)
 
@@ -329,6 +329,28 @@ test('renders panel-scale running fields behind readable content', ({ page }) =>
       expect(legacySignalLayout.tracksDisplay).toBe('flex')
     },
   }))
+
+async function expectStatusInFrontOf(field: Locator) {
+  const { panel, layers } = await field.evaluate((element) => {
+    const panel = element.closest<HTMLElement>('[data-panel]')
+    const status = panel?.querySelector('[data-panel-status]')
+    if (!panel || !status) throw new Error('Expected a pipeline status beside the running field')
+    const { x, y, width, height } = status.getBoundingClientRect()
+    // Decorative fields normally opt out of hit testing. Include both boxes without changing their stacking.
+    const previous = element.style.pointerEvents
+    try {
+      element.style.pointerEvents = 'auto'
+      const layers = document
+        .elementsFromPoint(x + width / 2, y + height / 2)
+        .filter((hit) => hit === status || hit === element)
+        .map((hit) => (hit === status ? 'status' : 'field'))
+      return { panel: panel.id, layers }
+    } finally {
+      element.style.pointerEvents = previous
+    }
+  })
+  expect(layers, `${panel} layers at the status center, front to back`).toEqual(['status', 'field'])
+}
 
 test('adapts a running board to resizing and reduced motion', ({ page }) =>
   mint({

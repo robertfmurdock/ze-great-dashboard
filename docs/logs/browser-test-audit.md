@@ -1308,7 +1308,7 @@ diagnostics. Across workers setup summed to 120.3s, exercise 71.1s,
 verification 57.3s and teardown 0.3s. Old streams lack
 resource acquisition and shared preparation breakdown.
 
-1. [DASH-138](../work/active/DASH-138-running-field-order.md) addresses
+1. [DASH-138](../work/archived/DASH-138-running-field-order.md) addresses
    the clearest gap first. The longest verification (3.14s) checks many
    fields but never compares paint order. That duration covers the whole
    scenario's verification. It cannot price the two layering assertions.
@@ -1450,3 +1450,27 @@ The fault checks the consumed bytes, not handoff timing. No early-reader
 race was forced. Keep the existing independent path and remove the
 trial. Another process boundary and fallback are hard to justify for
 work that already finished several seconds early.
+
+## Which layer covers the status?
+
+December 26, 2026 · [DASH-138](../work/archived/DASH-138-running-field-order.md).
+A temporary opaque field background made the result visible. Raising
+the field above the content hid the status in both large Bloom and
+medium Weather. The old checks still passed with both fields raised
+after removing the background. Neither the viewport intersection nor
+the numeric content z-index changed.
+
+The [new observation](../../e2e/running-animations.spec.ts#L333)
+includes the normally click-through field in Chromium's hit stack.
+Raising Bloom alone and Weather alone each returned field before status.
+Forcing Weather to remain outside hit testing returned only status.
+All three failed in verification. Changing the field and content indices
+from 0 and 1 to 4 and 5 preserved order and passed.
+
+Three alternating pairs of the focused example ran with one Docker
+Chromium worker at 1440×900. Testmints verification took 572/565,
+525/596 and 563/570ms (old/new). The temporary comparison kept the
+old style read on both paths. These are whole verification times,
+including animation sampling. The differences varied in direction.
+The two extra browser calls buy a distinct failure check. No speedup
+or precise overhead follows from this sample.
