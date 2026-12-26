@@ -63,6 +63,23 @@ use the same final-byte validation.
   A label-only rebuild changes the entry and manifest pins while preserving
   unchanged dependency URLs and pins. Measure transfer savings separately.
 
+### From build to deployment
+
+For each output, feed two unedited builds to the local
+[protected job](../../../examples/widgets/production-release.mjs) under its
+matching approval. Use the [packaged walkthrough](../../../scripts/production-walkthrough.mjs)
+to show the same failed API reply with corrected wording after reload and
+the original wording after rollback. Change one verified file under its old
+pin and show the active board and grant stay unchanged. For pages, change
+the HTML here. The job cannot attest the scripts a page later loads.
+
+Check the fit early. The example expects numbered release directories and
+flat filenames. A Vite build may emit nested chunks, and the module fixture
+needs a fixed query. Show which outputs work with the example unchanged.
+If a valid build fails, bring RoB the actual paths, refusal and cost of
+changing the build layout or the job before changing either contract.
+Keep the general authoring cases even if the example supports a subset.
+
 ## Delivery
 
 `[minor]` for an optional build-time npm plugin. Keep plain JavaScript
@@ -73,9 +90,17 @@ package rejected with preview off and accepted with
 
 ## Plan
 
-1. Start with page output for trusted deployments following
+1. Show RoB a two-entry config, emitted files and the Vite versions exercised.
+   Agree on the public API and supported range before publishing it.
+   Start with page output for trusted deployments following
    [DASH-32](../archived/DASH-32-widget-publisher-origin.md). Ship a copyable
    two-entry example, independent byte checks and a packaged Dashboard run.
-2. Add module output for restricted execution. Exercise its import graph
+   Run the page through the protected job and give
+   [DASH-135](DASH-135-widget-release-integration.md) the observed manual steps.
+2. Add module output for restricted execution. Repeat the deployment check.
+   Exercise its import graph
    with the [installed test harness](../archived/DASH-30-widget-test-harness.md).
-   Keep each output usable independently of the other.
+   Show how to go from build to a sample reply using the
+   [author example](DASH-136-widget-laptop-preview.md). Keep each output
+   usable independently. Neither the example enhancement nor a deployment
+   tooling decision blocks the plugin.

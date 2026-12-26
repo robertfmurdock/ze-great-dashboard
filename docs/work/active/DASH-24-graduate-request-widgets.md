@@ -55,12 +55,21 @@ interpretation. Removing the grant stops new authorized calls after restart.
 4. Admit only the reviewed combinations to the supported editor schema, validator, packaging,
    startup and runtime. Update author and operator guides for installation,
    migration from preview, revocation and rollback.
-   If pinned bearer modules graduate, update the [protected release job](../../../examples/widgets/production-release.mjs)
+   For each graduating mode covered by the [protected release job](../../../examples/widgets/production-release.mjs),
+   including separately approved bearer pages, update the example
    to validate against the target board contract. Prove deployment and
    rollback with preview off under the [approved release policy](../archived/DASH-50-widget-release-policy.md#result).
    Follow the [graduation rules](../../contributing.md#feature-incubation).
 
 ## Evidence
+
+Bring RoB one row per proposed combination of execution mode and permission.
+Show who can read the reply, what Dashboard verifies, how to revoke access
+and which packaged scenarios passed. Record the decision for each before
+changing the gate. Reuse [DASH-31](DASH-31-vite-widget-plugin.md) builds
+when available, or use the existing hand-authored packages. Neither Vite
+nor [deployment tooling](DASH-135-widget-release-integration.md) is a
+prerequisite for support.
 
 - Run the packaged incident example against controlled origins with the switch
   omitted, false and true. Verify the same grant, API result, shared runtime,
