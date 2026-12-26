@@ -4,6 +4,12 @@ import { test as base, expect } from '@playwright/test'
 
 const test = base.extend({ showWidget })
 
+async function expectReading(panel, text) {
+  const reading = panel.getByRole('status')
+  await expect(reading).toHaveText(text)
+  await expect(reading).toBeInViewport({ ratio: 1 })
+}
+
 test.describe('Queue on the dashboard', () => {
   for (const [name, size, count] of [
     ['compact', [3, 4], 0],
@@ -13,13 +19,20 @@ test.describe('Queue on the dashboard', () => {
       mint({
         setup: () => ({ widget: './queue.mjs', size, respond: () => ({ count }) }),
         exercise: (options) => showWidget(options),
-        verify: async (panel) => {
-          await expect(panel.getByRole('status')).toHaveText(`${count} open`)
-          await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
-        },
+        verify: (panel) => expectReading(panel, `${count} open`),
       }),
     )
   }
+
+  test('two rows on a laptop without scrolling', ({ page, showWidget }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: 1366, height: 768 })
+        return { widget: './queue.mjs', size: [5, 2], respond: () => ({ count: 42 }) }
+      },
+      exercise: (options) => showWidget(options),
+      verify: (panel) => expectReading(panel, '42 open'),
+    }))
 
   test('service unavailable', ({ showWidget }) =>
     mint({
@@ -28,9 +41,6 @@ test.describe('Queue on the dashboard', () => {
         respond: () => Response.error(),
       }),
       exercise: (options) => showWidget(options),
-      verify: async (panel) => {
-        await expect(panel.getByRole('status')).toHaveText('⚠ Unavailable')
-        await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
-      },
+      verify: (panel) => expectReading(panel, '⚠ Unavailable'),
     }))
 })

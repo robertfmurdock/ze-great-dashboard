@@ -101,6 +101,6 @@ package rejected with preview off and accepted with
    Exercise its import graph
    with the [installed test harness](../archived/DASH-30-widget-test-harness.md).
    Show how to go from build to a sample reply using the
-   [author example](DASH-136-widget-laptop-preview.md). Keep each output
+   [author example](../archived/DASH-136-widget-laptop-preview.md). Keep each output
    usable independently. Neither the example enhancement nor a deployment
    tooling decision blocks the plugin.

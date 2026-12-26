@@ -52,17 +52,24 @@ cp node_modules/@continuous-excellence/ze-great-dashboard-tools/testing/queue*.m
 npx playwright test queue.spec.mjs --ui
 ```
 
-Run the compact, wide and service unavailable cases. Inspect the dashboard
-snapshot at the last assertion in each. Try shrinking the compact panel to
-`[3, 2]` at the default laptop viewport. The header can leave the reading
-out of view even when the text matches. For CI omit `--ui`.
+Run **two rows on a laptop without scrolling**. At 1366 × 768 the panel
+spans five columns and two rows (`size: [5, 2]`). Inspect the snapshot at the
+last assertion. You should see all of “42 open” before scrolling. Compare
+the compact, wide and service unavailable cases. For CI omit `--ui`.
+
+In `queue.spec.mjs`, `expectReading` checks the text first. A matching
+reading can still sit below the frame. `toBeInViewport({ ratio: 1 })`
+checks that the entire output box fits through the frame and the surrounding
+panel. Inspect the snapshot for overlapping content and readable type.
 
 ### Use your own build
 
-Change `widget` in the spec to your built ES module, return your service's
-JSON from `respond` and check the text and visibility of your own reading.
-The example uses Testmints. In an existing Playwright suite you only need
-to register the fixture once.
+In the laptop test, point `widget` at your built ES module and return a
+representative service reply from `respond`. Replace `'42 open'` with your
+expected text. If your reading uses a different role, change the locator
+in `expectReading` to target the element containing just that reading.
+
+In an existing Playwright suite, register the fixture once.
 
 ```js
 import { test as base, expect } from '@playwright/test'
@@ -71,16 +78,19 @@ import { showWidget } from '@continuous-excellence/ze-great-dashboard-tools'
 const test = base.extend({ showWidget })
 ```
 
-Inside a test that receives `{ showWidget }`, the entire setup is
+Inside a test that receives `{ page, showWidget }`, set the viewport before loading the widget.
 
 ```js
+await page.setViewportSize({ width: 1366, height: 768 })
 const panel = await showWidget({
   widget: './dist/index.js',
   resource: 'orders',
-  size: [4, 5],
+  size: [5, 2],
   respond: () => ({ count: 42 }),
 })
-await expect(panel.getByRole('status')).toBeInViewport({ ratio: 1 })
+const reading = panel.getByRole('status')
+await expect(reading).toHaveText('42 open')
+await expect(reading).toBeInViewport({ ratio: 1 })
 ```
 
 - Use a file path relative to the test process. For relative module imports,
