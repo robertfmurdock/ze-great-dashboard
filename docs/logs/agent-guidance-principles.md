@@ -1083,3 +1083,12 @@ During the DASH-133 review RoB asked for the screenshots in Rex.
 
 After comparing the inline PNGs, RoB approved retaining the viewer and
 its instructions. Promoted to [Visual review in Rex](../agents/testing.md#visual-review-in-rex).
+
+### Shipping confidence · December 26, 2026
+
+During the DASH-136 code review, RoB made shipping confidence an explicit
+condition for every commit.
+
+> add to our guidanxe that you should never intentionally commit a state you would be uncomfortable shipping
+
+Promoted to [Checks and commits](../../AGENTS.md#checks-and-commits).

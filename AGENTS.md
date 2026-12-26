@@ -60,7 +60,8 @@ commit the reviewed card and check status before starting the next.
   real registries, repositories and infrastructure. If either safeguard is missing,
   limit work to inspection or isolated local steps and report the gap. Check the
   [tarball exception](docs/agents/delivery.md#release-rehearsals) before simulating npm publication.
-- Every commit must be immediately releasable regardless of branch, push or card status.
+- Never intentionally commit a state you would be uncomfortable shipping.
+  Every commit must be immediately releasable regardless of branch, push or card status.
   When consumers must remain unaffected, enforce that in code. Start subjects with release impact
   (`[minor]` feature, `[patch]` user-facing fix, `[none]` no impact). Never defer markers.
   For breaking changes to supported behavior use `[minor]` before 1.0 and `[major]` from 1.0 onward.
