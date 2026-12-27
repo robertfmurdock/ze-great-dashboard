@@ -1312,7 +1312,7 @@ resource acquisition and shared preparation breakdown.
    the clearest gap first. The longest verification (3.14s) checks many
    fields but never compares paint order. That duration covers the whole
    scenario's verification. It cannot price the two layering assertions.
-2. [DASH-139](../work/active/DASH-139-checks-fit.md) tests whether the
+2. [DASH-139](../work/archived/DASH-139-checks-fit.md) tests whether the
    three-row checks can prove simultaneous fit. Verification took 2.08s
    at 2560px and 1.65s at 1366px. Separate browser calls are a candidate
    cost. The phase includes waiting for rendering too.
@@ -1474,3 +1474,39 @@ old style read on both paths. These are whole verification times,
 including animation sampling. The differences varied in direction.
 The two extra browser calls buy a distinct failure check. No speedup
 or precise overhead follows from this sample.
+
+## Can all three check rows fit at once?
+
+December 26, 2026 · [DASH-139](../work/archived/DASH-139-checks-fit.md).
+At 1366px a temporary fault shifted either Gradle or Security scan
+30px left into a clipping parent, swapping them every 360ms. One was
+always clipped. Sequential viewport assertions passed. The
+[grouped observation](../../e2e/github-checks.spec.ts#L752) failed in
+verify with Security scan clipped on the left (ratio 0.769). At 2560px
+moving only the browser report 12px up inside a clipping parent failed
+both versions (ratio 0.718). The new failure named the report and its
+top edge. Scaling Security scan to zero and duplicating the Gradle
+identity independently failed the area and unique-match checks.
+
+A temporary focused run used one Docker Chromium worker and a fresh
+page per example. The original warmed both viewports. Then each version
+ran at 1366 and 2560px in the order below. The runner took 25.0s.
+Testmints recorded four phases for all 14 passing cases, no skips.
+Each row sums the two widths in milliseconds, rounding after addition.
+
+| Pair | Version  | Setup | Exercise | Verify | Teardown | Phase sum |
+| ---- | -------- | ----: | -------: | -----: | -------: | --------: |
+| 1    | Original |    54 |      628 |   1553 |        2 |      2237 |
+| 1    | Grouped  |   238 |     1393 |   2432 |        7 |      4069 |
+| 2    | Grouped  |    77 |      669 |    988 |        2 |      1736 |
+| 2    | Original |    59 |      677 |   1415 |        1 |      2153 |
+| 3    | Original |    65 |      681 |   1662 |        3 |      2410 |
+| 3    | Grouped  |    85 |      762 |   1189 |        3 |      2039 |
+
+Load changed sharply even within this run. The first grouped pair spent
+more than twice as long navigating before any assertion changed. Treat
+the timings as observations only. A full baseline passed all 230 main
+cases but the installed anonymous-frame refusal timed out during
+exercise. We discarded that run and stopped full timing comparisons
+under load. Keep the grouped check for the fault it exposed. The final
+review simplified the unique-match loop after timing.

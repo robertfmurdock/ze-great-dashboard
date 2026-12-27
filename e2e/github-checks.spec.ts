@@ -406,22 +406,37 @@ test.describe('commit check progress', () => {
         exercise: () => page.goto('/'),
         verify: async (_, { names }) => {
           const checks = page.getByRole('region', { name: 'GitHub checks' })
-          await expect(checks.getByRole('note', { name: 'Last reported' })).toHaveCount(2)
-          await expect(page.getByText('1,248 tests')).toBeInViewport()
-          await expect(
-            page.locator('[data-panel-status]').filter({ hasText: 'Failed' }),
-          ).toBeInViewport({ ratio: 1 })
-          const build = page.locator('[data-panel-id="build"]')
-          await expect(build.locator('[data-running-field]')).toBeInViewport()
-          await expect(build.getByText(/~5:00/)).toBeInViewport()
-          await expect(build.getByText(/Started 1m ago/)).toBeInViewport()
-          await expect(checks.getByText(/Commit aaaaaaa/)).toBeInViewport()
-          await expect(checks.getByText(/Checks read just now/)).toBeInViewport()
-          expect(await checks.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
-          await expect(checks.getByText('◌ in_progress')).toBeInViewport()
           const reports = checks.getByRole('note', { name: 'Last reported' })
-          await expect(reports.getByText(':app:test', { exact: true })).toBeInViewport({ ratio: 1 })
-          const count = reports.getByText(/12 tasks finished/)
+          const build = page.locator('[data-panel-id="build"]')
+          await expect(reports).toHaveCount(2)
+          const browserReport = reports.filter({ hasText: browser })
+          const gradlePreview = reports.filter({ hasText: ':app:test' })
+          await expectTogetherInViewport(page, {
+            fullyVisible: [
+              page.locator('[data-panel-status]').filter({ hasText: 'Failed' }),
+              gradlePreview.getByText(':app:test', { exact: true }),
+              ...names.map((name) => checks.getByText(`◌ ${name}`, { exact: true })),
+              gradlePreview,
+              browserReport,
+            ],
+            inViewport: [
+              page.getByText('1,248 tests'),
+              build.locator('[data-running-field]'),
+              build.getByText(/~5:00/),
+              build.getByText(/Started 1m ago/),
+              checks.getByText(/Commit aaaaaaa/),
+              checks.getByText(/Checks read just now/),
+              checks.getByText('◌ in_progress'),
+            ],
+          })
+          expect(
+            await checks.evaluate((el) => ({
+              horizontal: el.scrollWidth - el.clientWidth,
+              vertical: el.scrollHeight - el.clientHeight,
+            })),
+          ).toEqual({ horizontal: 0, vertical: 0 })
+          expect(await browserReport.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+          const count = gradlePreview.getByText(/12 tasks finished/)
           expect(
             await count.evaluate((element) => {
               const text = [...element.childNodes].find((node) =>
@@ -437,18 +452,6 @@ test.describe('commit check progress', () => {
               )
             }),
           ).toBe(true)
-          expect(
-            await reports
-              .filter({ hasText: browser })
-              .evaluate((el) => el.scrollWidth - el.clientWidth),
-          ).toBe(0)
-          for (const name of names)
-            await expect(checks.getByText(`◌ ${name}`, { exact: true })).toBeInViewport({
-              ratio: 1,
-            })
-          for (const report of await reports.all())
-            await expect(report).toBeInViewport({ ratio: 1 })
-          expect(await checks.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
         },
       }))
   }
@@ -745,6 +748,63 @@ test.describe('GitHub checks on a failed workflow', () => {
       },
     }))
 })
+
+async function expectTogetherInViewport(
+  page: Page,
+  { fullyVisible, inViewport }: { fullyVisible: Locator[]; inViewport: Locator[] },
+) {
+  const targets = [...fullyVisible, ...inViewport]
+  await expect
+    .poll(async () => {
+      const matches = await Promise.all(targets.map((target) => target.elementHandles()))
+      try {
+        for (const [index, group] of matches.entries()) {
+          if (group.length !== 1) return [`${targets[index]} matched ${group.length} elements`]
+        }
+        return await page.evaluate(
+          clippedReadings,
+          matches.flat().map((node, index) => ({
+            node,
+            full: index < fullyVisible.length,
+          })),
+        )
+      } finally {
+        await Promise.all(matches.flat().map((handle) => handle.dispose()))
+      }
+    })
+    .toEqual([])
+}
+
+async function clippedReadings(readings: { node: Node; full: boolean }[]) {
+  // A fresh observer gives one frame for every reading, including ancestor clipping.
+  const entries = await new Promise<IntersectionObserverEntry[]>((resolve) => {
+    const observer = new IntersectionObserver((entries) => {
+      observer.disconnect()
+      resolve(entries)
+    })
+    for (const { node } of readings) {
+      if (!(node instanceof Element)) throw new Error('Expected a reading element')
+      observer.observe(node)
+    }
+  })
+  if (entries.length !== readings.length) return ['Expected one distinct box per reading']
+  const issues: string[] = []
+  for (const { node, full } of readings) {
+    const entry = entries.find(({ target }) => target === node)
+    if (!entry || !node.isConnected) return ['Reading detached']
+    const { boundingClientRect: box, intersectionRect: visible, intersectionRatio: ratio } = entry
+    if (!box.width || !box.height) return [`${node.textContent || 'running field'} has no area`]
+    if (ratio > 0 && (!full || ratio === 1)) continue
+    const edges = [
+      visible.left > box.left && 'left',
+      visible.top > box.top && 'top',
+      visible.right < box.right && 'right',
+      visible.bottom < box.bottom && 'bottom',
+    ].filter(Boolean)
+    issues.push(`${node.textContent || 'running field'} clipped ${edges.join(', ')} (${ratio})`)
+  }
+  return issues
+}
 
 function gradleReport(task: string) {
   return `### Running now\n- \`${task}\` — 8s\n\n12 tasks finished · 30s since reporting started\n\n- \`:app:compileKotlin — from cache\``
