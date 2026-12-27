@@ -1877,3 +1877,90 @@ two and showed the new failure while the count stayed fixed. Two
 minute ticks advanced age with one initial request. The compiled
 checks address correctness only. The [adoption decision](#decision-on-react-compiler)
 still needs separate workload and cost evidence.
+
+## React Compiler after the clock and snapshot fixes
+
+December 27, 2026 · [DASH-148](../work/archived/DASH-148-compiler-retest.md).
+On e400240 we repeated [the previous comparison](#does-automatic-memoization-replace-panelrenderers-wrapper)
+using the same [Vite and Babel setup](#which-code-compiled). This time
+there were **no compiler exclusions**. [The clock and store changes](#keeping-time-and-evidence-current-when-react-reuses-work)
+let us test the documented integration directly. We kept all other
+manual memoization in place.
+
+[React's stated objective](https://react.dev/learn/react-compiler/introduction)
+is to reduce cascading renders and repeated calculations in components
+and hooks. The no-wrapper comparison tests how much the compiler can do
+by itself at this boundary. The wrapper comparison measures what adding
+it would buy on our current board.
+
+One Docker Chromium worker ran two and nine finished pipelines at the
+[same sizes and cadence](#how-one-poll-reached-every-finished-build).
+The first eight launches followed the table down and then up. Each
+entry gives the median of seven polls in each launch, in milliseconds.
+Callback work includes the DOM observer. The time to change the
+observation title includes a deliberate 65ms response hold.
+
+| Compiler | PanelRenderer memo | Callback, 2 | Callback, 9 | Layout, 9   | Paint, 9    | DOM change, 9 |
+| -------- | ------------------ | ----------- | ----------- | ----------- | ----------- | ------------- |
+| Off      | Kept               | 2.84 / 3.00 | 2.75 / 2.89 | 0.94 / 0.89 | 0.33 / 0.32 | 80 / 82       |
+| Off      | Removed            | 2.86 / 4.23 | 5.19 / 7.33 | 0.80 / 0.83 | 0.29 / 0.36 | 82 / 83       |
+| On       | Removed            | 2.74 / 2.52 | 3.32 / 3.04 | 0.84 / 0.78 | 0.34 / 0.35 | 78 / 81       |
+| On       | Kept               | 2.22 / 3.20 | 1.80 / 2.95 | 0.79 / 0.90 | 0.31 / 0.37 | 78 / 82       |
+
+Removing the wrapper on the ordinary build exposed the extra work in
+both orders. Compiling without the wrapper recovered part of it. The
+existing wrapper alone still beat the compiler alone on nine panels
+both times. There is no evidence here to justify removing it.
+
+### What would change for a board using memo today?
+
+We added four launches with the wrapper kept, switching compilation
+on, off, off and on. Nine-panel callback medians were 1.85, 2.31,
+1.92 and 1.90ms respectively. Pooling individual polls across all
+launches gives these medians. Each row without the wrapper has 14
+polls per size. Each row with it has 28.
+
+| Compiler | Wrapper | Callback, 2 panels | Callback, 9 panels | DOM change, 9 panels |
+| -------- | ------- | ------------------ | ------------------ | -------------------- |
+| Off      | Kept    | 2.852ms            | 2.230ms            | 79.5ms               |
+| Off      | Removed | 4.000ms            | 5.348ms            | 82ms                 |
+| On       | Removed | 2.632ms            | 3.180ms            | 78ms                 |
+| On       | Kept    | 2.157ms            | 2.228ms            | 77ms                 |
+
+The nine-panel comparison is sensitive to aggregation. Taking the
+median of the four run medians gives 2.53ms before and 1.87ms after.
+Pooling weights each poll the same and gives effectively a tie. The
+two-panel medians favor compilation in three of four pairings. These
+short runs don't establish a visible speedup or predict mixed boards.
+
+All 168 quiet windows had zero traced FunctionCall, layout and paint
+events. Every poll window had eight calls including the observer, two
+layouts and five paints. Each refresh advanced the displayed minute.
+The second build alone failed and recovered with matching attention.
+The open details reported eight first-panel requests and the buttons
+matched the downloads at 32 and 53 events.
+
+With the wrapper kept, one-worker Docker Playwright elapsed medians
+were 12.023s before and 12.038s after, dominated by deliberate waits.
+The client Vite build went from 125–154ms to 1.06–1.36s. Application
+JavaScript grew from 47.73 to 58.27 kB gzip (+10.54 kB, 22%). This
+excludes the two additional cold esm.sh requests for the React 19.3.1
+compiler runtime. Both returned HTTP 200.
+
+The full gate passed in 48.3s compiled and 34.6s restored. One-minute
+host load reached 65.8 during the compiled gate. The browser and
+published-package stages varied by much more than the package build
+(2.7s vs 1.8s). A single pair under varying load cannot isolate a gate
+penalty. JUnit identities matched for 1,352 Vitest, 230 main browser and
+23 installed cases. The only skip in both runs was the live Auth0 token.
+
+### Recommendation after the retest
+
+Adopt the [recommended Vite integration](https://react.dev/learn/react-compiler/installation#vite)
+in a [separate change](../work/active/DASH-149-react-compiler.md).
+Keep PanelRenderer memoized. The earlier exceptions are gone and the
+incremental costs are essentially those in the first trial. The compiler
+showed it can recover substantial work when manual memoization is absent.
+That makes it useful for new code, even though it buys little on the
+optimized nine-panel board. Our [React tooling preference](../agents/delivery.md#dependencies)
+tips this close decision. The experiment leaves the shipped build alone.
