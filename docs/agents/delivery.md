@@ -8,6 +8,8 @@ simulation by the `-SNAPSHOT` version suffix. Adding `--dry-run` alone is unsafe
 
 ## Dependencies
 
+- When evaluating React tooling, give the React team’s recommended path a slight preference
+  to stay current with the ecosystem. Verify compatibility, behavior and cost on this project.
 - Justify each new dependency's benefit and cost in the same change. Prefer existing tools
   (Hono `app.request()`, Git `core.hooksPath`, Biome for lint and formatting).
 - When retiring the last supported use of a dependency, tool or service, check local
