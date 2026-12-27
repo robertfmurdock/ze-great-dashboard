@@ -1670,7 +1670,28 @@ These intervals include assertion waits. We can't attribute the delay
 to rendering or claim a faster test.
 
 Pursue the small renderer change on
-[DASH-145](../work/active/DASH-145-panel-refresh.md) because the browser
+[DASH-145](../work/archived/DASH-145-panel-refresh.md) because the browser
 saving repeated in both orders. Check the elapsed uncertainty there.
 This sample used only finished pipelines. It says little about busy
 widgets, simultaneous polls or visible latency on a wall display.
+
+### Time until the observation changed
+
+December 26, 2026 · [DASH-145](../work/archived/DASH-145-panel-refresh.md).
+Repeated the seven-poll trace on each board before and after memoizing
+PanelRenderer. A temporary MutationObserver measured from invoking
+the scheduled callback to the Observed title changing, inside Chromium.
+This includes the same 65ms response hold and excludes Playwright's
+assertion waits. Each poll produced one new timestamp. Only the second
+panel polled during the separate failure and recovery control.
+
+| Panels | Median callback work before → after | Median time to DOM change before → after |
+| ------ | ----------------------------------- | ---------------------------------------- |
+| 2      | 1.98 → 1.51ms                       | 75 → 74ms                                |
+| 9      | 4.78 → 1.28ms                       | 81 → 75ms                                |
+
+The nine-panel DOM times overlapped (73–90ms before, 70–84ms after).
+The earlier elapsed penalty didn't recur at the DOM update. Its cause
+remains unknown. This measures neither presentation to the screen nor
+overall gate speed. The repeatable reduction in browser work justified
+the default comparison without introducing custom equality rules.

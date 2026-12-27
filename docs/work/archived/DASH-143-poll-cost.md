@@ -52,7 +52,7 @@ and durable behavior tests on a follow-up only if the benefit repeats.
 
 ## Plan
 
-Closed with measurements. [DASH-145](../active/DASH-145-panel-refresh.md)
+Closed with measurements. [DASH-145](DASH-145-panel-refresh.md)
 owns the implementation decision and durable regression coverage.
 
 ## Execution log

@@ -412,6 +412,33 @@ describe('polling composition', () => {
     }),
   )
   test(
+    'refreshes the observation age when the pipeline result is unchanged',
+    mint({
+      setup: async () => {
+        const reading = {
+          panelId: 'build',
+          state: 'ok',
+          link: null,
+          signal: { type: 'pipeline-status', status: 'passed', rawStatus: 'success', name: 'CI' },
+        }
+        const earlier = new Date(Date.now() - 5 * 60_000).toISOString()
+        const { pending } = await pollingFixture([
+          Response.json({ ...reading, observedAt: earlier }),
+        ])
+        screen.getByText('Observed 5m ago')
+        return { pending, reading }
+      },
+      exercise: async ({ pending, reading }) => {
+        const refreshed = Response.json({ ...reading, observedAt: new Date().toISOString() })
+        await act(async () => pending.resolve(refreshed))
+      },
+      verify: async () => {
+        expect(await screen.findByText('Observed just now')).toBeTruthy()
+        expect(screen.getByText('Passed')).toBeTruthy()
+      },
+    }),
+  )
+  test(
     'discloses missed updates while preserving the last rendered reading',
     mint({
       setup: async () => ({

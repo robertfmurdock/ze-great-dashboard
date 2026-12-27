@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { HttpValuePanel } from './HttpValuePanel.tsx'
 import { ReadingDenied } from './PanelFrame.tsx'
 import { PanelPlaceholder } from './PanelPlaceholder.tsx'
@@ -91,7 +92,9 @@ export function panelFeature(type: string) {
   return featuresByType.get(type)
 }
 
-export function PanelRenderer(props: PanelProps & { readingAllowed?: boolean }) {
+export const PanelRenderer = memo(function PanelRenderer(
+  props: PanelProps & { readingAllowed?: boolean },
+) {
   const { panel } = props
   const feature = panelFeature(panel.type)
   if (props.prerelease && (panel.widget || panel.contributors_widget) && feature) {
@@ -119,4 +122,4 @@ export function PanelRenderer(props: PanelProps & { readingAllowed?: boolean }) 
   ) : (
     <PanelPlaceholder label={panel.type} hint="Not wired yet" wide />
   )
-}
+})
