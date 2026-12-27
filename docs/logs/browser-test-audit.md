@@ -1988,3 +1988,100 @@ allocated a compiler cache. A temporary Docker Chromium probe forwarded
 localhost HTTP through the test host and supplied a demo board response.
 It rendered the example heading and footer and loaded Vite's local
 compiler runtime (HTTP 200). This checked startup only, without HMR edits.
+
+### When React diagnostics help
+
+December 27, 2026 · [DASH-150](../work/archived/DASH-150-compiler-diagnostics.md).
+Keep Biome and use React's rules selectively during review. The strongest
+reason to consult them came from replaying the client sources immediately
+before [DASH-147](../work/archived/DASH-147-react-inputs.md) with the
+adopted tools. Only React lint flagged `Date.now()` in useRunningTiming
+and TimeAge. The compiler reported success for both useRunningTiming
+and Diagnostics before and after the repair. Neither linter caught the
+stale Diagnostics count. This was a source comparison against the
+[earlier runtime evidence](#what-the-react-compiler-missed).
+
+**What skipped at 1f7671a?** The production Vite build succeeded.
+Grouping React Compiler 1.0.0's 70 CompileError events by file and
+function start gave 16 skipped functions.
+
+- Twelve hit unsupported transforms such as destructuring defaults,
+  throws inside try blocks and finally clauses. Keep the cleanup and
+  failure paths intact.
+- ContributorSlot retained its manual memoization. The compiler could
+  not guarantee the stability of `grant`. This says nothing about
+  whether the grant actually changed.
+- Dashboard's diagnostics store initialization and reads, the OIDC
+  restoration decision and PipelineSignalPanel's previous-status
+  comparison all involved refs. PipelinePanel itself compiled. Prioritize
+  reviewing reads that choose visible output and writes during render
+  over one-time initialization. No new viewer failure was demonstrated.
+
+**What a contributor sees.** In a temporary exported component in App.tsx,
+we copied a numeric prop into a ref in an effect and rendered
+`<span>{last.current}</span>`. React lint identified the expression
+with one extra `refs` error. The logger reported one extra compile
+error there. Rendering the prop directly removed both and produced a
+CompileSuccess. Both builds passed and Biome accepted both sources.
+
+Across the same 83 client TypeScript files, Biome 2.6.12 reported
+nothing. React's recommended rules produced 59 reports at 24 distinct
+file, line, column and rule combinations. Of 52 ref reports, 19 shared
+one OIDC location. Four effect state updates warrant checking render
+cost before changing resets. Three purity reports concerned clocks
+in FallingShapesField and [SnowmanField](../work/active/DASH-154-snowman-clock.md).
+These initialize animation state, unlike the previously frozen readout.
+
+**Cost.** Four alternating fresh CLI runs on Node 26.15.1 took 85–93 ms
+for Biome check and 1.47–1.86 s for ESLint with JSON output. Purity
+alone still took 1.41–1.48 s. These are standalone elapsed times.
+The isolated lint install added 133 packages including TypeScript
+6.0.3. The parser's peer range ends below 6.1 while the project uses
+7.1.2. That friction and the repeated reports outweigh the benefit
+of a standing editor setup or gate even with our React tooling preference.
+
+**Repeat a targeted review.** From a disposable checkout with the normal
+dependencies installed, keep the parser isolated. Substitute the files
+under review in the final command. ESLint exits 1 on findings.
+
+```sh
+mkdir audit
+npm install --prefix audit --ignore-scripts --no-audit --no-fund \
+  eslint@10.17.0 eslint-plugin-react-hooks@7.1.1 @typescript-eslint/parser@8.77.0
+cat > audit/eslint.config.mjs <<'CONFIG'
+import hooks from 'eslint-plugin-react-hooks'
+import parser from '@typescript-eslint/parser'
+export default [{
+  ...hooks.configs.flat.recommended,
+  files: ['**/*.ts', '**/*.tsx'],
+  languageOptions: { parser },
+}]
+CONFIG
+audit/node_modules/.bin/eslint -c audit/eslint.config.mjs packages/client/src
+```
+
+For a transform question, temporarily replace `reactCompilerPreset()`
+in [Vite](../../packages/client/vite.config.ts) with the following
+expression and run `npm run build`. Match `fnLoc` to source before
+interpreting repeated events. Discard the checkout after review.
+
+```ts
+reactCompilerPreset({
+  logger: {
+    logEvent(file, event) {
+      console.log(JSON.stringify({ file, event }))
+    },
+  },
+})
+```
+
+## Render recovery and Pause
+
+December 27, 2026 · [DASH-151](../work/archived/DASH-151-render-failures.md).
+
+A panel exception after a successful poll could unmount the whole board.
+Polling now outlives the failed view. Explicit retry uses the current reading
+and permission decision, avoiding a fresh exception on every poll. Board
+recovery discards readings and starts over under the authentication gate.
+The initial remount also discarded Pause, so the viewer's choice now lives
+above that boundary.

@@ -10,7 +10,10 @@ if (!container) {
   throw new Error('No #root element in the document — the template is not the one we expect.')
 }
 
-const root = createRoot(container)
+const root = createRoot(container, {
+  // React otherwise logs the caught exception and component stack, which may contain private data.
+  onCaughtError: () => {},
+})
 
 try {
   root.render(

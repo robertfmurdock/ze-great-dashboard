@@ -1,23 +1,21 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 
 export const MotionPaused = createContext(false)
 
-const query = '(prefers-reduced-motion: reduce)'
-
 export function useReducedMotion() {
   const motionPaused = useContext(MotionPaused)
-  const [systemReducedMotion, setSystemReducedMotion] = useState(
-    () => globalThis.matchMedia?.(query).matches ?? false,
-  )
-
-  useEffect(() => {
-    const media = globalThis.matchMedia?.(query)
-    if (!media) return
-    const update = () => setSystemReducedMotion(media.matches)
-    update()
-    media.addEventListener?.('change', update)
-    return () => media.removeEventListener?.('change', update)
-  }, [])
-
+  const system = useMemo(systemPreference, [])
+  const systemReducedMotion = useSyncExternalStore(system.subscribe, system.snapshot)
   return motionPaused || systemReducedMotion
+}
+
+function systemPreference() {
+  const media = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+  return {
+    snapshot: () => media?.matches ?? false,
+    subscribe(notify: () => void) {
+      media?.addEventListener?.('change', notify)
+      return () => media?.removeEventListener?.('change', notify)
+    },
+  }
 }

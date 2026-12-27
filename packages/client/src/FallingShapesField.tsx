@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import styles from './FallingShapesField.module.css'
 import {
   buildStaticField,
@@ -21,7 +21,7 @@ export function FallingShapesField({
   progress,
   estimatedDurationMs,
   overdue,
-  seed = 0,
+  seed,
 }: {
   progress: number
   estimatedDurationMs?: number
@@ -35,28 +35,16 @@ export function FallingShapesField({
   })
   const reducedMotion = useReducedMotion()
   const [view, setView] = useState(createFallingSimulation)
-  const geometryRef = useRef(geometry)
-  const directionRef = useRef<FallingDirection | undefined>(undefined)
-  const progressRef = useRef(progress)
-  const seedRef = useRef(seed)
-  const simulationRef = useRef(createFallingSimulation())
-  const startedAtRef = useRef(Date.now())
 
-  useEffect(() => {
-    progressRef.current = progress
-    seedRef.current = seed
-  }, [progress, seed])
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
+    let direction: FallingDirection | undefined
     const update = () => {
       const rect = root.getBoundingClientRect()
       if (rect.width === 0 || rect.height === 0) return
-      const direction = directionRef.current ?? fallingDirection(rect.width, rect.height)
-      directionRef.current = direction
-      const next = { ...fallingGrid(direction, rect.width, rect.height), direction }
-      geometryRef.current = next
-      setGeometry(next)
+      if (!direction) direction = fallingDirection(rect.width, rect.height)
+      setGeometry({ ...fallingGrid(direction, rect.width, rect.height), direction })
     }
     update()
     if (typeof ResizeObserver === 'undefined') return
@@ -64,38 +52,39 @@ export function FallingShapesField({
     observer.observe(root)
     return () => observer.disconnect()
   }, [])
+
+  const readInputs = useEffectEvent(() => ({
+    progress,
+    seed: seed ?? 0,
+    estimatedDurationMs,
+    overdue,
+  }))
   useEffect(() => {
-    simulationRef.current = createFallingSimulation()
-    startedAtRef.current = Date.now()
+    let simulation = createFallingSimulation()
     if (reducedMotion) {
+      const { seed, progress } = readInputs()
       const settled = buildStaticField(
         geometry.direction,
         geometry.columns,
         geometry.rows,
-        seedRef.current,
-        Math.max(1, Math.floor(progressRef.current * 6)),
+        seed,
+        Math.max(1, Math.floor(progress * 6)),
       )
-      setView({ ...createFallingSimulation(), settled })
+      setView({ ...simulation, settled })
       return
     }
-    setView(simulationRef.current)
-  }, [geometry, reducedMotion])
-  useEffect(() => {
-    if (reducedMotion) return
+    setView(simulation)
+    const startedAt = Date.now()
     const timer = window.setInterval(() => {
-      const next = advanceFallingSimulation(simulationRef.current, {
-        elapsed: Date.now() - startedAtRef.current,
-        ...geometryRef.current,
-        progress: progressRef.current,
-        estimatedDurationMs,
-        overdue,
-        seed: seedRef.current,
+      simulation = advanceFallingSimulation(simulation, {
+        elapsed: Date.now() - startedAt,
+        ...geometry,
+        ...readInputs(),
       })
-      simulationRef.current = next
-      setView(next)
+      setView(simulation)
     }, TICK_MS)
     return () => window.clearInterval(timer)
-  }, [estimatedDurationMs, overdue, reducedMotion])
+  }, [geometry, reducedMotion])
   const pieces = visibleFallingShapes(view)
   return (
     <div

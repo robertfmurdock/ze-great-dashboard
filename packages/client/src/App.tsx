@@ -12,6 +12,7 @@ import type { DashboardAuth } from './dashboard-fetch.ts'
 import { BrowserDiagnosticStore } from './diagnostics.ts'
 import { MotionPaused } from './motion-preference.ts'
 import { OidcGate } from './OidcGate.tsx'
+import { PanelFrame } from './PanelFrame.tsx'
 import { PanelPlaceholder } from './PanelPlaceholder.tsx'
 import { PanelRenderer } from './panel-registry.tsx'
 import { SecurityDetails } from './SecurityDetails.tsx'
@@ -22,15 +23,8 @@ import { useBoardConfig } from './useBoardConfig.ts'
 import { useClientUpdate } from './useClientUpdate.ts'
 import { usePanelSignals } from './usePanelSignals.ts'
 import { useWidgetEvidence } from './useWidgetEvidence.ts'
+import { ViewBoundary } from './ViewBoundary.tsx'
 
-/**
- * The board shell.
- *
- * Stage 1 has no data: there is no proxy endpoint to poll yet. What this proves is the plumbing —
- * that the client was handed its configuration by the server and knows which version of itself it
- * is. The version readout is what makes two published versions visibly different, which is the
- * whole point of the Stage 1 exit criterion.
- */
 export function App({ env }: { env: ClientEnv }) {
   if (env.security === 'blocked') return <SecurityNotice mode="blocked" />
   return env.auth ? (
@@ -49,19 +43,49 @@ export function App({ env }: { env: ClientEnv }) {
   )
 }
 
-function Dashboard({
-  env,
-  accessToken,
-  onDenied,
-  diagnosticLog,
-}: {
+function Dashboard(props: DashboardProps) {
+  const { env } = props
+  const [motionPaused, setMotionPaused] = useState(false)
+  return (
+    <ViewBoundary
+      key={env.board}
+      fallback={(retry) => (
+        <main className={styles.board}>
+          {env.security === 'warning' && <SecurityNotice mode="warning" />}
+          <div role="alert">
+            <h1>⚠ Board view unavailable</h1>
+          </div>
+          <button type="button" className={styles.motionToggle} onClick={retry}>
+            Retry board
+          </button>
+        </main>
+      )}
+    >
+      <BoardView
+        {...props}
+        motionPaused={motionPaused}
+        toggleMotion={() => setMotionPaused((paused) => !paused)}
+      />
+    </ViewBoundary>
+  )
+}
+
+type DashboardProps = {
   env: ClientEnv
   accessToken?: string
   onDenied?: () => void
   diagnosticLog?: BrowserDiagnosticStore
-}) {
+}
+
+function BoardView({
+  env,
+  accessToken,
+  onDenied,
+  diagnosticLog,
+  motionPaused,
+  toggleMotion,
+}: DashboardProps & { motionPaused: boolean; toggleMotion: () => void }) {
   const { evidence, reportEvidence } = useWidgetEvidence()
-  const [motionPaused, setMotionPaused] = useState(false)
   const diagnosticsRef = useRef<BrowserDiagnosticStore | null>(null)
   if (!diagnosticsRef.current)
     diagnosticsRef.current = diagnosticLog ?? new BrowserDiagnosticStore(env)
@@ -145,21 +169,37 @@ function Dashboard({
           {board?.panels
             .filter((panel) => !isZeroPosition(panel.position))
             .map((panel) => (
-              <PanelRenderer
-                readingAllowed={readingAllowed(panel)}
-                requestContext={requestContext}
-                prerelease={env.prerelease}
-                reportWidgetEvidence={reportEvidence}
+              <ViewBoundary
                 key={panel.id}
-                diagnostics={diagnostics}
-                panel={panel}
-                envelope={signals[panel.id]}
-                attentionActive={activeAttentionPanels.has(panel.id)}
-                updateHealth={updateHealth[panel.id]}
-                rejectedPipeline={rejectedPipelines[panel.id]}
-                facts={factSignals[panel.id]}
-                testDirection={testDirections[panel.id]}
-              />
+                fallback={(retry) => (
+                  <PanelFrame panel={panel} busy={false} error>
+                    <div role="alert">⚠ Panel view unavailable</div>
+                    <button
+                      type="button"
+                      className={styles.motionToggle}
+                      onClick={retry}
+                      aria-label={`Retry ${panel.label ?? panel.id}`}
+                    >
+                      Retry
+                    </button>
+                  </PanelFrame>
+                )}
+              >
+                <PanelRenderer
+                  readingAllowed={readingAllowed(panel)}
+                  requestContext={requestContext}
+                  prerelease={env.prerelease}
+                  reportWidgetEvidence={reportEvidence}
+                  diagnostics={diagnostics}
+                  panel={panel}
+                  envelope={signals[panel.id]}
+                  attentionActive={activeAttentionPanels.has(panel.id)}
+                  updateHealth={updateHealth[panel.id]}
+                  rejectedPipeline={rejectedPipelines[panel.id]}
+                  facts={factSignals[panel.id]}
+                  testDirection={testDirections[panel.id]}
+                />
+              </ViewBoundary>
             ))}
         </MotionPaused.Provider>
       </main>
@@ -179,26 +219,37 @@ function Dashboard({
           {layout && board && (
             <BoardWarnings panels={board.panels} layout={layout} env={env} auth={auth} />
           )}
-          <Diagnostics
-            log={diagnostics}
-            updateActivity={() => {
-              const evidence = diagnostics.snapshot()
-              const projected = projectUpdateActivity({
-                schedules,
-                ...evidence,
-              })
-              return {
-                capturedAt: projected.capturedAt,
-                window: projected.window,
-                schedules: projected.schedules,
-              }
-            }}
-          />
+          <ViewBoundary
+            fallback={(retry) => (
+              <div role="alert">
+                ⚠ Diagnostics unavailable{' '}
+                <button type="button" className={styles.motionToggle} onClick={retry}>
+                  Retry Diagnostics
+                </button>
+              </div>
+            )}
+          >
+            <Diagnostics
+              log={diagnostics}
+              updateActivity={() => {
+                const evidence = diagnostics.snapshot()
+                const projected = projectUpdateActivity({
+                  schedules,
+                  ...evidence,
+                })
+                return {
+                  capturedAt: projected.capturedAt,
+                  window: projected.window,
+                  schedules: projected.schedules,
+                }
+              }}
+            />
+          </ViewBoundary>
           <button
             className={styles.motionToggle}
             type="button"
             aria-pressed={motionPaused}
-            onClick={() => setMotionPaused((paused) => !paused)}
+            onClick={toggleMotion}
           >
             Pause motion
           </button>
