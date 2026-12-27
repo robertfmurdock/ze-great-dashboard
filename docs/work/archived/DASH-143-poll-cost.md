@@ -21,11 +21,14 @@ Counting those events would miss repeated work on the same reading.
 
 ## Feature flow
 
-Follow one scheduled request through [publication](../../../packages/client/src/usePanelSignals.ts),
-the [board grid](../../../packages/client/src/App.tsx) and
-[panel selection](../../../packages/client/src/panel-registry.tsx).
-Distinguish work at request start, response and completion. Identify which
-inputs actually changed for a neighboring panel.
+[Polling](../../../packages/client/src/usePanelSignals.ts) publishes an
+in-flight schedule, the envelope and then the next due time.
+[Dashboard](../../../packages/client/src/App.tsx) maps the visible grid
+on each pass. Attention depends on the readings. The schedule goes to
+Update Activity. [PanelRenderer](../../../packages/client/src/panel-registry.tsx)
+receives neither the schedule nor the whole signal map. A finished
+neighbor kept every prop by identity across all three commits. Its age
+timer and the board's motion context can still change independently.
 
 ## Evidence
 
@@ -49,20 +52,39 @@ and durable behavior tests on a follow-up only if the benefit repeats.
 
 ## Plan
 
-1. Use one real dashboard document and controlled responses. Adapt the
-   [Testmints activity example](https://github.com/robertfmurdock/testmints-js/tree/9708b4b/examples/activity)
-   locally to sample work around exercise and verify. Match samples to
-   the actual attempt before temporary reports disappear. Treat missing
-   samples as unknown. Phase boundaries alone cannot assign causality.
-2. If traces implicate unchanged panels, try the smallest local change
-   that skips the measured work. Repeat with probes off using the
-   [focused comparison](../../test-architecture.md#compare-focused-browser-runs).
-   Report browser work and elapsed time separately.
-3. Record the decision, workload and limits in the audit. Stop if shared
-   updates explain the cost or the trial only improves the counter.
+Closed with measurements. [DASH-145](../active/DASH-145-panel-refresh.md)
+owns the implementation decision and durable regression coverage.
 
 ## Execution log
 
 [The earlier clock investigation](../../logs/browser-test-audit.md#what-kept-rendering-after-a-build-finished)
 isolated idle work. [This question](../../logs/browser-test-audit.md#what-does-one-refresh-cost)
 starts when the next real reading arrives.
+
+Adapted the [Testmints activity example](https://github.com/robertfmurdock/testmints-js/tree/9708b4b/examples/activity)
+to count requests by panel around exercise and verify. Matched attempts
+before cleanup. Used Chromium traces to locate the three passes and
+[focused runs](../../test-architecture.md#compare-focused-browser-runs)
+to measure elapsed time separately.
+
+## Closeout review
+
+### Evidence walkthrough
+
+The [poll audit](../../logs/browser-test-audit.md#how-one-poll-reached-every-finished-build)
+covers the quiet intervals, seven timestamp changes, separate neighbor
+failure and recovery, stale timestamp fault, diagnostics and Pause.
+It distinguishes a committed component update from a browser paint.
+
+### Whole-change review
+
+The board still needs schedule changes. The first opportunity is to
+skip unchanged renderers under the grid. Moving ownership of polling
+or diagnostics would expand the change beyond the evidence.
+
+## Result
+
+The [local trial](../../logs/browser-test-audit.md#skipping-unchanged-panel-props)
+saved about 1.4–1.5ms of callback work per nine-panel refresh in two
+comparisons. No claim about mixed workloads or gate speed. Removed the
+trial and probes. No shipped behavior changed.

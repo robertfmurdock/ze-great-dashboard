@@ -1572,7 +1572,7 @@ comparison. Ordinary main runs retain their existing reporter selection.
 
 ## What does one refresh cost?
 
-December 26, 2026. Start with [one poll on a mixed board](../work/active/DASH-143-poll-cost.md)
+December 26, 2026. Start with [one poll on a mixed board](../work/archived/DASH-143-poll-cost.md)
 to see how much work reaches unchanged neighbors. Then follow
 [an unchanged credit list](../work/active/DASH-144-credit-refresh.md)
 through its own refresh. The widget preserves its DOM, but the host controls
@@ -1582,3 +1582,95 @@ Use temporary activity measurements where they can explain what the browser
 did. [The setup review](#which-setup-earned-its-cost) found concrete
 isolation costs to sharing live fixtures. Keep fresh boards and independent
 service identities for these comparisons.
+
+## How one poll reached every finished build
+
+December 26, 2026 · [DASH-143](../work/archived/DASH-143-poll-cost.md).
+In packaged Docker Chromium, one worker opened a fresh dashboard per
+case at 1920 × 1080. Two or nine passed pipelines occupied equal 4 × 4
+slots (619 × 285 CSS pixels, fully visible). Each made one initial
+request. The temporary fixture held age constant within a minute and
+invoked the actual scheduled callback for the first build seven times,
+once per completed refresh. Each controlled response advanced only the
+observation minute, from 12:00 through 12:07. The second build polled
+twice separately, failing then recovering. No other panel polled again.
+This isolates rendering from timer cadence, concurrent responses and
+history repair.
+
+The temporary Testmints activity wrapper paired exercise and verify
+request deltas with Playwright test ID and retry. The successful attempts
+ended in seven requests for the first panel and two for the second
+respectively. A paused browser clock stalled setup and a fixed clock
+lost trace marks. Discarded both runs. Controlling Date.now and only
+the two relevant poll timers left Chromium timing intact.
+
+With a 65ms response hold, each 300ms observation followed a quiet
+window with the same wait. In the first trace all 14 quiet windows had
+zero panel calls, layout effects, layouts or paints. Each poll showed:
+
+1. The in-flight schedule change reached every PanelRenderer before
+   response headers. All props still matched the previous commit.
+2. Publication changed only the first envelope. Every neighbor ran again.
+3. The next schedule reached the grid with no further panel prop changes.
+
+A layout effect without dependencies confirmed all six or 27 component
+calls committed across the three passes. These counts say nothing about
+DOM changes. Both sizes showed two layouts and five paints per poll.
+The failure control changed the second envelope and attentionActive
+together and showed Failed and the matching alert. The rail cleared
+on recovery. Diagnostic event counts would have missed the repeated
+work. Median summed FunctionCall time grew from 1.73 to 4.04ms, but
+the per-panel marks and prop comparisons themselves scale with panel
+count. We removed them before judging the cost.
+
+### Skipping unchanged panel props
+
+We temporarily wrapped PanelRenderer in React memo with its default
+comparison. With component probes removed, Chromium traces in original,
+trial, trial, original order gave these median milliseconds per poll.
+Each cell covers seven refreshes. We summed main-thread FunctionCall
+events in each window using thread duration where present and duration
+otherwise. This includes shared work and excludes time outside those
+callbacks. Layout and paint can overlap callbacks, so don't add them.
+
+| Visible pipelines | Original first | Trial first | Trial second | Original second |
+| ----------------- | -------------: | ----------: | -----------: | --------------: |
+| 2                 |           2.82 |        1.71 |         1.78 |            2.76 |
+| 9                 |           3.36 |        1.84 |         1.58 |            2.99 |
+
+The first avoidable work starts with the in-flight schedule traversing
+unchanged renderers. The combined saving includes skipping the polling
+panel itself during schedule changes. Seven extra neighbors added
+0.54 and 0.23ms to the original medians. Their individual cost is hard
+to resolve against the spread (2.35–9.44ms across original nine-panel
+polls). The trial kept the same two layouts and five paints. These
+traces support a small reduction in callback work across the poll.
+They don't establish a frame rate improvement or isolate a particular
+child component.
+
+A deliberately faulty comparison accepted initial data then ignored
+changes for the same panel configuration. The first refresh failed
+on the actual Observed title, still 12:00 PM when 12:01 was due.
+Default comparison passed all seven timestamps, the failure and
+recovery control and the downloaded diagnostics checks for the final
+timestamp and passed → failed → passed responses. The existing
+[page and module motion scenario](../../e2e/widget-motion.spec.ts#L157)
+also passed with memo. Pause reached moving widgets while their readings
+were pending, and each resumed at its next step with one request.
+
+With tracing, observation waits and response holds off, the
+[focused comparison](../test-architecture.md#compare-focused-browser-runs)
+ran both titles per launch on one Docker worker (Playwright 1.64.1).
+Order was trial/original/original/trial and then the reverse.
+Original elapsed times were 1846, 1922, 2478 and 2166ms. Trial times
+were 2173, 2447, 1985 and 2077ms. The median trial took 81ms longer
+and summed Testmints phases grew 95.5ms. The difference changed sign
+between groups and the nine-panel exercise median rose 148.5ms.
+These intervals include assertion waits. We can't attribute the delay
+to rendering or claim a faster test.
+
+Pursue the small renderer change on
+[DASH-145](../work/active/DASH-145-panel-refresh.md) because the browser
+saving repeated in both orders. Check the elapsed uncertainty there.
+This sample used only finished pipelines. It says little about busy
+widgets, simultaneous polls or visible latency on a wall display.
