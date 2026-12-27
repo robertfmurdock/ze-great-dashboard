@@ -72,7 +72,7 @@ changes in this review.
 ## Plan
 
 Complete. Keep the existing gate and pursue the keyboard example in
-[DASH-140](../active/DASH-140-keyboard-after-resize.md).
+[DASH-140](DASH-140-keyboard-after-resize.md).
 
 ## Execution log
 
@@ -106,6 +106,6 @@ available after a real shrink. All trial edits were removed.
 
 ## Result
 
-No runner, dependency, product or test changes. [DASH-140](../active/DASH-140-keyboard-after-resize.md)
+No runner, dependency, product or test changes. [DASH-140](DASH-140-keyboard-after-resize.md)
 owns the evidence gap. Revisit archive reuse if the packaged widget
 fixture repeatedly determines the wait.

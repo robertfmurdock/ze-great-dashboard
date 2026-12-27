@@ -1332,7 +1332,7 @@ dispensable, but removing it did not reliably shorten the gate.
 ### Ranked decisions
 
 1. **Fix the starting state for keyboard detail.**
-   [DASH-140](../work/active/DASH-140-keyboard-after-resize.md) follows
+   [DASH-140](../work/archived/DASH-140-keyboard-after-resize.md) follows
    [DASH-14's independent plain text](../work/archived/DASH-14-contributors-showcase.md#test-walkthrough).
    The existing test passed, yet a temporary check in verify saw a viewport
    height of 720 before and after resizing and one frame still present.
@@ -1510,3 +1510,18 @@ cases but the installed anonymous-frame refusal timed out during
 exercise. We discarded that run and stopped full timing comparisons
 under load. Keep the grouped check for the fault it exposed. The final
 review simplified the unique-match loop after timing.
+
+## Keyboard detail after frame withdrawal
+
+December 26, 2026 · [DASH-140](../work/archived/DASH-140-keyboard-after-resize.md).
+Without shrinking the 4×4 panel's viewport, Enter still revealed the full
+credit and the failed run remained visible. A temporary assertion in
+verification caught one frame at Enter instead of zero. Shrinking to
+1280×480 and awaiting detachment gave zero. The [keyboard example](../../e2e/contributors.spec.ts#L430)
+keeps the wait and leaves the frame count to the adjacent resize test.
+
+Omitting Enter left the exact paragraph hidden. Truncating only the
+popover lines to 50 characters let Enter open the details with the
+complete name still on the button. Verification failed because the
+paragraph with the full 90-character name was missing. Both controls
+reached verification with the full frame credit observed before resize.

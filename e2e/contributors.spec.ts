@@ -430,16 +430,19 @@ test.describe('Contributor layout', () => {
   test('keyboard detail preserves long credits after resize', ({ page }) =>
     mint({
       setup: async () => {
-        const { run, frame } = await board(page)
-        run.names = { author: 'Alex', coAuthors: ['Sam'.repeat(30)] }
-        await page.goto('/')
-        await frame.getByRole('img', { name: `Co-author ${run.names.coAuthors[0]}` }).waitFor()
         await page.setViewportSize({ width: 1280, height: 720 })
-        return run.names
+        const { run, frame } = await board(page, { w: 4, h: 4 })
+        const coAuthor = 'Sam'.repeat(30)
+        run.names = { author: 'Alex', coAuthors: [coAuthor] }
+        await page.goto('/')
+        await frame.getByRole('img', { name: `Co-author ${coAuthor}`, exact: true }).waitFor()
+        await page.setViewportSize({ width: 1280, height: 480 })
+        await page.locator('iframe').waitFor({ state: 'detached' })
+        return coAuthor
       },
       exercise: () => detail(page).press('Enter'),
-      verify: async (_, { coAuthors }) => {
-        await expect(page.getByText(`Co-authors ${coAuthors[0]}`)).toBeVisible()
+      verify: async (_, coAuthor) => {
+        await expect(page.getByText(`Co-authors ${coAuthor}`, { exact: true })).toBeVisible()
         await host(page)
       },
     }))
