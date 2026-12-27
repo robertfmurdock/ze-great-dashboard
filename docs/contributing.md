@@ -49,6 +49,12 @@ Install [jq](https://jqlang.org/download/) and run `npm ci` from the root. This 
 Digger and work-cards from the lockfile and activates the tracked Git hooks. The pre-push
 hook runs the local Digger binary without downloading anything.
 
+Run `npm run lint` for the lint stage of `npm run check`. Biome checks the repository.
+[React lint](../eslint.config.js) checks client source for impure render work and
+incorrect memo callbacks. Use a subscribed clock for live time and an effect for
+animation start times. Pass an inline function to `useMemo`. Run the affected
+packaged scenarios as well. Lint can miss stale readings.
+
 Start each commit subject with the change's release impact. A breaking change to
 supported behavior uses `[minor]` before 1.0 and `[major]` from 1.0 onward. Document the
 migration in either case. Use `[minor]` for a compatible feature, `[patch]` for a fix

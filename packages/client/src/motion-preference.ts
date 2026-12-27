@@ -4,7 +4,7 @@ export const MotionPaused = createContext(false)
 
 export function useReducedMotion() {
   const motionPaused = useContext(MotionPaused)
-  const system = useMemo(systemPreference, [])
+  const system = useMemo(() => systemPreference(), [])
   const systemReducedMotion = useSyncExternalStore(system.subscribe, system.snapshot)
   return motionPaused || systemReducedMotion
 }

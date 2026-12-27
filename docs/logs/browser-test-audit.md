@@ -2029,7 +2029,7 @@ nothing. React's recommended rules produced 59 reports at 24 distinct
 file, line, column and rule combinations. Of 52 ref reports, 19 shared
 one OIDC location. Four effect state updates warrant checking render
 cost before changing resets. Three purity reports concerned clocks
-in FallingShapesField and [SnowmanField](../work/active/DASH-154-snowman-clock.md).
+in FallingShapesField and [SnowmanField](../work/archived/DASH-154-snowman-clock.md).
 These initialize animation state, unlike the previously frozen readout.
 
 **Cost.** Four alternating fresh CLI runs on Node 26.15.1 took 85–93 ms
@@ -2095,3 +2095,12 @@ ran TypeScript 7.1.2, while parser 8.77.0 still required TypeScript 6 at
 import. Native project analysis saved about half a second against classic
 project analysis. Leaving project analysis off was faster still and gave
 the same React diagnostics. Keep the targeted audit unchanged.
+
+## Focused React lint
+
+December 27, 2026 · [DASH-156](../work/archived/DASH-156-react-lint.md).
+
+RoB chose to enforce the rules with demonstrated findings. Babel's ESLint
+parser reproduced the historical clock errors and the memo callback skip
+without adding a TypeScript 6 dependency. The gate now includes purity and
+use-memo. The broader React rule set remains available for targeted review.

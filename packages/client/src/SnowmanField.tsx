@@ -26,17 +26,18 @@ export function SnowmanField({
   const [dimensions, setDimensions] = useState({ width: 360, height: 180 })
   const reducedMotion = useReducedMotion()
 
-  const progressRef = useRef(progress)
   const overdueRef = useRef(overdue)
   const state = useRef({
-    startedAt: Date.now(),
-    progressAt: Date.now(),
+    startedAt: 0,
+    progressAt: 0,
     progress,
     simulation: createSnowmanSimulation(),
   })
 
   useEffect(() => {
-    progressRef.current = progress
+    state.current.startedAt = Date.now()
+  }, [])
+  useEffect(() => {
     state.current.progressAt = Date.now()
     state.current.progress = progress
   }, [progress])
@@ -68,7 +69,7 @@ export function SnowmanField({
           ? Date.now() - current.startedAt
           : current.progress * estimatedDurationMs + (Date.now() - current.progressAt)
       const options = {
-        progress: progressRef.current,
+        progress: current.progress,
         estimatedDurationMs,
         overdue: overdueRef.current,
         seed,

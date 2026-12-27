@@ -28,7 +28,7 @@
     "check": "node scripts/check.mjs",
     "cards": "work-cards",
     "verify": "npm run check",
-    "lint": "biome ci .",
+    "lint": "biome ci . && eslint packages/client/src",
     "format": "biome check --write .",
     "typecheck": "concurrently -g --kill-others-on-fail -n root,shared,core,server,client,aws \"tsc -p tsconfig.json\" \"tsc -p packages/shared\" \"tsc -p packages/core\" \"tsc -p packages/server\" \"tsc -p packages/client\" \"tsc -p packages/aws\"",
     "test": "npm run test:unit && npm run test:browser:no-build",
@@ -63,6 +63,7 @@
     "postinstall": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
+    "@babel/eslint-parser": "^8.1.8",
     "@biomejs/biome": "^2.6.12",
     "@continuous-excellence/digger": "^5.27.0",
     "@continuous-excellence/testmints-js": "0.0.20",
@@ -73,6 +74,8 @@
     "@types/node": "^26.6.12",
     "ajv": "^8.21.0",
     "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "npm-check-updates": "23.1.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

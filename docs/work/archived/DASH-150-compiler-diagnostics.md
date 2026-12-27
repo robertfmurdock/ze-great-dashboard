@@ -81,4 +81,4 @@ and a focused rule repeatedly predicts failures missed by existing checks.
 ## Result
 
 Findings only. No build, editor, dependency or gate changes. Investigate
-the [snowman clock](../active/DASH-154-snowman-clock.md) independently.
+the [snowman clock](../archived/DASH-154-snowman-clock.md) independently.
