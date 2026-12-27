@@ -24,26 +24,19 @@ A successful build alone says little about either.
 
 ## Feature flow
 
-Recheck [React's installation guidance](https://react.dev/learn/react-compiler/installation#vite)
-against the installed Vite plugin. Start with its documented Babel
-integration via `reactCompilerPreset` in the [client build](../../../packages/client/vite.config.ts).
-The installed plugin also offers an experimental Rust port. Revisit
-that choice if React's recommendation changes.
-
-Follow the compiled client through the [CDN import map](../../../packages/client/vite-cdn.ts)
-to a cold packaged browser. Verify the generated `react/compiler-runtime`
-import resolves with the pinned React version and a real board starts.
-Trace a poll from [Dashboard](../../../packages/client/src/App.tsx) to
-[PanelRenderer](../../../packages/client/src/panel-registry.tsx). Use
-compiler diagnostics and generated output to identify optimized and
-skipped components and hooks, especially at the caller and around
-[observation age](../../../packages/client/src/TimeAge.tsx).
+The [client build](../../../packages/client/vite.config.ts) temporarily
+used [React's recommended Vite integration](https://react.dev/learn/react-compiler/installation#vite).
+The [CDN import map](../../../packages/client/vite-cdn.ts) resolved both
+runtime requests. [Dashboard](../../../packages/client/src/App.tsx)
+remained uncompiled. The generated [PanelRenderer](../../../packages/client/src/panel-registry.tsx)
+cached by props object identity. The existing wrapper checks the
+individual props as polling changes the board.
 
 ## Evidence
 
 Repeat the [finished pipeline workload](../../logs/browser-test-audit.md#how-one-poll-reached-every-finished-build)
 and [timestamp measurement](../../logs/browser-test-audit.md#time-until-the-observation-changed)
-from [DASH-145](../archived/DASH-145-panel-refresh.md). Vary only the
+from [DASH-145](DASH-145-panel-refresh.md). Vary only the
 compiler and the explicit PanelRenderer `memo` wrapper.
 
 | Compiler | Wrapper | Question                                                    |
@@ -81,13 +74,43 @@ memoization alone.
 
 ## Plan
 
-1. Confirm the toolchain and reproduce the baseline and control.
-2. Verify compilation and packaged startup, then compare both compiled
-   variants against the same behavior and workload.
-3. Review the tradeoffs, record the recommendation and verify the clean
-   project with `npm run check`.
+Closed with a recommendation to defer. Keep the current React build
+and manual wrapper. [Retry conditions](../../logs/browser-test-audit.md#decision-on-react-compiler)
+are recorded in the audit.
 
 ## Execution log
 
-Opened after the [panel refresh optimization](../archived/DASH-145-panel-refresh.md)
+Opened after the [panel refresh optimization](DASH-145-panel-refresh.md)
 to test whether React can provide the same benefit automatically.
+
+Checked default compilation, isolated a stale diagnostics count, then
+found frozen running progress in the full gate. Discarded the early
+timings and repeated all four variants in both orders after isolating
+both faults.
+
+## Closeout review
+
+### Evidence walkthrough
+
+- The [button and export comparison](../../logs/browser-test-audit.md#what-the-react-compiler-missed)
+  exposed a stale count that opening details alone would have missed.
+- The [clock check](../../logs/browser-test-audit.md#a-moving-clock-and-a-frozen-result)
+  distinguished advancing age from frozen elapsed time. The compiler
+  candidate passed the gate after both exclusions.
+- The [four-way comparison](../../logs/browser-test-audit.md#does-automatic-memoization-replace-panelrenderers-wrapper)
+  confirmed each refresh and its idle neighbors. Suppressing a publication
+  failed the timestamp assertion. Unwrapping without compilation restored
+  the original extra work.
+
+### Whole-change review
+
+The recommended toolchain worked with our production delivery path.
+It required ongoing exceptions to preserve evidence and did not
+eliminate the manual optimization. A newer compiler or different
+workload could change that tradeoff.
+
+## Result
+
+Deferred. All trial changes were removed. The original build passed
+the same gate with the same unavailable Auth0 case. No adoption
+work is scheduled.

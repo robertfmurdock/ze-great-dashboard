@@ -1695,3 +1695,138 @@ The earlier elapsed penalty didn't recur at the DOM update. Its cause
 remains unknown. This measures neither presentation to the screen nor
 overall gate speed. The repeatable reduction in browser work justified
 the default comparison without introducing custom equality rules.
+
+## What the React Compiler missed
+
+December 27, 2026 · [DASH-146](../work/archived/DASH-146-react-compiler.md).
+A packaged build using [React's Vite integration](https://react.dev/learn/react-compiler/installation#vite)
+loaded and refreshed the board. The Diagnostics button stayed at **1**
+on both boards. The downloaded logs contained 32 and 53 events.
+Opening the details showed the right eight requests for the first build.
+Checking only the download or the expanded details would have passed.
+
+This happened with and without the manual PanelRenderer wrapper.
+[Diagnostics](../../packages/client/src/Diagnostics.tsx#L15) subscribes
+to a revision, discards it and asks the same log object for its count.
+Vite's transformed module still subscribed but reused the count while
+the log reference stayed the same. A temporary `'use no memo'` on that
+function alone restored agreement. Exclude both broken builds from
+timing comparisons. A future compiler trial should read immutable
+evidence from a stable snapshot that changes on each store revision.
+Exercise the visible count and details against the export through the
+packaged client, including a change that keeps the total count stable.
+
+### Which code compiled?
+
+The trial added development dependencies @rolldown/plugin-babel 0.3.2,
+@babel/core 8.1.9 and babel-plugin-react-compiler 1.0.0. On Vite 8.4.6
+with @vitejs/plugin-react 6.4.0, the only plugin change was
+`babel({ presets: [reactCompilerPreset()] })` after `react()`.
+A cold Chromium document fetched the pinned React 19.3.1
+`compiler-runtime` entry and its `es2022/compiler-runtime.mjs` module
+from esm.sh, both HTTP 200 through the existing import map.
+
+On a separate unwrapped build with default compilation, the compiler
+logger reported 70 successful compilations. Its 70 diagnostic messages
+concerned 16 distinct function locations. We checked Vite's transformed
+output against those reports.
+
+- Dashboard and PipelinePanel stayed uncompiled after ref diagnostics.
+  The compiled PanelRenderer reused the selected element only with the
+  same props object. A fresh props object from the grid can contain
+  identical values. The explicit React memo comparison checks each value.
+- TimeAge and useAge compiled. The current time was still read on each
+  hook execution. Two controlled minute callbacks advanced a passed
+  panel from “just now” to one and two minutes with one initial request.
+- The compiler also skipped some input syntax and could not preserve
+  manual memoization in ContributorSlot. Vitest's happy-dom project
+  [runs source](../../vitest.config.ts), outside this client transform.
+  Production browser scenarios are the meaningful check for these risks.
+
+### A moving clock and a frozen result
+
+The first full compiled gate, excluding only Diagnostics and keeping
+the wrapper, failed two existing Chromium scenarios. After a one-minute
+jump the [Bloom readout](../../e2e/running-animations.spec.ts#L425)
+still said “Elapsed 2m 6s” even as “Started 3m ago” advanced. The
+[signal marker](../../e2e/running-animations.spec.ts#L473) stayed at
+583.984375px. The emitted [timing hook](../../packages/client/src/running-timing.ts#L13)
+read Date.now on each invocation but cached elapsed milliseconds on
+runStartedAt alone. No start time change meant no progress.
+
+Excluding only useRunningTiming in addition to Diagnostics made both
+tests and the whole gate pass. That run included [Pause and resume](../../e2e/widget-motion.spec.ts#L157)
+and [grant withdrawal](../../e2e/widget-upgrades-deployments.spec.ts#L12).
+We discarded the earlier timing series and repeated all four arms.
+A durable solution would make time a reactive input, then repeat the
+progress tests with compilation enabled and the exclusions removed.
+
+### Does automatic memoization replace PanelRenderer's wrapper?
+
+Both compiled rows excluded Diagnostics and useRunningTiming. We ran
+the rows in order then reversed them on one Docker Chromium worker
+(Playwright 1.64.1, Node 26.15.1, Apple M2 Pro). Each build ran the
+same two test IDs from the [seven-poll workload](#how-one-poll-reached-every-finished-build).
+Pairs show the first and second run. Browser columns give per-run
+medians in milliseconds. Elapsed covers both titles in the
+[focused runner](../test-architecture.md#compare-focused-browser-runs).
+
+| Compiler | Wrapper | Callback, 2 panels | Callback, 9 panels | Layout, 9   | Paint, 9    | DOM change, 9 | Runner (s)    |
+| -------- | ------- | ------------------ | ------------------ | ----------- | ----------- | ------------- | ------------- |
+| Off      | Kept    | 2.35 / 2.31        | 2.49 / 2.88        | 0.74 / 0.94 | 0.33 / 0.37 | 77 / 78       | 11.89 / 11.93 |
+| Off      | Removed | 3.40 / 3.07        | 6.43 / 6.58        | 0.81 / 0.76 | 0.31 / 0.31 | 86 / 82       | 12.03 / 12.17 |
+| On       | Removed | 2.36 / 2.66        | 3.71 / 3.50        | 0.98 / 0.90 | 0.33 / 0.31 | 82 / 83       | 11.94 / 12.15 |
+| On       | Kept    | 2.73 / 2.76        | 2.26 / 3.15        | 0.71 / 0.87 | 0.31 / 0.32 | 76 / 77       | 11.89 / 11.92 |
+
+All 112 quiet windows had zero FunctionCall, layout and paint events.
+Each corresponding poll had eight callbacks including the timestamp
+observer, two layouts and five paints. Every observation advanced.
+Only the second panel polled during its failure and recovery check.
+The alert appeared and cleared. All eight launches matched visible
+counts and request summaries to the download. In a separate control
+with Diagnostics excluded, dropping only the first refreshed publication
+left 12:00 PM where the assertion required 12:01. Restoring publication
+passed the same check.
+
+Compilation saved 2.72 and 3.08ms per nine-panel poll without the
+wrapper. That recurring benefit could matter on a busy board. The
+shipped wrapper alone saved more. With it, compilation saved 0.24ms
+in one order and cost 0.27ms in the other. Individual polls ranged
+from 1.12–3.85ms before and 1.17–4.16ms after. Runner medians differed
+by only 1.5ms, including fixed observation waits. Host one-minute
+load fell from 18.8 to 4.9. Small differences are inconclusive.
+
+| Compiler | Wrapper | Vite build (ms) | Client JS gzip (kB) |
+| -------- | ------- | --------------- | ------------------- |
+| Off      | Kept    | 159 / 134       | 47.67               |
+| Off      | Removed | 130 / 131       | 47.66               |
+| On       | Removed | 1180 / 1180     | 58.04               |
+| On       | Kept    | 1260 / 1210     | 58.07               |
+
+With the wrapper, Vite reported 10.40 kB more compressed application
+JavaScript (22%). This cold-load cost excludes CSS, third-party modules
+and the two additional runtime requests. The build column measures the
+Vite client step alone with dependencies already installed.
+
+Without the probes, the full gate with both exclusions and the wrapper
+took 37.4s (2.9s package build). After restoring the original toolchain
+it took 35.8s (1.7s package build). Test identities and skips matched
+across 1,347 Vitest, 230 main browser and 23 installed cases. Both
+skipped the live Auth0 token case because credentials were unavailable.
+One pair cannot establish a gate slowdown.
+
+### Decision on React Compiler
+
+Defer adoption and retain the explicit wrapper. Keeping up with React
+would break a tie. Here, matching the current poll cost still requires
+the manual optimization and two extra exceptions to protect evidence,
+plus three build dependencies. The application loads more code without
+a demonstrated recurring gain over what we ship. This workload cannot
+predict the benefit on other interactions.
+
+Revisit when a compiler release handles the clock and store correctly,
+a change makes those inputs explicitly reactive, or a different measured
+hotspot justifies the added cost. Start with the recommended integration
+at that time and rerun the two failing behaviors before benchmarking.
+We removed the temporary directives, compiler wiring, dependencies and
+probes and rebuilt the original client. No deployed assets changed.

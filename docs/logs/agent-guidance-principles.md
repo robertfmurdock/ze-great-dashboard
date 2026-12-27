@@ -1095,7 +1095,7 @@ Promoted to [Checks and commits](../../AGENTS.md#checks-and-commits).
 
 ### React ecosystem direction · December 27, 2026
 
-RoB set the preference for the [React Compiler experiment](../work/active/DASH-146-react-compiler.md).
+RoB set the preference for the [React Compiler experiment](../work/archived/DASH-146-react-compiler.md).
 
 > ok write a card for the experiment. we should be mildly biased in favor of adopting the most recommended way forward by the react group, to stay at the edge of that ecosystem's feature development, but need to do our due diligence, hence the experiment
 
