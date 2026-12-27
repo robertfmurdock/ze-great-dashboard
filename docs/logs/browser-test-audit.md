@@ -2085,3 +2085,13 @@ and permission decision, avoiding a fresh exception on every poll. Board
 recovery discards readings and starts over under the authentication gate.
 The initial remount also discarded Pause, so the viewer's choice now lives
 above that boundary.
+
+## Native TypeScript for React lint
+
+December 27, 2026 · [DASH-155](../work/archived/DASH-155-native-react-lint.md).
+
+The [experimental native backend](https://github.com/typescript-eslint/typescript-eslint/pull/12803)
+ran TypeScript 7.1.2, while parser 8.77.0 still required TypeScript 6 at
+import. Native project analysis saved about half a second against classic
+project analysis. Leaving project analysis off was faster still and gave
+the same React diagnostics. Keep the targeted audit unchanged.
