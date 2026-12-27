@@ -29,8 +29,8 @@ exercise that boundary with distinct versioned client fixtures and real HTTP req
 scenarios use Testmints `mint` with ordinary Vitest suites and lifecycle hooks. Setup arranges
 scenario-owned data and collaborators. Exercise visibly calls the subject. Verify checks its
 observable result, including collaborator calls where those are part of the contract. Related
-observations belong to the same execution. Playwright and Node scripts keep their native
-runner APIs.
+observations belong to the same execution. Playwright examples also use Testmints.
+Node scripts keep their native runner APIs.
 
 For a regression, run the smallest meaningful reproduction against the prior behavior before
 changing production code. For a new or materially changed contract, demonstrate that the test
@@ -133,6 +133,77 @@ for the dashboard's test-count reader. Use the stage results and raw runner repo
 investigate a failed gate.
 [Public startup spec](../e2e/client-startup.spec.ts), [check runner](../scripts/check-runner.mjs),
 [summary generator](../scripts/test-summary.mjs), and [artifact upload](../.github/workflows/main.yml)
+
+### Installed resource costs
+
+After a successful local `npm run check`, count and total the work for
+each kind of resource in milliseconds.
+
+```sh
+jq '.resources | group_by(.label)[] | {label: .[0].label,
+  acquisitions: (map(.acquireMs | numbers) | length),
+  acquireMs: (map(.acquireMs | numbers) | add),
+  releases: length, releaseMs: (map(.releaseMs) | add)}' check-results/installed-resources.json
+```
+
+Use each row's `title` to find its phases in `installed-phases.json`.
+The [HTTPS service](../scripts/widget-install/contracts.spec.mjs#L96)
+includes a temporary directory, key and certificate creation, and listening.
+The dashboard starts a child and waits until it is ready. Closing the child
+precedes service disposal. A deferred cleanup alone has no `acquireMs`.
+The `shared` array lists each Testmints preparation once with its resources
+and individual waits or reuses. The current suite has none.
+
+Only Testmints scopes contribute resource rows. Preview hosts, explicit
+disposal and refused startups still contribute phase time. Compare to the
+whole installed process in `summary.md` for costs outside the examples.
+The [launcher](../scripts/test-widget-install.mjs) keeps raw recordings in
+the disposable project. Local timing files are best effort. Missing files
+or incomplete runs cannot establish a zero cost. CI keeps its JUnit report.
+
+### Compare focused browser runs
+
+For a local experiment, pick two fresh labels. Run the same filter and
+worker budget on each version. These examples measure the contributor
+keyboard scenario. Repeat both commands, alternating versions and order,
+then compare the two groups.
+
+```sh
+npm run test:browser -- contributors -g 'keyboard detail' --workers=1 --measure=credits-before
+npm run test:browser -- contributors -g 'keyboard detail' --workers=1 --measure=credits-after
+npm run compare:browser -- credits-before credits-after
+```
+
+The [browser runner](../scripts/test-browser.mjs) still builds by default.
+Like a filter, `--measure=LABEL` selects main Playwright only. The measured
+interval covers its child process, including its reporters. It excludes
+builds, starting the dashboard and containers, installation and teardown
+of the surrounding fixtures. Use `check-results/summary.md` from separate
+full checks to assess the effect on the gate.
+
+Each measured launch appends one sample under `.browser-measurements/LABEL/`.
+Use letters, digits, dots, underscores or hyphens, starting with a letter or
+digit. The [recorder](../scripts/browser-measurements.mjs) keeps the raw
+Playwright JSON and Testmints streams in a disposable directory. The saved
+sample contains timings, titles, resource labels and run conditions. Keep
+sensitive data out of test names. A failed or interrupted launch leaves an
+incomplete sample. Investigate it and use new labels for a fresh experiment.
+Do not cherry-pick individual repetitions. Remove old groups when finished.
+
+The [comparison](../scripts/compare-browser.mjs) requires identical full
+titles, browser mode, worker settings, Auth0 availability, platform, CPU
+and tool versions recorded in the sample. A skipped, retried or partially
+recorded case cannot supply a comparable run. Look at each sample's
+one-minute system load averages at start and end alongside the elapsed
+range. They can miss short spikes and are unavailable on Windows. Verify
+the same machine, warm-up, provider paths and assertions yourself.
+Matching titles alone cannot do that.
+
+Deltas in milliseconds subtract the before median from the after median.
+Each column uses its own median. Read across all four phases to spot
+work moving between them. Summed work adds rounded phase durations across
+workers, including overlapping time. A smaller sum alone cannot establish
+that anyone waited less.
 
 ### Investigate a public browser failure
 

@@ -43,6 +43,10 @@
   directory to identify costs outside the measured phases. Look across phases
   for the same operation. Loading a board can be exercise in a delivery test
   and setup in a refresh test.
+- Use [installed resource timings](../test-architecture.md#installed-resource-costs)
+  to separate acquisition from cleanup. A resource can be inside a phase
+  and a wait can overlap preparation. Never add those costs to phase totals.
+  Use fixed, public resource names. They appear in saved measurements.
 
 ### What needs to be fresh?
 
@@ -92,7 +96,8 @@ Use `$testmints` when installed for writing and reviewing Testmints tests
 `$skill-installer`). Every new or changed Vitest (including scripts) and Playwright scenario
 uses `mint` from `@continuous-excellence/testmints-js/vitest` or
 `@continuous-excellence/testmints-js/playwright` respectively. Keep runner suites, fixtures and
-hooks. No reporting or shared Testmints infrastructure.
+hooks. Keep reporting out of scenarios. Use the library's reporter and reader
+for local measurements. Do not introduce shared Testmints infrastructure.
 
 When designing an interface, sketch `exercise` before building the fixture.
 What should the caller supply and what should they learn from the result?
@@ -168,6 +173,10 @@ cannot confirm the images rendered. No Remote Control or external app is needed.
 
 ## Focused browser runs
 
+- For local [repeated measurements](../test-architecture.md#compare-focused-browser-runs),
+  add `--measure=LABEL` to the same browser command and compare two fresh
+  groups with `npm run compare:browser -- BEFORE AFTER`. Check the workload
+  and sample spread before interpreting a median.
 - For focused browser tests use `npm run test:browser -- github-checks` with the relevant
   spec filter. Add Playwright arguments after the filter. Use `npm run test:browser:no-build -- github-checks`
   only when the packaged build is current. Prefer these scripts over assembling a custom

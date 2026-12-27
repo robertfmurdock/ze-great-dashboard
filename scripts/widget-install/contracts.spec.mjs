@@ -93,7 +93,8 @@ test.describe('Widget preview', () => {
   }
 })
 
-async function localApi(resources, handler) {
+async function localApi(handler) {
+  await using resources = new AsyncDisposableStack()
   const directory = resources.use(await mkdtempDisposable(join(tmpdir(), 'widget-')))
   const caFile = join(directory.path, 'ca.pem')
   const config = join(directory.path, 'openssl.cnf')
@@ -133,20 +134,19 @@ basicConstraints=critical,CA:TRUE
   resources.use(server)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  return { origin: `https://127.0.0.1:${server.address().port}`, caFile, privateKey, publicKey }
-}
-
-async function fixture(scope) {
-  const resources = new AsyncDisposableStack()
-  scope.defer('service', () => resources.disposeAsync())
-  const bearer = randomUUID()
-  const api = { count: 3, revoked: false, calls: [] }
-  const {
-    origin: issuer,
+  return {
+    origin: `https://127.0.0.1:${server.address().port}`,
     caFile,
     privateKey,
     publicKey,
-  } = await localApi(resources, async (req, res) => {
+    resources: resources.move(),
+  }
+}
+
+async function fixture(scope) {
+  const bearer = randomUUID()
+  const api = { count: 3, revoked: false, calls: [] }
+  async function respond(req, res) {
     res.setHeader('content-type', 'application/json')
     if (req.url === '/.well-known/openid-configuration')
       return res.end(JSON.stringify({ issuer, jwks_uri: `${issuer}/keys` }))
@@ -164,7 +164,17 @@ async function fixture(scope) {
     if (api.public) return res.end(JSON.stringify({ count: api.count }))
     if (!authorized || api.revoked) return res.writeHead(401).end()
     res.end(JSON.stringify({ count: api.count }))
-  })
+  }
+  const {
+    origin: issuer,
+    caFile,
+    privateKey,
+    publicKey,
+  } = await scope.using(
+    'service',
+    () => localApi(respond),
+    ({ resources }) => resources.disposeAsync(),
+  )
   const { settings, files, binding } = await prepareWidget({
     widget: './node_modules/@continuous-excellence/ze-great-dashboard-tools/testing/widget.mjs',
     imports: ['format.mjs'],

@@ -7,6 +7,7 @@ import { resolveAuth0FunctionalEnvironment } from './auth0-functional-env.mjs'
 import { requestAllowedToken } from './auth0-functional-provider.mjs'
 import { omitBrowserStep, timeBrowserStep } from './browser-cost.mjs'
 import { startBrowserFixture } from './browser-fixture.mjs'
+import { measureBrowser, sampleDirectory } from './browser-measurements.mjs'
 import { playwrightEvidenceOptions } from './check-evidence.mjs'
 import { fixtureSpki } from './incident-fixture.mjs'
 
@@ -14,9 +15,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const useDocker = process.env.PLAYWRIGHT_DOCKER !== '0'
 const noBuild = process.argv.includes('--no-build')
-const playwrightArguments = process.argv.slice(2).filter((argument) => argument !== '--no-build')
-const runInstalledSuite = playwrightArguments.length === 0
+const requested = process.argv.slice(2).filter((argument) => argument !== '--no-build')
+const measure = requested.find((arg) => arg.startsWith('--measure='))
+const measurementDirectory = measure && sampleDirectory(measure.slice('--measure='.length))
+const playwrightArguments = requested.filter((arg) => arg !== measure)
+const runInstalledSuite = requested.length === 0
 const checkResultsDirectory = process.env.CHECK_RESULTS_DIR
+if (measurementDirectory && (process.env.CI || checkResultsDirectory))
+  throw Error('Use --measure only in local browser runs')
 const playwrightVersion = require('@playwright/test/package.json').version
 const composeProject = `ze-great-dashboard-browser-${process.pid}`
 const composeNetwork = `${composeProject}_default`
@@ -212,13 +218,19 @@ try {
     const args = overlap
       ? [...playwrightArguments, `--workers=${workers - 1}`]
       : playwrightArguments
-    return (
-      await timeBrowserStep(checkResultsDirectory, 'main', () =>
-        run(process.execPath, [playwrightCli, 'test', ...args], {
-          env: browserTestEnvironment(environment),
-        }),
-      )
-    ).exitCode
+    const launch = (directory) =>
+      run(process.execPath, [playwrightCli, 'test', ...args], {
+        env: browserTestEnvironment({ ...environment, PW_MEASURE_DIR: directory }),
+      })
+    if (measurementDirectory) {
+      const conditions = {
+        browser: useDocker ? 'docker' : 'native',
+        playwrightVersion,
+        auth0: Boolean(auth0Bootstrap),
+      }
+      return (await measureBrowser(measurementDirectory, conditions, launch)).exitCode
+    }
+    return (await timeBrowserStep(checkResultsDirectory, 'main', launch)).exitCode
   }
 
   if (exitCode === 0 && !interruptedBy) {

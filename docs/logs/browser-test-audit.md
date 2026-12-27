@@ -1525,3 +1525,47 @@ popover lines to 50 characters let Enter open the details with the
 complete name still on the button. Verification failed because the
 paragraph with the full 90-character name was missing. Both controls
 reached verification with the full frame credit observed before resize.
+
+## Installed resource measurements
+
+December 26, 2026 · [DASH-141](../work/archived/DASH-141-resource-cost.md).
+Testmints JS 0.0.13 lacked resource operations. The 0.0.20 Playwright
+reporter needs its ES module export resolved before passing it to the
+CLI. The existing launcher now reads one run per disposable project.
+All 23 installed titles matched JUnit in the first local trial. The 12
+scoped dashboards reported startup and shutdown. The 12 service rows
+contained only cleanup because the fixture registered disposal after
+creating the stack. That observation prompted including service creation
+in the measured scope. Preview and explicit lifecycle tests stay separate.
+
+Removing a dashboard release end from a copy of five real attempts made
+the upstream reader report incomplete data. Removing just a setup phase
+end left no reader diagnostic. The projection independently checks for all
+four successful phases and refuses that sample. Recording failures have
+no authority over test outcomes. The [comparison card](../work/archived/DASH-142-comparable-runs.md)
+extends those checks to repeated runs.
+
+A subsequent run passed all 23 installed cases and reported 12 acquired
+and released dashboards and 12 acquired and released HTTPS services.
+Dashboard startup summed to 20.11s and service preparation to 5.63s.
+Shutdown summed to 0.18s and 0.12s respectively. These are measured
+operations under heavy load. The whole gate failed a Bloom timing check
+and an AWS CLI timeout. Exclude this run from performance comparisons.
+
+## Comparing the same code with itself
+
+December 26, 2026 · [DASH-142](../work/archived/DASH-142-comparable-runs.md).
+One Docker Chromium worker ran the contributor keyboard example on
+unchanged code in A, B, B, A order. All four attempts passed. Elapsed
+milliseconds were 7716, 6541, 5728 and 4879. Testmints phase totals were
+1683, 1865, 1664 and 1410. The comparison gave B minus A as −163ms
+elapsed and +218ms summed work. The spread dwarfed the elapsed delta.
+One-minute host load exceeded 320 throughout the sampled endpoints.
+This validates the comparison arithmetic and demonstrates why matching
+titles cannot establish a speedup.
+
+Selecting frame withdrawal instead preserved the count but reported the
+added and missing titles. A two-worker limit failed the conditions check
+even though the single test still used one worker. A filter selecting
+nothing failed Playwright and left an incomplete sample, preventing
+comparison. Ordinary main runs retain their existing reporter selection.

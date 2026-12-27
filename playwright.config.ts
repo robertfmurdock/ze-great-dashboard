@@ -1,6 +1,18 @@
+import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
+import { testmintsReporter } from './scripts/browser-timings.ts'
+
+const measurement = process.env.PW_MEASURE_DIR
+
 export default defineConfig({
+  reporter: measurement
+    ? [
+        ['line'],
+        ['json', { outputFile: join(measurement, 'playwright.json') }],
+        [testmintsReporter, { outputDir: join(measurement, 'mint') }],
+      ]
+    : undefined,
   testDir: './e2e',
   timeout: 30_000,
   use: {
