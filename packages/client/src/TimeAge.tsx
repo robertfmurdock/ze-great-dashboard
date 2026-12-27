@@ -1,6 +1,6 @@
-import { useEffect, useReducer } from 'react'
 import { PanelMetadata } from './PanelFrame.tsx'
 import type { PanelUpdateHealth } from './panel-props.ts'
+import { useElapsedTime } from './useElapsedTime.ts'
 
 export function ObservedAt({ value, label = 'Observed' }: { value: string; label?: string }) {
   return <TimeAge value={value} label={label} />
@@ -52,9 +52,26 @@ export function LastConfirmedAge({ value }: { value: string }) {
 }
 
 function TimeAge({ value, label, motionId }: { value: string; label: string; motionId?: string }) {
-  const observed = new Date(value)
-  const formatted = observed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  const age = useAge(observed.getTime())
+  const timestamp = Date.parse(value)
+  const age = useAge(timestamp)
+  return <AgeLabel timestamp={timestamp} age={age} label={label} motionId={motionId} />
+}
+
+export function AgeLabel({
+  timestamp,
+  age,
+  label,
+  motionId,
+}: {
+  timestamp: number
+  age: number
+  label: string
+  motionId?: string
+}) {
+  const formatted = new Date(timestamp).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
   const content = `${label} ${formatAge(age)}`
   return (
     <PanelMetadata
@@ -70,15 +87,7 @@ function TimeAge({ value, label, motionId }: { value: string; label: string; mot
 }
 
 export function useAge(timestamp: number) {
-  const [, refresh] = useReducer((tick: number) => tick + 1, 0)
-  const age = Date.now() - timestamp
-  const nextMinute = timestamp + (Math.floor(age / 60_000) + 1) * 60_000
-  useEffect(() => {
-    if (!Number.isFinite(nextMinute)) return
-    const timer = window.setTimeout(refresh, nextMinute - Date.now())
-    return () => window.clearTimeout(timer)
-  }, [nextMinute])
-  return age
+  return useElapsedTime(timestamp, 'minute')
 }
 
 export function formatAge(milliseconds: number) {

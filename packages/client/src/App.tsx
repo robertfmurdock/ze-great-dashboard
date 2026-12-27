@@ -182,7 +182,7 @@ function Dashboard({
           <Diagnostics
             log={diagnostics}
             updateActivity={() => {
-              const evidence = diagnostics.retainedEvidence()
+              const evidence = diagnostics.snapshot()
               const projected = projectUpdateActivity({
                 schedules,
                 ...evidence,

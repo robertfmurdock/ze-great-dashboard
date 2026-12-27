@@ -10,7 +10,7 @@ import { env } from './client-test-fixture.tsx'
 
 type Retention = { eventsPrunedByAge: number; eventsPrunedByCount: number }
 
-function log(retention?: Retention) {
+function log(retention?: Retention, now = () => new Date('2026-08-21T12:00:00Z')) {
   const values = new Map<string, string>()
   if (retention)
     values.set(
@@ -28,7 +28,7 @@ function log(retention?: Retention) {
       setItem: (key, value) => values.set(key, value),
       removeItem: (key) => values.delete(key),
     },
-    () => new Date('2026-08-21T12:00:00Z'),
+    now,
   )
 }
 
@@ -57,7 +57,9 @@ describe('Diagnostics control', () => {
       verify: (_output, { diagnosticLog }) => {
         expect(
           screen
-            .getByRole('button', { name: `Diagnostics (${diagnosticLog.count()})` })
+            .getByRole('button', {
+              name: `Diagnostics (${diagnosticLog.snapshot().events.length})`,
+            })
             .getAttribute('aria-expanded'),
         ).toBe('false')
         expect(screen.queryByRole('button', { name: 'Download' })).toBeNull()
@@ -91,7 +93,7 @@ describe('Diagnostics control', () => {
         const world = await openFixture()
         return {
           ...world,
-          initialCount: world.diagnosticLog.count(),
+          initialCount: world.diagnosticLog.snapshot().events.length,
           event: {
             kind: 'panel-fetch-start' as const,
             panelId: 'build',
@@ -104,6 +106,36 @@ describe('Diagnostics control', () => {
         expect(
           screen.getByRole('button', { name: `Diagnostics (${initialCount + 1})` }),
         ).not.toBeNull()
+      },
+    }),
+  )
+
+  test(
+    'updates open details when a new request replaces an expired event at the same count',
+    mint({
+      setup: async () => {
+        const now = new Date('2026-08-21T12:00:00Z')
+        const diagnosticLog = log(undefined, () => now)
+        render(<Diagnostics log={diagnosticLog} />)
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Diagnostics (1)' }))
+        now.setUTCDate(now.getUTCDate() + 8)
+        return { diagnosticLog }
+      },
+      exercise: ({ diagnosticLog }) =>
+        act(() => {
+          diagnosticLog.record({
+            kind: 'panel-fetch-start',
+            panelId: 'build',
+            path: '/api/panel/build',
+          })
+        }),
+      verify: (_, { diagnosticLog }) => {
+        const { events, summary } = diagnosticLog.export()
+        expect(events).toHaveLength(1)
+        expect(summary.panels).toMatchObject([{ panelId: 'build', requests: 1 }])
+        expect(screen.getByRole('button', { name: 'Diagnostics (1)' })).toBeTruthy()
+        expect(screen.getByText(/— 1 requests/).textContent).toContain('build')
+        expect(screen.getByRole('alert').textContent).toContain('1 by the 7-day age limit')
       },
     }),
   )
@@ -156,7 +188,9 @@ describe('Diagnostics control', () => {
         expect(confirm).toHaveBeenCalledTimes(1)
         expect(diagnosticLog.export()).toEqual(original)
         expect(
-          screen.getByRole('button', { name: `Diagnostics (${diagnosticLog.count()})` }),
+          screen.getByRole('button', {
+            name: `Diagnostics (${diagnosticLog.snapshot().events.length})`,
+          }),
         ).not.toBeNull()
       },
     }),
@@ -174,7 +208,7 @@ describe('Diagnostics control', () => {
       exercise: ({ user }) => user.click(screen.getByRole('button', { name: 'Clear' })),
       verify: (_output, { diagnosticLog, confirm }) => {
         expect(confirm).toHaveBeenCalledTimes(1)
-        expect(diagnosticLog.count()).toBe(0)
+        expect(diagnosticLog.snapshot().events.length).toBe(0)
         expect(screen.getByRole('button', { name: 'Diagnostics (0)' })).not.toBeNull()
       },
     }),

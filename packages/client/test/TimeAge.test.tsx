@@ -1,10 +1,30 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { render } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { PipelineAge, UpdateHealth } from '../src/TimeAge.tsx'
+import { PipelineAge, UpdateHealth, useAge } from '../src/TimeAge.tsx'
 
 afterEach(() => vi.useRealTimers())
 describe('source update age', () => {
+  test(
+    'a replacement reading starts on its own minute boundary before the old timer fires',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(60_000)
+        const hook = renderHook(useAge, { initialProps: 60_000 })
+        vi.advanceTimersByTime(20_000)
+        return hook
+      },
+      exercise: ({ result, rerender }) => {
+        rerender(21_000)
+        const age = result.current
+        act(() => vi.advanceTimersByTime(1000))
+        return { age, next: result.current }
+      },
+      verify: (ages) => expect(ages).toEqual({ age: 59_000, next: 60_000 }),
+    }),
+  )
+
   test(
     'uses the source timestamp instead of the browser observation',
     mint({

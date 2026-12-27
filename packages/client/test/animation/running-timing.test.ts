@@ -114,6 +114,53 @@ describe('active-run clock', () => {
     }),
   )
   test(
+    'an idle field wakes at current progress when an estimate arrives',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(0)
+        const start = new Date(0).toISOString()
+        const hook = renderHook((estimate?: number) => useRunningTiming(start, estimate, 'field'))
+        vi.advanceTimersByTime(30_000)
+        return hook
+      },
+      exercise: ({ result, rerender }) => {
+        const idle = result.current.elapsedMs
+        rerender(60_000)
+        const first = result.current.progress
+        act(() => vi.advanceTimersByTime(20))
+        return { idle, first, moving: result.current.progress }
+      },
+      verify: (progress) =>
+        expect(progress).toEqual({ idle: 0, first: 0.5, moving: 30_020 / 60_000 }),
+    }),
+  )
+
+  test(
+    'a visible readout catches up after a clock jump and realigns the next second',
+    mint({
+      setup: () => {
+        vi.useFakeTimers()
+        vi.setSystemTime(1000)
+        const hook = renderHook(() =>
+          useRunningTiming(new Date(0).toISOString(), 60_000, 'readout'),
+        )
+        vi.setSystemTime(13_750)
+        return hook
+      },
+      exercise: ({ result }) => {
+        act(() => {
+          document.dispatchEvent(new Event('visibilitychange'))
+        })
+        const visible = result.current.elapsedMs
+        act(() => vi.advanceTimersByTime(250))
+        return { visible, next: result.current.elapsedMs }
+      },
+      verify: (timing) => expect(timing).toEqual({ visible: 13_750, next: 14_000 }),
+    }),
+  )
+
+  test(
     'advances local elapsed progress without an upstream poll',
     mint({
       setup: () => {

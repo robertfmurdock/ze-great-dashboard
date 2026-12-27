@@ -165,9 +165,14 @@ export type DiagnosticRetention = {
   eventsPrunedByAge: number
   eventsPrunedByCount: number
 }
-export type RetainedDiagnosticEvidence = {
-  events: DiagnosticEvent[]
-  retention: DiagnosticRetention
+type DiagnosticSnapshot = {
+  readonly events: readonly DiagnosticEvent[]
+  readonly retention: Readonly<DiagnosticRetention>
+  readonly githubConsistencyIncidents: readonly GithubConsistencyIncident[]
+}
+
+function emptySnapshot(): DiagnosticSnapshot {
+  return { events: [], retention: emptyRetention(), githubConsistencyIncidents: [] }
 }
 
 type StoredDiagnostics = {
@@ -181,10 +186,7 @@ type StorageLike = BrowserStorageLike & Pick<Storage, 'removeItem'>
 
 /** Browser-local diagnostic evidence. It deliberately has no server or shared-contract counterpart. */
 export class BrowserDiagnosticStore implements DiagnosticSink {
-  private events: DiagnosticEvent[] = []
-  private retention: DiagnosticRetention = emptyRetention()
-  private revision = 0
-  private incidents: GithubConsistencyIncident[] = []
+  private current: DiagnosticSnapshot
   private readonly listeners = new Set<() => void>()
   private readonly sessionId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
 
@@ -197,23 +199,24 @@ export class BrowserDiagnosticStore implements DiagnosticSink {
   ) {
     // v1 could retain upstream-provided error text. It is intentionally not migrated.
     removeBrowserValue(this.storage, legacyStorageKey)
-    this.events = this.read()
+    this.current = this.read()
     this.record({ kind: 'session-start' })
   }
 
   recordGithubConsistencyIncident(incident: Omit<GithubConsistencyIncident, 'at' | 'board'>) {
-    this.incidents.push({ ...incident, at: this.now().toISOString(), board: this.env.board })
-    this.persist()
-    this.revision++
-    this.notify()
+    this.publish({
+      ...this.current,
+      githubConsistencyIncidents: [
+        ...this.current.githubConsistencyIncidents,
+        { ...incident, at: this.now().toISOString(), board: this.env.board },
+      ],
+    })
   }
-
-  githubConsistencyIncidentCount = () => this.incidents.length
 
   record(event: DiagnosticEventInput) {
     const pruned = prune(
       [
-        ...this.events,
+        ...this.current.events,
         {
           ...event,
           schemaVersion: diagnosticsSchemaVersion,
@@ -226,39 +229,27 @@ export class BrowserDiagnosticStore implements DiagnosticSink {
         },
       ],
       this.now(),
-      this.retention,
+      this.current.retention,
     )
-    this.events = pruned.events
-    this.retention = pruned.retention
-    this.persist()
-    this.revision++
-    this.notify()
-  }
-
-  count = () => {
-    return this.events.length
+    this.publish({ ...this.current, ...pruned })
   }
 
   clientVersion = () => clientReleaseVersion
 
   assetPath = () => this.env.assetPath
 
-  snapshot = () => this.revision
+  snapshot = () => this.current
 
   summary = (): DiagnosticsSummary =>
-    summarizeDiagnostics(this.events, this.retention, this.incidents.length)
-
-  retainedEvidence = (): RetainedDiagnosticEvidence => ({
-    events: [...this.events],
-    retention: { ...this.retention },
-  })
+    summarizeDiagnostics(
+      this.current.events,
+      this.current.retention,
+      this.current.githubConsistencyIncidents.length,
+    )
 
   clear() {
-    this.events = []
-    this.incidents = []
-    this.retention = emptyRetention()
+    this.current = emptySnapshot()
     removeBrowserValue(this.storage, storageKey)
-    this.revision++
     this.notify()
   }
 
@@ -280,14 +271,14 @@ export class BrowserDiagnosticStore implements DiagnosticSink {
         board: this.env.board,
         sessionId: this.sessionId,
       },
-      events: this.events,
-      githubConsistencyIncidents: this.incidents,
+      events: this.current.events,
+      githubConsistencyIncidents: this.current.githubConsistencyIncidents,
       summary: this.summary(),
       ...supplement,
     }
   }
 
-  private read(): DiagnosticEvent[] {
+  private read(): DiagnosticSnapshot {
     const parsed = readBrowserJson<Partial<StoredDiagnostics>>(this.storage, storageKey)
     if (
       !parsed ||
@@ -295,11 +286,11 @@ export class BrowserDiagnosticStore implements DiagnosticSink {
       !Array.isArray(parsed.events)
     ) {
       removeBrowserValue(this.storage, storageKey)
-      return []
+      return emptySnapshot()
     }
     if (!parsed.events.every(isDiagnosticEvent)) {
       removeBrowserValue(this.storage, storageKey)
-      return []
+      return emptySnapshot()
     }
     // v1 retained events predate per-event versions. Their containing store was already v1, so
     // retain them and normalize on the next write rather than discarding viewer evidence.
@@ -310,18 +301,19 @@ export class BrowserDiagnosticStore implements DiagnosticSink {
       this.now(),
       validRetention(parsed.retention),
     )
-    this.retention = pruned.retention
-    this.incidents = validIncidents(parsed.githubConsistencyIncidents)
-    return pruned.events
+    return {
+      ...pruned,
+      githubConsistencyIncidents: validIncidents(parsed.githubConsistencyIncidents),
+    }
   }
 
-  private persist() {
+  private publish(next: DiagnosticSnapshot) {
+    this.current = next
     writeBrowserJson(this.storage, storageKey, {
       schemaVersion: diagnosticsSchemaVersion,
-      events: this.events,
-      retention: this.retention,
-      githubConsistencyIncidents: this.incidents,
+      ...next,
     })
+    this.notify()
   }
 
   private notify() {

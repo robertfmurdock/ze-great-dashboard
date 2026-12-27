@@ -435,23 +435,30 @@ test('a stalled mount times out and leaves bounded failure evidence', ({ page })
       await page.goto('/')
       await fetched
       await page.getByText('… Loading widget').waitFor()
+      await page.getByRole('button', { name: /Diagnostics/ }).click()
     },
     exercise: async () => {
       await page.clock.fastForward(8000)
       await page.getByRole('alert').waitFor()
-      await page.getByRole('button', { name: /Diagnostics/ }).click()
       const download = page.waitForEvent('download')
       await page.getByRole('button', { name: 'Download' }).click()
       return text(await (await download).createReadStream())
     },
     verify: async (file) => {
       await expect(page.getByRole('alert')).toHaveText('⚠ Widget timed out')
-      expect(JSON.parse(file).events).toContainEqual(
+      const { events } = JSON.parse(file)
+      expect(events).toContainEqual(
         expect.objectContaining({
           kind: 'widget-failure',
           reason: 'timeout',
           panelId: example.id,
         }),
+      )
+      await expect(page.getByRole('button', { name: /Diagnostics/ })).toHaveText(
+        `Diagnostics (${events.length})`,
+      )
+      await expect(page.getByText(/retained browser-local events/)).toContainText(
+        `${events.length} retained browser-local events`,
       )
     },
   }))

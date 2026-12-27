@@ -3,7 +3,6 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -32,16 +31,24 @@ export function UpdateActivity({
     dialogRef.current?.close()
     setOpen(false)
   }, [])
-  useSyncExternalStore(log.subscribe, log.snapshot, log.snapshot)
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!open) return () => {}
+      return log.subscribe(() => {
+        // A new request can fall just after the last tick of the visible window.
+        setNow(new Date())
+        notify()
+      })
+    },
+    [log, open],
+  )
+  const evidence = useSyncExternalStore(subscribe, log.snapshot, log.snapshot)
   useEffect(() => {
     if (!open) return
     const interval = window.setInterval(() => setNow(new Date()), 1_000)
     return () => window.clearInterval(interval)
   }, [open])
-  const activity = useMemo(
-    () => projectUpdateActivity({ schedules, ...log.retainedEvidence(), now }),
-    [log, now, schedules],
-  )
+  const activity = open ? projectUpdateActivity({ schedules, ...evidence, now }) : undefined
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current
@@ -83,7 +90,7 @@ export function UpdateActivity({
       >
         Update activity
       </button>
-      {open && (
+      {activity && (
         <dialog
           ref={dialogRef}
           className={styles.dialog}

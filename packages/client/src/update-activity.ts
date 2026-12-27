@@ -21,7 +21,7 @@ export function projectUpdateActivity({
   now = new Date(),
 }: {
   schedules: PollingScheduleSnapshot[]
-  events: DiagnosticEvent[]
+  events: readonly DiagnosticEvent[]
   retention: DiagnosticRetention
   now?: Date
 }): UpdateActivitySnapshot & {

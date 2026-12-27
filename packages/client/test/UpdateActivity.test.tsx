@@ -41,6 +41,27 @@ afterEach(() => vi.useRealTimers())
 describe('Update activity', () => {
   describe('dialog disclosure', () => {
     test(
+      'shows a new request between ticks even when the schedule is unchanged',
+      mint({
+        setup: () => {
+          vi.useFakeTimers()
+          const diagnosticLog = log()
+          render(
+            <UpdateActivity board={{ panels: [] }} schedules={[schedule]} log={diagnosticLog} />,
+          )
+          fireEvent.click(screen.getByRole('button', { name: 'Update activity' }))
+          vi.advanceTimersByTime(500)
+          return { diagnosticLog, path: '/api/panel/team/build' }
+        },
+        exercise: ({ diagnosticLog, path }) =>
+          act(() => diagnosticLog.record({ kind: 'panel-fetch-start', panelId: 'build', path })),
+        verify: (_, { path }) => {
+          expect(screen.getByTitle(`Observed request: ${path}`)).not.toBeNull()
+        },
+      }),
+    )
+
+    test(
       'keeps the timeline hidden until requested',
       mint({
         setup: () => ({ diagnosticLog: log() }),

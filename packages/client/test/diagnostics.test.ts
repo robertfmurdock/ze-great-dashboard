@@ -121,7 +121,7 @@ describe('browser-local diagnostics', () => {
         exercise: ({ store }) => new BrowserDiagnosticStore(env, store, now),
         verify: (log, { stale }) => {
           const exported = log.export()
-          expect(log.count()).toBe(2_000)
+          expect(log.snapshot().events.length).toBe(2_000)
           expect(exported.events.some((event) => event.at === stale)).toBe(false)
           expect(exported.summary.retained.retention).toEqual({
             eventsPrunedByAge: 1,
@@ -154,7 +154,7 @@ describe('browser-local diagnostics', () => {
           },
           exercise: ({ store }) => new BrowserDiagnosticStore(env, store, now),
           verify: (log, { store }) => {
-            expect(log.count()).toBe(1)
+            expect(log.snapshot().events.length).toBe(1)
             expect(JSON.parse(store.value() ?? 'null')).toMatchObject({
               schemaVersion: diagnosticsSchemaVersion,
               events: [expect.objectContaining({ kind: 'session-start' })],
@@ -251,7 +251,7 @@ describe('browser-local diagnostics', () => {
             path: '/api/panel/ze-great-team/build',
             message: 'offline',
           })
-          return log.count()
+          return log.snapshot().events.length
         },
         verify: (count) => expect(count).toBe(2),
       }),
@@ -264,7 +264,8 @@ describe('browser-local diagnostics', () => {
       mint({
         setup: () => {
           const store = memory()
-          return { store, log: new BrowserDiagnosticStore(env, store, now) }
+          const log = new BrowserDiagnosticStore(env, store, now)
+          return { store, log, before: log.snapshot() }
         },
         exercise: ({ log, store }) => {
           log.recordGithubConsistencyIncident({
@@ -285,13 +286,15 @@ describe('browser-local diagnostics', () => {
           })
           const reloaded = new BrowserDiagnosticStore(env, store, now)
           return {
-            count: log.githubConsistencyIncidentCount(),
+            after: log.snapshot(),
             exported: log.export(),
-            reloadedCount: reloaded.githubConsistencyIncidentCount(),
+            reloadedCount: reloaded.snapshot().githubConsistencyIncidents.length,
           }
         },
-        verify: ({ count, exported, reloadedCount }) => {
-          expect(count).toBe(1)
+        verify: ({ after, exported, reloadedCount }, { before, log }) => {
+          expect(before.githubConsistencyIncidents).toHaveLength(0)
+          expect(after.githubConsistencyIncidents).toHaveLength(1)
+          expect(log.snapshot()).toBe(after)
           expect(exported.githubConsistencyIncidents).toHaveLength(1)
           expect(reloadedCount).toBe(1)
         },
@@ -336,7 +339,7 @@ describe('browser-local diagnostics', () => {
         },
         exercise: ({ log }) => {
           log.clear()
-          return log.githubConsistencyIncidentCount()
+          return log.snapshot().githubConsistencyIncidents.length
         },
         verify: (count) => expect(count).toBe(0),
       }),

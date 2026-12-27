@@ -5,13 +5,14 @@ import {
   readWidgetManifest,
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
-import { useCallback, useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
 import { WidgetAlert, WidgetFrame } from './RemotePanel.tsx'
-import { ObservedAt } from './TimeAge.tsx'
+import { AgeLabel } from './TimeAge.tsx'
+import { useElapsedTime } from './useElapsedTime.ts'
 
 type Binding = NonNullable<PanelProps['panel']['request_widget']>
 type Context = NonNullable<PanelProps['requestContext']>
@@ -143,11 +144,7 @@ function RequestSession({
   const { panel } = props
   const [last, setLast] = useState<number>()
   const [failed, setFailed] = useState(false)
-  const [now, setNow] = useState(Date.now)
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 10000)
-    return () => clearInterval(timer)
-  }, [])
+  const age = useElapsedTime(last ?? Number.NaN, 'exchange')
   const exchange = useCallback(
     async (body: string, signal: AbortSignal) => {
       const { env, auth } = context
@@ -180,7 +177,7 @@ function RequestSession({
     },
     [context, binding, panel.id],
   )
-  const stale = last !== undefined && now - last >= 120000
+  const stale = age >= 120_000
   return (
     <WidgetFrame
       {...props}
@@ -200,9 +197,7 @@ function RequestSession({
                   {loading ? '… Loading widget' : '… No response yet'}
                 </span>
               )}
-              {last !== undefined && (
-                <ObservedAt label="Response" value={new Date(last).toISOString()} />
-              )}
+              {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
             </div>
             <RequestDetails binding={binding} />
           </div>

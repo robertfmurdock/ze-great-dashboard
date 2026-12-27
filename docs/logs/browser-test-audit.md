@@ -1830,3 +1830,50 @@ hotspot justifies the added cost. Start with the recommended integration
 at that time and rerun the two failing behaviors before benchmarking.
 We removed the temporary directives, compiler wiring, dependencies and
 probes and rebuilt the original client. No deployed assets changed.
+
+## Keeping time and evidence current when React reuses work
+
+December 27, 2026 · [DASH-147](../work/archived/DASH-147-react-inputs.md).
+Re-enabled the [same Babel integration](#which-code-compiled) without
+opt-outs. The packaged Diagnostics button showed 1 for 32 retained
+events. In the [stalled widget scenario](../../e2e/remote-panel.spec.ts#L429),
+opening details before the timeout left the button at 1 for 10 exported
+events. Bloom stayed at 2m 6s after the wall clock jumped a minute.
+The signal marker did not advance.
+
+A clock that only forces renders leaves React free to reuse a result
+that depends on the run's start. The [clock](../../packages/client/src/useElapsedTime.ts)
+now exposes a cached elapsed sample through [useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore).
+Changing the timestamp, cadence or estimate gives the first render a
+fresh sample, including after an idle period. Resetting time in an
+effect alone could let another layout effect see the previous run's
+progress. Subscribing starts the timer. Active fields use 20ms steps,
+readouts align to elapsed seconds and the overdue boundary, and age
+aligns to elapsed minutes. Idle fields have no periodic timer.
+
+The first full trial showed a separate problem with two clock owners.
+The [request widget test](../../e2e/widget-upgrades-pages.spec.ts#L477)
+moved wall time ahead by 110 seconds but advanced timers only ten.
+The warning check woke and the response age still read “just now”.
+One sample now drives both on ten-second boundaries from the reply.
+The original test passed unchanged. A temporary browser case verified
+a fresh reply cleared both the stale warning and age. No response
+timer runs before a reply.
+
+The [diagnostic store](../../packages/client/src/diagnostics.ts)
+replaces the retained data as one snapshot. Open views read it directly.
+A log-only request 500ms after opening the timeline used to be absent
+until another tick. The timeline samples its window on notification
+as well. Closed views skip the expensive projections.
+
+Vite output keyed elapsed calculations on the returned sample and
+diagnostics on the actual events and retention. The compiler reported
+success for useElapsedTime, useRunningTiming, useAge, TimeAge, AgeLabel,
+Diagnostics and UpdateActivity. Existing unsupported syntax still
+skipped the ObservedAt wrapper and RequestSession, outside those
+calculations. The two- and nine-panel probes matched 32 and 53 exported
+events. At the 2,000-event cap, open details moved from one request to
+two and showed the new failure while the count stayed fixed. Two
+minute ticks advanced age with one initial request. The compiled
+checks address correctness only. The [adoption decision](#decision-on-react-compiler)
+still needs separate workload and cost evidence.

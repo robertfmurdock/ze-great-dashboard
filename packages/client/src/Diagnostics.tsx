@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import styles from './Diagnostics.module.css'
 import type { BrowserDiagnosticStore } from './diagnostics.ts'
+import { summarizeDiagnostics } from './diagnostics-summary.ts'
 import type { UpdateActivitySnapshot } from './update-activity.ts'
 
 export function Diagnostics({
@@ -11,10 +12,13 @@ export function Diagnostics({
   updateActivity?: () => UpdateActivitySnapshot
 }) {
   const [open, setOpen] = useState(false)
-  useSyncExternalStore(log.subscribe, log.snapshot, log.snapshot)
-  const count = log.count()
-  const githubConsistencyIncidents = log.githubConsistencyIncidentCount()
-  const summary = log.summary()
+  const { events, retention, githubConsistencyIncidents } = useSyncExternalStore(
+    log.subscribe,
+    log.snapshot,
+    log.snapshot,
+  )
+  const incidentCount = githubConsistencyIncidents.length
+  const summary = open ? summarizeDiagnostics(events, retention, incidentCount) : undefined
   const download = () => {
     const blob = new Blob(
       [
@@ -46,10 +50,9 @@ export function Diagnostics({
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        Diagnostics ({count})
-        {githubConsistencyIncidents > 0 && ` · GitHub consistency ${githubConsistencyIncidents}`}
+        Diagnostics ({events.length}){incidentCount > 0 && ` · GitHub consistency ${incidentCount}`}
       </button>
-      {open && (
+      {summary && (
         <div className={styles.area}>
           <p>
             Client {log.clientVersion()} · assets {log.assetPath()}
@@ -73,10 +76,10 @@ export function Diagnostics({
             Update failures: {summary.failures.clientUpdate}; board fetch failures:{' '}
             {summary.failures.boardFetch}.
           </p>
-          {log.githubConsistencyIncidentCount() > 0 && (
+          {incidentCount > 0 && (
             <p className={styles.warning} role="alert">
-              GitHub API consistency incidents: {log.githubConsistencyIncidentCount()}. A response
-              older than the last accepted run was rejected; download diagnostics to report it.
+              GitHub API consistency incidents: {incidentCount}. A response older than the last
+              accepted run was rejected; download diagnostics to report it.
             </p>
           )}
           {summary.panels.length > 0 && (
