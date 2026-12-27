@@ -9,6 +9,11 @@ test('the production client loads and renders with CDN modules', ({ page }) =>
     setup: async () => {
       const scenario = { board: 'public' }
       const browserErrors: string[] = []
+      const loadedScripts: string[] = []
+      page.on('response', (response) => {
+        if (response.ok() && response.request().resourceType() === 'script')
+          loadedScripts.push(response.url())
+      })
       page.on('pageerror', (error) => browserErrors.push(error.message))
       page.on('console', (message) => {
         if (message.type() === 'error') browserErrors.push(message.text())
@@ -17,18 +22,14 @@ test('the production client loads and renders with CDN modules', ({ page }) =>
         browserErrors.push(`${request.method()} ${request.url()}: ${request.failure()?.errorText}`)
       })
 
-      return { scenario, browserErrors }
+      return { scenario, browserErrors, loadedScripts }
     },
-    exercise: async ({ scenario }) => {
-      await page.goto('/')
-      return {
-        board: await page.getByRole('heading', { name: scenario.board }).textContent(),
-        footer: await page.locator('[data-board-footer]').textContent(),
-      }
-    },
-    verify: ({ board, footer }, { scenario, browserErrors }) => {
-      expect(board).toBe(scenario.board)
-      expect(footer).toContain('Signals are read live')
+    exercise: () => page.goto('/'),
+    verify: async (_, { scenario, browserErrors, loadedScripts }) => {
+      await expect(page.getByRole('heading', { name: scenario.board })).toHaveText(scenario.board)
+      await expect(page.locator('[data-board-footer]')).toContainText('Signals are read live')
       expect(browserErrors).toEqual([])
+      const { imports } = JSON.parse(await page.locator('script[type="importmap"]').innerText())
+      expect(loadedScripts).toContain(`${imports['react/']}compiler-runtime`)
     },
   }))

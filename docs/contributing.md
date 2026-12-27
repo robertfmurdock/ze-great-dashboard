@@ -97,6 +97,21 @@ Use a local board file when needed:
 BOARD_CONFIG_URL="$PWD/boards/ze-great-team.yaml" npm run dev
 ```
 
+### React Compiler
+
+The [Vite configuration](../packages/client/vite.config.ts) uses the same React Compiler
+preset in development and production. It automatically memoizes eligible work in components
+and hooks. Make changing inputs explicit, including [elapsed time](../packages/client/src/useElapsedTime.ts)
+and [diagnostic snapshots](../packages/client/src/diagnostics.ts). Keep existing memoization.
+The [polling comparison](logs/browser-test-audit.md#what-would-change-for-a-board-using-memo-today)
+still favored keeping the PanelRenderer wrapper.
+
+Three development dependencies add about a second to the client build here.
+`@rolldown/plugin-babel` connects Vite to `@babel/core`, which runs
+`babel-plugin-react-compiler`. The browser loads the runtime from the existing React pin.
+Operators have nothing to configure. To roll back, revert the integration together with its
+development dependencies and runtime assertion, then rebuild and run the full gate.
+
 ## Quality gate
 
 See [Test architecture](test-architecture.md) for suite boundaries and release evidence.

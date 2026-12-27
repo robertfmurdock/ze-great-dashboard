@@ -40,7 +40,7 @@ separately from any change to the shipped build.
 
 ## Plan
 
-Closed with a recommendation to adopt on [DASH-149](../active/DASH-149-react-compiler.md).
+Closed with a recommendation to adopt on [DASH-149](DASH-149-react-compiler.md).
 
 ## Execution log
 

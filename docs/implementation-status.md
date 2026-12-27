@@ -178,6 +178,10 @@ Other 1.0 evidence gaps follow in priority order:
 
 ## Development workflow log
 
+Recorded 2026-12-27: the [client build](contributing.md#react-compiler) enables React
+Compiler and keeps existing manual memoization. The [adoption check](logs/browser-test-audit.md#enabling-react-compiler)
+confirmed the added download and build costs. The nine-panel trial established no clear speedup.
+
 Recorded 2026-08-21: browser diagnostics now form a client-only feature boundary: a versioned,
 typed event union is recorded through a narrow sink into browser-local retained evidence, and the
 footer consumes the store through React's external-store API. Polling lives in `usePanelSignals`,

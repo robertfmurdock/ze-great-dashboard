@@ -1957,10 +1957,34 @@ penalty. JUnit identities matched for 1,352 Vitest, 230 main browser and
 ### Recommendation after the retest
 
 Adopt the [recommended Vite integration](https://react.dev/learn/react-compiler/installation#vite)
-in a [separate change](../work/active/DASH-149-react-compiler.md).
+in a [separate change](../work/archived/DASH-149-react-compiler.md).
 Keep PanelRenderer memoized. The earlier exceptions are gone and the
 incremental costs are essentially those in the first trial. The compiler
 showed it can recover substantial work when manual memoization is absent.
 That makes it useful for new code, even though it buys little on the
 optimized nine-panel board. Our [React tooling preference](../agents/delivery.md#dependencies)
 tips this close decision. The experiment leaves the shipped build alone.
+
+### Enabling React Compiler
+
+December 27, 2026 · [DASH-149](../work/archived/DASH-149-react-compiler.md).
+Adopted the [tested preset](#which-code-compiled) for new component and
+hook work. Kept manual memoization throughout. Vite built the client
+in 1.11s against 167ms before. Vite's gzip estimate for application
+JavaScript rose from 47.73 to 58.27 kB, matching the retest. That excludes the React 19.3.1
+runtime entry and its implementation. Both returned HTTP 200 in cold
+Chromium. Only the entry belongs in the [startup check](../../e2e/client-startup.spec.ts#L7).
+The CDN owns how it serves that module.
+
+The production entry imported the compiler cache helper from
+`react/compiler-runtime` and contained 70 static call sites for it.
+Source maps located calls in useElapsedTime, running-timing, TimeAge,
+Diagnostics and UpdateActivity. A successful page load alone would
+miss a dropped transform. The previous build rendered the board
+without errors and failed the added runtime assertion.
+
+With `npm run dev`, Vite served a transformed Diagnostics module that
+allocated a compiler cache. A temporary Docker Chromium probe forwarded
+localhost HTTP through the test host and supplied a demo board response.
+It rendered the example heading and footer and loaded Vite's local
+compiler runtime (HTTP 200). This checked startup only, without HMR edits.

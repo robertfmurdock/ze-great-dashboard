@@ -1,4 +1,5 @@
-import react from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { boardContracts } from '../shared/src/board-config.ts'
 import { cdnExternalization } from './vite-cdn.ts'
@@ -24,6 +25,7 @@ export default defineConfig({
   plugins: [
     cdnExternalization(),
     react(),
+    babel({ presets: [reactCompilerPreset()] }),
     {
       name: 'emit-board-config-schema',
       generateBundle() {
