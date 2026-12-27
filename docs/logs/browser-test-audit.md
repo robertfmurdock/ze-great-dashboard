@@ -1569,3 +1569,16 @@ added and missing titles. A two-worker limit failed the conditions check
 even though the single test still used one worker. A filter selecting
 nothing failed Playwright and left an incomplete sample, preventing
 comparison. Ordinary main runs retain their existing reporter selection.
+
+## What does one refresh cost?
+
+December 26, 2026. Start with [one poll on a mixed board](../work/active/DASH-143-poll-cost.md)
+to see how much work reaches unchanged neighbors. Then follow
+[an unchanged credit list](../work/active/DASH-144-credit-refresh.md)
+through its own refresh. The widget preserves its DOM, but the host controls
+when those names are visible. Both are open questions.
+
+Use temporary activity measurements where they can explain what the browser
+did. [The setup review](#which-setup-earned-its-cost) found concrete
+isolation costs to sharing live fixtures. Keep fresh boards and independent
+service identities for these comparisons.
