@@ -26,8 +26,10 @@ A board edit cannot transfer it. Human review required for allowlist changes.
 Board selection → shared schema and editor → server reading binding →
 [poll verification](../../../packages/client/src/useWidgetReadings.ts) →
 fresh projection from current evidence → measured area → pinned module.
-Keep one host position after build evidence. Share the fit logic with
-[DASH-159](DASH-159-build-widget-requests.md) if already present.
+Use [DASH-160](DASH-160-build-panel-blocks.md) to evaluate an added block
+and an alternative presentation of an existing group. Preserve native
+access to the evidence. Apply the same composition rules as
+[DASH-159](DASH-159-build-widget-requests.md).
 
 ## Evidence
 

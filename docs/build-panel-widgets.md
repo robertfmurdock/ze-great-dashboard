@@ -7,6 +7,11 @@ still applies. The following sketches are proposals and will not validate today.
 The proposed implementation cards are [selected build readings](work/active/DASH-158-build-widget-readings.md)
 and [independent requests](work/active/DASH-159-build-widget-requests.md).
 
+[DASH-160](work/active/DASH-160-build-panel-blocks.md) revisits placement
+using the same composition rules as native build details. Treat the
+trailing area below as a baseline to compare with side-by-side blocks
+and alternative presentations of existing groups.
+
 ## One area, two ways to supply it
 
 Let the board author give **one area after the build evidence** to an

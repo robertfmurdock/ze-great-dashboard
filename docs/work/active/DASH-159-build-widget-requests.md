@@ -26,8 +26,10 @@ Nested request binding → shared validation → [authorizer](../../../packages/
 and independent native read → host reserves status and frame →
 [request session](../../../packages/client/src/WidgetRequestPanel.tsx#L138)
 → controlled service → transport evidence outside the widget, incident
-interpretation inside. Reuse [DASH-158](DASH-158-build-widget-readings.md)'s
-area if available. No panel reading grant is needed for this widget.
+interpretation inside. Use [DASH-160](DASH-160-build-panel-blocks.md)
+to fit the independent block under the same rules as
+[DASH-158](DASH-158-build-widget-readings.md). No panel reading grant is
+needed for this widget.
 
 ## Evidence
 
