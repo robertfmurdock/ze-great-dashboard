@@ -7,14 +7,15 @@ still applies. The following sketches are proposals and will not validate today.
 The proposed implementation cards are [selected build readings](work/active/DASH-158-build-widget-readings.md)
 and [independent requests](work/active/DASH-159-build-widget-requests.md).
 
-[DASH-160](work/active/DASH-160-build-panel-blocks.md) revisits placement
-using the same composition rules as native build details. Treat the
-trailing area below as a baseline to compare with side-by-side blocks
-and alternative presentations of existing groups.
+[DASH-160](work/archived/DASH-160-build-panel-blocks.md#result) recommends
+ordinary build blocks. Keep one external block in the first experiment.
+Allow it to share a line only where both groups retain their evidence.
+The [measurements](logs/shape-adaptive-panels-log.md#2026-12-28--build-panel-blocks)
+explain why a fitting outer row alone is insufficient.
 
 ## One area, two ways to supply it
 
-Let the board author give **one area after the build evidence** to an
+Let the board author give **one block in the build panel** to an
 external presenter. Start with a single area so viewers can associate one
 external label, one disclosure and one failure with the right frame.
 The panel still works when the publisher goes away. The widget owns the
@@ -73,7 +74,7 @@ Removing the entry restores the ordinary panel. Revoke grants separately.
 
 ## What fits
 
-Use the same host position with different space requirements.
+Use the same layout rules with different space requirements.
 [Browser measurements](logs/remote-panels.md#2026-12-28--can-the-same-build-row-carry-both-kinds-of-widget)
 show why. The laptop displayed the whole crew, yet the warning and
 Details button left just 14 px for an incident reading in the same row.

@@ -80,3 +80,67 @@ Lowering the width cutoff alone exposed the chart on the short phone.
 [Responsive panels](../../packages/client/src/PanelFrame.module.css#L296)
 use inline-size containment, so a maximum-height rule never matched.
 Require a known height above 10rem to give narrow panels the extra line.
+
+## 2026-12-28 — Build panel blocks
+
+[DASH-160](../work/archived/DASH-160-build-panel-blocks.md) used temporary
+Testmints Playwright scenarios on the packaged dashboard with validated
+board definitions, routed readings and reversible browser styles.
+No new production code or public input.
+
+### When related facts wrap
+
+Use nine 4×4 builds in a 12×12 grid with reduced motion. Start with
+a running telemetry bloom, branch main, 65s elapsed, 200s estimate and
+activity “Compile the dashboard and check dependencies”. Compare plain,
+credits, credits plus Gradle, progress, two reports, tests alone, tests
+with progress, signal field and a failed build. The last has no credits,
+65s duration, 1,248 tests and one completed Gradle failure with provider
+Provider, title Gradle, summary “1248 tests · checking Kotlin” and event
+times. Select Gradle without progress.
+
+At 1280 × 720 the failed tile measured 405 × 173. Its check summary
+intersected the viewport by only 49.3%. The panel content overflowed by
+9 px. Letting both nonempty fact groups use their existing flex wrapping
+without waiting for progress selection brought the summary fully into
+view. But wrapping the signal field's parent shrank the field from 44 to
+16 px and the timing crossed the activity. Exempting that group restored
+the original height and separation. The source link kept focus when a
+configured check arrived on the failure poll and the long activity ended.
+
+At 1280 × 1440 and 1920 × 1440 those groups already fit. At 1920 × 720
+the 619 × 165 failed tile still overflowed by 25 px, down from 70.
+[DASH-161](../work/active/DASH-161-build-facts-fit.md) owns the correction.
+A single wrapping rule cannot promise readable content in every rectangle.
+
+### When the word disappears
+
+Use the same failed reading labeled Checkout. With default density, an
+eight-row panel measured 378 × 360.25 at 1198 × 715 with four columns,
+and 378 × 360.16 at 1592 × 732 with three. The second lost the visible
+word Failed. Its larger inset crossed the inner 22rem threshold. Resetting
+only the hidden text style showed the word beside the glyph with room
+for the other evidence. At 125% root text both outer sizes changed and
+both used the compact glyph. The check remained in view. This comparison
+motivated [DASH-162](../work/active/DASH-162-build-status-fit.md).
+
+### When an external block fits
+
+On a 6×8 running panel with tests and a missing Analysis check, put
+the existing crew in the second of two equal columns beside checks.
+Alex and Sam both fit the 233 px frame at 1280 × 720 and the 371 px
+frame at 1920 × 1080. The short warning remained legible. This says
+little about lengthy reports. Keep the stacked case as the default.
+At 1280 × 480 a 4×4 completed panel withdrew the frame. Enter still
+opened Sam's credit. Hiding the built-in button to simulate replacement
+removed that keyboard path. A throwing module also left the button usable.
+
+Repeat [the incident probe](remote-panels.md#where-the-answer-disappeared)
+with a pinned module in the measured crew row, a controlled reply and
+simulated later failure. At 1280 × 720 a 4×4 frame again had 14 px of
+width. Stacking the controls let the text fit inside the frame but only
+69.6% of the frame was visible. A single “Incidents unavailable · needs
+more space” button fit alongside intact build evidence. The stack fit
+on a running 6×8 panel and a 4×4 panel at 3840 × 2160. The probe tested
+placement after mount. It did not implement startup prevention, focus
+restoration, request authority or stale handling.

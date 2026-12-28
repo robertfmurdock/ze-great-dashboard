@@ -44,14 +44,14 @@ a board author actually needs.
 
 ## Evidence
 
-- Replay [DASH-42’s sequence](../archived/DASH-42-build-panel-layout.md#evidence)
+- Replay [DASH-42’s sequence](DASH-42-build-panel-layout.md#evidence)
   on the current build and a reversible prototype. Start with no widgets.
   Add tests and checks separately, then together. Hold the board fixed as
   a long activity ends, checks arrive and a run fails. Compare neighboring
   panels for displaced anchors, gaps, clipping and lost keyboard focus.
 - Vary available width and height independently. Compare compact laptop
   and wide wall layouts, then equal panel sizes at the same density
-  [across screens](../archived/DASH-98-panel-layout-consistency.md#result).
+  [across screens](DASH-98-panel-layout-consistency.md#result).
   Include explicit text scaling and reduced motion. Check visible bounds
   and reading order. Show RoB paired captures of the hardest case.
 - Try the decorated crew beside and below native evidence. Compare adding
@@ -69,14 +69,50 @@ Design investigation `[none]`. Use temporary browser fixtures. Preserve
 current boards, grants and runtime behavior. Review layout examples and
 replacement boundaries with RoB before proposing a public contract.
 
-## Plan
+## Execution log
 
-1. Map existing decisions and capture the native baseline. Write down
-   the fewest rules that explain it and identify the first exception.
-2. Try the smallest change that resolves that exception. Compare built-in
-   panels first, then exercise both widget examples. Record counterexamples
-   and which choices need owner review.
-3. Publish the recommended rules and tradeoffs. Open implementation work
-   for demonstrated native changes. Update [DASH-158](DASH-158-build-widget-readings.md)
-   and [DASH-159](DASH-159-build-widget-requests.md) with the agreed examples.
-   Leave each widget’s data and lifecycle decisions on its own card.
+The [board comparisons](../../logs/shape-adaptive-panels-log.md#2026-12-28--build-panel-blocks)
+found two native gaps and a limit on side-by-side placement. Removed
+the disposable probes after review. No production or configuration changes.
+
+## Closeout review
+
+### Evidence walkthrough
+
+- A failed check became fully visible when related facts wrapped. The
+  same change applied indiscriminately pushed elapsed time into activity.
+  [DASH-161](../active/DASH-161-build-facts-fit.md) keeps those cases together.
+- Equal panels disagreed on showing the status word even though it fit.
+  [DASH-162](../active/DASH-162-build-status-fit.md) isolates this threshold.
+- The crew fit beside a short warning. Removing the plain action lost
+  keyboard access after resize. An incident warning could fit while its
+  frame was clipped. The probes established layout constraints, leaving
+  authorization and live session behavior to the widget cards.
+
+### Whole-change review
+
+The existing component order expresses the intended reading order. A new
+registry or board layout language would duplicate it. Decouple fact wrapping
+from which reports are selected. Reserve measurement for content that
+cannot participate in intrinsic sizing, especially external frames.
+
+## Result
+
+Recommend these rules for owner review.
+
+1. The host anchors identity, status, source and warnings. Branch, timing
+   and age belong together. Running activity and available tests form
+   the next group. Omit empty groups. Let short facts wrap within a group.
+   Keep the signal field in the main column and runway on its own line.
+2. Checks own their context, scrolling and disclosure. Give them a full
+   line by default. Keep missing and failed evidence visible. A block can
+   choose compact detail locally without reordering its neighbors.
+3. A widget can supply a presentation within a block. Retain host access
+   to native detail. Start stacked, share a line only if both groups fit,
+   and measure the usable frame after host controls and warnings.
+   [Decorative readings](../active/DASH-158-build-widget-readings.md)
+   can yield to plain detail. For [independent data](../active/DASH-159-build-widget-requests.md)
+   disclose insufficient space. Neither placement implies a grant.
+
+Revisit configurable ordering or replacement if a concrete example needs
+it and preserves access to the authoritative reading.

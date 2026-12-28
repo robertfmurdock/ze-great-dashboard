@@ -26,7 +26,7 @@ Nested request binding → shared validation → [authorizer](../../../packages/
 and independent native read → host reserves status and frame →
 [request session](../../../packages/client/src/WidgetRequestPanel.tsx#L138)
 → controlled service → transport evidence outside the widget, incident
-interpretation inside. Use [DASH-160](DASH-160-build-panel-blocks.md)
+interpretation inside. Use [DASH-160](../archived/DASH-160-build-panel-blocks.md#result)
 to fit the independent block under the same rules as
 [DASH-158](DASH-158-build-widget-readings.md). No panel reading grant is
 needed for this widget.
@@ -44,6 +44,8 @@ needed for this widget.
   approval while a build remains readable. Verify disclosures and
   bounded diagnostics. Preserve image restrictions and motion controls.
 - Reproduce the [14 px frame](../../logs/remote-panels.md#where-the-answer-disappeared).
+  At 4×4 the stacked laptop frame was only 70% visible. Show a host
+  hint instead.
   Compare the busy 6×6 and 6×8 laptop and wall cases. Inspect sibling
   overlap, keyboard Details, failure plus age, and a stable frame while
   warnings change. With insufficient room prove no launch, a reachable

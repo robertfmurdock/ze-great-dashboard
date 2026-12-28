@@ -1108,5 +1108,5 @@ presentation after DASH-157, RoB said
 
 > i kind of think 2 or 3... recently we did some work to help organize stuff in the build panel and i think we should aim for some kind of simple normal block model rules for how elements are included in there, snd the widget would plug into such a system
 
-Recorded as the design direction for [DASH-160](../work/active/DASH-160-build-panel-blocks.md).
+Recorded as the design direction for [DASH-160](../work/archived/DASH-160-build-panel-blocks.md).
 Specific layout and replacement rules await review before promotion.

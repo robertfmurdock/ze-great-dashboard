@@ -26,10 +26,10 @@ A board edit cannot transfer it. Human review required for allowlist changes.
 Board selection → shared schema and editor → server reading binding →
 [poll verification](../../../packages/client/src/useWidgetReadings.ts) →
 fresh projection from current evidence → measured area → pinned module.
-Use [DASH-160](DASH-160-build-panel-blocks.md) to evaluate an added block
-and an alternative presentation of an existing group. Preserve native
-access to the evidence. Apply the same composition rules as
-[DASH-159](DASH-159-build-widget-requests.md).
+Use [DASH-160](../archived/DASH-160-build-panel-blocks.md#result) for placement.
+Start below the facts. Compare a crew beside checks only where both fit.
+Keep the native credit control and check disclosure reachable through failure.
+Apply the same composition rules as [DASH-159](DASH-159-build-widget-requests.md).
 
 ## Evidence
 
