@@ -71,6 +71,74 @@ test('keeps completed status and timing aligned when one build adds a check', ({
     },
   }))
 
+async function stubFailedCheck(
+  page: Page,
+  position: { x: number; y: number; w: number; h: number },
+) {
+  const panel = {
+    id: 'checkout',
+    type: 'pipeline-status',
+    position,
+    github_checks: { names: ['Gradle'] },
+    test_results: { artifact: 'test-count', entry: 'counts.json' },
+  }
+  const observedAt = new Date().toISOString()
+  const reports = runningChecks(observedAt, 'a'.repeat(40), {
+    Gradle: '1248 tests · checking Kotlin',
+  })
+  const signal = {
+    type: 'pipeline-status',
+    name: 'Build',
+    branch: 'main',
+    status: 'failed',
+    rawStatus: 'failure',
+    durationMs: 65000,
+    testResults: {
+      state: 'ok',
+      observedAt,
+      signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
+    },
+    githubChecks: {
+      ...reports,
+      checks: reports.checks.map((check) => ({
+        ...check,
+        status: 'completed',
+        conclusion: 'failure',
+        completedAt: observedAt,
+      })),
+    },
+  }
+  await stubDashboard(page, { panels: [panel] })
+  await page.route('**/api/panel/ze-great-team/checkout', (route) =>
+    route.fulfill({
+      json: {
+        panelId: panel.id,
+        state: 'ok',
+        observedAt,
+        link: 'https://example.com/build',
+        signal,
+      },
+    }),
+  )
+}
+
+for (const width of [1280, 1920]) {
+  test(`keeps the failed check readable below the test count at ${width}×720`, ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width, height: 720 })
+        await stubFailedCheck(page, { x: 8, y: 8, w: 4, h: 4 })
+      },
+      exercise: () => page.goto('/'),
+      verify: async () => {
+        const failure = page.locator('summary').filter({ hasText: 'Gradle · failure' })
+        await expect(failure).toBeInViewport({ ratio: 1 })
+        await expect(page.getByText('Took 1m 5s')).toBeInViewport({ ratio: 1 })
+        await expect(page.getByText('1,248 tests', { exact: true })).toBeInViewport({ ratio: 1 })
+      },
+    }))
+}
+
 test.describe('commit check progress', () => {
   test('keeps runway timing separate from age after the first check registers', ({ page }) =>
     mint({

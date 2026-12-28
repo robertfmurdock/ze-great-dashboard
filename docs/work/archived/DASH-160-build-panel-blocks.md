@@ -81,7 +81,7 @@ the disposable probes after review. No production or configuration changes.
 
 - A failed check became fully visible when related facts wrapped. The
   same change applied indiscriminately pushed elapsed time into activity.
-  [DASH-161](../active/DASH-161-build-facts-fit.md) keeps those cases together.
+  [DASH-161](DASH-161-build-facts-fit.md) keeps those cases together.
 - Equal panels disagreed on showing the status word even though it fit.
   [DASH-162](../active/DASH-162-build-status-fit.md) isolates this threshold.
 - The crew fit beside a short warning. Removing the plain action lost

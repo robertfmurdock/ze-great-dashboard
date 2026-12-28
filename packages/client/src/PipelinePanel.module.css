@@ -99,8 +99,8 @@
   flex-wrap: wrap;
   column-gap: 0.65em;
 }
-.facts[data-compact] {
-  display: flex;
+.withChecks {
+  --build-facts: flex;
 }
 /* The size-contained signal field needs the panel column's remaining height. */
 .facts:has(> [data-running-progress="signal-field"]) {
@@ -145,5 +145,27 @@
 
   .buildStatus :global(.screen-reader-only) {
     all: unset;
+  }
+}
+
+/* On a short card, share the status line with timing to leave a full report row. */
+@container panel (min-width: 22rem) and (height < 6em) and (height < 10rem) {
+  :global([data-shallow="false"] > [data-panel-content]):has(> .withChecks):not(
+    :has([data-running-progress])
+  ) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    row-gap: 0;
+    column-gap: 0.65em;
+
+    & > :global([data-panel-anchor="identity"]),
+    & > .details > :not(:first-child) {
+      grid-column: 1 / -1;
+    }
+    & > .details > .facts:first-child {
+      grid-column: 2;
+      align-self: center;
+    }
   }
 }

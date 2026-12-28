@@ -209,8 +209,11 @@ function PipelineSignalPanel({
           motionId="status"
         />
       </div>
-      <PanelEvidence className={styles.details} anchor="evidence">
-        <div className={styles.facts} data-compact={compact || undefined}>
+      <PanelEvidence
+        className={checks ? `${styles.details} ${styles.withChecks}` : styles.details}
+        anchor="evidence"
+      >
+        <div className={styles.facts}>
           {signal.branch && (
             <PanelMetadata
               glyph="⎇"
@@ -243,7 +246,7 @@ function PipelineSignalPanel({
             motionId="age"
           />
         </div>
-        <div className={styles.facts} data-compact={compact || undefined}>
+        <div className={styles.facts}>
           {signal.status === 'running' && (
             <PanelMetadata
               glyph="⚙"

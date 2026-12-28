@@ -110,7 +110,7 @@ configured check arrived on the failure poll and the long activity ended.
 
 At 1280 × 1440 and 1920 × 1440 those groups already fit. At 1920 × 720
 the 619 × 165 failed tile still overflowed by 25 px, down from 70.
-[DASH-161](../work/active/DASH-161-build-facts-fit.md) owns the correction.
+[DASH-161](../work/archived/DASH-161-build-facts-fit.md) owns the correction.
 A single wrapping rule cannot promise readable content in every rectangle.
 
 ### When the word disappears
@@ -144,3 +144,25 @@ more space” button fit alongside intact build evidence. The stack fit
 on a running 6×8 panel and a 4×4 panel at 3840 × 2160. The probe tested
 placement after mount. It did not implement startup prevention, focus
 restoration, request authority or stale handling.
+
+## 2026-12-28 — Short builds with checks
+
+[DASH-161](../work/archived/DASH-161-build-facts-fit.md) reproduced the
+[earlier comparison](#2026-12-28--build-panel-blocks) on a single 4×4
+panel at (8, 8). With the larger type on a 1920 × 720 screen, even moving
+timing beside status left only 92.5% of the failed summary in view until
+the grid released the vertical gaps. Below six lines of panel type, use
+that layout for wide checked builds with room beside the glyph. Keep
+the existing shallow and inline animation layouts. Both the 405 × 173
+and 619 × 165 panels now fit the full summary with no overflow.
+
+On the nine-panel board the failed build kept its identity, status and
+source visible at both widths and at 1440 px height. At 1280 × 720 the
+signal field still had 44 px of height and its timing cleared activity.
+The source kept keyboard focus as activity ended and a check arrived.
+On the two-report panel, focusing the last disclosure scrolled 18 and
+30 px respectively. Enter retained focus and the full Scan label.
+Fractional scroll rounding left under half a pixel of bottom padding
+outside the check viewport. The short wide running panel combining a
+long activity, tests and progress still exceeded its height by 16 px.
+Use a taller allocation when all must be visible together.

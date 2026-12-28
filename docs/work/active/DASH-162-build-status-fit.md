@@ -11,7 +11,7 @@ review: design
 A viewer comparing equally sized panels with the same density sees the
 status word alongside its glyph when both fit. Apply [DASH-98](../archived/DASH-98-panel-layout-consistency.md#result)
 to the [build comparison](../../logs/shape-adaptive-panels-log.md#2026-12-28--build-panel-blocks).
-[DASH-161](DASH-161-build-facts-fit.md) covers short panels with clipped checks.
+[DASH-161](../archived/DASH-161-build-facts-fit.md) covers short panels with clipped checks.
 
 ## Trust boundary
 
