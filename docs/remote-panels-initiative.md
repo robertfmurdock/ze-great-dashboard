@@ -11,8 +11,11 @@ settled the [slot contract](remote-panel-design.md#pipeline-contributors-slot).
 The questions below record the original brief. [DASH-9](work/archived/DASH-9-widget-policy.md)
 owns the shared policy and disclosure work. DASH-7 owns contributor evidence and the slot.
 
-[DASH-157](work/active/DASH-157-build-panel-widgets.md) explores how a widget
-inside a build panel could display other build data or use its own API.
+[DASH-157](work/archived/DASH-157-build-panel-widgets.md) proposes [one area inside
+a build panel](build-panel-widgets.md). Pending owner review,
+[DASH-158](work/active/DASH-158-build-widget-readings.md) covers selected
+build readings and [DASH-159](work/active/DASH-159-build-widget-requests.md)
+covers independent API requests. Neither changes the current slot contract.
 
 ## Privileged widget access
 

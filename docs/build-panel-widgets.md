@@ -1,0 +1,193 @@
+# Proposal for widgets inside build panels
+
+[DASH-157](work/archived/DASH-157-build-panel-widgets.md) · For RoB’s review.
+The [current contributor contract](remote-panel-design.md#pipeline-contributors-slot)
+still applies. The following sketches are proposals and will not validate today.
+
+The proposed implementation cards are [selected build readings](work/active/DASH-158-build-widget-readings.md)
+and [independent requests](work/active/DASH-159-build-widget-requests.md).
+
+## One area, two ways to supply it
+
+Let the board author give **one area after the build evidence** to an
+external presenter. Start with a single area so viewers can associate one
+external label, one disclosure and one failure with the right frame.
+The panel still works when the publisher goes away. The widget owns the
+pixels inside the area, including typography, artwork and interaction.
+It cannot replace the status, timestamps, source, warnings or accessible
+built-in detail. A full panel remains a better choice for a chart or
+interactive workflow that must always have space.
+
+Imagine the checkout build on the wall. Under the elapsed time, the team
+could show a decorated crew, a visualization of selected check results,
+or the latest checkout incidents. Only the first two describe this build.
+“3 incidents” must never imply that the run caused them.
+
+### What the board author chooses
+
+Try these alternatives in the shared preview schema. The names are open
+for review. Each binding below stands for an existing pinned object.
+
+```yaml
+# Inside a pipeline-status panel with contributors enabled
+detail_widget:
+  reading: contributors
+  module: <pinned module and policy>
+```
+
+```yaml
+# Inside a pipeline-status panel with GitHub checks selected
+detail_widget:
+  reading: check-progress
+  module: <pinned module and policy>
+```
+
+```yaml
+# Inside a pipeline-status panel, independent of its source
+detail_widget:
+  label: Checkout incidents
+  request: <manifest, integrity, endpoint and resource>
+```
+
+Offer a choice of approved readings. A new named reading can expose
+other build data without assigning meaning to widget code or granting
+all future adapter fields. Avoid arbitrary paths into the client model.
+For example, a GitHub check contains a provider, URL and free text.
+A count does not need them. If a later visualization needs summaries,
+review that disclosure explicitly. The existing whole-panel renderer
+remains the choice for a full signal envelope.
+
+Use a strict choice of reading with module **or** request. Reject a
+mixture, standalone page, second slot, conflicting whole-panel renderer,
+unsupported source or missing prerequisite during validation. Selecting
+a widget must never turn on contributor collection, extra checks or
+another poll. Keep `contributors_widget` working as written, with the
+same bytes, approval and fallback. Reuse its implementation for the
+equivalent names-only choice. No automatic conversion to a wider grant.
+Removing the entry restores the ordinary panel. Revoke grants separately.
+
+## What fits
+
+Use the same host position with different space requirements.
+[Browser measurements](logs/remote-panels.md#2026-12-28--can-the-same-build-row-carry-both-kinds-of-widget)
+show why. The laptop displayed the whole crew, yet the warning and
+Details button left just 14 px for an incident reading in the same row.
+
+- **Build reading.** Start with the existing compact row, external label
+  and accessible frame title. Try a taller allocation for detailed art
+  on roomy boards. Let the publisher adapt to its viewport. Show the
+  native detail alone when space runs out. Never resize the panel based
+  on a publisher's claimed dimensions.
+- **Independent API.** Reserve a separate host line for external source,
+  waiting, response age, failure or staleness and keyboard Details.
+  Measure the remaining frame rectangle against the worst warning,
+  neighboring evidence and clipping ancestors before mounting. Try a
+  stacked layout first. Keep the frame stable across ordinary label
+  changes. If it cannot fit, show “Checkout incidents unavailable —
+  needs more space” through a visible host warning with accessible
+  detail. Do not start hidden work. On loss of fit, return focus to a
+  stable host control, close the session and abort pending work. Explain
+  that remount can repeat a request. Where even the warning cannot fit,
+  use the board warning surface and recommend a separate panel.
+
+A separate grid panel already solves independent sizing. It cannot keep
+the reading inside the build when the board rearranges. A second grid
+entry pointing at the build would also need rules for orphaned targets,
+order and duplicate instances. Try local configuration first. Keep the
+existing one-widget-per-panel accounting for diagnostics and grants.
+
+## What crosses the frame
+
+### A presentation of build evidence
+
+Follow the [reading grant](../packages/server/src/allowlist.ts#L244)
+through the [poll](../packages/client/src/useWidgetReadings.ts) to the
+[build view](../packages/client/src/PipelinePanel.tsx#L265). Bind the
+specific projection and version, source, selectors, code and policy.
+Keep legacy scope serialization intact. Check the server binding before
+any delivery, including subsequent polls. Strip new bindings for clients
+without the required protocol. Revoke before parsing an untrusted reply.
+A denied or obsolete widget must leave the native panel usable.
+
+Use the existing push author experience, with empty config and no request
+capability. Deliver a fresh, explicitly constructed value at mount and
+on updates. For the crew preserve ordered names, repeats and roles.
+Decoration can map those names to local artwork without new identifiers.
+For a second example try “2 of 3 selected checks finished”. Count completed
+checks including failures. Never label completion as success. Require an
+unambiguous, complete match for each selection against the current commit.
+Suppress counts on missing, duplicated, truncated, ambiguous or errored
+evidence, even while the native UI defers a missing-check warning.
+Keep the checks' own observation time visible outside the frame.
+[Check summaries](../packages/client/src/GithubChecks.tsx#L58) describe
+progress _inside_ a check. Transmitting that text is a different choice.
+
+Make the embedded update rule explicit in the session and bootstrap.
+Today `author` in a payload selects special behavior. Preserve the
+old protocol for old clients and ordinary whole views. Hide a superseded
+reading immediately, retain only the latest pending update, require a
+subscriber on change and reveal only on the latest acknowledgment.
+Withdraw on delayed, rejected or invalid input. Never let an old promise
+revive the frame. Equal output cannot establish permission or run identity.
+[DASH-144](work/active/DASH-144-credit-refresh.md) investigates avoiding
+unnecessary interruptions. Keep that decision separate.
+
+### A reading from the widget's own API
+
+Reuse the [request author contract](widget-author.md#request-data-on-demand).
+The module receives null data, its public resource, request and motion
+support. No implicit branch, run ID, names or callbacks carrying build
+data. The author builds the body, schedules refresh, interprets the full
+JSON and shows domain errors. The host shows transport evidence and the
+last response age even on a subsequent failure. The [existing session](../packages/client/src/WidgetRequestPanel.tsx#L138)
+marks exchanges stale after two minutes. A fresh response may still
+contain errors. Never recolor the build based on this exchange.
+
+Separate the request session from its whole-panel layout. Keep it alive
+across ordinary build polls and run changes. Today's [early returns](../packages/client/src/PipelinePanel.tsx#L32)
+would lose the slot on a build error. Keep a common host across loading,
+unavailable and valid states so an independent service can remain visible
+when the build source fails. Test that separately from a failed CI run.
+Close on replacement or lost eligibility. Suppress late results and clear
+old age and error state. No refresh just because the build was polled.
+
+Reuse the existing board and panel POST route. In
+[allowlist.ts](../packages/server/src/allowlist.ts#L293) resolve the
+explicit nested binding independently of native read operations. A
+pipeline type alone must never authorize an exchange. Keep the same
+viewer checks, exact manifest, endpoint, resource and explicit anonymous
+or dedicated bearer grant. One unambiguous approval, checked per call.
+The browser verifies code. Any authorized viewer can submit another body.
+Only the service or gateway enforces what the credential can do.
+
+Start with a request module for the fixture. Preserve native imports,
+direct publisher hosting, code and policy checks and separate image
+approvals. A publisher page is a distinct trust decision. Its deployers
+control navigation, dependencies, storage and networking. A digest checks
+one download. Require the dedicated origin, pinned release, sender window
+and origin checks before considering page parity. A display-only page
+gets no channel. Never infer one permission from the other.
+
+## What the operator reviews
+
+- Show the area, publisher, policy, exact data, request destination,
+  image permissions and denial in Security details where available.
+  Keep source and resource inspectable on public boards. A publisher
+  can share received data. An approved image URL can carry it too.
+  Use bounded diagnostics without names, bodies, tokens or response text.
+- A new package needs its own approval. Keep the manual board and grant
+  pair available for rollback. Existing delegated release decisions
+  do not expand to a new data scope. A board move within the same viewer
+  policy does not by itself change authority. Revisit for [separate audiences](remote-panels-initiative.md#independent-board-audiences).
+- Do not combine inputs in the first version. The incident example needs
+  no build context and the crew needs no service. A future “incidents
+  for this run” example would let the widget forward a run identifier
+  in the body. Require deliberate approval of that transfer, a policy for
+  late replies after a run change and disclosure of both clocks. Two
+  unrelated grants do not express that intent. Separate frame capabilities
+  cannot guarantee secrecy against a trusted publisher or board viewer.
+- Reuse the existing preview switch, schemas and release gates. Give
+  publishers a small fixture with compact, roomy, unavailable and paused
+  states. Check the actual frame, live reduced motion, keyboard focus and
+  source link. A ready signal proves neither visible text nor truth.
+  Make the built-in view useful without the extension.

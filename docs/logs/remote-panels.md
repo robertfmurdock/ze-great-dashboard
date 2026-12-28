@@ -1465,7 +1465,7 @@ Choose pinned modules when Dashboard must enforce executable integrity.
 
 ## 2026-12-28 — Can the same build row carry both kinds of widget?
 
-[DASH-157](../work/active/DASH-157-build-panel-widgets.md) asked whether
+[DASH-157](../work/archived/DASH-157-build-panel-widgets.md) asked whether
 the crew could be one example of an embedded widget. Two experiments
 changed the answer. These are design probes, not shipped capabilities.
 
