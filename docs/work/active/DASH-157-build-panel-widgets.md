@@ -81,3 +81,10 @@ and grant checks preserved in both modes.
 3. Use the examples to recommend what the host reserves, what the widget
    may replace and what happens when space runs out. Record any cases
    that need a different contract and why.
+
+## Execution log
+
+The [browser experiments](../../logs/remote-panels.md#2026-12-28--can-the-same-build-row-carry-both-kinds-of-widget)
+found that a ready frame can still show old check counts and that a request
+warning can squeeze the incident reading down to a single digit. Compare
+separate host status space with an optional decoration before choosing a contract.

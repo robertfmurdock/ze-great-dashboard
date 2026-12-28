@@ -1462,3 +1462,71 @@ We removed the trial and reran both module reload directions and both
 All four passed. Keep manual approval by default. Consider delegation
 only where every deployer on the origin may receive the full reply.
 Choose pinned modules when Dashboard must enforce executable integrity.
+
+## 2026-12-28 — Can the same build row carry both kinds of widget?
+
+[DASH-157](../work/active/DASH-157-build-panel-widgets.md) asked whether
+the crew could be one example of an embedded widget. Two experiments
+changed the answer. These are design probes, not shipped capabilities.
+
+### What a ready frame proved
+
+A temporary Playwright spec used the [contributor board](../../e2e/contributors.spec.ts#L23)
+with its genuine pinned crew. After measuring the rendered row, hide the
+crew frame and insert a second sandboxed frame in its place. Bundle
+[startWidget](../../packages/client/src/widget-session.ts#L63) as in the
+[request tests](../../e2e/widget-requests.spec.ts#L32). Serve fixture bytes
+and policy with matching pins through browser routes. Use the packaged
+bootstrap, mirror its ready visibility and record state transitions.
+This substitutes the proposed wiring, including approval and fit decisions.
+The crew had already received names. The second module was a different
+recipient. No claim about total publisher traffic follows.
+
+Push only two synthetic counts, first 2 of 3, then 0 of 5 to stand for
+a new run. A module drawing on mount and subscribing with onData showed
+0/5. Remove the subscription alone. After the second ready message the
+assertion excluding “2/3 checks” failed. Restore it and the assertion passed.
+Even with a listener the sequence was loading, ready, ready. Neither the
+[host](../../packages/client/src/widget-session.ts#L112) nor the
+[bootstrap](../../packages/server/src/widget-bootstrap.ts#L175) recognized
+a slot without an author field. The whole signal widget can rely on
+independent host status. A run-specific decoration can contradict it.
+Make update rules explicit for embedded readings. This was a payload
+experiment outside the supported types, not a defect in a shipped checks slot.
+
+### Where the answer disappeared
+
+For the other path, mount with null data and let the module request
+`{}` through a controlled exchange. A 503 alongside Passed produced
+“Request failed” and “Unknown”. A successful reply alongside Failed
+produced “3 incidents”. The temporary host changed its own label after
+the exchange. A short warning alone lost the name of the failing source.
+The first unstyled probes also produced blank white captures despite
+matching DOM text. Give fixtures dark surfaces and contrasting text,
+wait for frame paint and inspect the actual captures.
+
+With the same short reading, simulate a later failure by putting
+“Incidents · ⚠ Request failed · Response 2m ago” and a Details button
+beside it. These were representative controls, not the production
+request header. Compare CSS pixels on the same 4×4 allocation.
+
+| Board       | External label and checks | Response age and incidents | Combined warning and Details |
+| ----------- | ------------------------: | -------------------------: | ---------------------------: |
+| 1280 × 720  |                  294 × 35 |                   266 × 35 |                      14 × 35 |
+| 3840 × 2160 |                 1146 × 56 |                  1102 × 56 |                     735 × 56 |
+
+On the laptop the text needed 70 px of height. Only “3” survived.
+The wall showed the full phrase. Measuring the outer row alone missed it.
+Keeping a 2em body and moving the controls to a separate 1.6em line
+restored the width. On a running 6×6 laptop panel with elapsed time,
+1,248 tests and a missing Analysis check, that stack still failed full
+viewport intersection (248 px content in 244 px). At 6×8 it passed on
+both boards and the missing check remained visible. These are examples,
+not grid thresholds. Reserve the host's worst state before starting work.
+An optional decoration can disappear. A separate source needs an explicit
+unavailable state or a whole panel when the space is unreliable.
+
+The probes did not exercise a new proxy route, a real run transition,
+keyboard operation of the mock Details button or a live resize of an
+embedded request. Use the existing grant, keyboard and lifecycle tests
+as baselines and prove those handoffs again if the design is adopted.
