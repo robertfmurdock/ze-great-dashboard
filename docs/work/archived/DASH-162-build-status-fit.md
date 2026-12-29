@@ -20,9 +20,10 @@ labels and compact treatments where the word genuinely cannot fit.
 
 ## Feature flow
 
-The viewport changes panel insets. The resulting inner width can cross
-the [22rem threshold](../../../packages/client/src/PipelinePanel.module.css)
-that reveals the [status text](../../../packages/client/src/PanelFrame.tsx#L97).
+The viewport changes panel insets. [PipelinePanel](../../../packages/client/src/PipelinePanel.module.css#L147)
+now reveals the [status word](../../../packages/client/src/PanelFrame.tsx#L97)
+above 15rem of inner width and at least 10rem of height, independently
+of the wide layout at 22rem.
 
 ## Evidence
 
@@ -39,9 +40,25 @@ that reveals the [status text](../../../packages/client/src/PanelFrame.tsx#L97).
 Expected `[patch]` for a visible correction. Keep density and board
 configuration semantics intact.
 
-## Plan
+## Closeout review
 
-1. Reproduce on the board before changing layout. Show a browser
-   assertion detecting the clipped word on the larger screen.
-2. Isolate the display rule from unrelated changes to fact grouping.
-   Compare both screens and review the compact fallback.
+### Test walkthrough
+
+[Two Testmints cases](../../../e2e/github-checks.spec.ts#L125) open the
+same failed reading at different grid spans and confirm the actual
+rectangles agree within half a pixel of 378 × 360. Before the change the
+1592 px example found Failed but its viewport ratio was zero. Both now
+require the full glyph and word side by side, plus the complete check
+summary. The earlier short-panel example verified the summary alone.
+
+### Whole-change review
+
+[The comparison](../../logs/shape-adaptive-panels-log.md#2026-12-28--room-for-the-build-status-word)
+includes a longer label, larger text and both sides of the small-panel
+type step. Only the pipeline status word changes. Retain the narrow
+fallback and the full text for assistive technology.
+
+## Result
+
+Both measured panels show Failed alongside its glyph. Revisit the compact
+boundary if another real allocation loses evidence that fits.

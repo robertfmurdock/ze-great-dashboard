@@ -10,7 +10,7 @@ review: design
 
 A viewer can read the failing check on a 4×4 laptop build with tests.
 [DASH-160](DASH-160-build-panel-blocks.md) exposed a clipped
-failure even with no widget. [DASH-162](../active/DASH-162-build-status-fit.md)
+failure even with no widget. [DASH-162](../archived/DASH-162-build-status-fit.md)
 separately covers the status word on tall panels.
 
 ## Trust boundary

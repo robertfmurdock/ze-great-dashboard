@@ -83,7 +83,7 @@ the disposable probes after review. No production or configuration changes.
   same change applied indiscriminately pushed elapsed time into activity.
   [DASH-161](DASH-161-build-facts-fit.md) keeps those cases together.
 - Equal panels disagreed on showing the status word even though it fit.
-  [DASH-162](../active/DASH-162-build-status-fit.md) isolates this threshold.
+  [DASH-162](../archived/DASH-162-build-status-fit.md) isolates this threshold.
 - The crew fit beside a short warning. Removing the plain action lost
   keyboard access after resize. An incident warning could fit while its
   frame was clipped. The probes established layout constraints, leaving

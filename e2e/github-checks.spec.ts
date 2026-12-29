@@ -122,6 +122,38 @@ async function stubFailedCheck(
   )
 }
 
+for (const { width, height, columns } of [
+  { width: 1198, height: 715, columns: 4 },
+  { width: 1592, height: 732, columns: 3 },
+]) {
+  test(`shows the failure word beside its glyph on a 378×360 build at ${width}px`, ({ page }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width, height })
+        await stubFailedCheck(page, { x: 0, y: 0, w: columns, h: 8 })
+      },
+      exercise: () => page.goto('/'),
+      verify: async () => {
+        const word = page.getByText('Failed', { exact: true })
+        const glyph = page.getByText('✕', { exact: true })
+        await expect(word).toBeInViewport({ ratio: 1 })
+        const panel = await page.locator('[data-panel]').boundingBox()
+        expect(panel?.width).toBeCloseTo(378, 0)
+        expect(panel?.height).toBeCloseTo(360, 0)
+        await expect(glyph).toBeInViewport({ ratio: 1 })
+        const icon = await glyph.boundingBox()
+        const label = await word.boundingBox()
+        if (!icon || !label) throw new Error('Missing status')
+        expect(label.x).toBeGreaterThanOrEqual(icon.x + icon.width)
+        expect(icon.y + icon.height / 2).toBeGreaterThan(label.y)
+        expect(icon.y + icon.height / 2).toBeLessThan(label.y + label.height)
+        await expect(
+          page.locator('summary').filter({ hasText: 'Gradle · failure' }),
+        ).toBeInViewport({ ratio: 1 })
+      },
+    }))
+}
+
 for (const width of [1280, 1920]) {
   test(`keeps the failed check readable below the test count at ${width}×720`, ({ page }) =>
     mint({

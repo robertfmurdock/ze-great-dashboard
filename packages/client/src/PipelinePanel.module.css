@@ -142,7 +142,10 @@
     display: block;
     align-self: stretch;
   }
+}
 
+/* A glyph and word fit before the whole panel can use the wide layout. */
+@container panel (width > 15rem) and (min-height: 10rem) {
   .buildStatus :global(.screen-reader-only) {
     all: unset;
   }

@@ -122,7 +122,7 @@ word Failed. Its larger inset crossed the inner 22rem threshold. Resetting
 only the hidden text style showed the word beside the glyph with room
 for the other evidence. At 125% root text both outer sizes changed and
 both used the compact glyph. The check remained in view. This comparison
-motivated [DASH-162](../work/active/DASH-162-build-status-fit.md).
+motivated [DASH-162](../work/archived/DASH-162-build-status-fit.md).
 
 ### When an external block fits
 
@@ -166,3 +166,22 @@ Fractional scroll rounding left under half a pixel of bottom padding
 outside the check viewport. The short wide running panel combining a
 long activity, tests and progress still exceeded its height by 16 px.
 Use a taller allocation when all must be visible together.
+
+## 2026-12-28 — Room for the build status word
+
+[DASH-162](../work/archived/DASH-162-build-status-fit.md) repeated the
+[equal-panel example](#when-the-word-disappears) after the check layout
+fix. The 1198 px screen gave Failed a 74 × 36 box. At 1592 px the same
+word occupied the 1 × 1 clipped box used for assistive text. Revealing
+only the word left tests, check report and source action in place.
+
+Keep the wide fact layout at 22rem. Show the word above the existing
+[15rem type step](../../packages/client/src/PanelFrame.module.css#L270)
+when the inner height reaches 10rem. On a 3500 px screen a one-column
+tile had just over 240 px inside. Even Cancelled fit on one line with
+the glyph, clear of the contributor button. Just below that step, at
+3480 px, the panel used larger type and kept the compact treatment.
+At 125% root size the 1198 and 1592 examples still showed Cancelled and
+the failed check. A narrow 2210 px one-column portrait tile retained
+its glyph, source and contributor action. These are size rules, not a
+guarantee for every font or every inset at the new boundary.
