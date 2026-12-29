@@ -10,6 +10,9 @@ review: design
 
 An operator can validate, package and run a `widget-request` panel with
 `ENABLE_PRERELEASE_FEATURES` unset. Access still requires an explicit grant.
+An author can get a useful result from the published guide. An operator
+can explain and withdraw that access. A viewer can tell whether the
+widget, its service or the system being reported needs attention.
 
 ## Trust boundary
 
@@ -70,6 +73,31 @@ changing the gate. Reuse [DASH-31](DASH-31-vite-widget-plugin.md) builds
 when available, or use the existing hand-authored packages. Neither Vite
 nor [deployment tooling](DASH-135-widget-release-integration.md) is a
 prerequisite for support.
+
+### First installation through removal
+
+Use the same packaged incident example for each proposed mode. Record
+the steps and any point where the reader had to consult Dashboard source,
+guess a permission or copy a value by hand. Fix gaps in the guide or
+workflow and repeat the affected step before recommending support.
+
+- **Author.** Starting with the published instructions and sample reply,
+  change a label, build or edit the package and display the result. List
+  the tools, inputs and code the author had to supply. Keep this path
+  usable without a deployment job or production credentials.
+- **Operator.** From the package, grant and disclosures, identify who
+  can see the reply, which publishers can receive it, where credentials
+  go and how to revoke access. Compare that account with observed requests.
+- **Viewer.** Show a failed widget load, an unavailable API and a successful
+  reply reporting an active incident. At wall and narrow sizes and with a
+  screen reader, distinguish the three without relying on color. The host
+  reports exchange health and age. The widget interprets the incident.
+- **Removal.** Withdraw the grant with the panel present and prove the
+  denial below. Then remove the panel and its dedicated configuration,
+  restart and reload. Verify the neighboring panel still works and the
+  removed integration makes no further requests from the reloaded board.
+
+### Packaged checks
 
 - Run the packaged incident example against controlled origins with the switch
   omitted, false and true. Verify the same grant, API result, shared runtime,

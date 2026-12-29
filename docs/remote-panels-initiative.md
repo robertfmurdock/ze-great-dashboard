@@ -30,6 +30,30 @@ installed Playwright workflow to embedded widgets.
 [scheduled subscriptions](widget-author.md#follow-one-dashboard-schedule)
 across independently approved instances of the same request module.
 
+## Closing the current widget work
+
+Use these outcomes to decide when to return to the broader roadmap.
+The cards can proceed independently.
+
+- [DASH-171](work/active/DASH-171-build-transfer-images.md) demonstrates
+  per-panel image approval and withdrawal alongside build transfers.
+  [DASH-144](work/active/DASH-144-credit-refresh.md) settles whether a
+  routine refresh interrupts someone reading the credits.
+- [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
+  working packaging path for pages and modules.
+  [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes
+  what an ordinary deploy still requires on an existing board.
+  Record the evidence even when existing tools suffice.
+- [DASH-24](work/active/DASH-24-graduate-request-widgets.md) records RoB's
+  support decisions and proves the approved combinations from first use
+  through removal. A deferral should name the missing evidence and what
+  would justify reopening the decision.
+
+Review the outcomes and any unresolved issue with RoB before expanding
+widget scope. Compare the next investment against the
+[remaining 1.0 evidence](implementation-status.md#current-gaps-and-next-evidence)
+for built-in signals, deployment and radiator usability.
+
 ## Build widget decisions
 
 Keep the same build detail area as capabilities change. For each proposed
