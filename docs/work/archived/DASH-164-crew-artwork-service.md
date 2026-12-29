@@ -102,3 +102,9 @@ in preview. The example uses controlled services. Human review required for
 the allowlist change. Graduation requires owner review. This grant covers
 one pinned release and one names projection. It grants no shared polling,
 external image access or automatic release updates.
+
+### Follow-up review · 2026-12-28
+
+RoB approved the `contributors-v1` transfer permission in `fc8659b` for
+preview. Administrators still approve each transfer for a specific board,
+panel, source, workflow, pinned module and destination.

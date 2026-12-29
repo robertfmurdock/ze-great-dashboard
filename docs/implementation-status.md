@@ -247,7 +247,7 @@ with controlled origins. Allowlist changes require human review.
 reuse the request module contract in preview. The build retains its own
 status and reading. A separate [contributor transfer](board-configuration.md#approve-contributor-names-for-a-service)
 lets one approved module send ordered names to its API in preview.
-Human review required for this allowlist change.
+RoB approved the `contributors-v1` allowlist change for preview on 2026-12-28.
 [Embedded grants](board-configuration.md#approve-an-embedded-widget)
 require a board and panel ID, including for existing contributor slots.
 Standalone grants are unchanged.
