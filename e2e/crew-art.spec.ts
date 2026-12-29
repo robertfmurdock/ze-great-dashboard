@@ -636,3 +636,26 @@ test('an artwork error is a reply, then a failed refresh leaves the response age
       expect(bodies).toHaveLength(2)
     },
   }))
+
+test('enlarged text leaves a readable warning when compact artwork no longer fits', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await artwork(page, { beside: true, compact: true })
+      await page.addInitScript(() => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = '125%'
+        })
+      })
+      return f
+    },
+    exercise: () => open(page),
+    verify: async (_, { tile, bodies }) => {
+      const warning = tile.getByText(/See Warnings/)
+      await expect(warning).toBeVisible()
+      expect(
+        await warning.evaluate((node) => node.scrollWidth - node.clientWidth),
+      ).toBeLessThanOrEqual(1)
+      await expect(tile.locator('iframe')).toHaveCount(0)
+      expect(bodies).toEqual([])
+    },
+  }))

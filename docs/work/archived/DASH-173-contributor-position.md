@@ -109,6 +109,11 @@ showed that testing different viewports with the same wide cell missed the reque
   With the guard restored, focus returns to the source and the status
   opens reported credits even when only the board warning fits.
 
+- The [enlarged text check](../../../e2e/crew-art.spec.ts#L640) measured
+  204 px of clipped warning text in the 2×4 panel. The short warning
+  fits without starting a lookup. The [CSS sizing review](../../logs/shape-adaptive-panels-log.md#2026-12-29--css-sizing-for-build-details)
+  records the compact to stacked round trip with a failed exchange.
+
 ### Whole-change review
 
 The compact path reuses the frame, grant and exchange state. Rendering

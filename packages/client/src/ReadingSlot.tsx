@@ -61,9 +61,8 @@ function SlotRow({ children, beside }: { children: React.ReactNode; beside: bool
     const measure = () => {
       // Try the fixed row without loading a frame or leaving an empty gap on fallback.
       row.hidden = false
-      const wideEnough = () => row.clientWidth >= 12 * parseFloat(getComputedStyle(row).fontSize)
       if (beside) {
-        const visible = fitBuildDetail(row, wideEnough) !== 'too-small'
+        const visible = fitBuildDetail(row) !== 'too-small'
         if (!visible) restoreBuildFocus(row)
         row.hidden = !visible
         setFits(visible)
@@ -74,7 +73,7 @@ function SlotRow({ children, beside }: { children: React.ReactNode; beside: bool
       const evidence = row.parentElement?.getBoundingClientRect()
       const first = evidence?.height ? evidence.top : box.top
       const visible =
-        wideEnough() &&
+        box.left >= bounds.left - 1 &&
         box.bottom <= bounds.bottom + 1 &&
         box.right <= bounds.right + 1 &&
         first >= status.getBoundingClientRect().bottom - 1 &&

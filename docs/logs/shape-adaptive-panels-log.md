@@ -266,3 +266,25 @@ with a failure summary and both exchanges available through Details.
 For future layout reports, reproduce both the board allocation and
 viewport before accepting a screenshot from a different grid. Confirm
 that the actual content is visible, including the host warning state.
+
+## 2026-12-29 — CSS sizing for build details
+
+The reading row and the request body now declare their own minimums.
+The panel tries a column, a row and, for eligible transfers, a compact
+grid with named areas. Explicit trials remain because a nested report
+can hide its first result even when the panel fits. A single resize
+observer per detail can schedule column trials on the next animation
+frame. This supersedes the separate window listener described above.
+
+With a failed lookup, the 6×10 panel stacked at 990 px and used columns
+at 1280 and 1920 px. At 125% text the 1280 px laptop still showed the
+failure and Details. Resizing the 2×4 fixture from 1280 to 3840 px and
+back kept the same iframe, one lookup and keyboard focus on Details.
+The compact footer earns its row by exposing failure independently of
+the artwork. Keep compact placement limited to transfers with the
+status action. The separate contributor button occupies the same edge
+as the artwork, and independent requests need their own source evidence.
+
+At 125% text in the laptop's 2×4 tile the frame yielded correctly but
+the warning overflowed by 204 px. A container query now keeps “⚠ See
+Warnings” visible in the narrow slot. The board still has the full reason.

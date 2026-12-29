@@ -84,8 +84,9 @@ Removing the entry restores the ordinary panel. Revoke grants separately.
 
 [Preview placement](board-configuration.md#place-a-build-detail-beside-status)
 lets the board try a second column. The panel reserves native status,
-wrapping facts and the start of the check report. Each block tests its
-own minimum. Use a full row if either side loses evidence. Keep one
+wrapping facts and the start of the check report. Each block declares its
+minimum in CSS. The panel checks the resulting overflow before
+startup. Use a full row if either side loses evidence. Keep one
 frame mounted across reflow. The status can independently take over the
 native contributor action. When both options are selected and a transfer
 cannot fit either full layout, try a compact frame in the status row.

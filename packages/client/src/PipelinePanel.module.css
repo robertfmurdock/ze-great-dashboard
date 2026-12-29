@@ -78,6 +78,7 @@
 }
 
 .slot:not([hidden]) {
+  min-inline-size: 12em;
   display: flex;
   align-items: center;
   gap: 0.35em;
@@ -201,13 +202,13 @@
 
 /* A block tries the second column at its own minimum size. Keep room for
    the longest status and the host controls, even with enlarged text. */
-:global([data-panel]):has(> [data-beside-status]) {
+:global([data-panel]):has(> [data-build-layout="beside"]) {
   display: grid;
   grid-template-columns: minmax(9.5em, 1fr) minmax(0, 1.65fr);
   grid-template-rows: minmax(0, 1fr);
   column-gap: 0.45em;
 }
-:global([data-panel-content]):has(+ [data-beside-status]) {
+:global([data-panel-content]):has(+ [data-build-layout="beside"]) {
   grid-area: 1 / 1;
   padding-inline-end: 0;
   & > :global([data-panel-anchor="identity"]),
@@ -216,39 +217,44 @@
     padding-inline-end: 0;
   }
 }
-:global([data-panel]) > :global([data-beside-status]) {
+:global([data-panel]) > :global([data-build-layout="beside"]) {
   grid-area: 1 / 2;
 }
-.contributors ~ :global([data-beside-status]) {
+.contributors ~ :global([data-build-layout="beside"]) {
   margin-inline-end: 3em;
 }
-.slot[data-beside-status] {
+.slot[data-build-layout="beside"] {
   margin-top: 1.5em;
   align-self: start;
 }
 
 /* Keep the title and facts full width. Only the status row shares space. */
-:global([data-panel]):has(> [data-compact-detail]) {
+:global([data-panel]):has(> [data-build-layout="compact"]) {
   display: grid;
+  grid-template-areas:
+    "identity identity"
+    "status artwork"
+    "facts facts"
+    "exchange exchange";
   grid-template-columns: max-content minmax(6rem, 1fr);
   grid-template-rows: auto 2.75rem auto 1.5rem;
   align-content: start;
   column-gap: 0.3rem;
 }
-:global([data-panel-content]):has(+ [data-compact-detail]) {
+:global([data-panel-content]):has(+ [data-build-layout="compact"]) {
   display: contents;
   & > :global([data-panel-anchor="identity"]) {
-    grid-area: 1 / 1 / 2 / -1;
+    grid-area: identity;
     padding-inline-end: 2em;
   }
   & > .buildStatus[data-panel-anchor] {
     display: flex;
     align-items: center;
-    grid-area: 2 / 1;
+    grid-area: status;
     padding: 0;
   }
   & > .buildStatus + .details {
-    grid-area: 3 / 1 / 4 / -1;
+    grid-area: facts;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

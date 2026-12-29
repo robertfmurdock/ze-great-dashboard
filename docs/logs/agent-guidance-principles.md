@@ -1179,3 +1179,11 @@ stale membership checks and independent one-shot results for
 > Approve this opt-in design for preview
 
 Promoted to [widget guidance](../agents/widgets.md) for preview.
+
+### Build detail layout · December 29, 2026
+
+Reviewing CSS sizing and placement for DASH-173, RoB said
+
+> yeah we should maximize use off css and dom norms, and if anything subset them down to simple things we can easily plan.  please do the pass you mention
+
+Promoted to [panel layout guidance](../agents/panels.md#layout).

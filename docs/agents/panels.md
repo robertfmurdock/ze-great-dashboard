@@ -14,6 +14,15 @@
   renderer, observation strategy and projection under one typed contract in
   `packages/client/src/panel-registry.tsx`. Derive supported types solely there.
 
+## Layout
+
+- Start with DOM reading and focus order. Use native CSS sizing, grid,
+  flex and container queries. Keep the supported arrangements few enough
+  to sketch and test. Each block declares its minimum in CSS and the
+  panel owns placement. Reserve script for decisions that need measured
+  evidence, such as whether the first failed check is visible before a
+  widget starts.
+
 ## Visual review
 
 - At equal panel size and density, preserve the same evidence across screen sizes
