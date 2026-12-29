@@ -40,6 +40,9 @@ The cards can proceed independently.
   [DASH-144](work/archived/DASH-144-credit-refresh.md) found a visible
   interruption on refresh. [DASH-172](work/archived/DASH-172-steady-credits.md)
   keeps unchanged credits visible while the host refreshes the build.
+- [DASH-173](work/active/DASH-173-contributor-position.md) tracks the
+  request to place a build widget beside the status while keeping the
+  contributor data available. Review the layout with RoB before expanding scope.
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes
