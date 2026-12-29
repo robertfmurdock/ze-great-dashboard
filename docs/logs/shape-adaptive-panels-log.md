@@ -288,3 +288,12 @@ as the artwork, and independent requests need their own source evidence.
 At 125% text in the laptop's 2×4 tile the frame yielded correctly but
 the warning overflowed by 204 px. A container query now keeps “⚠ See
 Warnings” visible in the narrow slot. The board still has the full reason.
+
+### Open layout questions
+
+[Build reflow](../work/active/DASH-174-build-detail-reflow.md) asks which
+placement trials CSS can replace while retaining the first failed check.
+[Grouped HTTP facts](../work/active/DASH-175-grouped-fact-reflow.md)
+tests the same sizing principle with four independent sources and no
+iframe. Either can proceed first. Share a rule only when both examples
+need the same decision.
