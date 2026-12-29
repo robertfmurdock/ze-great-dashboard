@@ -284,7 +284,8 @@ for changing check and contributor readings or a service inside a build.
 [DASH-168](work/archived/DASH-168-share-widget-reads.md) adds opt-in
 [shared polling](widget-author.md#follow-one-dashboard-schedule) for
 preview request modules on a single open board. Late arrivals wait for
-the next read. Human review required for the allowlist change.
+the next read. RoB approved the `share_reads` allowlist change for
+preview on 2026-12-28.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

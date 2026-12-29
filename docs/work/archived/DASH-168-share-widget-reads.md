@@ -108,3 +108,9 @@ Withdrawal blocks the next read. Reload to establish a new group.
 The service owner must verify repeatability. Controlled replies cannot establish that
 property for a deployment. Human review required for the allowlist change
 and owner review before graduation.
+
+### Follow-up review · 2026-12-28
+
+RoB approved the `share_reads` allowlist change in `5ebdc73` for preview.
+Administrators still opt in each participating grant. Graduation remains
+a separate decision.
