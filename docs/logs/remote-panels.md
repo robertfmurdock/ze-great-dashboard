@@ -1702,3 +1702,25 @@ cancellation protects the current display and cannot undo that disclosure.
 A separate keyboard check found that removing a focused Details control
 on withdrawal left focus outside the build. Keeping the native panel
 mounted gives the disappearing block a stable source link to focus.
+
+## 2026-12-29 — Build evidence and shared reads
+
+The first plan for #134 assumed a transfer could already subscribe.
+The [grant rule](../../packages/server/src/allowlist.ts) explicitly forbids
+sharing for transfers and the [host](../../packages/client/src/WidgetRequestPanel.tsx)
+withholds the subscription function. Removing those guards alone would leave
+the group pin insensitive to a changed transfer scope on another panel.
+The host also has one age and failure state for both kinds of exchange.
+A successful roster refresh could hide a failed individual lookup.
+These are design risks found by inspection. The combined mode is disabled.
+
+[DASH-169](../work/active/DASH-169-build-widget-head-sha.md) can demonstrate
+field selection with one ordinary call. [DASH-170](../work/active/DASH-170-transfer-subscriptions.md)
+can demonstrate safe sharing with existing names. The second delivery owns
+the joint example. Neither plan approves wider access.
+
+The same independence matters for #115 and #124. Judge the Vite plugin by
+the packaging work an author can remove. Judge deployment by what an
+ordinary deployer still has to do after administrator opt-in. A mismatch
+with the example job's file layout is evidence for the deployment review
+even when the package works with manual approval.

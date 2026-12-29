@@ -63,22 +63,15 @@ use the same final-byte validation.
   A label-only rebuild changes the entry and manifest pins while preserving
   unchanged dependency URLs and pins. Measure transfer savings separately.
 
-### From build to deployment
+### What can the author delete?
 
-For each output, feed two unedited builds to the local
-[protected job](../../../examples/widgets/production-release.mjs) under its
-matching approval. Use the [packaged walkthrough](../../../scripts/production-walkthrough.mjs)
-to show the same failed API reply with corrected wording after reload and
-the original wording after rollback. Change one verified file under its old
-pin and show the active board and grant stay unchanged. For pages, change
-the HTML here. The job cannot attest the scripts a page later loads.
-
-Check the fit early. The example expects numbered release directories and
-flat filenames. A Vite build may emit nested chunks, and the module fixture
-needs a fixed query. Show which outputs work with the example unchanged.
-If a valid build fails, bring RoB the actual paths, refusal and cost of
-changing the build layout or the job before changing either contract.
-Keep the general authoring cases even if the example supports a subset.
+Show the same fixture before and after installation. Remove the custom graph
+walk, export inventory and hashing script. Have the author add one import and
+rebuild using the existing application command. If that takes another edit,
+show RoB the exact configuration and why Vite's output was insufficient.
+Keep the generated package usable with manual approval. Hand unedited
+builds to [DASH-135](DASH-135-widget-release-integration.md) for optional
+deployment trials. Release directory conventions belong to that job.
 
 ## Delivery
 
@@ -90,14 +83,18 @@ package rejected with preview off and accepted with
 
 ## Plan
 
-1. Show RoB a two-entry config, emitted files and the Vite versions exercised.
+1. Start with a working app and a second HTML entry. Let Vite resolve imports
+   and emit chunks. Inspect its output before adding any resolution logic.
+   Show RoB the smallest change that supplies the widget entry, public URLs
+   and disclosures alongside the existing external configuration. Show the
+   emitted files, remaining author steps and Vite versions exercised.
    Agree on the public API and supported range before publishing it.
    Start with page output for trusted deployments following
    [DASH-32](../archived/DASH-32-widget-publisher-origin.md). Ship a copyable
    two-entry example, independent byte checks and a packaged Dashboard run.
-   Run the page through the protected job and give
-   [DASH-135](DASH-135-widget-release-integration.md) the observed manual steps.
-2. Add module output for restricted execution. Repeat the deployment check.
+   Demonstrate a sample reply on a laptop and a wall-sized panel.
+2. Add module output for restricted execution using the same author inputs
+   where possible. A page-only release leaves the module request in #115 open.
    Exercise its import graph
    with the [installed test harness](../archived/DASH-30-widget-test-harness.md).
    Show how to go from build to a sample reply using the

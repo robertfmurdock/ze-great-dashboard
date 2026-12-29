@@ -29,8 +29,28 @@ installed Playwright workflow to embedded widgets.
 [DASH-168](work/archived/DASH-168-share-widget-reads.md) adds
 [scheduled subscriptions](widget-author.md#follow-one-dashboard-schedule)
 across independently approved instances of the same request module.
-[DASH-169](work/active/DASH-169-build-widget-head-sha.md) tracks explicit
-approval to share the displayed run's commit with a widget (#134).
+
+## Build widget decisions
+
+Keep the same build detail area as capabilities change. For each proposed
+combination, show what the author selects, what the administrator approves
+and what the viewer can verify. These are the cases needed for
+[#134](https://github.com/robertfmurdock/ze-great-dashboard/issues/134).
+
+| Module receives              | Service access                                 | Current preview or proposed work                                                                                      |
+| ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Selected build evidence only | None                                           | Reading grant today. [DASH-169](work/active/DASH-169-build-widget-head-sha.md) considers the full head SHA.           |
+| No build evidence            | Independent requests and optional shared reads | Request grant today, with explicit sharing approval for each participant.                                             |
+| Contributor names            | One-shot requests                              | One transfer grant today. DASH-169 proposes SHA alone or alongside names.                                             |
+| Approved build evidence      | One-shot requests and shared reads             | Currently refused. [DASH-170](work/active/DASH-170-transfer-subscriptions.md) starts with existing contributor names. |
+
+The board owner chooses placement. The administrator approves each embedded
+host and decides separately whether to delegate future releases. Neither
+packaging nor promotion can add a field or a permission. The widget owns
+its queries and presentation. Dashboard owns accurate build evidence,
+delivery to approved recipients and visible exchange failures.
+Keep #134 open until the [combined example](work/active/DASH-170-transfer-subscriptions.md#combined-example)
+works. Either capability can ship first.
 
 ## Privileged widget access
 
