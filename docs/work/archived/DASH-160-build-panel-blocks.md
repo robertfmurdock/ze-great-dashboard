@@ -110,7 +110,7 @@ Recommend these rules for owner review.
 3. A widget can supply a presentation within a block. Retain host access
    to native detail. Start stacked, share a line only if both groups fit,
    and measure the usable frame after host controls and warnings.
-   [Decorative readings](../active/DASH-158-build-widget-readings.md)
+   [Decorative readings](DASH-158-build-widget-readings.md)
    can yield to plain detail. For [independent data](../active/DASH-159-build-widget-requests.md)
    disclose insufficient space. Neither placement implies a grant.
 

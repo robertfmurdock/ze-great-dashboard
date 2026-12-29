@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import {
   type BoardConfig,
   displayGrantSchema,
+  hasReadingWidget,
   type Panel,
   type PullRequestHealthPanel,
   publicWidgetBinding,
@@ -252,6 +253,7 @@ function panelReadingScope(panel: Panel, source: Source | undefined) {
     contributors: panel.contributors || undefined,
     widget: panel.widget,
     contributors_widget: panel.contributors_widget,
+    detail_widget: panel.detail_widget,
     url: panel.url,
     json_path: panel.json_path,
     link: panel.link,
@@ -265,10 +267,10 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
   const bindings = new Map<Panel, string>()
   for (const board of Object.values(config?.boards ?? {})) {
     for (const panel of board.panels) {
-      if (!panel.widget && !panel.contributors_widget) continue
+      if (!hasReadingWidget(panel)) continue
       const source = panel.source ? config?.sources[panel.source] : undefined
       const scopeJson = readingScopeJson(panelReadingScope(panel, source))
-      if (credentialed(source)) {
+      if (panel.detail_widget || credentialed(source)) {
         // Compare the same fields we pin, omitting absent optional properties.
         const scope = JSON.parse(scopeJson)
         if (!readingGrants.some((grant) => isDeepStrictEqual(grant, scope))) continue

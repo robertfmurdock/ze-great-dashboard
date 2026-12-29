@@ -1,4 +1,4 @@
-import type { Envelope, Panel } from '@ze-great-dashboard/shared/browser'
+import { type Envelope, hasReadingWidget, type Panel } from '@ze-great-dashboard/shared/browser'
 import { useCallback, useState } from 'react'
 
 function readingBinding(panel: Panel) {
@@ -17,7 +17,7 @@ export function useWidgetReadings(signals: Record<string, Envelope | undefined>)
   }
 
   const checkReading = useCallback((panel: Panel, headers: Headers) => {
-    if (!panel.widget && !panel.contributors_widget) return
+    if (!hasReadingWidget(panel)) return
     const binding = readingBinding(panel)
     if (!binding || headers.get('x-dashboard-reading') !== binding) {
       // Revoke before parsing. A failed response can leave the old signal on screen.
@@ -26,8 +26,7 @@ export function useWidgetReadings(signals: Record<string, Envelope | undefined>)
     }
 
     return ({ source, host }: { source: Envelope; host: Envelope }) => {
-      // Whole widgets receive only the source. Contributor slots run inside the
-      // built-in host, which projects names from its own presentation.
+      // Whole widgets receive only the source. Detail blocks project approved fields from the host.
       const displayed = panel.widget ? source : host
       setReadings((previous) => new Map(previous).set(panel, displayed))
       return displayed

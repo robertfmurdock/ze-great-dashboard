@@ -28,7 +28,7 @@ and independent native read → host reserves status and frame →
 → controlled service → transport evidence outside the widget, incident
 interpretation inside. Use [DASH-160](../archived/DASH-160-build-panel-blocks.md#result)
 to fit the independent block under the same rules as
-[DASH-158](DASH-158-build-widget-readings.md). No panel reading grant is
+[DASH-158](../archived/DASH-158-build-widget-readings.md). No panel reading grant is
 needed for this widget.
 
 ## Evidence

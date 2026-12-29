@@ -205,6 +205,13 @@ export const slotDisabled =
 // Loose panels would otherwise accept an unrecognized widget as an extra field.
 export const requestDisabled =
   'Remove the widget-request panel or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
+const detailDisabled =
+  'Remove detail_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
+const detailModule = widgetSchema.omit({ config: true, connect: true })
+const detailWidgetSchema = z.strictObject({
+  reading: z.enum(['contributors', 'check-progress']),
+  module: detailModule,
+})
 const widgetFields = {
   disabled: z.never({ error: widgetDisabled }),
   enabled: widgetSchema,
@@ -244,8 +251,12 @@ const createPanelSchema = (mode: DashboardMode) =>
         : z.never({ error: requestDisabled })
       ).optional(),
       widget: widgetFields[mode.widgets].optional(),
+      detail_widget: (mode.widgets === 'enabled'
+        ? detailWidgetSchema
+        : z.never({ error: detailDisabled })
+      ).optional(),
       contributors_widget: (mode.widgets === 'enabled'
-        ? widgetSchema.omit({ config: true, connect: true })
+        ? detailModule
         : z.never({ error: slotDisabled })
       ).optional(),
       /** Presentation-only wall label. `id` remains the stable proxy and allowlist address. */
@@ -299,6 +310,23 @@ const createPanelSchema = (mode: DashboardMode) =>
       github_checks: githubChecksSchema.optional(),
     })
     .superRefine((panel, ctx) => {
+      const detail = panel.detail_widget
+      if (
+        detail &&
+        (panel.type !== 'pipeline-status' ||
+          panel.widget ||
+          panel.contributors_widget ||
+          (detail.reading === 'contributors' ? !panel.contributors : !panel.github_checks))
+      ) {
+        const constraint =
+          'Use one detail_widget on a built-in pipeline with contributors enabled for names or github_checks configured for check-progress.'
+        ctx.addIssue({
+          code: 'custom',
+          path: ['detail_widget'],
+          message: constraint,
+          params: { constraint },
+        })
+      }
       if (
         (panel.type === 'publisher-page') !== Boolean(panel.page) ||
         (panel.page &&

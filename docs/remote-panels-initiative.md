@@ -14,9 +14,8 @@ owns the shared policy and disclosure work. DASH-7 owns contributor evidence and
 [DASH-157](work/archived/DASH-157-build-panel-widgets.md) proposes [one area inside
 a build panel](build-panel-widgets.md). [DASH-160](work/archived/DASH-160-build-panel-blocks.md)
 recommends common layout rules for native details and widgets.
-Pending owner review,
-[DASH-158](work/active/DASH-158-build-widget-readings.md) covers selected
-build readings and [DASH-159](work/active/DASH-159-build-widget-requests.md)
+[DASH-158](work/archived/DASH-158-build-widget-readings.md) adds selected
+build readings in preview and [DASH-159](work/active/DASH-159-build-widget-requests.md)
 covers independent API requests. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
 found a late reply race when combining the inputs. [DASH-164](work/active/DASH-164-crew-artwork-service.md)
 is conditional on review of the transfer. Neither individual path needs it.

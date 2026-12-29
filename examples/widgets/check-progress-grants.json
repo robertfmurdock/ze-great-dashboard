@@ -1,0 +1,26 @@
+[
+  {
+    "type": "pipeline-status",
+    "source": {
+      "type": "github-actions",
+      "repo": "actions/checkout",
+      "branch": "main",
+      "token_env": "GITHUB_TOKEN"
+    },
+    "pipeline": "88506573",
+    "github_checks": {
+      "names": ["Build", "Analysis", "Tests"]
+    },
+    "detail_widget": {
+      "reading": "check-progress",
+      "module": {
+        "url": "https://widgets.example.org/v1/check-progress.mjs",
+        "integrity": "sha256-6eE7m39IX+lQImEfXoIZ4NJWhx1YBow11XeRJkkyAq4=",
+        "security_policy": {
+          "url": "https://widgets.example.org/v1/check-progress.txt",
+          "integrity": "sha256-HX1Dd/lkOr/+tNt37P0bqWcn2q/S90UXjUA6zEOBRlk="
+        }
+      }
+    }
+  }
+]

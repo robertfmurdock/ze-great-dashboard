@@ -171,6 +171,17 @@ Explain the same trust decision in board guidance for operators, including on bo
 without the dialog. Pinning verifies bytes. Sandboxing limits access to the host.
 Neither controls how a module uses data deliberately given to it.
 
+## Selected build readings
+
+[One external block](board-configuration.md#show-a-selected-build-reading)
+can present ordered contributor names or just selected check counts.
+Each new binding requires administrator approval, including public sources.
+The board request and response must both opt in with `X-Dashboard-Details: 1`.
+Older servers can echo arbitrary panel fields. A matching reading binding on
+every poll is also required. The opaque frame must greet with `widget-detail-v1`
+before receiving data. Version 1 fixes the two projections. A wider disclosure
+requires a new reading and approval. See [update and fit rules](build-panel-widgets.md#what-fits).
+
 ## Pipeline contributors slot
 
 This is the [DASH-7 delivery contract](work/archived/DASH-7-pipeline-contributors.md#plan).
@@ -217,7 +228,7 @@ author, unreadable message, malformed attribution or exceeded limits. A readable
 message without co-author trailers is an ordinary author-only case. Preserve pipeline
 status throughout. Use plain host detail alone for partial or unavailable evidence.
 
-The only slot is named `contributors`. Construct a fresh value for both initial data
+Both `contributors_widget` and the selected `contributors` reading share this contract. Construct a fresh value for both initial data
 and every update, for example `{"author":"Alex","coAuthors":["Sam","Jo"]}`.
 Use an empty array for an author-only commit. Keep raw messages and trailers out of
 the panel API. Start with names only. The current contract omits identifiers. Adding them requires a separately reviewed grant. Candidate operator choices are omission, a deterministic email

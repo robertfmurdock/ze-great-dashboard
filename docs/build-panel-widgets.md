@@ -1,11 +1,10 @@
-# Proposal for widgets inside build panels
+# Widgets inside build panels
 
-[DASH-157](work/archived/DASH-157-build-panel-widgets.md) · For RoB’s review.
-The [current contributor contract](remote-panel-design.md#pipeline-contributors-slot)
-still applies. The following sketches are proposals and will not validate today.
-
-The proposed implementation cards are [selected build readings](work/active/DASH-158-build-widget-readings.md)
-and [independent requests](work/active/DASH-159-build-widget-requests.md).
+[Selected build readings](work/archived/DASH-158-build-widget-readings.md)
+are available in [preview](board-configuration.md#show-a-selected-build-reading).
+The [original names slot](remote-panel-design.md#pipeline-contributors-slot)
+continues unchanged. [Independent requests](work/active/DASH-159-build-widget-requests.md)
+and the combined access experiment remain proposals.
 
 [DASH-160](work/archived/DASH-160-build-panel-blocks.md#result) recommends
 ordinary build blocks. Keep one external block in the first experiment.
@@ -31,8 +30,7 @@ or the latest checkout incidents. Only the first two describe this build.
 
 ### What the board author chooses
 
-Try these alternatives in the shared preview schema. The names are open
-for review. Each binding below stands for an existing pinned object.
+The first two choices use the preview schema. Each binding below stands for an existing pinned object.
 
 ```yaml
 # Inside a pipeline-status panel with contributors enabled
@@ -49,7 +47,7 @@ detail_widget:
 ```
 
 ```yaml
-# Inside a pipeline-status panel, independent of its source
+# Proposed only, independent of the pipeline source
 detail_widget:
   label: Checkout incidents
   request: <manifest, integrity, endpoint and resource>
@@ -129,7 +127,7 @@ Keep the checks' own observation time visible outside the frame.
 progress _inside_ a check. Transmitting that text is a different choice.
 
 Make the embedded update rule explicit in the session and bootstrap.
-Today `author` in a payload selects special behavior. Preserve the
+Only legacy slots select this behavior by the presence of `author`. Preserve the
 old protocol for old clients and ordinary whole views. Hide a superseded
 reading immediately, retain only the latest pending update, require a
 subscriber on change and reveal only on the latest acknowledgment.

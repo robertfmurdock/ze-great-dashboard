@@ -1,0 +1,4 @@
+This example shows how many selected GitHub checks have finished, including failures.
+It receives two counts, stores nothing and makes no network requests.
+Dashboard downloads this statement and the code from the publisher, who can see
+the viewer's network address. Report issues to the board administrator.

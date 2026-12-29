@@ -3,6 +3,7 @@ import {
   type ClientEnv,
   type Envelope,
   envelopeSchema,
+  hasReadingWidget,
   testHistoryHeader,
 } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useRef, useState } from 'react'
@@ -327,7 +328,7 @@ export function usePanelSignals({
           panel.contributors && !panel.widget ? `${path}?contributors=names` : path,
           {
             signal: cycle.signal,
-            ...(panel.widget || panel.contributors_widget ? { cache: 'no-store' as const } : {}),
+            ...(hasReadingWidget(panel) ? { cache: 'no-store' as const } : {}),
           },
           globalThis.fetch,
           auth,

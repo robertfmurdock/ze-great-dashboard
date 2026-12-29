@@ -23,7 +23,7 @@ export function useBoardConfig({
     setLoadedBoardName(undefined)
     const path = `${env.proxyPath}/boards/${encodeURIComponent(env.board)}`
     diagnostics.record({ kind: 'board-fetch-start', path })
-    dashboardFetch(env, path, undefined, globalThis.fetch, auth)
+    dashboardFetch(env, path, { headers: { 'X-Dashboard-Details': '1' } }, globalThis.fetch, auth)
       .then(async (response) => {
         diagnostics.record({
           kind: 'board-fetch-response',
@@ -33,7 +33,20 @@ export function useBoardConfig({
         })
         if (!response.ok) throw new Error(`Board configuration returned ${response.status}`)
         try {
-          return await response.json()
+          const board: Board = await response.json()
+          // Old servers can echo unknown board fields, including authored grant metadata.
+          const details = response.headers.get('x-dashboard-details') === '1'
+          if (Array.isArray(board?.panels)) {
+            for (const panel of board.panels) {
+              const reading = panel?.detail_widget?.reading
+              if (
+                panel?.detail_widget &&
+                (!details || (reading !== 'contributors' && reading !== 'check-progress'))
+              )
+                delete panel.detail_widget
+            }
+          }
+          return board
         } catch (error) {
           diagnostics.record({
             kind: 'board-fetch-parse-failure',

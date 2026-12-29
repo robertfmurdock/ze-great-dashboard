@@ -332,3 +332,144 @@ describe('reading bindings across configuration reloads', () => {
     }),
   )
 })
+
+describe('selected build readings', () => {
+  const headers = { ...protocol, 'X-Dashboard-Details': '1' }
+  const commit = 'a'.repeat(40)
+  const buildPaths = [
+    '/repos/team/app/actions/workflows/42/runs',
+    `/repos/team/app/commits/${commit}/check-runs`,
+  ]
+  function detailApp(change = '') {
+    const source = {
+      type: 'github-actions',
+      repo: 'team/app',
+      token_env: change.startsWith('public') ? undefined : 'TOKEN',
+    }
+    const selection = {
+      type: 'pipeline-status',
+      pipeline: '42',
+      source,
+      contributors: true,
+      github_checks: { names: ['Gradle'] },
+      detail_widget: {
+        reading: 'check-progress',
+        module: {
+          url: 'https://example.org/checks.js',
+          integrity: pin('checks'),
+          security_policy: { url: 'https://example.org/policy', integrity: pin('policy') },
+        },
+      },
+    }
+    const panel = {
+      ...structuredClone(selection),
+      id: 'build',
+      source: 'ci',
+      readingBinding: 'forged',
+    }
+    if (change === 'module') panel.detail_widget.module.integrity = pin('other')
+    if (change === 'projection') panel.detail_widget.reading = 'contributors'
+    if (change === 'selection') panel.github_checks.names = ['Test']
+    const boardConfig = boardContractFor(true).boardConfigSchema.parse({
+      sources: { ci: source },
+      boards: { ops: { panels: [panel] } },
+    })
+    const fetcher = vi.fn<typeof fetch>(async (url) =>
+      new URL(String(url)).pathname === buildPaths[1]
+        ? Response.json({ total_count: 0, check_runs: [] })
+        : Response.json({
+            workflow_runs: [
+              {
+                name: 'Build',
+                status: 'completed',
+                conclusion: 'failure',
+                html_url: 'https://github.com/team/app',
+                head_sha: commit,
+              },
+            ],
+          }),
+    )
+    const transfer = {
+      integrity: pin(
+        JSON.stringify({ widget: selection.detail_widget.module, disclosure: 'full-json' }),
+      ),
+      endpoint: 'https://example.org/art',
+      resource: 'theme',
+    }
+    const app = createApp({
+      boardConfig,
+      config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
+      widgetSettings: {
+        grants: JSON.stringify([{ ...transfer, anonymous: true }]),
+        readings: JSON.stringify(change === 'public' ? [] : [selection]),
+      },
+      credentials: { get: () => 'token' },
+      fetcher,
+    })
+    return { app, fetcher, transfer }
+  }
+  test(
+    'a matching independent request grant cannot open a POST on a reading block',
+    mint({
+      setup: () => detailApp(),
+      exercise: ({ app, transfer }) =>
+        app.request('/api/widget/ops/build', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ ...transfer, body: '{}' }),
+        }),
+      verify: (response, { fetcher }) => {
+        expect(response.status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  for (const source of ['public approved', 'private approved'])
+    test(
+      `${source} projection receives a binding on both board and poll`,
+      mint({
+        setup: () => detailApp(source),
+        exercise: async ({ app }) => ({
+          board: await app.request('/api/boards/ops', { headers }),
+          poll: await app.request('/api/panel/ops/build', { headers }),
+        }),
+        verify: async ({ board, poll }, { fetcher }) => {
+          const panel = (await board.json()).panels[0]
+          expect(panel.detail_widget.reading).toBe('check-progress')
+          expect(panel.readingBinding).toMatch(/^sha256-/)
+          expect(board.headers.get('x-dashboard-details')).toBe('1')
+          expect(poll.headers.get('x-dashboard-reading')).toBe(panel.readingBinding)
+          expect(fetcher.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(
+            buildPaths,
+          )
+        },
+      }),
+    )
+  for (const change of ['module', 'projection', 'selection', 'public'])
+    test(
+      `no inherited approval after ${change}`,
+      mint({
+        setup: () => detailApp(change),
+        exercise: async ({ app }) => ({
+          board: await app.request('/api/boards/ops', { headers }),
+          poll: await app.request('/api/panel/ops/build', { headers }),
+        }),
+        verify: async ({ board, poll }, { fetcher }) => {
+          expect((await board.json()).panels[0].readingBinding).toBeNull()
+          expect(poll.headers.get('x-dashboard-reading')).toBeNull()
+          expect(fetcher.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(
+            buildPaths,
+          )
+        },
+      }),
+    )
+  test(
+    'an older client receives just the built-in build',
+    mint({
+      setup: () => detailApp(),
+      exercise: async ({ app }) =>
+        (await app.request('/api/boards/ops', { headers: protocol })).json(),
+      verify: (board) => expect(board.panels[0]).not.toHaveProperty('detail_widget'),
+    }),
+  )
+})

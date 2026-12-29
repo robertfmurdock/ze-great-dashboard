@@ -44,6 +44,12 @@ async function testCoreCommands(artifactRoot) {
         stdio: 'pipe',
       },
     )
+  const checks = 'boards/check-progress.yaml'
+  assert.throws(
+    () => runCore(checks, 'false', 'validate'),
+    /boards.builds.panels\[0\].detail_widget/,
+  )
+  runCore(checks, 'true', 'validate')
   const source = await readFile(example, 'utf8')
   const legacy = parseDocument(source)
   legacy.deleteIn(['boards', 'releases', 'panels', 0, 'widget', 'security_policy'])

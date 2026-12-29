@@ -1,7 +1,7 @@
-import type { ContributorNames, Envelope, Panel, SessionWidget } from '@ze-great-dashboard/shared'
+import type { DetailReading, Envelope, Panel, SessionWidget } from '@ze-great-dashboard/shared'
 
 type Widget = NonNullable<Panel['widget']>
-type Reading = Envelope | ContributorNames
+type Reading = Envelope | DetailReading
 type Subscription = (reading: Reading) => void | Promise<void>
 type Mount = {
   motionPaused?: boolean
@@ -140,6 +140,7 @@ function connect(
   addEventListener('error', fail)
   addEventListener('unhandledrejection', fail)
 
+  const detail = new URLSearchParams(location.search).get('detail') === '1'
   const requests = createRequests(port)
   let mounted = false
   let paused = false
@@ -172,7 +173,7 @@ function connect(
               },
         )
         if (failure) return port.postMessage(failure)
-        if (data.data && 'author' in data.data) {
+        if (detail || (data.data && 'author' in data.data)) {
           const checkSize = measure.bind(null, port)
           new ResizeObserver(checkSize).observe(container)
           addEventListener('resize', checkSize)
@@ -190,7 +191,7 @@ function connect(
         for (const callback of motionListeners) callback(paused)
         return
       } else {
-        if ('author' in data && !listeners.size) return port.postMessage('unsubscribed')
+        if ((detail || 'author' in data) && !listeners.size) return port.postMessage('unsubscribed')
         for (const callback of listeners) await callback(data)
       }
       port.postMessage(
@@ -202,7 +203,11 @@ function connect(
   }
   const images = container.dataset.images
   parent.postMessage(
-    images ? { search: location.search, images: images.split(' ') } : 'widget-v2',
+    detail
+      ? 'widget-detail-v1'
+      : images
+        ? { search: location.search, images: images.split(' ') }
+        : 'widget-v2',
     location.origin,
     [port2],
   )

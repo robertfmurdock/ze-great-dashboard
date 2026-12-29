@@ -152,3 +152,4 @@ export {
   sameWidgetBinding,
   widgetBindingSchema,
 } from './widget-manifest.ts'
+export { type CheckProgress, type DetailReading, hasReadingWidget } from './widget-reading.ts'

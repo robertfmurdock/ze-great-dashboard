@@ -38,12 +38,14 @@ export function WidgetPermissions({
     const request = panel.request_widget
     const manifest = request && readWidgetManifest(request.manifest)
     const name = panel.label ?? panel.id
-    const widget = panel.widget ?? panel.contributors_widget ?? manifest?.widget
+    const widget =
+      panel.widget ?? panel.contributors_widget ?? panel.detail_widget?.module ?? manifest?.widget
+    const reading = panel.contributors_widget ? 'contributors' : panel.detail_widget?.reading
     if (!widget && !panel.page) return []
     const grant =
       request &&
       widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
-    const title = `${name} · ${panel.widget || request || panel.page ? 'Whole panel' : 'Head commit contributors'}`
+    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : 'Whole panel'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
@@ -56,7 +58,7 @@ export function WidgetPermissions({
             anonymous={grant?.anonymous}
             imageReason={manifest?.images?.reason}
             imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
-            slot={Boolean(panel.contributors_widget)}
+            reading={reading}
             evidence={widgetEvidence?.get(panel)}
           />
         ) : panel.page && prerelease ? (
@@ -83,7 +85,7 @@ type WidgetEntry = {
   imageOrigins?: string[]
   anonymous?: boolean
   approved?: boolean
-  slot: boolean
+  reading: NonNullable<Panel['detail_widget']>['reading'] | undefined
   name: string
   widget: SessionWidget
   evidence: WidgetEvidence | undefined
@@ -133,7 +135,7 @@ function EnabledPermissions({
   name,
   widget,
   evidence,
-  slot,
+  reading,
   request,
   approved,
   anonymous,
@@ -180,9 +182,11 @@ function EnabledPermissions({
             {approved ? 'Reading access approved.' : '⚠ Widget access denied. No reading is sent.'}{' '}
             Code from <code>{new URL(widget.url).origin}</code>{' '}
             {approved ? 'can read' : 'would receive'}{' '}
-            {slot
-              ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
-              : 'the public configuration and the full reading, including source links and error details.'}
+            {reading === 'check-progress'
+              ? 'only completed and total selected check counts. No check names, results, summaries or contributor details are supplied.'
+              : reading === 'contributors'
+                ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
+                : 'the public configuration and the full reading, including source links and error details.'}
           </p>
           <strong>Allowed connections</strong>
           <ul aria-label={`Allowed connections for ${name}`}>

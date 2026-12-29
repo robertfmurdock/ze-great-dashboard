@@ -426,6 +426,25 @@ download failure, pin mismatch, uncaught exception, empty container or navigatio
 and each update have eight seconds to finish. Check the host notice and download Diagnostics
 for the failure category. Reload the board after correcting the cause.
 
+## Display selected checks
+
+Try [the module](../examples/widgets/check-progress.mjs) and
+[policy](../examples/widgets/check-progress.txt) with the
+[check preview](../examples/widgets/check-progress-preview.html).
+Serve these files like the standalone preview above. Open
+[the progress example](http://127.0.0.1:8080/check-progress-preview.html)
+in a short, wide window. Click or press Right Arrow to change the count.
+This local preview runs your code directly with invented counts.
+
+Choose [check-progress](board-configuration.md#show-a-selected-build-reading).
+`data` and each `onData` update contain just `{"completed":2,"total":3}`
+for two finished and one running check. Failure counts as completion.
+Render the initial data, register a subscriber and finish painting before
+its promise settles. The dashboard hides the frame until it acknowledges
+the latest reading. The host provides empty config and no request API.
+The module can still contact its own origin. Keep the text readable
+beside the graphic in a compact row and leave outcomes to the host.
+
 ## Display head commit contributors
 
 For the [contributors slot](board-configuration.md#share-head-commit-names-with-a-widget),

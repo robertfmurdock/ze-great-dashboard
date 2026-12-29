@@ -516,3 +516,34 @@ describe('SecurityDetails', () => {
     }),
   )
 })
+
+test(
+  'check progress discloses just the two counts and their publisher',
+  mint({
+    setup: () => {
+      const panel = parse(
+        readFileSync(resolve(import.meta.dirname, '../../../boards/check-progress.yaml'), 'utf8'),
+      ).boards.builds.panels[0]
+      return { ...panel, readingBinding: 'approved' }
+    },
+    exercise: (panel) =>
+      render(
+        <WidgetPermissions
+          prerelease
+          board={{ panels: [panel] }}
+          readingAllowed={() => true}
+          widgetEvidence={new Map([[panel, { state: 'ready', policy: 'No storage' }]])}
+        />,
+      ),
+    verify: () => {
+      const entry = screen.getByRole('region', { name: 'Checkout · Check progress' })
+      expect(entry.textContent).toContain(
+        'Code from https://widgets.example.org can read only completed and total selected check counts.',
+      )
+      expect(entry.textContent).toContain(
+        'No check names, results, summaries or contributor details are supplied.',
+      )
+      expect(entry.textContent).toContain('No storage')
+    },
+  }),
+)

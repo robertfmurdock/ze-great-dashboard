@@ -1,5 +1,5 @@
 import {
-  type ContributorNames,
+  type DetailReading,
   type DisplayGrant,
   type Envelope,
   type Panel,
@@ -37,8 +37,9 @@ export function widgetOrigins(widget: NonNullable<Panel['widget']>) {
   return [...new Set([new URL(widget.url).origin, ...(widget.connect ?? [])])]
 }
 
-function moduleFrameSearch(widget: SessionWidget, isolated: boolean) {
+function moduleFrameSearch(widget: SessionWidget, isolated: boolean, detail: boolean) {
   const params = new URLSearchParams({ pin: widget.integrity })
+  if (detail) params.set('detail', '1')
   if (isolated) params.set('isolated', '1')
   if (isolated && widget.imageBinding) params.set('binding', JSON.stringify(widget.imageBinding))
   const origins = isolated ? requestPublishers(widget) : widgetOrigins(widget)
@@ -60,16 +61,17 @@ async function verifyPage(url: string, integrity: string, signal: AbortSignal) {
   return true
 }
 
-export function startWidget<T extends Envelope | ContributorNames = Envelope>(
+export function startWidget<T extends Envelope | DetailReading = Envelope>(
   frame: HTMLIFrameElement,
   widget: SessionWidget | (DisplayGrant & { mode: 'page' }),
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
+  detail = false,
 ) {
   const pageOrigin = widget.mode === 'page' ? new URL(widget.url).origin : undefined
   const display = 'display_only' in widget
   const expectedSearch =
-    widget.mode === 'page' ? undefined : moduleFrameSearch(widget, Boolean(exchange))
+    widget.mode === 'page' ? undefined : moduleFrameSearch(widget, Boolean(exchange), detail)
   let port: MessagePort | undefined
   let motionPaused = false
   let watchingMotion = false
@@ -113,7 +115,8 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
     latest = data
     if (closed || busy || latest === sent) return
     busy = true
-    if (verified && latest && 'author' in latest) change({ state: 'loading', policy: verified })
+    if (verified && latest && (detail || 'author' in latest))
+      change({ state: 'loading', policy: verified })
     sent = latest
     port?.postMessage(sent)
     timer = window.setTimeout(() => fail('timeout'), 8000)
@@ -130,6 +133,8 @@ export function startWidget<T extends Envelope | ContributorNames = Envelope>(
       return
     if (pageOrigin) {
       if (event.data !== 'widget-page-v1') return
+    } else if (detail) {
+      if (event.data !== 'widget-detail-v1') return fail('navigation')
     } else if (event.data !== 'widget-v2') {
       if (!Array.isArray(event.data?.images)) return
       // An image-enabled frame must answer from the exact URL this session requested.

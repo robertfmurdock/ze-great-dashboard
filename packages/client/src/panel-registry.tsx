@@ -1,3 +1,4 @@
+import { hasReadingWidget } from '@ze-great-dashboard/shared/browser'
 import { memo } from 'react'
 import { HttpValuePanel } from './HttpValuePanel.tsx'
 import { ReadingDenied } from './PanelFrame.tsx'
@@ -97,7 +98,7 @@ export const PanelRenderer = memo(function PanelRenderer(
 ) {
   const { panel } = props
   const feature = panelFeature(panel.type)
-  if (props.prerelease && (panel.widget || panel.contributors_widget) && feature) {
+  if (props.prerelease && hasReadingWidget(panel) && feature) {
     if (!props.readingAllowed) {
       const BuiltIn = feature.Renderer
       return (
@@ -108,6 +109,7 @@ export const PanelRenderer = memo(function PanelRenderer(
               ...panel,
               widget: undefined,
               contributors_widget: undefined,
+              detail_widget: undefined,
             }}
           />
         </ReadingDenied>

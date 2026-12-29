@@ -1,5 +1,5 @@
 import {
-  type ContributorNames,
+  type DetailReading,
   httpValueSchema,
   pipelineStatusSchema,
 } from '@ze-great-dashboard/shared/browser'
@@ -77,7 +77,7 @@ export function RemotePanel(props: PanelProps) {
   )
 }
 
-export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | ContributorNames>({
+export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | DetailReading>({
   panel,
   diagnostics,
   reportWidgetEvidence,
@@ -97,16 +97,17 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Cont
     loading: boolean,
   ) => React.ReactNode
 }) {
+  const detail = Boolean(panel.detail_widget)
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
   const paused = useContext(MotionPaused)
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
   useLayoutEffect(() => {
     if (!frame.current) return
-    const current = startWidget<T>(frame.current, widget, setEvidence, exchange)
+    const current = startWidget<T>(frame.current, widget, setEvidence, exchange, detail)
     session.current = current
     return current.close
-  }, [widget, exchange])
+  }, [widget, exchange, detail])
   useLayoutEffect(() => {
     session.current?.setMotionPaused(paused)
     session.current?.push(data)

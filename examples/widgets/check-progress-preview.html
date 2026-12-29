@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Check progress preview</title>
+  <main></main>
+  <script type="module">
+    import { render } from './check-progress.mjs'
+
+    const listeners = new Set()
+    let completed = 2
+    await render({
+      container: document.querySelector('main'),
+      config: {},
+      data: { completed, total: 3 },
+      onData: (listener) => listeners.add(listener),
+    })
+    async function advance() {
+      completed = (completed + 1) % 4
+      for (const listener of listeners) await listener({ completed, total: 3 })
+    }
+    document.addEventListener('click', advance)
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') advance()
+    })
+  </script>
+</html>

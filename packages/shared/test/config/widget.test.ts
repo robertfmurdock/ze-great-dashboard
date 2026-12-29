@@ -356,3 +356,54 @@ describe('head commit slot', () => {
     )
   }
 })
+
+describe('pipeline detail widgets', () => {
+  function detailBoard(reading: string) {
+    const config = parse(
+      readFileSync(new URL('../../../../boards/check-progress.yaml', import.meta.url), 'utf8'),
+    )
+    const panel = config.boards.builds.panels[0]
+    panel.detail_widget.reading = reading
+    if (reading === 'contributors') panel.contributors = true
+    return { config, panel }
+  }
+  for (const reading of ['contributors', 'check-progress']) {
+    test(
+      `preview admits ${reading}`,
+      mint({
+        setup: () => detailBoard(reading),
+        exercise: ({ config }) => prereleaseBoards.boardConfigSchema.parse(config),
+        verify: (result, { config }) => expect(result.boards).toEqual(config.boards),
+      }),
+    )
+  }
+  const counts = 'check-progress'
+  const names = 'contributors'
+  const widget = detailBoard(counts).panel.detail_widget.module
+  for (const [label, contract, reading, change, detail, module] of [
+    ['disabled', supportedBoards, counts],
+    ['missing selection', prereleaseBoards, counts, { github_checks: undefined }],
+    ['unknown projection', prereleaseBoards, counts, {}, { reading: 'everything' }],
+    ['missing name consent', prereleaseBoards, names, { contributors: false }],
+    ['a second slot', prereleaseBoards, names, { contributors_widget: widget }],
+    ['a whole renderer', prereleaseBoards, counts, { widget }],
+    ['a request', prereleaseBoards, counts, {}, { request: widget }],
+    ['connections', prereleaseBoards, counts, {}, {}, { connect: ['https://example.org'] }],
+  ] as const) {
+    test(
+      `rejects ${label}`,
+      mint({
+        setup: () => {
+          const { config, panel } = detailBoard(reading)
+          Object.assign(panel, change)
+          Object.assign(panel.detail_widget, detail)
+          Object.assign(panel.detail_widget.module, module)
+          return config
+        },
+        exercise: (config) => contract.boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.issues.map((i) => i.path[4])).toContain('detail_widget'),
+      }),
+    )
+  }
+})

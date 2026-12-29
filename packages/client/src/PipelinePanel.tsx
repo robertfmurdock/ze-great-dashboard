@@ -7,6 +7,7 @@ import {
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
 import { useId, useMemo, useRef, useState } from 'react'
+import { CheckProgressSlot } from './CheckProgressSlot.tsx'
 import { ContributorSlot } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
@@ -77,7 +78,13 @@ export function PipelinePanel(props: PanelProps) {
     )
   return (
     <PipelineSignalPanel
-      slot={<ContributorSlot {...props} evidence={signal.data.contributors} />}
+      slot={
+        panel.detail_widget?.reading === 'check-progress' ? (
+          <CheckProgressSlot {...props} signal={signal.data} />
+        ) : panel.contributors_widget || panel.detail_widget?.reading === 'contributors' ? (
+          <ContributorSlot {...props} evidence={signal.data.contributors} />
+        ) : null
+      }
       panel={panel}
       envelope={envelope}
       signal={signal.data}

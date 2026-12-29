@@ -314,6 +314,29 @@ statement. Remove `contributors_widget` and reload to stop future widget deliver
 Remove `contributors` as well to stop sharing names with viewers. Neither change
 can recall previous deliveries.
 
+### Show a selected build reading
+
+In [preview](#enable-or-roll-back-widgets), add one `detail_widget` to a
+built-in GitHub Actions pipeline. Existing `contributors_widget` boards
+and their grants need no change. Use only one renderer per build.
+
+- For completion counts, copy the [check progress board](../boards/check-progress.yaml).
+  Select your workflow and [check names](#github-check-runs). A failed check
+  counts as finished. Read its result on the panel. Missing, ambiguous,
+  truncated or unavailable evidence hides the count.
+- For names, keep `contributors: true` and set `detail_widget.reading` to
+  `contributors`. Use the [crew's pinned URLs and hashes](../boards/contributors.yaml)
+  under `detail_widget.module`. Only complete names reach the module.
+
+Review and [publish the module and policy](widget-author.md#publish-and-pin).
+Replace both example URLs. The publisher can forward what it receives.
+[Approve this exact reading](#approve-a-widget-reading) on the server even
+for public repositories. Start at 4×4 or larger. If the External row cannot
+fit below the build facts or an update is late, rely on the native checks
+or Head commit control. Upgrade server and client together and reload.
+Older versions can omit the row. To stop future deliveries, remove
+`detail_widget`, revoke its grant and reload displays.
+
 ### GitHub check runs
 
 To show external check activity alongside a GitHub Actions pipeline, select exact check names.
@@ -710,7 +733,9 @@ ENABLE_PRERELEASE_FEATURES=true npx ze-great-dashboard-tools validate --board-co
 When upgrading a preview deployment, review every pipeline `widget` and
 `contributors_widget` that uses a credentialed source. Without a matching
 server grant, viewers see **⚠ Widget access denied** alongside the built-in
-panel. Public sources without credentials still work without a grant.
+panel. Those two fields still work on public sources without credentials.
+Every [detail_widget](#show-a-selected-build-reading) requires its own grant,
+including for public sources.
 [Request grants](#approve-a-widget-request) cannot authorize readings.
 
 1. [Approve viewers](#approve-viewers-for-credentialed-access) and inspect the
@@ -726,7 +751,9 @@ panel. Public sources without credentials still work without a grant.
    (credential variable names only), and the exact `pipeline` value if present.
    Preserve strings versus numbers. Include any configured `build_events`,
    `test_results`, `github_checks`, `link`, `url` and `json_path`.
-   For names include `contributors: true` and the full `contributors_widget`.
+   Copy `contributors: true` when enabled. Copy the entire `detail_widget`
+   for a selected reading, as in the [check grant](../examples/widgets/check-progress-grants.json).
+   For the original names slot copy the full `contributors_widget`.
    For a whole reading include the full `widget` instead, including configuration,
    connections and policy. Omit all other panel fields. Approval follows this
    combination across placements and named boards sharing the deployment.

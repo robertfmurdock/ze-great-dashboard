@@ -1585,3 +1585,17 @@ distinguish two people named Alex. No identifier or run key was sent.
 
 These fixtures represent art with text. They exercise data flow and
 ordering, not artwork quality, display latency or a third-party image host.
+
+## 2026-12-28 — Approving a reading inside a build
+
+[DASH-158](../work/archived/DASH-158-build-widget-readings.md#closeout-review)
+uses one measured External row. A 4×4 crew fit at 1280×720 and 3840×2160.
+With three native check rows the smaller display needed that space for the
+failure. Keep native evidence first and omit decorative counts when crowded.
+
+An older server can echo an unknown board field, including board-authored
+approval metadata. Removing the board response version check launched a
+frame against that older response. Require matching board protocol, poll
+binding and bootstrap greeting. The new grant always names the projection,
+including for public builds. The previous contributor spelling and scope
+stay intact. No request capability follows from either reading.

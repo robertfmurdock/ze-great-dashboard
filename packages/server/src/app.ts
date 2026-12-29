@@ -5,6 +5,7 @@ import {
   boardSchemaModeline,
   type ClientEnv,
   type ClientIdentityResponse,
+  hasReadingWidget,
   normalizeBoardLayout,
   securityDetailsResponseSchema,
   testHistoryHeader,
@@ -195,6 +196,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     const board = deps.boardConfig?.boards[c.req.param('board')]
     if (!board) return c.notFound()
     if (requests) c.header('cache-control', 'no-store')
+    const details = requests && c.req.header('x-dashboard-details') === '1'
+    if (details) c.header('x-dashboard-details', '1')
     // The branch is public source metadata, not a credential. Returning it with the board lets
     // the browser keep histories separate when one panel's source branch changes.
     return c.json({
@@ -208,10 +211,17 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         if (panel.request_widget && requests?.pageApproved(c.req.param('board'), panel.id))
           return { ...panel, request_widget: { ...panel.request_widget, pageApproved: true } }
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined
-        if (panel.widget || panel.contributors_widget) {
+        if (hasReadingWidget(panel)) {
           const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
-          if (c.req.header('x-dashboard-readings') !== '1')
-            return { ...panel, branch, widget: undefined, contributors_widget: undefined }
+          if (c.req.header('x-dashboard-readings') !== '1' || (panel.detail_widget && !details))
+            return {
+              ...panel,
+              branch,
+              widget: undefined,
+              contributors_widget: undefined,
+              detail_widget: undefined,
+              readingBinding: undefined,
+            }
           return { ...panel, branch, readingBinding: requests?.reading(panel) ?? null }
         }
         return source && 'branch' in source && typeof source.branch === 'string'
@@ -366,7 +376,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         ...(source ? { sourceType: source.type } : {}),
         destination: adapter.destination(panel, source),
       })
-      if (panel.widget || panel.contributors_widget) {
+      if (hasReadingWidget(panel)) {
         response.headers.set('cache-control', 'no-store')
         const binding = requests?.reading(panel)
         if (binding) response.headers.set('x-dashboard-reading', binding)
