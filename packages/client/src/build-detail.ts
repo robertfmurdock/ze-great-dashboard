@@ -18,24 +18,39 @@ function firstReportFits(native: HTMLElement) {
   )
 }
 
-/** Try a second column without moving a live iframe between parents. */
-export function fitBuildDetail(block: HTMLElement, blockFits: () => boolean) {
+export type DetailPlacement = 'full' | 'compact' | 'too-small'
+
+/** Try each layout without moving a live iframe between parents. */
+export function fitBuildDetail(
+  block: HTMLElement,
+  blockFits: () => boolean,
+  allowCompact = false,
+): DetailPlacement {
   const panel = block.closest('section')
   const native = panel?.querySelector<HTMLElement>('[data-panel-content]')
-  if (!panel || !native) return false
-  const fits = () =>
+  if (!panel || !native) return 'too-small'
+  const nativeFits = () =>
     native.scrollWidth <= native.clientWidth + 1 &&
     native.scrollHeight <= native.clientHeight + 1 &&
     panel.scrollWidth <= panel.clientWidth + 1 &&
     panel.scrollHeight <= panel.clientHeight + 1 &&
-    firstReportFits(native) &&
-    blockFits()
-  if (native.querySelector('[data-panel-status]')) {
+    firstReportFits(native)
+  delete block.dataset.compactDetail
+  const status = native.querySelector('[data-panel-status]')
+  if (status) {
     block.dataset.besideStatus = ''
-    if (fits()) return true
+    if (nativeFits() && blockFits()) return 'full'
   }
   delete block.dataset.besideStatus
-  return fits()
+  if (nativeFits() && blockFits()) return 'full'
+  // The compact row gives the facts full width. Keep scrollable reports in
+  // their regular layout so they retain their own overflow and keyboard access.
+  if (allowCompact && status && !native.querySelector('[data-panel-reports]')) {
+    block.dataset.compactDetail = ''
+    if (nativeFits()) return 'compact'
+    delete block.dataset.compactDetail
+  }
+  return 'too-small'
 }
 
 export function observeBuildDetail(
@@ -72,6 +87,7 @@ export function observeBuildDetail(
       window.removeEventListener('resize', measure)
       cancelAnimationFrame(frame)
       delete block.dataset.besideStatus
+      delete block.dataset.compactDetail
     }
   }
 }

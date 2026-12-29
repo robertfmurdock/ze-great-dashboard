@@ -310,9 +310,19 @@ detail_placement: beside-status
 - With `detail_widget` or `contributors_widget`, `detail_placement: beside-status`
   tries a second column for that block. When space runs short it stacks
   below the native evidence. A resize between those layouts keeps the
-  same frame. If neither fits, the panel drops the frame. For requests,
-  check **Warnings**. Making room starts a fresh session and may repeat
-  the request. Check both layouts with your actual widget and text size.
+  same frame.
+
+With both options, an approved build transfer can also use a compact
+status row when neither full layout fits and there is no scrolling check
+report. Try a 2×4 panel at 1280×720 with a widget designed for a short
+frame. A previously hidden widget may now start and contact its approved
+destinations. Test with your labels, text size and build activity.
+
+The compact footer shows the oldest response age or a failed, stale or
+waiting state. Open **Details** for the full widget label, each exchange
+and the data disclosure. If the panel still lacks space, Dashboard drops
+the frame and reports the problem in **Warnings**. Making room starts a
+fresh session and may repeat the request.
 
 Leave these lines out of grants. To restore the original controls and
 placement, remove the options and reload. Remove them before turning

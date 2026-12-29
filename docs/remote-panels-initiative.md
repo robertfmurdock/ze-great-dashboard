@@ -43,8 +43,9 @@ The cards can proceed independently.
 - [DASH-173](work/archived/DASH-173-contributor-position.md) applies
   [DASH-160's block rules](work/archived/DASH-160-build-panel-blocks.md#result)
   to [sharing a row with build status](board-configuration.md#place-a-build-detail-beside-status).
-  The panel stacks the same block when needed. Opening reported credits
-  from status is a separate preview choice.
+  Opening reported credits from status is a separate preview choice.
+  With both options, a compact transfer can share just the status row
+  when neither full layout fits.
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes

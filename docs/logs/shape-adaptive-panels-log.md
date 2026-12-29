@@ -244,3 +244,25 @@ remained readable in a temporary side-by-side trial. A fixture button
 flush against the top of the external document measured 99.85% in view
 (about 0.03 px short). Allow padding inside the module. The host cannot
 guarantee exact alignment of publisher pixels at every scale.
+
+## 2026-12-29 — Compact build transfers
+
+**Test miss.** The [0.53.0 follow-up](https://github.com/robertfmurdock/ze-great-dashboard/issues/136#issuecomment-8202997867)
+showed why changing viewport width alone was insufficient. We tested a
+6×10 board cell at laptop size and accepted a warning on smaller screens.
+At the same 1280×720 viewport, the installed 2×4 cell measured 195×173.
+It showed “Service needs more space” without mounting a frame. Both
+ordinary request minimums exceeded the available space before publisher
+code could run. Shrinking the portraits could never change that decision.
+
+The [installed pair](../../scripts/widget-install/contracts.spec.mjs)
+now assigns one build the reported dimensions and leaves its sibling
+large. The compact transfer uses only the status row for the frame.
+The title, facts and exchange footer can each use the full width. Two
+30 px decoded images fit next to the status action in a 131×44 frame.
+A 503 on the independent lookup leaves the shared portraits visible,
+with a failure summary and both exchanges available through Details.
+
+For future layout reports, reproduce both the board allocation and
+viewport before accepting a screenshot from a different grid. Confirm
+that the actual content is visible, including the host warning state.

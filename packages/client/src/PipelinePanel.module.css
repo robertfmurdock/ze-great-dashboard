@@ -226,3 +226,32 @@
   margin-top: 1.5em;
   align-self: start;
 }
+
+/* Keep the title and facts full width. Only the status row shares space. */
+:global([data-panel]):has(> [data-compact-detail]) {
+  display: grid;
+  grid-template-columns: max-content minmax(6rem, 1fr);
+  grid-template-rows: auto 2.75rem auto 1.5rem;
+  align-content: start;
+  column-gap: 0.3rem;
+}
+:global([data-panel-content]):has(+ [data-compact-detail]) {
+  display: contents;
+  & > :global([data-panel-anchor="identity"]) {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-inline-end: 2em;
+  }
+  & > .buildStatus[data-panel-anchor] {
+    display: flex;
+    align-items: center;
+    grid-area: 2 / 1;
+    padding: 0;
+  }
+  & > .buildStatus + .details {
+    grid-area: 3 / 1 / 4 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5em;
+  }
+}

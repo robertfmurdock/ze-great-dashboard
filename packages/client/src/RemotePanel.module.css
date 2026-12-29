@@ -226,3 +226,40 @@
     text-overflow: ellipsis;
   }
 }
+
+.buildRequest[data-compact-detail] {
+  display: contents;
+  /* Reserve the disclosure and the longest summary before starting a session. */
+  .minimum {
+    position: static;
+    grid-area: 4 / 1 / 5 / -1;
+    width: 10rem;
+    height: 1.5rem;
+  }
+  .frame,
+  .alert {
+    grid-area: 2 / 2;
+    height: 100%;
+    min-width: 0;
+    font-size: 0.8125rem;
+    padding: 0;
+  }
+  .evidence {
+    grid-area: 4 / 1 / 5 / -1;
+    height: 100%;
+    min-width: 0;
+    grid-template-rows: 1fr;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    font-size: 0.8125rem;
+  }
+  .evidence > .requestStatus {
+    display: none;
+  }
+  .notice {
+    grid-column: 3;
+  }
+}
+.compactState {
+  margin-inline: 0.35em;
+  white-space: nowrap;
+}

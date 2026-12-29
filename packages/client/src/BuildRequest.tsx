@@ -1,6 +1,11 @@
 import { publicWidgetBinding, type requestDetail } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { fitBuildDetail, observeBuildDetail, restoreBuildFocus } from './build-detail.ts'
+import {
+  type DetailPlacement,
+  fitBuildDetail,
+  observeBuildDetail,
+  restoreBuildFocus,
+} from './build-detail.ts'
 import type { transferSession } from './ContributorSlot.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
@@ -25,7 +30,8 @@ export function BuildRequest(
   const widget = useRequestWidget(request, approved)
   const slot = useRef<HTMLDivElement>(null)
   const minimum = useRef<HTMLDivElement>(null)
-  const [fits, setFits] = useState<boolean>()
+  const [placement, setPlacement] = useState<DetailPlacement>()
+  const fits = placement === 'full' || placement === 'compact'
   useLayoutEffect(() => {
     const area = slot.current
     return () => {
@@ -39,20 +45,25 @@ export function BuildRequest(
     const enoughSpace = () =>
       area.clientHeight >= required.offsetHeight && area.clientWidth >= required.offsetWidth
     const beside = panel.detail_placement === 'beside-status'
+    const compact = Boolean(transfer && approved && panel.contributor_display === 'status')
     const measure = () => {
-      const enough = beside ? fitBuildDetail(area, enoughSpace) : enoughSpace()
-      if (!enough) restoreBuildFocus(area)
-      setFits(enough)
+      const next = beside
+        ? fitBuildDetail(area, enoughSpace, compact)
+        : enoughSpace()
+          ? 'full'
+          : 'too-small'
+      if (next === 'too-small') restoreBuildFocus(area)
+      setPlacement(next)
     }
     return observeBuildDetail(area, beside, measure, required)
   })
   useEffect(() => {
-    if (fits === false) return reportWidgetEvidence?.(panel, { state: 'too-small' })
-  }, [fits, reportWidgetEvidence, panel])
+    if (placement === 'too-small') return reportWidgetEvidence?.(panel, { state: 'too-small' })
+  }, [placement, reportWidgetEvidence, panel])
   return (
     <div ref={slot} className={styles.buildRequest}>
       <div ref={minimum} className={styles.minimum} />
-      {fits === false && (
+      {placement === 'too-small' && (
         <span className={styles.tooSmall}>⚠ {label} needs more space · See Warnings</span>
       )}
       {fits &&
@@ -61,6 +72,7 @@ export function BuildRequest(
         ) : widget && widget.mode !== 'page' && requestContext ? (
           <RequestSession
             {...props}
+            compact={placement === 'compact'}
             widget={widget}
             label={label}
             transfer={

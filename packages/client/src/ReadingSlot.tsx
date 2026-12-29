@@ -63,7 +63,7 @@ function SlotRow({ children, beside }: { children: React.ReactNode; beside: bool
       row.hidden = false
       const wideEnough = () => row.clientWidth >= 12 * parseFloat(getComputedStyle(row).fontSize)
       if (beside) {
-        const visible = fitBuildDetail(row, wideEnough)
+        const visible = fitBuildDetail(row, wideEnough) !== 'too-small'
         if (!visible) restoreBuildFocus(row)
         row.hidden = !visible
         setFits(visible)

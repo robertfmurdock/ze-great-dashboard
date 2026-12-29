@@ -239,7 +239,12 @@ test.describe('Portraits on two build transfers', () => {
   const checkout = 'a'.repeat(40)
   const publish = 'b'.repeat(40)
 
-  async function builds(scope, page, follower, imagePin, failCheckout = false) {
+  async function builds(
+    scope,
+    page,
+    follower,
+    { failCheckout = false, compact = false, imagePin } = {},
+  ) {
     const resources = await scope.using(
       'dashboard',
       () => new AsyncDisposableStack(),
@@ -258,6 +263,7 @@ test.describe('Portraits on two build transfers', () => {
     }
     const { settings, files, observation } = await prepareBuildWidget({
       ...options,
+      size: compact ? [2, 4] : [6, 10],
       build: { headSha: checkout },
     })
     const second = await prepareBuildWidget({ ...options, build: { headSha: publish } })
@@ -274,7 +280,7 @@ test.describe('Portraits on two build transfers', () => {
     grant.panel = panel.id
     grant.transfer.pipeline = panel.pipeline
     settings.grants.push(grant)
-    settings.grants[0].images_integrity = imagePin
+    if (imagePin !== 'current') settings.grants[0].images_integrity = imagePin
 
     const calls = []
     const roster = Promise.withResolvers()
@@ -318,16 +324,79 @@ test.describe('Portraits on two build transfers', () => {
       },
     )
     await page.goto(url)
-    for (const panel of ['build', 'publish'])
-      await page.locator(`#panel-${panel}`).getByText('Shared waiting').waitFor()
+    for (const panel of ['build', 'publish']) {
+      const tile = page.locator(`#panel-${panel}`)
+      await tile
+        .getByText('Shared waiting')
+        .waitFor({ state: compact && panel === 'build' ? 'attached' : 'visible' })
+    }
     return { calls, leaders, images, roster }
   }
+
+  test('a 2×4 build shows two portraits in the status row with one shared roster', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        return builds(scope, page, 'build', { compact: true, imagePin: 'current' })
+      },
+      exercise: ({ roster }) => roster.resolve(),
+      verify: async (_, { calls }) => {
+        const tile = page.locator('#panel-build')
+        const portraits = tile.frameLocator('iframe').getByRole('img')
+        await expect(portraits).toHaveCount(2)
+        await expect(tile.getByRole('status', { name: 'Widget exchange' })).toHaveText(/◷/)
+        const status = tile.getByRole('button', { name: /Running · Head commit/ })
+        await expect(status).toBeInViewport({ ratio: 1 })
+        const box = await status.boundingBox()
+        for (const portrait of await portraits.all()) {
+          await expect(portrait).toBeInViewport({ ratio: 1 })
+          const bounds = await portrait.boundingBox()
+          expect(bounds.width).toBe(30)
+          expect(bounds.height).toBe(30)
+          expect(bounds.x).toBeGreaterThan(box.x + box.width)
+          expect(bounds.y + 15).toBeGreaterThan(box.y)
+          expect(bounds.y + 15).toBeLessThan(box.y + box.height)
+        }
+        await expect(tile.getByText(/needs more space/)).toHaveCount(0)
+        await expect(tile.getByRole('button', { name: /^Head commit/ })).toHaveCount(0)
+        expect(calls).toHaveLength(3)
+        expect(calls).toEqual(
+          expect.arrayContaining([{ roster: 'night' }, { commit: checkout }, { commit: publish }]),
+        )
+      },
+    }))
+
+  test('compact credits keep a failed lookup visible and disclose both exchanges by keyboard', ({
+    page,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        const { roster } = await builds(scope, page, 'build', {
+          compact: true,
+          imagePin: 'current',
+          failCheckout: true,
+        })
+        roster.resolve()
+        const tile = page.locator('#panel-build')
+        await tile.frameLocator('iframe').getByRole('img', { name: 'Alex' }).waitFor()
+        return tile
+      },
+      exercise: (tile) => tile.getByRole('button', { name: 'Details' }).press('Enter'),
+      verify: async (_, tile) => {
+        await expect(tile.getByText('⚠ Failed', { exact: true })).toBeInViewport({ ratio: 1 })
+        const status = tile.getByRole('status', { name: 'Request status' })
+        await expect(status.getByText(/Request failed/)).toBeInViewport({ ratio: 1 })
+        await expect(status.getByText(/Shared now/)).toBeInViewport({ ratio: 1 })
+        await expect(tile.getByText(/If approved, image URLs/)).toBeVisible()
+      },
+    }))
 
   test('a failed lookup leaves reported credits beside status while the other build uses its own SHA', ({
     page,
   }) =>
     mint({
-      setup: ({ scope }) => builds(scope, page, 'publish', undefined, true),
+      setup: ({ scope }) => builds(scope, page, 'publish', { failCheckout: true }),
       exercise: ({ roster }) => roster.resolve(),
       verify: async (_, { calls }) => {
         const build = page.locator('#panel-build')
@@ -361,7 +430,7 @@ test.describe('Portraits on two build transfers', () => {
     }) =>
       mint({
         setup: async ({ scope }) => {
-          const dashboard = await builds(scope, page, follower, imagePin)
+          const dashboard = await builds(scope, page, follower, { imagePin })
           const panel = page.locator('#panel-publish')
           await panel.getByRole('button', { name: 'Details' }).press('Enter')
           return { ...dashboard, panel }

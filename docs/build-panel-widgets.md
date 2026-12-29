@@ -87,7 +87,11 @@ lets the board try a second column. The panel reserves native status,
 wrapping facts and the start of the check report. Each block tests its
 own minimum. Use a full row if either side loses evidence. Keep one
 frame mounted across reflow. The status can independently take over the
-native contributor action. Neither choice changes a permission.
+native contributor action. When both options are selected and a transfer
+cannot fit either full layout, try a compact frame in the status row.
+Keep the title and facts full width and reserve a footer for exchange
+health and Details. Scrollable checks keep their ordinary layout.
+Neither choice changes a permission.
 See the [comparison](logs/shape-adaptive-panels-log.md#2026-12-29--sharing-space-with-build-status).
 
 Use the same layout rules with different space requirements.

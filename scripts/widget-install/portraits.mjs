@@ -7,6 +7,14 @@ export function render({ container, config, data, request, watch }) {
   credit.textContent = [data.author, ...data.coAuthors].join(', ')
   const lookup = document.createElement('output')
   const portraits = document.createElement('div')
+  const style = document.createElement('style')
+  style.textContent = `
+    img {height:1.8em; margin:0 .2em}
+    @media (max-height: 80px) {
+      strong, output, img[alt="Overlay"] { display: none }
+      img { width:30px; height:30px; vertical-align:middle }
+    }`
+  document.head.append(style)
   container.replaceChildren(credit, lookup, portraits)
   request(JSON.stringify({ commit: data.headSha })).then(
     ({ label }) => {
@@ -26,7 +34,6 @@ export function render({ container, config, data, request, watch }) {
 async function decode({ url, label }) {
   const image = new Image()
   image.alt = label
-  image.style.cssText = 'height:1.8em; margin:0 .2em'
   image.src = url
   try {
     await image.decode()

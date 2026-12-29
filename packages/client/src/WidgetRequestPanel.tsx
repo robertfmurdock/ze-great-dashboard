@@ -123,11 +123,13 @@ export function WidgetRequestPanel(props: PanelProps) {
 }
 
 function RequestDetails({
+  compactDetail,
   binding,
   selection,
   declaresImages,
   mixed,
 }: {
+  compactDetail?: React.ReactNode
   binding: Binding
   selection?: BuildTransfer | undefined
   declaresImages?: boolean
@@ -140,6 +142,7 @@ function RequestDetails({
         Details
       </button>
       <div id={id} className={styles.details} popover="auto">
+        {compactDetail}
         Source <strong>{new URL(binding.endpoint).host}</strong>
         <br />
         Resource <code>{binding.resource}</code>
@@ -210,7 +213,20 @@ function ExchangeBadge({
   )
 }
 
+function compactExchange(
+  request: ReturnType<typeof useExchangeStatus>,
+  shared: ReturnType<typeof useExchangeStatus>,
+) {
+  const exchanges = [request, shared].filter((exchange) => exchange.state)
+  if (exchanges.some((exchange) => exchange.state?.failed)) return '⚠ Failed'
+  if (exchanges.some((exchange) => exchange.stale)) return '⚠ Stale'
+  if (!exchanges.length || exchanges.some((exchange) => exchange.state?.last === undefined))
+    return '… Waiting'
+  return `◷ ${formatCompactAge(Math.max(...exchanges.map((exchange) => exchange.age)))}`
+}
+
 export function RequestSession({
+  compact,
   label,
   transfer,
   binding,
@@ -218,6 +234,7 @@ export function RequestSession({
   context,
   ...props
 }: PanelProps & {
+  compact?: boolean
   binding: Binding
   widget: SessionWidget
   context: Context
@@ -278,33 +295,50 @@ export function RequestSession({
       title={label ?? `Widget for ${panel.label ?? panel.id}`}
     >
       {(frame, failure, loading) => {
+        const exchangeStatus = (
+          <div role="status" aria-label="Request status" className={styles.requestStatus}>
+            {mixed ? (
+              <div className={styles.exchanges}>
+                <ExchangeBadge label="Request" status={request} />
+                <ExchangeBadge label="Shared" status={shared} />
+              </div>
+            ) : (
+              <>
+                {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
+                {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
+                {waiting && !failure && (
+                  <span className={styles.pending}>… Waiting for shared read</span>
+                )}
+                {!waiting && last === undefined && !failed && !failure && (
+                  <span className={styles.pending}>
+                    {loading ? '… Loading widget' : '… No response yet'}
+                  </span>
+                )}
+                {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
+              </>
+            )}
+          </div>
+        )
         const content = (
           <>
             <div className={styles.evidence}>
               {label && <strong title={label}>{label}</strong>}
-              <div role="status" aria-label="Request status" className={styles.requestStatus}>
-                {mixed ? (
-                  <div className={styles.exchanges}>
-                    <ExchangeBadge label="Request" status={request} />
-                    <ExchangeBadge label="Shared" status={shared} />
-                  </div>
-                ) : (
-                  <>
-                    {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
-                    {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
-                    {waiting && !failure && (
-                      <span className={styles.pending}>… Waiting for shared read</span>
-                    )}
-                    {!waiting && last === undefined && !failed && !failure && (
-                      <span className={styles.pending}>
-                        {loading ? '… Loading widget' : '… No response yet'}
-                      </span>
-                    )}
-                    {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
-                  </>
-                )}
-              </div>
+              {compact ? (
+                <span className={styles.compactState} role="status" aria-label="Widget exchange">
+                  {failure ? '⚠ Failed' : compactExchange(request, shared)}
+                </span>
+              ) : (
+                exchangeStatus
+              )}
               <RequestDetails
+                compactDetail={
+                  compact && (
+                    <>
+                      <strong>{label}</strong>
+                      {exchangeStatus}
+                    </>
+                  )
+                }
                 binding={binding}
                 selection={transfer?.selection}
                 declaresImages={Boolean(widget.imageBinding)}

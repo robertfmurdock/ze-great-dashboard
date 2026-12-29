@@ -245,7 +245,8 @@ contributor slots visible across polls with identical ordered credits.
 [DASH-173](work/archived/DASH-173-contributor-position.md) lets a build
 [share space with its detail](board-configuration.md#place-a-build-detail-beside-status)
 and open reported credits from status. RoB approved both options
-independently for preview on 2026-12-29. Existing layouts and grants remain valid.
+independently for preview on 2026-12-29. The [compact follow-up](logs/shape-adaptive-panels-log.md#2026-12-29--compact-build-transfers)
+lets approved transfers start in smaller panels using both options.
 [Selected build readings](board-configuration.md#show-a-selected-build-reading)
 add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.

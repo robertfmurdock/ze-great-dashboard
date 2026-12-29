@@ -24,6 +24,7 @@ async function artwork(
   options: {
     legacy?: boolean
     beside?: boolean
+    compact?: boolean
     legacyWatch?: boolean | undefined
     revoked?: boolean
     probe?: string
@@ -34,6 +35,7 @@ async function artwork(
   await page.setViewportSize(laptop)
   const config = parse(readFileSync('boards/crew-art.yaml', 'utf8'))
   config.boards.builds.refresh = '3s'
+  if (options.compact) Object.assign(config.boards.builds.panels[0].position, { w: 2, h: 4 })
   if (options.beside)
     Object.assign(config.boards.builds.panels[0], {
       contributor_display: 'status',
@@ -218,6 +220,59 @@ test('a credit block shares the status row and keeps its session and focus when 
       await expect(credits).toHaveText(['🌙AuthorAlex', '⭐Co-authorSam'])
       expect(await original.evaluate((node) => node.isConnected)).toBe(true)
       expect(bodies).toHaveLength(1)
+    },
+  }))
+
+test('a compact build flags a stale lookup even when the build keeps polling', ({ page }) =>
+  mint({
+    setup: async () => {
+      const { tile } = await artwork(page, {
+        beside: true,
+        compact: true,
+        probe: `export function render({container,data,request}) {
+          container.textContent=data.author
+          request(JSON.stringify({names:[data.author]})).then(({badges})=>{container.textContent=badges[0]})
+        }`,
+      })
+      await open(page)
+      const summary = tile.getByRole('status', { name: 'Widget exchange' })
+      await summary.filter({ hasText: '◷ now' }).waitFor()
+      return summary
+    },
+    exercise: () => page.clock.fastForward(120_000),
+    verify: async (_, summary) => {
+      await expect(summary).toHaveText('⚠ Stale')
+      await expect(summary).toBeInViewport({ ratio: 1 })
+    },
+  }))
+
+test('a compact build keeps its reported names when the status row runs out of space', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await artwork(page, {
+        beside: true,
+        compact: true,
+        probe: `export function render({container,data}) { container.textContent = data.author }`,
+      })
+      await open(page)
+      await f.tile.frameLocator('iframe').getByText('Alex').waitFor()
+      await f.details.focus()
+      return f.tile
+    },
+    exercise: async (tile) => {
+      await page.setViewportSize({ width: 1280, height: 420 })
+      await tile.locator('iframe').waitFor({ state: 'detached' })
+      const focus = await page.evaluate(() =>
+        document.activeElement?.getAttribute('data-panel-action'),
+      )
+      await tile.getByRole('button', { name: /Failed · Head commit/ }).press('Enter')
+      return focus
+    },
+    verify: async (focus, tile) => {
+      expect(focus).toBe('source')
+      await expect(tile.getByText('Author Alex', { exact: true })).toBeVisible()
+      await expect(tile.getByText('Co-authors Sam', { exact: true })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Warnings (1)' })).toBeVisible()
     },
   }))
 

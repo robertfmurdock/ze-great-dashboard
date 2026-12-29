@@ -546,6 +546,11 @@ Try your published module on a board with
 [adaptive placement](board-configuration.md#place-a-build-detail-beside-status).
 Respond to changes in the frame's own viewport. Moving below the status
 can make the same frame wider and shorter without calling `render` again.
+For a compact build transfer, design for a frame as small as 96×44 CSS
+pixels at the default text size. For example, use two 30 px portraits
+with accessible names and omit repeated captions in a short frame.
+Check the actual viewport inside the module. Dashboard measures host
+space and cannot tell whether cross-origin content clips.
 
 ## Display selected checks
 
