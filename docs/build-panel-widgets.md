@@ -2,10 +2,10 @@
 
 [Selected build readings](work/archived/DASH-158-build-widget-readings.md)
 are available in [preview](board-configuration.md#show-a-selected-build-reading).
-The [original names slot](remote-panel-design.md#pipeline-contributors-slot)
-and [independent requests](work/archived/DASH-159-build-widget-requests.md)
-are also in preview. All three require [approval for each board and panel](board-configuration.md#approve-an-embedded-widget).
-Combined access remains a proposal.
+The [original names slot](remote-panel-design.md#pipeline-contributors-slot),
+[independent requests](work/archived/DASH-159-build-widget-requests.md)
+and [contributor transfers](board-configuration.md#approve-contributor-names-for-a-service)
+are also in preview. Each requires [approval for its board and panel](board-configuration.md#approve-an-embedded-widget).
 
 [DASH-160](work/archived/DASH-160-build-panel-blocks.md#result) recommends
 ordinary build blocks. Keep one external block in the first experiment.
@@ -13,7 +13,7 @@ Allow it to share a line only where both groups retain their evidence.
 The [measurements](logs/shape-adaptive-panels-log.md#2026-12-28--build-panel-blocks)
 explain why a fitting outer row alone is insufficient.
 
-## One area, two ways to supply it
+## One area inside a build
 
 Let the board author give **one block in the build panel** to an
 external presenter. Start with a single area so viewers can associate one
@@ -31,7 +31,7 @@ or the latest checkout incidents. Only the first two describe this build.
 
 ### What the board author chooses
 
-All three choices use the preview schema. Each binding below stands for an existing pinned object.
+All choices use the preview schema. Each binding below stands for an existing pinned object.
 
 ```yaml
 # Inside a pipeline-status panel with contributors enabled
@@ -51,6 +51,14 @@ detail_widget:
 # Independent of the pipeline source
 detail_widget:
   label: Checkout incidents
+  request: <manifest, integrity, endpoint and resource>
+```
+
+```yaml
+# Author and co-author names plus the approved service
+detail_widget:
+  label: Crew artwork
+  transfer: contributors-v1
   request: <manifest, integrity, endpoint and resource>
 ```
 
@@ -136,7 +144,7 @@ revive the frame. Equal output cannot establish permission or run identity.
 [DASH-144](work/active/DASH-144-credit-refresh.md) investigates avoiding
 unnecessary interruptions. Keep that decision separate.
 
-### A reading from the widget's own API
+### An independent reading from the widget's own API
 
 Reuse the [request author contract](widget-author.md#request-data-on-demand).
 The module receives null data, its public resource, request and motion
@@ -201,7 +209,7 @@ drew different art for two authors after one catalogue lookup. A bundled
 theme needs no request capability at all. Names can personalize a display
 but cannot establish identity. Do not add an identifier for this example.
 
-For changing artwork, consider a **third explicit choice** in the same
+For changing artwork, use a **transfer** in the same
 block. One pinned request module receives the existing names projection
 and writes its own request. A page gives its deployers broader control of
 navigation and sharing. Leave pages and extra image origins out of this
@@ -210,7 +218,7 @@ two independent approvals.
 
 ### One approval for the transfer
 
-Try one strict server grant containing the board key, panel ID, exact existing source and
+Use one strict server grant containing the board key, panel ID, exact existing source and
 pipeline selectors, a versioned names-only projection, request manifest
 pin (including code and policy), endpoint, resource and explicit anonymous
 or dedicated bearer choice. The administrator reviews this tuple even
@@ -245,6 +253,7 @@ an old callback from repainting new credits even with identical names.
 No run identifiers need to reach the module. Ordinary request-only
 widgets should continue across runs.
 
-The [follow-up](work/active/DASH-164-crew-artwork-service.md) is conditional
-on owner review. The browser experiment exercised the frame protocol
-with a controlled exchange. Actual policy enforcement remains unimplemented.
+The [packaged example](work/archived/DASH-164-crew-artwork-service.md)
+checks server enforcement and late replies with controlled services.
+See [operator setup](board-configuration.md#approve-contributor-names-for-a-service)
+and [module behavior](widget-author.md#look-up-artwork-for-the-current-crew).

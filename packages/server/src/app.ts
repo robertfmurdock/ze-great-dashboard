@@ -201,6 +201,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     if (details) c.header('x-dashboard-details', '2')
     const requestDetails = requests && c.req.header('x-dashboard-request-details') === '2'
     if (requestDetails) c.header('x-dashboard-request-details', '2')
+    const transfers = requestDetails && c.req.header('x-dashboard-transfer') === '1'
+    if (transfers) c.header('x-dashboard-transfer', '1')
     const watch = requests && c.req.header('x-dashboard-watch') === '1'
     if (watch) c.header('x-dashboard-watch', '1')
     // The branch is public source metadata, not a credential. Returning it with the board lets
@@ -218,16 +220,18 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
           return { ...panel, request_widget: { ...panel.request_widget, pageApproved: true } }
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined
         const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
-        if (requestDetail(panel))
+        const request = requestDetail(panel)
+        if (request)
           return {
             ...panel,
             branch,
-            detail_widget: requestDetails
-              ? {
-                  ...panel.detail_widget,
-                  approved: requests.requestApproval(c.req.param('board'), panel.id),
-                }
-              : undefined,
+            detail_widget:
+              requestDetails && (!request.transfer || transfers)
+                ? {
+                    ...panel.detail_widget,
+                    approved: requests.requestApproval(c.req.param('board'), panel.id),
+                  }
+                : undefined,
             readingBinding: undefined,
           }
         if (hasReadingWidget(panel)) {
@@ -263,7 +267,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       securityDetailsResponseSchema.parse({
         oidc: true,
         widgetRequests: board.panels.some((panel) => panel.request_widget || requestDetail(panel))
-          ? requests?.disclose(c.req.param('board'))
+          ? requests?.disclose(c.req.param('board'), c.req.header('x-dashboard-transfer') === '1')
           : undefined,
         policy:
           policy.mode === 'claim'
@@ -405,6 +409,12 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         response.headers.set('cache-control', 'no-store')
         const binding = requests?.reading(boardName, panel)
         if (binding) response.headers.set('x-dashboard-reading', binding)
+      }
+      if (requestDetail(panel)?.transfer) {
+        response.headers.set('cache-control', 'no-store')
+        const transfer = requests?.requestApproval(boardName, panel.id)
+        if (transfer && c.req.header('x-dashboard-transfer') === '1')
+          response.headers.set('x-dashboard-transfer', transfer)
       }
       if (adapter.testHistory) response.headers.set(testHistoryHeader, 'supported')
       return response

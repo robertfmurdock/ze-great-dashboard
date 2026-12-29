@@ -162,6 +162,10 @@ serialization and traffic switching.
 
 ## Update one embedded module
 
+For [contributor transfers](board-configuration.md#approve-contributor-names-for-a-service)
+review each new release manually. The job below covers independent
+requests and reading-only modules.
+
 Start with a working [manual approval](board-configuration.md#approve-an-embedded-widget).
 Review the complete board configuration, both grant arrays and the viewer
 policy. Store that snapshot under administrator control. Never read these

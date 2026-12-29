@@ -1,0 +1,19 @@
+[
+  {
+    "board": "builds",
+    "panel": "build",
+    "integrity": "sha256-daHPyMWnfeUVDvTFamewjzhvTsnoj/7xwmxEIVmE6OE=",
+    "endpoint": "https://art.example.org/crew",
+    "resource": "night",
+    "anonymous": true,
+    "transfer": {
+      "projection": "contributors-v1",
+      "source": {
+        "type": "github-actions",
+        "repo": "actions/checkout",
+        "branch": "main"
+      },
+      "pipeline": "88506573"
+    }
+  }
+]

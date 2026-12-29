@@ -1,0 +1,5 @@
+On mount and when you refresh artwork, this module sends the head commit
+author and co-author names, in order, with the theme to the approved artwork
+service. It receives the full JSON reply. It displays each badge as text
+beside the matching name or shows an error. The module does not store
+names or replies beyond this session or share them with another service.

@@ -12,7 +12,7 @@ import {
 import { useId, useMemo, useRef, useState } from 'react'
 import { BuildRequest } from './BuildRequest.tsx'
 import { CheckProgressSlot } from './CheckProgressSlot.tsx'
-import { ContributorSlot } from './ContributorSlot.tsx'
+import { ContributorSlot, crewSession } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
 import { GithubChecks, projectGithubChecks } from './GithubChecks.tsx'
@@ -34,10 +34,15 @@ export function PipelinePanel(props: PanelProps) {
     [envelope],
   )
   const animation = useRunningAnimation(panel, signal.data?.status)
-  const request = dashboardMode(props.prerelease).widgets === 'enabled' && requestDetail(panel)
+  const request =
+    dashboardMode(props.prerelease).widgets === 'enabled' ? requestDetail(panel) : undefined
+  const crew =
+    request?.transfer && !updateHealth && !rejectedPipeline && panel.contributors && signal.data
+      ? crewSession(signal.data)
+      : undefined
   const supplement =
-    request && (envelope || rejectedPipeline || updateHealth) ? (
-      <BuildRequest {...props} detail={request} />
+    request && (!request.transfer || crew) && (envelope || rejectedPipeline || updateHealth) ? (
+      <BuildRequest {...props} detail={request} crew={crew} />
     ) : undefined
   if (!envelope && rejectedPipeline) return rejectedFrame(panel, rejectedPipeline, supplement)
   if (!envelope)

@@ -245,7 +245,9 @@ add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.
 [Independent build requests](board-configuration.md#show-an-independent-request-inside-a-build)
 reuse the request module contract in preview. The build retains its own
-status and reading. No combined access is available.
+status and reading. A separate [contributor transfer](board-configuration.md#approve-contributor-names-for-a-service)
+lets one approved module send ordered names to its API in preview.
+Human review required for this allowlist change.
 [Embedded grants](board-configuration.md#approve-an-embedded-widget)
 require a board and panel ID, including for existing contributor slots.
 Standalone grants are unchanged.

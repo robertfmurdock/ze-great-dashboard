@@ -64,6 +64,8 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
     { mode: 'public' },
   )
   assert.throws(() => validate('boards/incidents.yaml'), /ENABLE_PRERELEASE_FEATURES=true/)
+  assert.throws(() => validate('boards/crew-art.yaml'), /ENABLE_PRERELEASE_FEATURES=true/)
+  assert.equal(JSON.parse(validate('boards/crew-art.yaml', true)).valid, true)
 
   for (const name of ['@continuous-excellence/testmints-js', '@playwright/test']) {
     await mkdir(join(cwd, 'node_modules', name.split('/')[0]), { recursive: true })
@@ -76,6 +78,7 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
     'watch.mjs',
     'build.spec.mjs',
     'contributors.mjs',
+    'crew-art.mjs',
     'check-progress.mjs',
   ])
     await copyFile(join(testing, file), join(cwd, file))

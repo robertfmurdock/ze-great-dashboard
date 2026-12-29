@@ -186,6 +186,13 @@ function unsupportedPanelOperation(
 
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const requestGrant = widgetBindingSchema.extend({
+  transfer: z
+    .strictObject({
+      projection: z.literal('contributors-v1'),
+      source: z.record(z.string(), z.unknown()),
+      pipeline: z.string().min(1),
+    })
+    .optional(),
   share_reads: z.literal(true).optional(),
   board: z.string().min(1).optional(),
   panel: z.string().min(1).optional(),
@@ -205,7 +212,17 @@ const grantSchema = z
     (grant) => !grant.share_reads || !grant.page_origin,
     'Only request modules can share reads',
   )
+  .refine(
+    (grant) =>
+      !grant.transfer ||
+      (grant.board !== undefined &&
+        !grant.share_reads &&
+        !grant.page_origin &&
+        !grant.images_integrity),
+    'Approve a contributor transfer for a specific board and panel without sharing, pages or images',
+  )
 const callSchema = widgetBindingSchema.extend({
+  transfer: widgetIntegritySchema.optional(),
   watch: widgetIntegritySchema.optional(),
   embedded: z.literal(true).optional(),
   body: z.string(),
@@ -339,6 +356,21 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       )
       const grant = matches[0]
       if (!grant || matches.length !== 1) return []
+      const projection = requestDetail(panel)?.transfer
+      if (projection !== grant.transfer?.projection) return []
+      if (grant.transfer) {
+        const source = panel.source && config?.sources[panel.source]
+        if (
+          !embedded ||
+          !panel.contributors ||
+          !source ||
+          source.type !== 'github-actions' ||
+          manifest.images ||
+          panel.pipeline !== grant.transfer.pipeline ||
+          !isDeepStrictEqual(source, grant.transfer.source)
+        )
+          return []
+      }
       const pageOrigin =
         manifest.widget.mode === 'page' ? new URL(manifest.widget.url).origin : undefined
       if (grant.page_origin !== pageOrigin) return []
@@ -346,10 +378,28 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         manifest.images &&
         (grant.images_integrity === binding.integrity ? manifest.images.origins : [])
       // Keep board and panel identifiers out of the publisher's frame URL.
-      const approved = embedded
-        ? contentPin(JSON.stringify({ board, panel: panel.id, ...publicWidgetBinding(binding) }))
-        : undefined
-      return [{ board, panel: panel.id, grant, imageOrigins, widget: manifest.widget, approved }]
+      const target = { board, panel: panel.id, ...publicWidgetBinding(binding) }
+      const transfer =
+        grant.transfer &&
+        contentPin(
+          readingScopeJson({
+            ...target,
+            transfer: grant.transfer,
+            anonymous: 'anonymous' in grant,
+          }),
+        )
+      const approved = transfer ?? (embedded ? contentPin(JSON.stringify(target)) : undefined)
+      return [
+        {
+          board,
+          panel: panel.id,
+          grant,
+          imageOrigins,
+          widget: manifest.widget,
+          approved,
+          transfer,
+        },
+      ]
     }),
   )
   const permissions = approvedBindings.filter(
@@ -390,11 +440,14 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     )
     return entries.length ? Object.fromEntries(entries) : undefined
   }
-  function disclose(board: string) {
+  function disclose(board: string, includeTransfers: boolean) {
     return permissions
-      .filter((permission) => permission.board === board)
-      .map(({ panel, grant, imageOrigins }) => ({
+      .filter(
+        (permission) => permission.board === board && (!permission.transfer || includeTransfers),
+      )
+      .map(({ panel, grant, imageOrigins, transfer }) => ({
         panel,
+        transfer,
         ...publicWidgetBinding(grant),
         anonymous: 'anonymous' in grant ? grant.anonymous : undefined,
         imageOrigins,
@@ -424,6 +477,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         permission.board === board &&
         permission.panel === panel &&
         Boolean(permission.approved) === Boolean(call.embedded) &&
+        permission.transfer === call.transfer &&
         sameWidgetBinding(permission.grant, call),
     )
     if (!match || (call.watch && watchPins.get(match) !== call.watch)) return

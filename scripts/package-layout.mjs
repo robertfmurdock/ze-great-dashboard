@@ -44,7 +44,7 @@ export const packageLayout = [
         source: `../../examples/widget-test/${file}`,
         destination: `testing/${file}`,
       })),
-      ...['check-progress.mjs', 'contributors.mjs'].map((file) => ({
+      ...['check-progress.mjs', 'contributors.mjs', 'crew-art.mjs'].map((file) => ({
         source: `../../examples/widgets/${file}`,
         destination: `testing/${file}`,
       })),

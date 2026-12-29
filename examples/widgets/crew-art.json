@@ -1,0 +1,11 @@
+{
+  "widget": {
+    "url": "https://widgets.example.org/crew-art.mjs",
+    "integrity": "sha256-22KL6jvwqz7XpE6PnOBZ8c6UM+XnqwtsPtY8LYr884s=",
+    "security_policy": {
+      "url": "https://widgets.example.org/crew-art.txt",
+      "integrity": "sha256-p0k/rihbg6g4wk5Id6gqwjvSbTgm3r15n/aOIg8aeb0="
+    }
+  },
+  "disclosure": "full-json"
+}

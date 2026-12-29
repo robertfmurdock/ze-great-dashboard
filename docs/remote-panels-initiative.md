@@ -17,8 +17,8 @@ recommends common layout rules for native details and widgets.
 [DASH-158](work/archived/DASH-158-build-widget-readings.md) adds selected
 build readings in preview and [DASH-159](work/archived/DASH-159-build-widget-requests.md)
 adds independent module requests in preview. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
-found a late reply race when combining the inputs. [DASH-164](work/active/DASH-164-crew-artwork-service.md)
-is conditional on review of the transfer. Neither individual path needs it.
+found a late reply race when combining the inputs. [DASH-164](work/archived/DASH-164-crew-artwork-service.md)
+uses one transfer grant and a fresh session whenever the run, commit or names change.
 [DASH-166](work/archived/DASH-166-embedded-releases.md) demonstrates
 optional production updates for a specific embedded module and host.
 

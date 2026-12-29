@@ -10,6 +10,7 @@ import { SecurityDetails } from '../src/SecurityDetails.tsx'
 import { WidgetPermissions } from '../src/widget-presentation.tsx'
 import type { WidgetEvidence } from '../src/widget-session.ts'
 import { clientTestFixture, env } from './client-test-fixture.tsx'
+import { approval, crewArtwork } from './crew-artwork.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -579,3 +580,36 @@ test(
     },
   }),
 )
+
+for (const [kind, transfer, verdict] of [
+  ['matching transfer', approval, 'Access approved.'],
+  ['different transfer', `sha256-${'C'.repeat(43)}=`, 'Access denied.'],
+  ['independent request', undefined, 'Access denied.'],
+] as const)
+  test(
+    `contributor artwork permissions with ${kind} approval`,
+    mint({
+      setup: () => {
+        const build = crewArtwork()
+        const { integrity, resource, endpoint } = build.detail_widget.request
+        const grant = { panel: build.id, integrity, resource, endpoint }
+        return { build, grant: { ...grant, ...(transfer && { transfer }) } }
+      },
+      exercise: ({ build, grant }) =>
+        render(
+          <WidgetPermissions
+            prerelease
+            board={{ panels: [build] }}
+            widgetRequests={[grant]}
+            widgetEvidence={undefined}
+          />,
+        ),
+      verify: (_, { grant }) => {
+        const entry = screen.getByRole('region').textContent
+        expect(entry).toContain(verdict)
+        expect(entry).toContain('head commit author and co-author names')
+        expect(entry).toContain(grant.endpoint)
+        expect(entry).not.toContain('No build reading')
+      },
+    }),
+  )

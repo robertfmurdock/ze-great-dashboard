@@ -198,7 +198,7 @@ to [review and grant](board-configuration.md#approve-a-widget-request).
 The [incident module](../examples/widgets/incidents.mjs) uses only the frame API.
 It builds the GraphQL document and variables in JavaScript and calls
 `await request(JSON.stringify({ query, variables }))` on mount and selection.
-Only request modules receive this function. They receive `data: null`,
+Only request modules receive this function. Independent requests receive `data: null`,
 `config.resource` (the public label, here `checkout`) and no pushed updates.
 For one-shot requests, own refresh and show failures. For repeated reads,
 consider [the dashboard schedule](#follow-one-dashboard-schedule).
@@ -234,6 +234,28 @@ A replacement loses pending replies. Use local styles and assets. The dashboard 
 author statement before starting the frame. The browser loads modules
 directly from the listed publishers and checks their hashes. The frame
 blocks direct API connections, including to the module origin.
+
+### Look up artwork for the current crew
+
+The [crew artwork module](../examples/widgets/crew-art.mjs) uses a
+[single transfer grant](board-configuration.md#approve-contributor-names-for-a-service).
+Its `render({ container, data, config, request })` receives
+`data: { author, coAuthors }` alongside the usual request API. Preserve
+order and duplicates. Names cannot reliably identify accounts. The
+dashboard keeps the run ID and commit outside the frame.
+
+Render the names first. The example sends
+`JSON.stringify({ theme: config.resource, names: [data.author, ...data.coAuthors] })`
+to the service and renders the returned badges as text. Describe this
+transfer in your [policy](../examples/widgets/crew-art.txt). Keep the
+names legible if the service fails or returns incomplete data.
+
+Fetch on mount and offer a refresh control for changes to the artwork.
+Repeated build polls with the same run, commit and ordered names keep
+the frame. A change to any of them starts a fresh session, even if a
+previous lookup is pending. Do not wait for an `onData` update in this
+mode. A loss of space or source evidence can end the session. Use
+repeatable requests and [test the transition locally](../packages/tools/README.md#test-a-widget-inside-a-build).
 
 ### Follow one dashboard schedule
 

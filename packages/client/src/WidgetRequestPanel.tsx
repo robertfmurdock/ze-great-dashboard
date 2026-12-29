@@ -1,5 +1,6 @@
 import {
   approvedDisplay,
+  type ContributorNames,
   dashboardMode,
   publicWidgetBinding,
   readWidgetManifest,
@@ -119,7 +120,7 @@ export function WidgetRequestPanel(props: PanelProps) {
   )
 }
 
-function RequestDetails({ binding }: { binding: Binding }) {
+function RequestDetails({ binding, crew }: { binding: Binding; crew?: boolean }) {
   const id = useId()
   return (
     <>
@@ -130,6 +131,12 @@ function RequestDetails({ binding }: { binding: Binding }) {
         Source <strong>{new URL(binding.endpoint).host}</strong>
         <br />
         Resource <code>{binding.resource}</code>
+        {crew && (
+          <p>
+            Head commit names (author and co-authors) go to this module. It can forward them to this
+            endpoint and read its full JSON reply.
+          </p>
+        )}
         <p>
           Dashboard reports request failures and the age of the last response. The widget interprets
           the response.
@@ -141,12 +148,22 @@ function RequestDetails({ binding }: { binding: Binding }) {
 
 export function RequestSession({
   label,
+  transfer,
   binding,
   widget,
   context,
   ...props
-}: PanelProps & { binding: Binding; widget: SessionWidget; context: Context; label?: string }) {
+}: PanelProps & {
+  binding: Binding
+  widget: SessionWidget
+  context: Context
+  label?: string
+  transfer?: { approval: string; names: ContributorNames } | undefined
+}) {
   const { panel } = props
+  // The parent replaces this session for a new run, commit, approval or ordered name list.
+  const [data] = useState(() => transfer?.names ?? null)
+  const approval = transfer?.approval
   const [last, setLast] = useState<number>()
   const [waiting, setWaiting] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -154,7 +171,9 @@ export function RequestSession({
   const exchange = useCallback(
     async (body: string, signal: AbortSignal) => {
       try {
-        const result = await requestWidget(context, panel, binding, body, signal)
+        const result = await requestWidget(context, panel, binding, body, signal, {
+          transfer: approval,
+        })
         if (!signal.aborted) {
           setFailed(false)
           setLast(Date.now())
@@ -165,9 +184,10 @@ export function RequestSession({
         throw new Error('Request failed')
       }
     },
-    [context, binding, panel],
+    [context, binding, panel, approval],
   )
   const watch = useMemo<Watch | undefined>(() => {
+    if (approval) return
     const subscribe = context.reads?.(panel, binding)
     if (!subscribe) return
     return (body, receive) => {
@@ -187,7 +207,7 @@ export function RequestSession({
         setFailed(false)
       }
     }
-  }, [context, binding, panel])
+  }, [context, binding, panel, approval])
   const stale = age >= 120_000
   return (
     <WidgetFrame
@@ -195,7 +215,7 @@ export function RequestSession({
       widget={widget}
       exchange={exchange}
       watch={watch}
-      data={null}
+      data={data}
       title={label ?? `Widget for ${panel.label ?? panel.id}`}
     >
       {(frame, failure, loading) => {
@@ -216,7 +236,7 @@ export function RequestSession({
                 )}
                 {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
               </div>
-              <RequestDetails binding={binding} />
+              <RequestDetails binding={binding} crew={Boolean(transfer)} />
             </div>
             {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
           </>

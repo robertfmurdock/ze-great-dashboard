@@ -1,7 +1,7 @@
 import { mint } from '@continuous-excellence/testmints-js/vitest'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { ContributorSlot } from '../src/ContributorSlot.tsx'
+import { ContributorSlot, crewSession } from '../src/ContributorSlot.tsx'
 
 describe('Head commit slot eligibility', () => {
   for (const [name, state, consent, expected] of [
@@ -36,3 +36,27 @@ describe('Head commit slot eligibility', () => {
       }),
     )
 })
+
+const names = { author: 'Alex', coAuthors: ['Sam', 'Jo', 'Sam'] }
+const run = '42'
+const commit = 'b'.repeat(40)
+const evidence = {
+  sourceRunId: run,
+  sourceCommit: commit,
+  contributors: { state: 'complete' as const, ...names },
+}
+
+for (const [scenario, change, expected] of [
+  ['known crew', {}, { run, commit, names }],
+  ['missing run', { sourceRunId: undefined }, undefined],
+  ['missing commit', { sourceCommit: undefined }, undefined],
+  ['partial credits', { contributors: { state: 'partial', ...names } }, undefined],
+] as const)
+  it(
+    `artwork session with ${scenario}`,
+    mint({
+      setup: () => ({ observation: { ...evidence, ...change } }),
+      exercise: ({ observation }) => crewSession(observation),
+      verify: (result) => expect(result).toEqual(expected),
+    }),
+  )

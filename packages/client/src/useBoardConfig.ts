@@ -33,6 +33,7 @@ export function useBoardConfig({
           'X-Dashboard-Details': '2',
           'X-Dashboard-Request-Details': '2',
           'X-Dashboard-Watch': '1',
+          'X-Dashboard-Transfer': '1',
         },
       },
       globalThis.fetch,
@@ -61,7 +62,10 @@ export function useBoardConfig({
                 typeof detail === 'object' &&
                 ('request' in detail
                   ? response.headers.get('x-dashboard-request-details') === '2' &&
-                    !('reading' in detail)
+                    !('reading' in detail) &&
+                    (!('transfer' in detail) ||
+                      (detail.transfer === 'contributors-v1' &&
+                        response.headers.get('x-dashboard-transfer') === '1'))
                   : details &&
                     (detail.reading === 'contributors' || detail.reading === 'check-progress'))
               if (!supported) delete panel.detail_widget

@@ -20,7 +20,10 @@ export async function requestWidget(
   binding: Binding,
   body: string,
   signal: AbortSignal,
-  watch?: string,
+  {
+    watch,
+    transfer,
+  }: { watch: string; transfer?: never } | { transfer?: string | undefined; watch?: never } = {},
 ) {
   const response = await dashboardFetch(
     env,
@@ -35,6 +38,7 @@ export async function requestWidget(
         embedded: panel.type === 'pipeline-status' ? true : undefined,
         body,
         watch,
+        transfer,
       }),
     },
     globalThis.fetch,
@@ -60,14 +64,9 @@ export function widgetReads(board: ClientBoard, env: ClientEnv, auth?: Dashboard
     async function poll() {
       const leader = members.values().next().value
       if (!leader) return
-      const reply = await requestWidget(
-        { env, auth },
-        leader,
-        binding,
-        body,
-        controller.signal,
-        group,
-      ).then(
+      const reply = await requestWidget({ env, auth }, leader, binding, body, controller.signal, {
+        watch: group,
+      }).then(
         (result) => ({ state: 'received' as const, result }),
         () => ({ state: 'error' as const }),
       )

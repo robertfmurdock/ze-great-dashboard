@@ -11,6 +11,7 @@ import {
 } from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import type { ClientBoard } from './useBoardConfig.ts'
+import { requestApproval } from './useWidgetReadings.ts'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
 
 const presentations = {
@@ -47,18 +48,35 @@ export function WidgetPermissions({
     if (!widget && !panel.page) return []
     const grant =
       request &&
-      widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
-    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : detail ? `${detail.label} · Independent request` : 'Whole panel'}`
+      widgetRequests?.find(
+        (item) =>
+          item.panel === panel.id &&
+          sameWidgetBinding(item, request) &&
+          (detail?.transfer
+            ? Boolean(item.transfer && item.transfer === requestApproval(detail))
+            : item.transfer === undefined),
+      )
+    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : detail ? `${detail.label} · ${detail.transfer ? 'Contributor request' : 'Independent request'}` : 'Whole panel'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
-        {detail && <p>No build reading is sent to this request module.</p>}
-        {request && board.watchGroups && Object.hasOwn(board.watchGroups, panel.id) && (
+        {detail?.transfer ? (
           <p>
-            Shared polling approved when this board loaded. Matching subscriptions on this board can
-            receive one response.
+            With approval the module receives head commit author and co-author names and can send
+            them to this endpoint. No email addresses or run identifiers are supplied.
           </p>
+        ) : (
+          detail && <p>No build reading is sent to this request module.</p>
         )}
+        {request &&
+          !detail?.transfer &&
+          board.watchGroups &&
+          Object.hasOwn(board.watchGroups, panel.id) && (
+            <p>
+              Shared polling approved when this board loaded. Matching subscriptions on this board
+              can receive one response.
+            </p>
+          )}
         {widget ? (
           <Permissions
             name={name}

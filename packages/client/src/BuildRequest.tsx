@@ -1,23 +1,26 @@
 import { publicWidgetBinding, type requestDetail } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { crewSession } from './ContributorSlot.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
 import { WidgetAlert } from './RemotePanel.tsx'
+import { requestApproval } from './useWidgetReadings.ts'
 import { RequestSession, useRequestWidget } from './WidgetRequestPanel.tsx'
 
 export function BuildRequest(
-  props: PanelProps & { detail: NonNullable<ReturnType<typeof requestDetail>> },
+  props: PanelProps & {
+    detail: NonNullable<ReturnType<typeof requestDetail>>
+    crew: ReturnType<typeof crewSession>
+  },
 ) {
   const {
     panel,
+    crew,
     requestContext,
     reportWidgetEvidence,
     detail: { label, request },
   } = props
-  const approved =
-    'approved' in props.detail && typeof props.detail.approved === 'string'
-      ? props.detail.approved
-      : undefined
+  const approved = requestApproval(props.detail)
   const widget = useRequestWidget(request, approved)
   const slot = useRef<HTMLDivElement>(null)
   const minimum = useRef<HTMLDivElement>(null)
@@ -26,21 +29,27 @@ export function BuildRequest(
     const area = slot.current
     const required = minimum.current
     if (!area || !required) return
-    const measure = () => {
-      const enough =
-        area.clientHeight >= required.offsetHeight && area.clientWidth >= required.offsetWidth
-      if (!enough && area.contains(document.activeElement)) {
+    const restoreFocus = () => {
+      if (area.contains(document.activeElement)) {
         const host = area.closest('section')
         const target = host?.querySelector<HTMLElement>('[data-panel-action=source]') ?? host
         target?.focus()
       }
+    }
+    const measure = () => {
+      const enough =
+        area.clientHeight >= required.offsetHeight && area.clientWidth >= required.offsetWidth
+      if (!enough) restoreFocus()
       setFits(enough)
     }
     const observer = new ResizeObserver(measure)
     observer.observe(area)
     observer.observe(required)
     measure()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      restoreFocus()
+    }
   }, [])
   useEffect(() => {
     if (fits === false) return reportWidgetEvidence?.(panel, { state: 'too-small' })
@@ -54,14 +63,23 @@ export function BuildRequest(
       {fits &&
         (!approved ? (
           <WidgetAlert>Widget not approved for this panel</WidgetAlert>
-        ) : widget && widget.mode !== 'page' && requestContext ? (
+        ) : widget &&
+          widget.mode !== 'page' &&
+          (!crew || !widget.imageBinding) &&
+          requestContext ? (
           <RequestSession
             {...props}
             widget={widget}
             label={label}
+            transfer={crew && { approval: approved, names: crew.names }}
             binding={request}
             context={requestContext}
-            key={JSON.stringify([requestContext.env.board, publicWidgetBinding(request)])}
+            key={JSON.stringify([
+              requestContext.env.board,
+              publicWidgetBinding(request),
+              approved,
+              crew,
+            ])}
           />
         ) : (
           <WidgetAlert>Request widget unavailable</WidgetAlert>

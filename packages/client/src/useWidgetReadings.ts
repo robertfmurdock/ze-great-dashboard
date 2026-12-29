@@ -1,7 +1,24 @@
-import { type Envelope, hasReadingWidget, type Panel } from '@ze-great-dashboard/shared/browser'
+import {
+  type Envelope,
+  hasReadingWidget,
+  type Panel,
+  requestDetail,
+} from '@ze-great-dashboard/shared/browser'
 import { useCallback, useState } from 'react'
 
+export function needsReadingApproval(panel: Panel) {
+  return hasReadingWidget(panel) || Boolean(requestDetail(panel)?.transfer)
+}
+
+export function requestApproval(detail: ReturnType<typeof requestDetail>) {
+  return detail && 'approved' in detail && typeof detail.approved === 'string' && detail.approved
+    ? detail.approved
+    : undefined
+}
+
 function readingBinding(panel: Panel) {
+  const detail = requestDetail(panel)
+  if (detail?.transfer) return requestApproval(detail)
   const binding = panel.readingBinding
   return typeof binding === 'string' && binding.length > 0 ? binding : undefined
 }
@@ -17,9 +34,10 @@ export function useWidgetReadings(signals: Record<string, Envelope | undefined>)
   }
 
   const checkReading = useCallback((panel: Panel, headers: Headers) => {
-    if (!hasReadingWidget(panel)) return
+    if (!needsReadingApproval(panel)) return
     const binding = readingBinding(panel)
-    if (!binding || headers.get('x-dashboard-reading') !== binding) {
+    const header = requestDetail(panel)?.transfer ? 'x-dashboard-transfer' : 'x-dashboard-reading'
+    if (!binding || headers.get(header) !== binding) {
       // Revoke before parsing. A failed response can leave the old signal on screen.
       setReadings((previous) => new Map(previous).set(panel, null))
       return

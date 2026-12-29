@@ -66,5 +66,5 @@ crew or [DASH-158](DASH-158-build-widget-readings.md) for
 bundled artwork. Keep [DASH-159](DASH-159-build-widget-requests.md)
 independent of build polls. If service-backed personalization is worth
 the added disclosure, review the [combined proposal](../../build-panel-widgets.md#when-one-module-needs-both)
-and [DASH-164](../active/DASH-164-crew-artwork-service.md) with RoB.
+and [DASH-164](DASH-164-crew-artwork-service.md) with RoB.
 No combined access was approved or implemented.

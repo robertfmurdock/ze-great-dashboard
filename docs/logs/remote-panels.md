@@ -1682,3 +1682,23 @@ count at one and showed “Waiting for shared read” without an age.
 Both panels received the second exchange together, exposed a failure
 while retaining their last success age, then recovered together on the
 fourth exchange. Imperative calls still reached the service twice.
+
+## 2026-12-28 — Contributor artwork with a service
+
+After [the race experiment](#which-name-survives), RoB requested
+[combined access](../work/archived/DASH-164-crew-artwork-service.md).
+The new approval covers the transfer itself. With ordinary reading and
+request grants, an author could otherwise take names approved for display
+and post them to a destination approved only for unrelated requests.
+In a controlled route test, skipping the transfer check accepted a POST
+from a former branch even though the current board selected another one.
+Checking the same source-bound approval on the board, poll and POST
+blocks both a stale display and a stale caller.
+
+The host retains run and commit identifiers to decide when to replace
+the frame. The publisher receives just the names and controls the lookup.
+The service can still receive a request before a frame closes. Browser
+cancellation protects the current display and cannot undo that disclosure.
+A separate keyboard check found that removing a focused Details control
+on withdrawal left focus outside the build. Keeping the native panel
+mounted gives the disappearing block a stable source link to focus.

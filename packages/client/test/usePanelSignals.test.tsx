@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DiagnosticEventInput } from '../src/diagnostics.ts'
 import { BrowserPanelMemory } from '../src/panel-memory.ts'
 import { usePanelSignals } from '../src/usePanelSignals.ts'
+import { crewArtwork } from './crew-artwork.ts'
 
 const env: ClientEnv = {
   assetPath: 'https://assets.example.com/dashboard/1.0.7',
@@ -772,3 +773,54 @@ function widgetPanel(readingBinding: string) {
     },
   }
 }
+
+for (const [kind, header, allowed] of [
+  ['matching transfer', 'x-dashboard-transfer', true],
+  ['ordinary reading', 'x-dashboard-reading', false],
+] as const)
+  it(
+    `keeps names out of diagnostics when a poll confirms ${kind}`,
+    mint({
+      setup: () => {
+        const panel = crewArtwork()
+        const reading = JSON.parse(envelope())
+        const credits = { state: 'complete', author: 'Alex', coAuthors: ['Sam'] }
+        const reply = {
+          ...reading,
+          signal: {
+            ...reading.signal,
+            sourceRunId: '58',
+            sourceCommit: 'a'.repeat(40),
+            contributors: credits,
+          },
+        }
+        const fetcher = vi.fn<typeof fetch>(async () =>
+          Response.json(reply, { headers: { [header]: panel.detail_widget.approved } }),
+        )
+        vi.stubGlobal('fetch', fetcher)
+        return {
+          panel,
+          currentBoard: { panels: [panel] },
+          reply,
+          fetcher,
+          diagnostics: recordingSink(),
+        }
+      },
+      exercise: ({ currentBoard, diagnostics }) =>
+        renderHook(() => usePanelSignals({ board: currentBoard, env, diagnostics })),
+      verify: async ({ result }, { panel, reply, fetcher, diagnostics }) => {
+        await waitFor(() => expect(result.current.signals[panel.id]).toEqual(reply))
+        expect(result.current.readingAllowed(panel)).toBe(allowed)
+        expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('x-dashboard-transfer')).toBe(
+          '1',
+        )
+        expect(diagnostics.events).toContainEqual(
+          expect.objectContaining({
+            kind: 'panel-fetch-response',
+            envelope: expect.objectContaining({ state: 'ok' }),
+          }),
+        )
+        expect(JSON.stringify(diagnostics.events)).not.toMatch(/Alex|Sam/)
+      },
+    }),
+  )

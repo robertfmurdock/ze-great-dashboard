@@ -366,6 +366,44 @@ Upgrade client and server together. Older versions can omit this
 block. To restore the ordinary build, remove `detail_widget` and reload.
 Revoke this build's request grant separately.
 
+### Approve contributor names for a service
+
+Use the [crew artwork board](../boards/crew-art.yaml) in
+[preview](#enable-or-roll-back-widgets) when one module needs the head
+commit names **and** an API. For bundled artwork use the
+[names-only reading](#show-a-selected-build-reading) instead.
+
+1. As board owner, select a GitHub Actions workflow with `contributors: true`.
+   Set `detail_widget.transfer: contributors-v1` beside the label and
+   request. Use the workflow filename or quote the workflow ID. Replace
+   the sample hosts and [pin the release](widget-author.md#publish-and-pin).
+2. As administrator, review the [module](../examples/widgets/crew-art.mjs),
+   [policy](../examples/widgets/crew-art.txt), dependencies and service.
+   The module receives the author and ordered co-authors, including repeats.
+   It can send all names to the endpoint and receives its full JSON reply.
+   Trust the publisher with both. Names are display text, never proof of
+   identity. An approved viewer can submit arbitrary request bodies directly.
+3. In `WIDGET_GRANTS`, use one [transfer grant](../examples/widgets/crew-art-grants.json)
+   for the exact board, panel, manifest pin, endpoint and resource.
+   Copy the **entire source object** into `transfer.source`, including
+   the branch and any authentication variable names. Copy the workflow
+   into `transfer.pipeline` and set `transfer.projection` to `contributors-v1`.
+   Keep `anonymous: true` for a public service or replace it with a
+   [dedicated credential](#approve-a-widget-request). Keep secret values
+   on the server. Two separate grants cannot authorize this transfer.
+   Remove any matching independent request grant for this host.
+4. Restart all instances and reload displays. Check **Details** and,
+   on authenticated boards, **Security**. Compare the native head commit
+   with the artwork. A new run, commit or name list starts a new frame.
+   Lost approval, missing evidence or insufficient room can remove it.
+   The build and service have separate failure and age indicators.
+
+Review each new pin manually. This mode excludes publisher pages, external
+images and shared reads. To roll back, remove the grant, restart every
+instance, remove the block and reload displays. Keeping `contributors: true`
+keeps native credits. Revocation cannot recall names already sent or
+cancel work already running at the service.
+
 ### GitHub check runs
 
 To show external check activity alongside a GitHub Actions pipeline, select exact check names.
@@ -774,11 +812,12 @@ Reading grants also check the source and selected evidence.
 Manual approval is the default. To trust future releases of one module
 in one approved build, [configure a protected job](widget-production-releases.md#update-one-embedded-module).
 
-| Build widget            | Server setting                                     | Complete example                                               |
-| ----------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
-| `contributors_widget`   | [WIDGET_READING_GRANTS](#approve-a-widget-reading) | [Names](../examples/widgets/contributors-grants.json)          |
-| `detail_widget.reading` | [WIDGET_READING_GRANTS](#approve-a-widget-reading) | [Check counts](../examples/widgets/check-progress-grants.json) |
-| `detail_widget.request` | [WIDGET_GRANTS](#approve-a-widget-request)         | [Incidents](../examples/widgets/build-incidents-grants.json)   |
+| Build widget            | Server setting                                            | Complete example                                               |
+| ----------------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| `contributors_widget`   | [WIDGET_READING_GRANTS](#approve-a-widget-reading)        | [Names](../examples/widgets/contributors-grants.json)          |
+| `detail_widget.reading` | [WIDGET_READING_GRANTS](#approve-a-widget-reading)        | [Check counts](../examples/widgets/check-progress-grants.json) |
+| `detail_widget.request` | [WIDGET_GRANTS](#approve-a-widget-request)                | [Incidents](../examples/widgets/build-incidents-grants.json)   |
+| Request with `transfer` | [WIDGET_GRANTS](#approve-contributor-names-for-a-service) | [Crew artwork](../examples/widgets/crew-art-grants.json)       |
 
 **Upgrading a preview deployment?** The YAML stays the same. For example,
 the [previous incident grant](../examples/widgets/incidents-grants.json)
@@ -820,7 +859,9 @@ Every [embedded reading](#approve-an-embedded-widget) requires approval.
 A whole-panel `widget` needs a reading grant only for a credentialed
 source. Without a required grant, viewers see **⚠ Widget access denied**
 alongside the built-in panel.
-[Request grants](#approve-a-widget-request) cannot authorize readings.
+Ordinary [request grants](#approve-a-widget-request) cannot authorize readings.
+For a module that sends names to its API, use a
+[transfer grant](#approve-contributor-names-for-a-service).
 
 1. [Approve viewers](#approve-viewers-for-credentialed-access) and inspect the
    actual module, policy, publisher and allowed destinations. A whole panel

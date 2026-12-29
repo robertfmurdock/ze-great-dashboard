@@ -55,7 +55,7 @@ export function SecurityDetails({
       const response = await dashboardFetch(
         env,
         `${env.proxyPath}/boards/${encodeURIComponent(env.board)}/security`,
-        undefined,
+        { headers: { 'X-Dashboard-Transfer': '1' } },
         globalThis.fetch,
         auth,
       )

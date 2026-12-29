@@ -33,6 +33,10 @@
   Only [approved subscriptions](../board-configuration.md#share-scheduled-reads)
   share a schedule inside one viewer's open board. Check the current membership
   at each exchange. Late subscribers wait for the next read without replay.
+- A [contributor transfer](../board-configuration.md#approve-contributor-names-for-a-service)
+  needs one approval covering both the reading and the destination. Never
+  compose independent grants. Replace the session on run, commit or ordered
+  name changes so a late reply cannot repaint another crew.
 - The dashboard owns identity disclosure policy, and the widget owns personalization.
   Where Security details is available, disclose what each external widget can receive.
   Explain why operators must trust its author. For the planned widget contract, pin both

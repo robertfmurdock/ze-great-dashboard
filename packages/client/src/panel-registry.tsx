@@ -1,4 +1,3 @@
-import { hasReadingWidget } from '@ze-great-dashboard/shared/browser'
 import { memo } from 'react'
 import { HttpValuePanel } from './HttpValuePanel.tsx'
 import { ReadingDenied } from './PanelFrame.tsx'
@@ -10,6 +9,7 @@ import type { PanelFeature } from './panel-feature.ts'
 import type { PanelProps } from './panel-props.ts'
 import { projectTestCountDiagnostic, TestCountPanel } from './TestCountPanel.tsx'
 import { readUpdateWorkflows } from './update-workflows.ts'
+import { needsReadingApproval } from './useWidgetReadings.ts'
 import { PublisherPagePanel, WidgetRequestPanel } from './WidgetRequestPanel.tsx'
 import { widgetPresentation } from './widget-presentation.tsx'
 
@@ -98,29 +98,27 @@ export const PanelRenderer = memo(function PanelRenderer(
 ) {
   const { panel } = props
   const feature = panelFeature(panel.type)
-  if (props.prerelease && hasReadingWidget(panel) && feature) {
-    if (!props.readingAllowed) {
-      const BuiltIn = feature.Renderer
-      return (
-        <ReadingDenied value={true}>
-          <BuiltIn
-            {...props}
-            panel={{
-              ...panel,
-              widget: undefined,
-              contributors_widget: undefined,
-              detail_widget: undefined,
-            }}
-          />
-        </ReadingDenied>
-      )
-    }
-  }
-  const Renderer = panel.widget
-    ? feature?.widgetPresentation?.(props.prerelease).Renderer
-    : feature?.Renderer
+  const denied = Boolean(props.prerelease && needsReadingApproval(panel) && !props.readingAllowed)
+  const Renderer =
+    panel.widget && !denied
+      ? feature?.widgetPresentation?.(props.prerelease).Renderer
+      : feature?.Renderer
   return Renderer ? (
-    <Renderer {...props} />
+    <ReadingDenied value={denied}>
+      <Renderer
+        {...props}
+        panel={
+          denied
+            ? {
+                ...panel,
+                widget: undefined,
+                contributors_widget: undefined,
+                detail_widget: undefined,
+              }
+            : panel
+        }
+      />
+    </ReadingDenied>
   ) : (
     <PanelPlaceholder label={panel.type} hint="Not wired yet" wide />
   )

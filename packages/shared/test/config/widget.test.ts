@@ -408,7 +408,7 @@ describe('pipeline detail widgets', () => {
   }
 })
 
-describe('independent build requests', () => {
+describe('build requests', () => {
   function example() {
     return parse(
       readFileSync(new URL('../../../../boards/build-incidents.yaml', import.meta.url), 'utf8'),
@@ -426,6 +426,68 @@ describe('independent build requests', () => {
     readFileSync(new URL('../../../../boards/publisher-page.yaml', import.meta.url), 'utf8'),
   ).boards.requests.panels[0].request_widget
   const widget = JSON.parse(example().boards.builds.panels[0].detail_widget.request.manifest).widget
+  function transfer() {
+    const board = example()
+    const panel = board.boards.builds.panels[0]
+    panel.contributors = true
+    panel.detail_widget.transfer = 'contributors-v1'
+    return board
+  }
+  test(
+    'preserves the explicit names transfer only in preview',
+    mint({
+      setup: transfer,
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result, board) => expect(result.data?.boards).toEqual(board.boards),
+    }),
+  )
+  test(
+    'requires the workflow string the transfer grant selects',
+    mint({
+      setup: () => {
+        const board = transfer()
+        board.boards.builds.panels[0].pipeline = 42
+        return board
+      },
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result) =>
+        expect(result.error?.issues.map((i) => i.path[4]) ?? []).toContain('pipeline'),
+    }),
+  )
+  const request = example().boards.builds.panels[0].detail_widget.request
+  const images = { origins: ['https://images.example.org'], reason: 'Artwork' }
+  for (const [label, contract, contributors, change] of [
+    ['disabled transfer', supportedBoards, true, {}],
+    ['missing contributors', prereleaseBoards, false, {}],
+    ['another projection', prereleaseBoards, true, { transfer: 'checks' }],
+    ['page transfer', prereleaseBoards, true, { request: page }],
+    [
+      'additional image recipients',
+      prereleaseBoards,
+      true,
+      {
+        request: {
+          ...request,
+          manifest: JSON.stringify({ ...JSON.parse(request.manifest), images }),
+        },
+      },
+    ],
+  ] as const)
+    test(
+      `rejects ${label}`,
+      mint({
+        setup: () => {
+          const board = transfer()
+          const panel = board.boards.builds.panels[0]
+          panel.contributors = contributors
+          Object.assign(panel.detail_widget, change)
+          return board
+        },
+        exercise: (board) => contract.boardConfigSchema.safeParse(board),
+        verify: (result) =>
+          expect(result.error?.issues.map((i) => i.path[4]) ?? []).toContain('detail_widget'),
+      }),
+    )
   for (const [label, contract, panelChange, change] of [
     ['disabled', supportedBoards, {}, {}],
     ['page', prereleaseBoards, {}, { request: page }],

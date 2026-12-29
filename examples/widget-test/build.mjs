@@ -5,7 +5,12 @@ const repository = `https://api.github.com/repos/${source.repo}`
 const pipeline = '42'
 
 export async function prepareBuildWidget(options) {
-  const { widget, reading, build = {}, respond, size = [6, 10] } = options
+  const { widget, reading, transfer, build = {}, respond, size = [6, 10] } = options
+  if (
+    transfer !== undefined &&
+    (transfer !== 'contributors-v1' || reading !== undefined || options.shareReads !== undefined)
+  )
+    throw Error('Use transfer: contributors-v1 with respond and omit reading and shareReads')
   if (reading === undefined) {
     if (typeof respond !== 'function') throw Error('Supply a reading or a respond function')
   } else {
@@ -33,7 +38,7 @@ export async function prepareBuildWidget(options) {
     type: 'pipeline-status',
     pipeline,
     ...(names.length ? { github_checks: { names, defer_missing: false } } : {}),
-    ...(reading === 'contributors' || build.contributors ? { contributors: true } : {}),
+    ...(transfer || reading === 'contributors' || build.contributors ? { contributors: true } : {}),
   }
   const panel = {
     id: 'build',
@@ -64,7 +69,8 @@ export async function prepareBuildWidget(options) {
     return { settings, files, observation }
   }
   const { files, request, grant, bearers } = await prepareRequest(options)
-  panel.detail_widget = { label: 'Service', request }
+  panel.detail_widget = { label: 'Service', request, transfer }
+  if (transfer) grant.transfer = { projection: transfer, source, pipeline }
   settings.grants = [{ ...grant, ...host }]
   settings.bearers = bearers
   return { settings, files, observation }

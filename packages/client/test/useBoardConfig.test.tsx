@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import type { DiagnosticEventInput } from '../src/diagnostics.ts'
 import { useBoardConfig } from '../src/useBoardConfig.ts'
 import { env } from './client-test-fixture.tsx'
+import { crewArtwork } from './crew-artwork.ts'
 
 function recordingSink() {
   const events: DiagnosticEventInput[] = []
@@ -79,3 +80,33 @@ describe('useBoardConfig', () => {
     }),
   )
 })
+
+for (const [name, extra, admit] of [
+  ['transfer support', { 'x-dashboard-transfer': '1' }, true],
+  ['only independent requests', {}, false],
+] as const)
+  test(
+    `loads a board with ${name}`,
+    mint({
+      setup: () => {
+        const panel = crewArtwork()
+        const { detail_widget: _, ...build } = panel
+        const fetcher = vi.fn<typeof fetch>(async () =>
+          Response.json(
+            { panels: [panel] },
+            { headers: { 'x-dashboard-request-details': '2', ...extra } },
+          ),
+        )
+        vi.stubGlobal('fetch', fetcher)
+        return { fetcher, expected: admit ? panel : build, diagnostics: recordingSink() }
+      },
+      exercise: ({ diagnostics }) => renderHook(() => useBoardConfig({ env, diagnostics })),
+      verify: async ({ result }, { fetcher, expected }) => {
+        await waitFor(() => expect(result.current.loadedBoardName).toBe(env.board))
+        expect(result.current.board?.panels).toEqual([expected])
+        expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('x-dashboard-transfer')).toBe(
+          '1',
+        )
+      },
+    }),
+  )

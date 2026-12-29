@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://assets.example.org/dashboard/preview/board-config.prerelease.schema.json
+# This example sends author and co-author names to an approved artwork service.
+sources:
+  github:
+    type: github-actions
+    repo: actions/checkout
+    branch: main
+boards:
+  builds:
+    panels:
+      - id: build
+        label: Checkout
+        type: pipeline-status
+        source: github
+        pipeline: "88506573"
+        running_animation: signal-field
+        position: { x: 0, y: 0, w: 6, h: 10 }
+        contributors: true
+        detail_widget:
+          label: Crew artwork
+          transfer: contributors-v1
+          request:
+            endpoint: https://art.example.org/crew
+            resource: night
+            integrity: sha256-daHPyMWnfeUVDvTFamewjzhvTsnoj/7xwmxEIVmE6OE=
+            manifest: |
+              {
+                "widget": {
+                  "url": "https://widgets.example.org/crew-art.mjs",
+                  "integrity": "sha256-22KL6jvwqz7XpE6PnOBZ8c6UM+XnqwtsPtY8LYr884s=",
+                  "security_policy": {
+                    "url": "https://widgets.example.org/crew-art.txt",
+                    "integrity": "sha256-p0k/rihbg6g4wk5Id6gqwjvSbTgm3r15n/aOIg8aeb0="
+                  }
+                },
+                "disclosure": "full-json"
+              }

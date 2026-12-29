@@ -71,7 +71,8 @@ function server(
     enabled = true,
     protectedBoard = false,
     grants = [f.grant],
-  }: { enabled?: boolean; protectedBoard?: boolean; grants?: unknown[] } = {},
+    readings = [],
+  }: { enabled?: boolean; protectedBoard?: boolean; grants?: unknown[]; readings?: unknown[] } = {},
 ) {
   const log = vi.fn()
   const app = createApp({
@@ -101,6 +102,7 @@ function server(
     logger: { log },
     widgetSettings: {
       grants: JSON.stringify(grants),
+      readings: JSON.stringify(readings),
       bearers: JSON.stringify({ incidents: token, also: token }),
     },
   })
@@ -1251,6 +1253,332 @@ describe('request inside a build', () => {
         },
       }),
     )
+})
+
+describe('crew artwork transfer', () => {
+  const viewer = { authorization: 'Bearer viewer' }
+  const headers = {
+    ...viewer,
+    'x-dashboard-request-details': '2',
+    'x-dashboard-transfer': '1',
+    'x-dashboard-watch': '1',
+  }
+  const source = { type: 'github-actions', repo: 'team/app', branch: 'main' }
+  const transfer = { projection: 'contributors-v1', source, pipeline: '42' }
+  const target = { board: 'ops', panel: 'feed' }
+  const widget = {
+    url: 'https://widgets.example.org/crew.mjs',
+    integrity: digest('crew module'),
+    security_policy: {
+      url: 'https://widgets.example.org/crew.txt',
+      integrity: digest('crew policy'),
+    },
+  }
+  const f = requestFixture(JSON.stringify({ widget, disclosure: 'full-json' }))
+  const grant = { ...f.grant, ...target, transfer }
+  const body = JSON.stringify({ name: 'Alex' })
+  const call = { ...f.call, body, embedded: true }
+  const head_sha = 'a'.repeat(40)
+  const run = {
+    id: 1,
+    name: 'Build',
+    status: 'completed',
+    conclusion: 'success',
+    html_url: 'https://github.com/team/app',
+    head_sha,
+    head_commit: { id: head_sha, author: { name: 'Alex' }, message: 'Build' },
+  }
+  function crew({
+    grants = [grant],
+    readings = [],
+    enabled = true,
+    branch = 'main',
+    independent = false,
+  }: {
+    grants?: unknown[]
+    readings?: unknown[]
+    enabled?: boolean
+    branch?: string
+    independent?: boolean
+  } = {}) {
+    const detail = {
+      label: 'Crew',
+      request: f.panel.request_widget,
+      transfer: independent ? undefined : ('contributors-v1' as const),
+    }
+    const panel = {
+      id: 'feed',
+      type: 'pipeline-status',
+      source: 'ci',
+      pipeline: '42',
+      contributors: true,
+      detail_widget: detail,
+    }
+    const boardConfig = boardContractFor(true).boardConfigSchema.parse({
+      sources: { ci: { ...source, branch } },
+      boards: { ops: { panels: [panel, { ...panel, id: 'other' }] } },
+    })
+    const fetcher = vi.fn<typeof fetch>(async (url) =>
+      String(url) === endpoint ? Response.json(result) : Response.json({ workflow_runs: [run] }),
+    )
+    const s = server({ ...f, boardConfig }, fetcher, {
+      enabled,
+      grants,
+      readings,
+      protectedBoard: true,
+    })
+    const board = () => s.app.request('/api/boards/ops', { headers })
+    const poll = () => s.app.request('/api/panel/ops/feed?contributors=names', { headers })
+    return { ...s, board, poll }
+  }
+  async function currentApproval() {
+    const response = await crew().board()
+    return (await response.json()).panels[0].detail_widget.approved
+  }
+  test(
+    'the configured crew, poll and Security agree on the transfer while ordinary readers see no grant',
+    mint({
+      setup: () => crew(),
+      exercise: async ({ board, poll, app, security }) => ({
+        board: await board(),
+        poll: await poll(),
+        current: await app.request('/api/boards/ops/security', { headers }),
+        legacy: await security(),
+      }),
+      verify: async ({ board, poll, current, legacy }) => {
+        const config = await board.json()
+        const [crew, copy] = config.panels
+        const approved = crew.detail_widget.approved
+        expect(approved).toMatch(/^sha256-/)
+        expect(copy.detail_widget.approved).toBe(false)
+        expect(config.watchGroups).toBeUndefined()
+        expect(board.headers.get('x-dashboard-transfer')).toBe('1')
+        expect(poll.headers.get('x-dashboard-transfer')).toBe(approved)
+        expect(poll.headers.get('x-dashboard-reading')).toBeNull()
+        expect(poll.headers.get('cache-control')).toBe('no-store')
+        expect((await poll.json()).signal.contributors.author).toBe('Alex')
+        expect((await current.json()).widgetRequests).toEqual([
+          {
+            panel: 'feed',
+            endpoint,
+            integrity: grant.integrity,
+            resource: grant.resource,
+            transfer: approved,
+          },
+        ])
+        expect((await legacy.json()).widgetRequests).toEqual([])
+      },
+    }),
+  )
+  for (const [mode, approval, expected] of [
+    ['anonymous', { ...anonymousGrant(f), ...target, transfer }, null],
+    ['bearer', grant, `Bearer ${token}`],
+  ] as const)
+    test(
+      `an approved ${mode} transfer posts the module body to its service`,
+      mint({
+        setup: async () => {
+          const dashboard = crew({ grants: [approval] })
+          const board = await (await dashboard.board()).json()
+          return { ...dashboard, approval: board.panels[0].detail_widget.approved }
+        },
+        exercise: ({ send, approval }) => send({ ...call, transfer: approval }, viewer),
+        verify: async (response, { fetcher }) => {
+          expect(await response.json()).toEqual({ state: 'received', result })
+          expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+            endpoint,
+            expect.objectContaining({ body }),
+          )
+          expect(new Headers(fetcher.mock.calls[0]?.[1]?.headers).get('authorization')).toBe(
+            expected,
+          )
+        },
+      }),
+    )
+  for (const [change, patch] of [
+    ['branch', { transfer: { ...transfer, source: { ...source, branch: 'next' } } }],
+    [
+      'credential reference',
+      { transfer: { ...transfer, source: { ...source, token_env: 'GITHUB_TOKEN' } } },
+    ],
+    ['workflow', { transfer: { ...transfer, pipeline: '420' } }],
+    ['package', { integrity: digest('other') }],
+    ['resource', { resource: 'other' }],
+    ['endpoint', { endpoint: `${endpoint}/other` }],
+    ['bearer reference', { credential: 'removed' }],
+  ] as const)
+    test(
+      `changed ${change} blocks the frame and stale POST`,
+      mint({
+        setup: async () => ({
+          ...crew({ grants: [{ ...grant, ...patch }] }),
+          approval: await currentApproval(),
+        }),
+        exercise: async ({ send, board, approval }) => ({
+          config: await (await board()).json(),
+          response: await send({ ...call, transfer: approval }, viewer),
+        }),
+        verify: ({ config, response }, { fetcher }) => {
+          expect(config.panels[0].detail_widget.approved).toBe(false)
+          expect(response.status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  for (const [name, patch] of [
+    ['another projection', { transfer: { ...transfer, projection: 'full' } }],
+    ['shared reads', { share_reads: true }],
+    ['external images', { images_integrity: grant.integrity }],
+    ['page origin', { page_origin: 'https://example.org' }],
+    ['no target', { board: undefined, panel: undefined }],
+  ] as const)
+    test(
+      `startup refuses a transfer grant with ${name}`,
+      mint({
+        setup: () => ({ ...grant, ...patch }),
+        exercise: (approval) => {
+          try {
+            crew({ grants: [approval] })
+          } catch (error) {
+            return error
+          }
+          throw Error('Accepted invalid transfer grant')
+        },
+        verify: (error) => expect(String(error)).toMatch(/contributors-v1|contributor transfer/),
+      }),
+    )
+  for (const [name, patch, path, auth] of [
+    ['no transfer marker', { transfer: undefined }, route, viewer],
+    ['no embedded marker', { embedded: undefined }, route, viewer],
+    ['a shared read', { watch: digest('group') }, route, viewer],
+    ['another panel', {}, '/api/widget/ops/other', viewer],
+    ['another viewer', {}, route, { authorization: 'Bearer outsider' }],
+  ] as const)
+    test(
+      `denies transfer with ${name}`,
+      mint({
+        setup: async () => ({ ...crew(), approval: await currentApproval() }),
+        exercise: ({ post, approval }) =>
+          post(path, { ...call, transfer: approval, ...patch }, auth),
+        verify: ({ status }, { fetcher }) => {
+          expect(status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  for (const [change, settings] of [
+    [
+      'branch change',
+      {
+        branch: 'next',
+        grants: [{ ...grant, transfer: { ...transfer, source: { ...source, branch: 'next' } } }],
+      },
+    ],
+    ['switch to anonymous', { grants: [{ ...anonymousGrant(f), ...target, transfer }] }],
+  ] as const)
+    test(
+      `a ${change} refuses an old tab even at the same target and package`,
+      mint({
+        setup: async () => ({
+          ...crew({ ...settings, grants: [...settings.grants] }),
+          previous: await currentApproval(),
+        }),
+        exercise: async ({ send, board, previous }) => ({
+          current: (await (await board()).json()).panels[0].detail_widget.approved,
+          response: await send({ ...call, transfer: previous }, viewer),
+        }),
+        verify: ({ current, response }, { previous, fetcher }) => {
+          expect(current).toMatch(/^sha256-/)
+          expect(current).not.toBe(previous)
+          expect(response.status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  test(
+    'withdrawal leaves native credits but no transfer binding',
+    mint({
+      setup: () => crew({ grants: [] }),
+      exercise: ({ poll }) => poll(),
+      verify: async (response) => {
+        expect((await response.json()).signal.contributors.author).toBe('Alex')
+        expect(response.headers.has('x-dashboard-transfer')).toBe(false)
+      },
+    }),
+  )
+  test(
+    'a transfer grant cannot approve an independent widget on the same build',
+    mint({
+      setup: () => crew({ independent: true }),
+      exercise: async ({ send, board }) => ({
+        config: await (await board()).json(),
+        response: await send(call, viewer),
+      }),
+      verify: ({ config, response }, { fetcher }) => {
+        expect(config.panels[0].detail_widget.approved).toBe(false)
+        expect(response.status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'disabled preview hides the transfer and closes the route',
+    mint({
+      setup: async () => ({ ...crew({ enabled: false }), approval: await currentApproval() }),
+      exercise: async ({ send, board, approval }) => ({
+        config: await (await board()).json(),
+        response: await send({ ...call, transfer: approval }, viewer),
+      }),
+      verify: ({ config, response }, { fetcher }) => {
+        expect(config.panels[0].detail_widget).toBeUndefined()
+        expect(response.status).toBe(404)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'legacy request clients cannot mount the transfer as an ordinary request',
+    mint({
+      setup: () => crew({ grants: [{ ...f.grant, ...target }] }),
+      exercise: ({ app }) =>
+        app.request('/api/boards/ops', {
+          headers: { ...viewer, 'x-dashboard-request-details': '2' },
+        }),
+      verify: async (response) =>
+        expect((await response.json()).panels[0]).not.toHaveProperty('detail_widget'),
+    }),
+  )
+  test(
+    'a request grant and a names grant do not approve transferring contributors',
+    mint({
+      setup: () =>
+        crew({
+          grants: [{ ...f.grant, ...target }],
+          readings: [
+            {
+              ...target,
+              type: 'pipeline-status',
+              source,
+              pipeline: '42',
+              contributors: true,
+              detail_widget: {
+                reading: 'contributors',
+                module: widget,
+              },
+            },
+          ],
+        }),
+      exercise: async ({ board, send }) => ({
+        config: await (await board()).json(),
+        response: await send(call, viewer),
+      }),
+      verify: ({ config, response }, { fetcher }) => {
+        expect(response.status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+        expect(config.panels[0].detail_widget.approved).toBe(false)
+      },
+    }),
+  )
 })
 
 describe('one shared read per approved group', () => {

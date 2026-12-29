@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { widgetIntegritySchema } from './widget-integrity.ts'
 import { widgetBindingSchema, widgetOriginSchema } from './widget-manifest.ts'
 
 /** Browser-safe OIDC policy metadata for an identity the server has already admitted. */
@@ -8,6 +9,7 @@ export const securityDetailsResponseSchema = z.strictObject({
     .array(
       widgetBindingSchema.extend({
         panel: z.string(),
+        transfer: widgetIntegritySchema.optional(),
         anonymous: z.literal(true).optional(),
         imageOrigins: z.array(widgetOriginSchema).optional(),
       }),

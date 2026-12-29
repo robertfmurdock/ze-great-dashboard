@@ -216,6 +216,7 @@ const detailWidgetSchema = z.union([
   readingDetailSchema,
   z.strictObject({
     label: z.string().trim().min(1),
+    transfer: z.literal('contributors-v1').optional(),
     request: requestWidgetSchema.refine(
       (binding) => readWidgetManifest(binding.manifest)?.widget.mode !== 'page',
       'Use a request module inside a build. Publisher pages need a separate panel.',
@@ -321,6 +322,28 @@ const createPanelSchema = (mode: DashboardMode) =>
     })
     .superRefine((panel, ctx) => {
       const detail = panel.detail_widget
+      if (detail && 'request' in detail && detail.transfer) {
+        if (!panel.contributors || readWidgetManifest(detail.request.manifest)?.images) {
+          const constraint =
+            'For contributors-v1 enable contributors and use a request module without external images.'
+          ctx.addIssue({
+            code: 'custom',
+            path: ['detail_widget'],
+            message: constraint,
+            params: { constraint },
+          })
+        }
+        if (typeof panel.pipeline !== 'string' || !panel.pipeline) {
+          const constraint =
+            'For contributors-v1 set pipeline to the workflow filename or quoted workflow ID.'
+          ctx.addIssue({
+            code: 'custom',
+            path: ['pipeline'],
+            message: constraint,
+            params: { constraint },
+          })
+        }
+      }
       if (
         detail &&
         (panel.type !== 'pipeline-status' ||

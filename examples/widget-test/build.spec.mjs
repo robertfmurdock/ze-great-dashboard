@@ -4,6 +4,34 @@ import { test as base, expect } from '@playwright/test'
 
 const test = base.extend({ showBuildWidget })
 
+test('the artwork service sees names for the new run', ({ showBuildWidget }) =>
+  mint({
+    setup: async () => {
+      const requests = []
+      const { frame, update } = await showBuildWidget({
+        widget: './crew-art.mjs',
+        transfer: 'contributors-v1',
+        resource: 'night',
+        build: { contributors: { author: 'Alex' } },
+        respond: (body) => {
+          const artwork = JSON.parse(body)
+          requests.push(artwork)
+          return { badges: artwork.names.map((name) => (name === 'Pat' ? '🌙' : '⭐')) }
+        },
+      })
+      await expect(frame.getByRole('listitem')).toContainText('⭐')
+      return { frame, update, requests }
+    },
+    exercise: ({ update }) => update({ contributors: { author: 'Pat' } }),
+    verify: async (_, { frame, requests }) => {
+      await expect(frame.getByRole('listitem').filter({ hasText: 'Pat' })).toContainText('🌙')
+      expect(requests).toEqual([
+        { theme: 'night', names: ['Alex'] },
+        { theme: 'night', names: ['Pat'] },
+      ])
+    },
+  }))
+
 test('the service works even when the build source is down', ({ showBuildWidget }) =>
   mint({
     setup: () => ({

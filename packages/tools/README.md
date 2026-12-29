@@ -121,11 +121,11 @@ and service cleanup. Only the dashboard child trusts the additional CA.
 ## Test a widget inside a build
 
 Install tools, Playwright, Testmints and Chromium as above. In a clean project
-copy the starter and its three modules. Omit `--ui` in CI.
+copy the starter and its four modules. Omit `--ui` in CI.
 
 ```sh
 testing=node_modules/@continuous-excellence/ze-great-dashboard-tools/testing
-for file in build.spec.mjs check-progress.mjs contributors.mjs queue.mjs
+for file in build.spec.mjs check-progress.mjs contributors.mjs queue.mjs crew-art.mjs
 do
   cp "$testing/$file" .
 done
@@ -151,7 +151,7 @@ await expect(panel.getByText(/Check not found: Analysis/)).toBeVisible()
 await expect(frame.owner()).toHaveCount(0)
 ```
 
-Choose one input for the widget.
+Choose one mode for the widget.
 
 - `reading: 'check-progress'` starts with Build failed, Tests passed and
   Analysis running. Set `build.checks` to select your own names and states
@@ -162,6 +162,20 @@ Choose one input for the widget.
 - For a service, omit `reading` and use `respond`, `resource` and `imports`
   as in the queue example. The module receives no build data. A build
   update alone won't refresh the service.
+- To let a module send names to a service, use `transfer: 'contributors-v1'`
+  with `respond`. Omit `reading` and `shareReads`. This supplies one local
+  grant and starts a fresh frame on each new run. Try the artwork example
+  with your own response.
+
+```js
+const { frame } = await showBuildWidget({
+  widget: './crew-art.mjs',
+  transfer: 'contributors-v1',
+  resource: 'night',
+  respond: () => ({ badges: ['🌙', '⭐'] }),
+})
+await expect(frame.getByRole('listitem').first()).toContainText('🌙')
+```
 
 Use one preview per test. Set `build.branch` (default `main`) and `build.status`
 (`running` by default, `success`, `failure` or `unavailable`). Wait for the

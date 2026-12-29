@@ -3,7 +3,6 @@ import {
   type ClientEnv,
   type Envelope,
   envelopeSchema,
-  hasReadingWidget,
   requestDetail,
   testHistoryHeader,
 } from '@ze-great-dashboard/shared/browser'
@@ -31,7 +30,7 @@ import { type PollingScheduleSnapshot, resolveNextPoll } from './polling-schedul
 import { rollupPullRequestHealth } from './pull-request-rollup.ts'
 import { projectTestDirection, type TestDirection } from './test-direction.ts'
 import { TestHistoryRepair } from './test-history-repair.ts'
-import { useWidgetReadings } from './useWidgetReadings.ts'
+import { needsReadingApproval, useWidgetReadings } from './useWidgetReadings.ts'
 
 export function usePanelSignals({
   board,
@@ -329,7 +328,8 @@ export function usePanelSignals({
           panel.contributors && !panel.widget ? `${path}?contributors=names` : path,
           {
             signal: cycle.signal,
-            ...(hasReadingWidget(panel) ? { cache: 'no-store' as const } : {}),
+            ...(requestDetail(panel)?.transfer ? { headers: { 'X-Dashboard-Transfer': '1' } } : {}),
+            ...(needsReadingApproval(panel) ? { cache: 'no-store' as const } : {}),
           },
           globalThis.fetch,
           auth,
