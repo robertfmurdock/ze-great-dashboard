@@ -70,7 +70,13 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
     await symlink(resolve('node_modules', name), join(cwd, 'node_modules', name))
   }
   const testing = join(directory, 'testing')
-  for (const file of ['queue.spec.mjs', 'queue.mjs'])
+  for (const file of [
+    'queue.spec.mjs',
+    'queue.mjs',
+    'build.spec.mjs',
+    'contributors.mjs',
+    'check-progress.mjs',
+  ])
     await copyFile(join(testing, file), join(cwd, file))
   await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
   await copyFile('e2e/dashboard-modules.ts', join(cwd, 'dashboard-modules.ts'))
@@ -98,6 +104,7 @@ await timeBrowserStep(directoryForReports, 'installed', () => {
       resolve('node_modules/@playwright/test/cli.js'),
       'test',
       'queue.spec.mjs',
+      'build.spec.mjs',
       'contracts.spec.mjs',
       ...(directoryForReports ? [`--reporter=${reporters.join(',')}`] : []),
       '--workers=1',

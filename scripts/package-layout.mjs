@@ -32,8 +32,19 @@ export const packageLayout = [
     publishFiles: [
       'dist/cli.mjs',
       { source: '../server/dist/testing', destination: 'testing' },
-      ...['dashboard.mjs', 'queue.mjs', 'queue.spec.mjs', 'fixture.mjs'].map((file) => ({
+      ...[
+        'dashboard.mjs',
+        'queue.mjs',
+        'queue.spec.mjs',
+        'fixture.mjs',
+        'build.mjs',
+        'build.spec.mjs',
+      ].map((file) => ({
         source: `../../examples/widget-test/${file}`,
+        destination: `testing/${file}`,
+      })),
+      ...['check-progress.mjs', 'contributors.mjs'].map((file) => ({
+        source: `../../examples/widgets/${file}`,
         destination: `testing/${file}`,
       })),
     ],

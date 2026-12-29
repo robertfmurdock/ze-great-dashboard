@@ -2,6 +2,7 @@ import { fork } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { resolve } from 'node:path'
+import { prepareBuildWidget } from './build.mjs'
 import { prepareWidget, previewFetcher, publishFiles } from './fixture.mjs'
 
 export async function startDashboard({ caFile, ...settings }) {
@@ -31,6 +32,14 @@ export async function startDashboard({ caFile, ...settings }) {
 }
 
 export async function showWidget({ page }, use) {
+  await preview(page, use, prepareWidget)
+}
+
+export async function showBuildWidget({ page }, use) {
+  await preview(page, use, prepareBuildWidget)
+}
+
+async function preview(page, use, prepare) {
   await using resources = new AsyncDisposableStack()
   // The proxy translates upstream exceptions into unavailable readings. Preserve
   // the original fixture error for Playwright after all listeners have closed.
@@ -38,24 +47,52 @@ export async function showWidget({ page }, use) {
   resources.defer(() => {
     if (failure) throw failure.error
   })
-  await use(async ({ widget, imports, size, resource, respond }) => {
+  await use(async ({ widget, imports, size, resource, respond, reading, build }) => {
     const bearer = randomUUID()
     const endpoint = 'https://service.invalid/queue'
-    const { settings, files } = await prepareWidget({
+    const { settings, files, observation } = await prepare({
       widget,
       imports,
       size,
       resource,
       bearer,
       endpoint,
+      reading,
+      build,
+      respond,
     })
     await publishFiles(page, files)
     const { serveDashboard } = await import('./host.mjs')
-    const fetcher = previewFetcher(endpoint, bearer, respond, (error) => {
+    const reply = previewFetcher(endpoint, bearer, respond, (error) => {
       failure ??= { error }
     })
+    const fetcher = observation
+      ? (url, options) => (url === endpoint ? reply(url, options) : observation.fetch(url))
+      : reply
     const url = await serveDashboard(resources, settings, fetcher)
-    await page.goto(url)
-    return page.frameLocator('iframe')
+    if (!observation) {
+      await page.goto(url)
+      return page.frameLocator('iframe')
+    }
+    await page.clock.install()
+    async function observe(action) {
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (reply) => reply.url().split('?')[0] === `${url}/api/panel/team/build`,
+        ),
+        action(),
+      ])
+      await response.finished()
+    }
+    await observe(() => page.goto(url))
+    const panel = page.locator('#panel-build')
+    return {
+      panel,
+      frame: panel.frameLocator('iframe'),
+      async update(build) {
+        observation.update(build)
+        await observe(() => page.clock.fastForward(3000))
+      },
+    }
   })
 }

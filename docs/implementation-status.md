@@ -278,6 +278,9 @@ upstream grants in preview. RoB approved the allowlist for incubation on 2026-12
 from the tools tarball. It pins the matching static client and shares the
 AWS CLI's local board validation command. A clean npm install of tools 0.43.0
 ran the compact, wide and unavailable examples in Chromium.
+[DASH-167](work/archived/DASH-167-embedded-widget-testing.md) adds
+[showBuildWidget](../packages/tools/README.md#test-a-widget-inside-a-build)
+for changing check and contributor readings or a service inside a build.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

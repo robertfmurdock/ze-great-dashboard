@@ -21,7 +21,7 @@ function listen(resources, app) {
 
 export async function serveDashboard(
   resources,
-  { board, grants, bearers, viewerApproval, prerelease },
+  { board, grants, readings, bearers, viewerApproval, prerelease },
   fetcher = fetch,
 ) {
   const assets = new Hono()
@@ -53,12 +53,14 @@ export async function serveDashboard(
       ENABLE_PRERELEASE_FEATURES: prerelease === true ? 'true' : undefined,
       APPROVED_VIEWER_POLICY: viewerApproval,
       WIDGET_GRANTS: JSON.stringify(grants),
+      WIDGET_READING_GRANTS: JSON.stringify(readings),
       WIDGET_BEARERS: JSON.stringify(bearers),
     },
-    fetcher: (url, options) =>
-      url === location && !options?.method
-        ? Promise.resolve(new Response(source))
-        : fetcher(url, options),
+    fetcher: (url, options) => {
+      if (url === location && !options?.method) return Promise.resolve(new Response(source))
+      if (url === `${origin}/index.html`) return fetch(url, options)
+      return fetcher(url, options)
+    },
   })
   return listen(resources, app)
 }

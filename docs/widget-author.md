@@ -212,6 +212,8 @@ space allows. It never sends build data or requests a refresh for a new
 run. Test a compact iframe with keyboard controls. Losing room closes the
 session and cancels pending work in the browser. It cannot undo a POST
 already received upstream. Keep startup requests safe to repeat.
+Use the [installed build starter](../packages/tools/README.md#test-a-widget-inside-a-build)
+to test your module with local service replies while the build is unavailable.
 
 The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and declares
 `disclosure: "full-json"`. Keep request text in the module. Pass one string to
@@ -437,6 +439,13 @@ The dashboard keeps its own signal status outside your frame. It removes the fra
 download failure, pin mismatch, uncaught exception, empty container or navigation. Startup
 and each update have eight seconds to finish. Check the host notice and download Diagnostics
 for the failure category. Reload the board after correcting the cause.
+
+## Test inside a build panel
+
+Use the [installed Playwright starter](../packages/tools/README.md#test-a-widget-inside-a-build)
+to inspect your module beside native build details in Chromium. Supply
+sample contributors, change check results or answer a service request.
+Check the host warning and keyboard access when the frame no longer fits.
 
 ## Display selected checks
 

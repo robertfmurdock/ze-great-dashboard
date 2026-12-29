@@ -7,20 +7,185 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { text } from 'node:stream/consumers'
 import { mint } from '@continuous-excellence/testmints-js/playwright'
-import { showWidget, startDashboard } from '@continuous-excellence/ze-great-dashboard-tools'
+import {
+  showBuildWidget,
+  showWidget,
+  startDashboard,
+} from '@continuous-excellence/ze-great-dashboard-tools'
+import { prepareBuildWidget } from '@continuous-excellence/ze-great-dashboard-tools/testing/build.mjs'
 import {
   prepareWidget,
   publishFiles,
 } from '@continuous-excellence/ze-great-dashboard-tools/testing/fixture.mjs'
+import { serveDashboard } from '@continuous-excellence/ze-great-dashboard-tools/testing/host.mjs'
 import { test as base, expect } from '@playwright/test'
 import { reuseDashboardModules } from './dashboard-modules.ts'
 
 const test = base.extend({
   showWidget,
+  showBuildWidget,
   page: async ({ page }, use) => {
     await reuseDashboardModules(page)
     await use(page)
   },
+})
+
+test.describe('Widget in a build', () => {
+  test('missing evidence withdraws progress but keeps the failed check', ({ showBuildWidget }) =>
+    mint({
+      setup: async () => {
+        const preview = await showBuildWidget({
+          widget: './check-progress.mjs',
+          reading: 'check-progress',
+        })
+        await preview.frame.getByText('2 of 3 checks finished').waitFor()
+        return preview
+      },
+      exercise: ({ update }) => update({ checks: { Build: 'failure', Tests: 'success' } }),
+      verify: async (_, { panel, frame }) => {
+        await expect(panel.getByText('Check not found: Analysis', { exact: false })).toBeVisible()
+        await expect(frame.owner()).toHaveCount(0)
+        await panel.locator('summary').filter({ hasText: 'Build · failure' }).press('Enter')
+        await expect(panel.getByText('Timed out', { exact: true })).toBeVisible()
+      },
+    }))
+
+  test('a crowded build yields the frame and opens the warning by keyboard', ({
+    page,
+    showBuildWidget,
+  }) =>
+    mint({
+      setup: async () => {
+        const wall = { width: 3840, height: 2160 }
+        await page.setViewportSize(wall)
+        const bodies = []
+        const { panel, frame } = await showBuildWidget({
+          widget: './queue.mjs',
+          size: [4, 4],
+          resource: 'orders',
+          build: { checks: { Build: 'failure', Tests: 'success', Analysis: 'running' } },
+          respond: (body) => {
+            bodies.push(body)
+            return bodies.length === 1 ? { count: 3 } : Response.error()
+          },
+        })
+        const output = frame.getByRole('status')
+        await panel.getByText('Build · failure').waitFor()
+        await frame.getByText('3 open').waitFor()
+        return { panel, frame, output, bodies, wall }
+      },
+      exercise: () => page.setViewportSize({ width: 1280, height: 720 }),
+      verify: async (_, { panel, frame, output, bodies, wall }) => {
+        await expect(frame.owner()).toHaveCount(0)
+        await expect(panel.getByText('Build · failure')).toBeInViewport({ ratio: 1 })
+        await page.getByRole('button', { name: /Warnings/ }).press('Enter')
+        await expect(page.getByRole('dialog')).toContainText('service.invalid · Resource orders')
+        await page.keyboard.press('Escape')
+        await page.setViewportSize(wall)
+        await expect(output).toHaveText('⚠ Unavailable')
+        await expect(output).toBeInViewport({ ratio: 1 })
+        expect(bodies).toEqual(['{"queue": "open"}', '{"queue": "open"}'])
+      },
+    }))
+
+  test('an imported request helper receives the resource but no build data', ({
+    showBuildWidget,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        const directory = await scope.using(
+          'local module',
+          () => mkdtempDisposable(join(tmpdir(), 'built-')),
+          (entry) => entry.remove(),
+        )
+        const widget = join(directory.path, 'probe.mjs')
+        await writeFile(
+          widget,
+          `import { probe } from './probe-helper.mjs'
+        export async function render({container,data,config,request}){
+          container.textContent=await request(probe(data,config.resource))
+        }`,
+        )
+        await writeFile(
+          join(directory.path, 'probe-helper.mjs'),
+          'export const probe = (...args) => JSON.stringify(args)',
+        )
+        return {
+          widget,
+          imports: ['probe-helper.mjs'],
+          resource: 'checkout',
+          respond: (body) => body,
+        }
+      },
+      exercise: (options) => showBuildWidget(options),
+      verify: async ({ frame }) => expect(frame.getByRole('main')).toHaveText('[null,"checkout"]'),
+    }))
+
+  test('a reading cannot also ask for an API callback', ({ showBuildWidget }) =>
+    mint({
+      setup: () => ({
+        widget: './check-progress.mjs',
+        reading: 'check-progress',
+        respond: () => ({ count: 1 }),
+      }),
+      exercise: async (options) => {
+        try {
+          await showBuildWidget(options)
+        } catch (error) {
+          return error
+        }
+        throw Error('Unexpected approval of both inputs')
+      },
+      verify: (error) =>
+        expect(error.message).toContain('Choose a build reading or an independent request'),
+    }))
+
+  async function approvedRequest(scope, page, panel) {
+    const resources = await scope.using(
+      'dashboard',
+      () => new AsyncDisposableStack(),
+      (stack) => stack.disposeAsync(),
+    )
+    const calls = []
+    const endpoint = 'https://service.invalid/queue'
+    const { settings, files, observation } = await prepareBuildWidget({
+      widget: './queue.mjs',
+      endpoint,
+      bearer: randomUUID(),
+      respond: () => ({ count: 1 }),
+    })
+    settings.grants[0].panel = panel
+    await publishFiles(page, files)
+    const url = await serveDashboard(resources, settings, async (url, options) => {
+      if (url !== endpoint) return observation.fetch(url)
+      calls.push(options.body)
+      return Response.json({ count: 1 })
+    })
+    return { url, calls }
+  }
+
+  test('the approved host delivers the embedded request', ({ page }) =>
+    mint({
+      setup: ({ scope }) => approvedRequest(scope, page, 'build'),
+      exercise: ({ url }) => page.goto(url),
+      verify: async (_, { calls }) => {
+        await expect(page.frameLocator('iframe').getByRole('status')).toHaveText('1 open')
+        expect(calls).toEqual(['{"queue": "open"}'])
+      },
+    }))
+
+  test('changing only the approved host stops the embedded request', ({ page }) =>
+    mint({
+      setup: ({ scope }) => approvedRequest(scope, page, 'different'),
+      exercise: ({ url }) => page.goto(url),
+      verify: async (_, { calls }) => {
+        await expect(
+          page.getByText('Widget not approved for this panel', { exact: false }),
+        ).toBeVisible()
+        await expect(page.locator('iframe')).toHaveCount(0)
+        expect(calls).toEqual([])
+      },
+    }))
 })
 
 test.describe('Widget preview', () => {
@@ -48,27 +213,34 @@ test.describe('Widget preview', () => {
       },
     }))
 
-  test('a broken reply fails the fixture even when the widget handles the outage', ({ page }) =>
-    mint({
-      setup: () => new TypeError('invalid sample data'),
-      exercise: async (failure) => {
-        try {
-          await showWidget({ page }, async (preview) => {
-            const panel = await preview({
-              widget: './queue.mjs',
-              respond: async () => {
-                throw failure
-              },
+  for (const [name, fixture] of [
+    ['panel', showWidget],
+    ['build', showBuildWidget],
+  ])
+    test(`a broken reply fails the ${name} fixture after closing its listener`, ({ page }) =>
+      mint({
+        setup: () => new TypeError('invalid sample data'),
+        exercise: async (failure) => {
+          try {
+            await fixture({ page }, async (preview) => {
+              const panel = await preview({
+                widget: './queue.mjs',
+                respond: async () => {
+                  throw failure
+                },
+              })
+              await (panel.frame ?? panel).getByText('⚠ Unavailable').waitFor()
             })
-            await panel.getByText('⚠ Unavailable').waitFor()
-          })
-        } catch (error) {
-          return error
-        }
-        throw Error('The fixture swallowed the callback error')
-      },
-      verify: (error, failure) => expect(error).toBe(failure),
-    }))
+          } catch (error) {
+            return error
+          }
+          throw Error('The fixture swallowed the callback error')
+        },
+        verify: async (error, failure) => {
+          expect(error).toBe(failure)
+          await expect(fetch(page.url())).rejects.toMatchObject({ cause: { code: 'ECONNREFUSED' } })
+        },
+      }))
 
   for (const [size, minimum, maximum] of [
     [[3, 4], 0.19, 0.28],

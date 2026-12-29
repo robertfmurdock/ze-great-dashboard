@@ -1630,3 +1630,24 @@ the visual measured 34px beside the service and 257px on an ordinary
 6×10 build. The [side-by-side case](../../e2e/build-requests.spec.ts#L173)
 checks the bar as well as the publisher output. Frame intersection alone
 could miss either a collapsed native treatment or a covered Details button.
+
+## 2026-12-28 — Running an embedded widget from the tools install
+
+The installed queue starter could show “42 open” while a check for
+“Build · failure” found nothing. The frame alone gives the author nowhere
+to inspect a host refusal. [DASH-167](../work/archived/DASH-167-embedded-widget-testing.md)
+keeps that return type for whole panels and gives embedded authors the
+native panel, frame and a way to advance the build together.
+
+Feeding synthetic workflow and check responses into the server let the
+installed adapter, grant checks and client decide when to withdraw the
+reading. The test host serves its own index before forwarding upstream
+requests. This keeps unknown build URLs inside the fixture even if a new
+adapter call appears. Waiting for the panel response also covers the
+contributor query string. Authors wait for visible output before advancing.
+
+With three checks in a 4×4 panel, the 3840×2160 wall left 1225×257 for
+the queue. On a 1280×720 laptop the failed check stayed legible and
+the keyboard warning still identified the resource after the frame closed.
+Translating the matching output below the frame dropped its intersection
+to zero. Text alone would have passed.

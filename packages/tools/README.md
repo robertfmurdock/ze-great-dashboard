@@ -117,3 +117,61 @@ Supply the parsed board, exact grants, disposable token map, approved viewer
 policy string and optional CA path. Use `await using host = await startDashboard(settings)`
 and navigate to `host.url`. In this mode you supply the publisher, test data
 and service cleanup. Only the dashboard child trusts the additional CA.
+
+## Test a widget inside a build
+
+Install tools, Playwright, Testmints and Chromium as above. In a clean project
+copy the starter and its three modules. Omit `--ui` in CI.
+
+```sh
+testing=node_modules/@continuous-excellence/ze-great-dashboard-tools/testing
+for file in build.spec.mjs check-progress.mjs contributors.mjs queue.mjs
+do
+  cp "$testing/$file" .
+done
+npx playwright test build.spec.mjs --ui
+```
+
+Open the check example. Step from two finished checks to three. The failed
+check should stay readable beside the count. Replace `widget` with the path
+to your built module and change the assertions to match its output.
+
+Register `showBuildWidget` with `base.extend({ showBuildWidget })` in place
+of `showWidget` for these tests. Inside a test receiving `{ showBuildWidget }`,
+try a missing check.
+
+```js
+const { panel, frame, update } = await showBuildWidget({
+  widget: './check-progress.mjs',
+  reading: 'check-progress',
+})
+await expect(frame.getByText('2 of 3 checks finished')).toBeVisible()
+await update({ checks: { Build: 'failure', Tests: 'success' } })
+await expect(panel.getByText(/Check not found: Analysis/)).toBeVisible()
+await expect(frame.owner()).toHaveCount(0)
+```
+
+Choose one input for the widget.
+
+- `reading: 'check-progress'` starts with Build failed, Tests passed and
+  Analysis running. Set `build.checks` to select your own names and states
+  (`running`, `success`, `failure` or `missing`). The initial names stay
+  fixed. Omitting one on update also marks it missing.
+- `reading: 'contributors'` starts with Alex and Sam. Set
+  `build.contributors` to `{ author: 'Lee', coAuthors: ['Pat'] }` or `null`.
+- For a service, omit `reading` and use `respond`, `resource` and `imports`
+  as in the queue example. The module receives no build data. A build
+  update alone won't refresh the service.
+
+Use one preview per test. Set `build.branch` (default `main`) and `build.status`
+(`running` by default, `success`, `failure` or `unavailable`). Wait for the
+visible result or fallback before calling `update(change)`. Each change
+creates a new run and replaces only the supplied fields, including the
+whole checks map or contributor record. The fixture advances Playwright's
+page clock to poll the build. Wait for the new output with locator assertions.
+
+Change `size` (default `[6, 10]`) or the page viewport to test fit. When
+space runs out the native `panel` remains available to inspect. Check the
+board warnings and try the failed check with Enter. As above, use only
+synthetic data. The public loopback board runs the real preview checks
+with disposable grants and local workflow replies. No GitHub account is needed.

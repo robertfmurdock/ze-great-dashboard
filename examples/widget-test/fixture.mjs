@@ -6,17 +6,7 @@ import { basename, dirname, join } from 'node:path'
 const digest = (body) => createHash('sha256').update(body)
 const pin = (body) => `sha256-${digest(body).digest('base64')}`
 
-export async function prepareWidget({
-  widget,
-  imports = [],
-  size = [6, 4],
-  resource = 'queue',
-  images,
-  endpoint,
-  caFile,
-  bearer,
-}) {
-  const [w, h] = size
+export async function prepareModule(widget, policy) {
   const files = new Map()
   function publish(name, body) {
     const url = new URL(name, 'https://widgets.example.org/').href
@@ -24,31 +14,66 @@ export async function prepareWidget({
     return { url, integrity: pin(body) }
   }
   const script = async (name) => publish(name, await readFile(join(dirname(widget), name)))
+  return {
+    files,
+    script,
+    entry: {
+      ...(await script(basename(widget))),
+      security_policy: publish('policy.txt', policy),
+    },
+  }
+}
+
+export async function prepareRequest({
+  widget,
+  imports = [],
+  resource = 'queue',
+  images,
+  endpoint,
+  bearer,
+}) {
+  const { files, entry, script } = await prepareModule(
+    widget,
+    'Local test module with access to fixture replies.',
+  )
   const manifest = JSON.stringify({
     widget: {
-      ...(await script(basename(widget))),
+      ...entry,
       imports: await Promise.all(imports.map(script)),
-      security_policy: publish('policy.txt', 'Local test module with access to fixture replies.'),
     },
     disclosure: 'full-json',
     images,
   })
   const binding = { integrity: pin(manifest), endpoint, resource }
+  return {
+    files,
+    binding,
+    request: { ...binding, manifest },
+    grant: {
+      ...binding,
+      credential: 'queue',
+      images_integrity: images ? binding.integrity : undefined,
+    },
+    bearers: { queue: bearer },
+  }
+}
+
+export async function prepareWidget(options) {
+  const [w, h] = options.size ?? [6, 4]
+  const { files, binding, request, grant, bearers } = await prepareRequest(options)
   const panel = {
     id: 'open',
     position: { x: 0, y: 0, w, h },
     type: 'widget-request',
-    request_widget: { ...binding, manifest },
+    request_widget: request,
   }
   const settings = {
-    caFile,
+    caFile: options.caFile,
     prerelease: true,
     viewerApproval: 'public',
     board: { boards: { team: { panels: [panel] } } },
-    grants: [
-      { ...binding, credential: 'queue', images_integrity: images ? binding.integrity : undefined },
-    ],
-    bearers: { queue: bearer },
+    grants: [grant],
+    bearers,
   }
   return { files, settings, binding }
 }

@@ -22,7 +22,7 @@ is conditional on review of the transfer. Neither individual path needs it.
 [DASH-166](work/archived/DASH-166-embedded-releases.md) demonstrates
 optional production updates for a specific embedded module and host.
 
-[DASH-167](work/active/DASH-167-embedded-widget-testing.md) brings the
+[DASH-167](work/archived/DASH-167-embedded-widget-testing.md) brings the
 installed Playwright workflow to embedded widgets.
 [DASH-168](work/active/DASH-168-share-widget-reads.md) covers sharing
 one API reading across independently approved instances of a widget.
