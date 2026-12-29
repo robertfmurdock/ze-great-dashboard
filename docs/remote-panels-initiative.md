@@ -21,12 +21,16 @@ found a late reply race when combining the inputs. [DASH-164](work/archived/DASH
 uses one transfer grant and a fresh session whenever the run, commit or names change.
 [DASH-166](work/archived/DASH-166-embedded-releases.md) demonstrates
 optional production updates for a specific embedded module and host.
+[DASH-135](work/active/DASH-135-widget-release-integration.md) tracks what
+an operator still has to adapt for a whole panel on an existing board (#124).
 
 [DASH-167](work/archived/DASH-167-embedded-widget-testing.md) brings the
 installed Playwright workflow to embedded widgets.
 [DASH-168](work/archived/DASH-168-share-widget-reads.md) adds
 [scheduled subscriptions](widget-author.md#follow-one-dashboard-schedule)
 across independently approved instances of the same request module.
+[DASH-169](work/active/DASH-169-build-widget-head-sha.md) tracks explicit
+approval to share the displayed run's commit with a widget (#134).
 
 ## Privileged widget access
 
