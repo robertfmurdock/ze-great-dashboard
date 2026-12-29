@@ -28,6 +28,7 @@ async function build(
     legacy?: boolean
     denied?: boolean
     whole?: boolean
+    shallow?: boolean
     sharing?: boolean
     secondBuild?: boolean
     legacyWatch?: boolean
@@ -74,7 +75,10 @@ async function build(
       whole.request_widget = request
     }
     grants.push(standalone)
-    config.boards.builds.panels.push({ ...whole, position: { x: 6, y: 0, w: 6, h: 8 } })
+    config.boards.builds.panels.push({
+      ...whole,
+      position: options.shallow ? { x: 6, y: 10, w: 5, h: 2 } : { x: 6, y: 0, w: 6, h: 8 },
+    })
   }
   if (options.sharing) for (const grant of grants) grant.share_reads = true
   const state = {
@@ -446,6 +450,60 @@ const subscriber = `export function render({container,watch}){
 }`
 const wholeOutput = (page: Page) => page.frameLocator('#panel-checkout iframe').locator('output')
 
+const mixed = `export function render({container,watch,request}){
+  const output=document.createElement('output')
+  const button=document.createElement('button')
+  button.textContent='Look up'
+  container.append(output,button)
+  button.onclick=()=>request(JSON.stringify({variables:{severity:'owner'}}))
+    .then(()=>button.textContent='Found',()=>button.textContent='Unavailable')
+  return watch(JSON.stringify({variables:{severity:'all'}}),({state,result})=>{
+    output.textContent=state==='error'?'Offline':'Received '+result.sequence
+  })
+}`
+test('a new shared response leaves a failed lookup visible with its own stale age', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await build(page, { probe: mixed, sharing: true })
+      await open(page)
+      await f.output.getByText('Received 1').waitFor()
+      const button = f.frame.getByRole('button')
+      await button.click()
+      await button.filter({ hasText: 'Found' }).waitFor()
+      f.state.offline = true
+      await button.click()
+      await button.filter({ hasText: 'Unavailable' }).waitFor()
+      f.state.offline = false
+      return f
+    },
+    exercise: () => page.clock.fastForward(125000),
+    verify: async (_, { output, status }) => {
+      await expect(output).toHaveText('Received 4')
+      await expect(status).toContainText('Request failed · stale 2m')
+      await expect(status).toContainText('Shared now')
+    },
+  }))
+
+test('a new lookup leaves a failed shared read visible with its own stale age', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await build(page, { probe: mixed, sharing: true })
+      await open(page)
+      await f.output.getByText('Received 1').waitFor()
+      f.state.offline = true
+      await page.clock.fastForward(125000)
+      await f.output.getByText('Offline').waitFor()
+      f.state.offline = false
+      return { ...f, button: f.frame.getByRole('button') }
+    },
+    exercise: ({ button }) => button.click(),
+    verify: async (_, { button, status }) => {
+      await expect(button).toHaveText('Found')
+      await expect(status).toContainText('Shared failed · stale 2m')
+      await expect(status).toContainText('Request now')
+    },
+  }))
+
 test('imperative calls remain independent even with approval to share', ({ page }) =>
   mint({
     setup: async () => {
@@ -575,5 +633,47 @@ test('a late subscriber waits without an age and joins this and subsequent ticks
       await expect(output).toHaveText('all alerts 4')
       await expect(other).toHaveText('all alerts 4')
       expect(bodies).toHaveLength(4)
+    },
+  }))
+
+test('two stale failures fit beside a running build and on a short whole panel', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await build(page, {
+        probe: mixed,
+        sharing: true,
+        whole: true,
+        shallow: true,
+        viewport: { width: 1366, height: 768 },
+        size: { w: 5, h: 10 },
+      })
+      await open(page)
+      const other = page.locator('#panel-checkout')
+      await f.frame.getByRole('button').waitFor()
+      await other.frameLocator('iframe').getByRole('button').waitFor()
+      await page.clock.fastForward(60000)
+      for (const t of [f.tile, other]) {
+        const b = t.frameLocator('iframe').getByRole('button')
+        await b.click()
+        await b.filter({ hasText: 'Found' }).waitFor()
+      }
+      f.state.offline = true
+      for (const t of [f.tile, other]) {
+        const b = t.frameLocator('iframe').getByRole('button')
+        await b.click()
+        await b.filter({ hasText: 'Unavailable' }).waitFor()
+      }
+      return { ...f, other }
+    },
+    exercise: () => page.clock.fastForward(125000),
+    verify: async (_, { tile, other }) => {
+      await wholeOutput(page).getByText('Offline').waitFor()
+      for (const t of [tile, other]) {
+        const status = t.getByRole('status', { name: 'Request status' })
+        await expect(status.getByText(/Request failed · stale 2m/)).toBeInViewport({ ratio: 1 })
+        await expect(status.getByText(/Shared failed · stale 2m/)).toBeInViewport({ ratio: 1 })
+        await expect(t.getByRole('button', { name: 'Details' })).toBeInViewport({ ratio: 1 })
+        await expect(t.frameLocator('iframe').getByRole('button')).toBeInViewport({ ratio: 1 })
+      }
     },
   }))

@@ -98,7 +98,7 @@ export function formatAge(milliseconds: number) {
   return `${hours}h ${minutes % 60}m ago`
 }
 
-function formatCompactAge(milliseconds: number) {
+export function formatCompactAge(milliseconds: number) {
   if (milliseconds < 60_000) return 'now'
   const minutes = Math.floor(milliseconds / 60_000)
   if (minutes < 60) return `${minutes}m`

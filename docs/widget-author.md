@@ -301,10 +301,12 @@ cannot exhaust the eight-second startup budget.
   new body. Keep the callback short and handle failures in your own code.
   A slow asynchronous paint can outlive its selection.
 - Keep actions and one-off queries on `request(body)`. Each call remains
-  independent. Never use a watch for a write. If you mix the two APIs,
-  show each result's state in the widget. The host reports the latest
-  exchange for the frame. A successful one-off reply cannot establish
-  that a watched value is fresh. Stopping the watch clears its age.
+  independent. Never use a watch for a write. When both APIs are in use,
+  Dashboard shows separate failure and age indicators for **Request**
+  (one-shot calls) and **Shared** (the subscription). Each age starts at
+  its last successful response. An application error in a JSON reply still
+  counts as a response. Show each result's meaning in the widget.
+  Stopping the watch clears only the subscription's age and failure.
 
 Try the [installed fixture](../packages/tools/README.md#test-a-scheduled-read)
 with and without approval. To verify sharing, load two approved instances

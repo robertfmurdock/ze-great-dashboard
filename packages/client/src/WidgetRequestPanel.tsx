@@ -13,7 +13,7 @@ import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
 import { WidgetAlert, WidgetFrame } from './RemotePanel.tsx'
-import { AgeLabel } from './TimeAge.tsx'
+import { AgeLabel, formatAge, formatCompactAge } from './TimeAge.tsx'
 import { useElapsedTime } from './useElapsedTime.ts'
 import { requestWidget, type Watch } from './widget-reads.ts'
 
@@ -125,9 +125,11 @@ export function WidgetRequestPanel(props: PanelProps) {
 function RequestDetails({
   binding,
   selection,
+  mixed,
 }: {
   binding: Binding
   selection?: BuildTransfer | undefined
+  mixed?: boolean
 }) {
   const id = useId()
   return (
@@ -151,8 +153,57 @@ function RequestDetails({
           Dashboard reports request failures and the age of the last response. The widget interprets
           the response.
         </p>
+        {mixed && (
+          <p>
+            Request tracks one-shot calls. Shared tracks scheduled reads. Each age measures time
+            since its last successful response.
+          </p>
+        )}
       </div>
     </>
+  )
+}
+
+type Exchange = { failed: boolean; last?: number | undefined }
+const pending: Exchange = { failed: false }
+const failedExchange = (previous: Exchange | undefined): Exchange => ({
+  failed: true,
+  last: previous?.last,
+})
+
+function useExchangeStatus() {
+  const [state, setState] = useState<Exchange>()
+  const age = useElapsedTime(state?.last ?? Number.NaN, 'exchange')
+  return { state, setState, age, stale: age >= 120_000 }
+}
+
+function ExchangeBadge({
+  label,
+  status: { state, age, stale },
+}: {
+  label: string
+  status: ReturnType<typeof useExchangeStatus>
+}) {
+  const failed = state?.failed
+  const last = state?.last
+  const description = last === undefined ? undefined : `Last successful response ${formatAge(age)}`
+  return (
+    <span className={failed ? styles.failure : stale ? styles.warning : styles.exchange}>
+      {failed || stale ? '⚠' : last !== undefined ? '◷' : '…'} {label}
+      {failed && ' failed'}
+      {stale && (failed ? ' · stale' : ' stale')}{' '}
+      {last !== undefined ? (
+        <time
+          dateTime={new Date(last).toISOString()}
+          title={description}
+          aria-description={description}
+        >
+          {formatCompactAge(age)}
+        </time>
+      ) : (
+        !failed && ' waiting'
+      )}
+    </span>
   )
 }
 
@@ -174,51 +225,47 @@ export function RequestSession({
   // The parent replaces this session for a new run, commit, approval or ordered name list.
   const [data] = useState(() => transfer?.data ?? null)
   const approval = transfer?.approval
-  const [last, setLast] = useState<number>()
-  const [waiting, setWaiting] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const age = useElapsedTime(last ?? Number.NaN, 'exchange')
+  const request = useExchangeStatus()
+  const shared = useExchangeStatus()
+  const { setState: setRequest } = request
+  const { setState: setShared } = shared
   const exchange = useCallback(
     async (body: string, signal: AbortSignal) => {
+      setRequest((previous) => previous ?? pending)
       try {
         const result = await requestWidget(context, panel, binding, body, signal, {
           transfer: approval,
         })
-        if (!signal.aborted) {
-          setFailed(false)
-          setLast(Date.now())
-        }
+        if (!signal.aborted) setRequest({ failed: false, last: Date.now() })
         return result
       } catch {
-        if (!signal.aborted) setFailed(true)
+        if (!signal.aborted) setRequest(failedExchange)
         throw new Error('Request failed')
       }
     },
-    [context, binding, panel, approval],
+    [context, binding, panel, approval, setRequest],
   )
   const watch = useMemo<Watch | undefined>(() => {
     if (approval) return
     const subscribe = context.reads?.(panel, binding)
     if (!subscribe) return
     return (body, receive) => {
-      setWaiting(true)
-      setLast(undefined)
-      setFailed(false)
+      setShared(pending)
       const stop = subscribe(body, (value) => {
-        setWaiting(false)
-        setFailed(value.state === 'error')
-        if (value.state === 'received') setLast(Date.now())
+        setShared(value.state === 'error' ? failedExchange : { failed: false, last: Date.now() })
         receive(value)
       })
       return () => {
         stop()
-        setWaiting(false)
-        setLast(undefined)
-        setFailed(false)
+        setShared(undefined)
       }
     }
-  }, [context, binding, panel, approval])
-  const stale = age >= 120_000
+  }, [context, binding, panel, approval, setShared])
+  const { age, stale, state } = shared.state ? shared : request
+  const { last, failed } = state ?? pending
+  const waiting = shared.state && !failed && last === undefined
+  const mixed = Boolean(request.state && shared.state)
+  const error = request.state?.failed || request.stale || shared.state?.failed || shared.stale
   return (
     <WidgetFrame
       {...props}
@@ -234,19 +281,28 @@ export function RequestSession({
             <div className={styles.evidence}>
               {label && <strong title={label}>{label}</strong>}
               <div role="status" aria-label="Request status" className={styles.requestStatus}>
-                {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
-                {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
-                {waiting && !failure && (
-                  <span className={styles.pending}>… Waiting for shared read</span>
+                {mixed ? (
+                  <div className={styles.exchanges}>
+                    <ExchangeBadge label="Request" status={request} />
+                    <ExchangeBadge label="Shared" status={shared} />
+                  </div>
+                ) : (
+                  <>
+                    {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
+                    {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
+                    {waiting && !failure && (
+                      <span className={styles.pending}>… Waiting for shared read</span>
+                    )}
+                    {!waiting && last === undefined && !failed && !failure && (
+                      <span className={styles.pending}>
+                        {loading ? '… Loading widget' : '… No response yet'}
+                      </span>
+                    )}
+                    {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
+                  </>
                 )}
-                {!waiting && last === undefined && !failed && !failure && (
-                  <span className={styles.pending}>
-                    {loading ? '… Loading widget' : '… No response yet'}
-                  </span>
-                )}
-                {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
               </div>
-              <RequestDetails binding={binding} selection={transfer?.selection} />
+              <RequestDetails binding={binding} selection={transfer?.selection} mixed={mixed} />
             </div>
             {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
           </>
@@ -254,7 +310,7 @@ export function RequestSession({
         return label ? (
           content
         ) : (
-          <PanelFrame panel={panel} busy={false} error={failed || stale || Boolean(failure)}>
+          <PanelFrame panel={panel} busy={false} error={error || Boolean(failure)}>
             {content}
           </PanelFrame>
         )

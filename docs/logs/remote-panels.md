@@ -1755,3 +1755,19 @@ content at 1280×720, reproduced in isolation. Moving the wording to a
 [plain module](../../packages/client/src/commit-fields.ts) restored the
 original stylesheet order and zero row gap. The unchanged compact checks
 passed at 1280 and 3840. Keep shared text independent of styled components.
+
+## 2026-12-29 — Independent widget response ages
+
+One approved incident module could already use a shared feed and a
+one-shot lookup. In [packaged Chromium](../../e2e/build-requests.spec.ts#L464)
+each successful reply erased the other operation's failure and stale age.
+Both directions showed only “Response just now”. Previous cases had
+exercised each operation in isolation.
+
+Keep a separate last reply and failure for each operation. Compact
+labels appear only while using both. At 1366×768 two simultaneous stale
+failures initially wrapped to four lines and hid the second on a 5×2
+standalone panel. The [short layout](../../packages/client/src/RemotePanel.module.css)
+now gives the pair enough width for two lines. The
+[regression](../../e2e/build-requests.spec.ts#L639) checks both badges,
+Details and the frame control alongside an embedded running build.

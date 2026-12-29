@@ -90,3 +90,8 @@ is reviewed. Document opt-in, withdrawal and what an approved viewer can send.
 
 [Design review](../../logs/remote-panels.md#2026-12-29--build-evidence-and-shared-reads)
 identified the missing approval and freshness checks.
+
+The [status correction](../../logs/remote-panels.md#2026-12-29--independent-widget-response-ages)
+ships separately as a preview patch. A widget without a transfer could
+already hide a failed request by receiving an unrelated shared response.
+The host now tracks each exchange independently. No grant changed in this slice.

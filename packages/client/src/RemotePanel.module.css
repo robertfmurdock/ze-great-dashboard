@@ -51,6 +51,15 @@
 .requestStatus {
   display: contents;
 }
+.exchanges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.12em 0.5em;
+  align-items: center;
+}
+.exchange {
+  color: var(--ink-secondary);
+}
 .failure,
 .warning,
 .pending,
@@ -102,6 +111,14 @@
       align-items: flex-start;
       align-self: start;
       grid-area: 2 / 1;
+    }
+    &:has(.exchanges) {
+      grid-template-columns: clamp(12rem, 36%, 16rem) 1fr auto;
+    }
+    .exchanges {
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: clamp(0.8125rem, 2.5cqw, 0.9375rem);
     }
     .frame {
       grid-area: 1 / 2 / 3;
@@ -180,6 +197,9 @@
 .buildRequest .frame {
   margin: 0;
   min-height: 0;
+}
+.buildRequest .exchanges {
+  font-size: 0.9em;
 }
 .tooSmall {
   display: none;
