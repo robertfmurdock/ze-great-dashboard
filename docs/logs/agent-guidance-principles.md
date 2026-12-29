@@ -1160,3 +1160,12 @@ For a panel that joins after the last reply, RoB chose
 
 Promoted to [widget guidance](../agents/widgets.md) for
 [DASH-168](../work/archived/DASH-168-share-widget-reads.md).
+
+### Selecting build fields · December 29, 2026
+
+Reviewing separate tags for the SHA alone and the SHA with names in
+[DASH-169](../work/archived/DASH-169-build-widget-head-sha.md), RoB said
+
+> bounded list of fields feels better then little field macros
+
+Promoted to [widget guidance](../agents/widgets.md) for build evidence.

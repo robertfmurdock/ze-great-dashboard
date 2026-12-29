@@ -358,16 +358,23 @@ describe('head commit slot', () => {
 })
 
 describe('pipeline detail widgets', () => {
-  function detailBoard(reading: string) {
+  function detailBoard(reading: string | readonly string[]) {
     const config = parse(
       readFileSync(new URL('../../../../boards/check-progress.yaml', import.meta.url), 'utf8'),
     )
     const panel = config.boards.builds.panels[0]
     panel.detail_widget.reading = reading
-    if (reading === 'contributors') panel.contributors = true
+    if (reading === 'contributors' || (Array.isArray(reading) && reading.includes('author')))
+      panel.contributors = true
+    if (Array.isArray(reading)) delete panel.github_checks
     return { config, panel }
   }
-  for (const reading of ['contributors', 'check-progress']) {
+  for (const reading of [
+    'contributors',
+    'check-progress',
+    ['headSha'],
+    ['headSha', 'author', 'coAuthors'],
+  ]) {
     test(
       `preview admits ${reading}`,
       mint({
@@ -378,6 +385,29 @@ describe('pipeline detail widgets', () => {
     )
   }
   const counts = 'check-progress'
+  test(
+    'a SHA-only reading must belong to a GitHub Actions build',
+    mint({
+      setup: () => {
+        const { config } = detailBoard(['headSha'])
+        config.sources.github = {
+          type: 'azure-devops',
+          organization: 'team',
+          project: 'app',
+          entra_token_file_env: 'ENTRA',
+        }
+        return config
+      },
+      exercise: (config) => prereleaseBoards.boardConfigSchema.safeParse(config),
+      verify: (result) =>
+        expect(result.error?.issues).toContainEqual(
+          expect.objectContaining({
+            path: ['boards', 'builds', 'panels', 0, 'detail_widget'],
+            message: expect.stringContaining('github-actions'),
+          }),
+        ),
+    }),
+  )
   const names = 'contributors'
   const widget = detailBoard(counts).panel.detail_widget.module
   for (const [label, contract, reading, change, detail, module] of [
@@ -385,6 +415,13 @@ describe('pipeline detail widgets', () => {
     ['missing selection', prereleaseBoards, counts, { github_checks: undefined }],
     ['unknown projection', prereleaseBoards, counts, {}, { reading: 'everything' }],
     ['missing name consent', prereleaseBoards, names, { contributors: false }],
+    [
+      'SHA and names without consent',
+      prereleaseBoards,
+      ['headSha', 'author', 'coAuthors'],
+      { contributors: false },
+    ],
+    ['SHA outside preview', supportedBoards, ['headSha']],
     ['a second slot', prereleaseBoards, names, { contributors_widget: widget }],
     ['a whole renderer', prereleaseBoards, counts, { widget }],
     ['a request', prereleaseBoards, counts, {}, { request: widget }],
@@ -433,6 +470,24 @@ describe('build requests', () => {
     panel.detail_widget.transfer = 'contributors-v1'
     return board
   }
+  for (const [projection, contributors] of [
+    [['headSha'], false],
+    [['headSha', 'author', 'coAuthors'], true],
+  ] as const)
+    test(
+      `preview admits ${projection} as a transfer`,
+      mint({
+        setup: () => {
+          const board = transfer()
+          const panel = board.boards.builds.panels[0]
+          panel.contributors = contributors
+          panel.detail_widget.transfer = projection
+          return board
+        },
+        exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+        verify: (result, board) => expect(result.data?.boards).toEqual(board.boards),
+      }),
+    )
   test(
     'preserves the explicit names transfer only in preview',
     mint({
@@ -458,8 +513,19 @@ describe('build requests', () => {
   const images = { origins: ['https://images.example.org'], reason: 'Artwork' }
   for (const [label, contract, contributors, change] of [
     ['disabled transfer', supportedBoards, true, {}],
+    ['disabled SHA transfer', supportedBoards, false, { transfer: ['headSha'] }],
+    [
+      'names alongside SHA without consent',
+      prereleaseBoards,
+      false,
+      { transfer: ['headSha', 'author', 'coAuthors'] },
+    ],
     ['missing contributors', prereleaseBoards, false, {}],
     ['another projection', prereleaseBoards, true, { transfer: 'checks' }],
+    ['no fields', prereleaseBoards, true, { transfer: [] }],
+    ['duplicate fields', prereleaseBoards, true, { transfer: ['headSha', 'headSha'] }],
+    ['unknown field', prereleaseBoards, true, { transfer: ['headSha', 'email'] }],
+    ['co-author names without consent', prereleaseBoards, false, { transfer: ['coAuthors'] }],
     ['page transfer', prereleaseBoards, true, { request: page }],
     [
       'additional image recipients',

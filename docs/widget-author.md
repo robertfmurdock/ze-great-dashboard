@@ -257,6 +257,27 @@ previous lookup is pending. Do not wait for an `onData` update in this
 mode. A loss of space or source evidence can end the session. Use
 repeatable requests and [test the transition locally](../packages/tools/README.md#test-a-widget-inside-a-build).
 
+### Look up the displayed commit
+
+Choose [head commit fields](board-configuration.md#choose-head-commit-fields)
+with your board owner. A reading module receives the selection in `data`
+and later `onData` callbacks. A service module receives it on mount
+alongside `request`. A different run, commit or selected value replaces
+the service frame. Do not send a request from a reading-only module.
+
+For `transfer: [headSha, author, coAuthors]`, the
+[commit example](../examples/widget-test/commit.mjs) displays available
+names and sends only `JSON.stringify({ commit: data.headSha })` when a
+SHA is present. It uses the service label if available. A failed lookup
+leaves the names intact. Describe all received data and the destination
+in your policy. Keep the host's native status and request failure visible.
+
+Each field may be absent. Never carry an old value into a new update
+or look up a moving branch tip. The SHA identifies the displayed run's
+commit. It cannot prove a name belongs to an account. Try the
+[installed example](../packages/tools/README.md#test-a-widget-inside-a-build)
+before publishing.
+
 ### Follow one dashboard schedule
 
 Use `watch(body, receive)` when several copies of a request module ask

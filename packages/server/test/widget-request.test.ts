@@ -1294,24 +1294,28 @@ describe('crew artwork transfer', () => {
     enabled = true,
     branch = 'main',
     independent = false,
+    projection = 'contributors-v1',
+    contributors = true,
   }: {
     grants?: unknown[]
     readings?: unknown[]
     enabled?: boolean
     branch?: string
     independent?: boolean
+    projection?: string | readonly string[]
+    contributors?: boolean
   } = {}) {
     const detail = {
       label: 'Crew',
       request: f.panel.request_widget,
-      transfer: independent ? undefined : ('contributors-v1' as const),
+      transfer: independent ? undefined : projection,
     }
     const panel = {
       id: 'feed',
       type: 'pipeline-status',
       source: 'ci',
       pipeline: '42',
-      contributors: true,
+      contributors,
       detail_widget: detail,
     }
     const boardConfig = boardContractFor(true).boardConfigSchema.parse({
@@ -1328,13 +1332,120 @@ describe('crew artwork transfer', () => {
       protectedBoard: true,
     })
     const board = () => s.app.request('/api/boards/ops', { headers })
-    const poll = () => s.app.request('/api/panel/ops/feed?contributors=names', { headers })
+    const poll = () =>
+      s.app.request(
+        contributors ? '/api/panel/ops/feed?contributors=names' : '/api/panel/ops/feed',
+        { headers },
+      )
     return { ...s, board, poll }
   }
   async function currentApproval() {
     const response = await crew().board()
     return (await response.json()).panels[0].detail_widget.approved
   }
+  const sha = ['headSha']
+  const combined = ['headSha', 'author', 'coAuthors']
+  const shaGrant = { ...grant, transfer: { ...transfer, projection: sha } }
+  const combinedGrant = {
+    ...grant,
+    transfer: { ...transfer, projection: ['author', 'coAuthors', 'headSha'] },
+  }
+  for (const [projection, contributors, selection] of [
+    [sha, false, shaGrant],
+    [combined, true, combinedGrant],
+  ] as const)
+    test(
+      `the displayed SHA reaches the approved service with ${projection}`,
+      mint({
+        setup: async () => {
+          const dashboard = crew({ projection, contributors, grants: [selection] })
+          const board = await (await dashboard.board()).json()
+          const response = await dashboard.poll()
+          const { signal } = await response.json()
+          dashboard.fetcher.mockClear()
+          return {
+            ...dashboard,
+            approval: board.panels[0].detail_widget.approved,
+            pollApproval: response.headers.get('x-dashboard-transfer'),
+            signal,
+          }
+        },
+        exercise: ({ send, approval, signal }) =>
+          send(
+            { ...call, body: JSON.stringify({ commit: signal.sourceCommit }), transfer: approval },
+            viewer,
+          ),
+        verify: async (response, { approval, pollApproval, signal, fetcher }) => {
+          expect(approval).toMatch(/^sha256-/)
+          expect(pollApproval).toBe(approval)
+          expect(Boolean(signal.contributors)).toBe(contributors)
+          expect(await response.json()).toEqual({ state: 'received', result })
+          expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+            endpoint,
+            expect.objectContaining({ body: JSON.stringify({ commit: head_sha }) }),
+          )
+        },
+      }),
+    )
+  for (const [change, substitute] of [
+    ['a names-only grant', grant],
+    ['a SHA-only grant', shaGrant],
+    ['an independent grant', { ...f.grant, ...target }],
+    ['another panel', { ...combinedGrant, panel: 'other' }],
+  ] as const)
+    test(
+      `cannot transfer SHA and names with ${change}`,
+      mint({
+        setup: async () => {
+          const accepted = crew({ projection: combined, grants: [combinedGrant] })
+          const board = await (await accepted.board()).json()
+          return {
+            ...crew({ projection: combined, grants: [substitute] }),
+            approval: board.panels[0].detail_widget.approved,
+          }
+        },
+        exercise: async ({ board, send, approval }) => ({
+          current: (await (await board()).json()).panels[0].detail_widget.approved,
+          response: await send({ ...call, transfer: approval }, viewer),
+        }),
+        verify: ({ response, current }, { approval, fetcher }) => {
+          expect(approval).toMatch(/^sha256-/)
+          expect(current).toBe(false)
+          expect(response.status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  test(
+    'changing the branch replaces the SHA poll approval and denies a previous lookup',
+    mint({
+      setup: async () => {
+        const old = crew({ projection: sha, grants: [shaGrant] })
+        const previous = (await (await old.board()).json()).panels[0].detail_widget.approved
+        const branch = 'next'
+        const next = crew({
+          branch,
+          projection: sha,
+          grants: [
+            { ...shaGrant, transfer: { ...shaGrant.transfer, source: { ...source, branch } } },
+          ],
+        })
+        return { ...next, previous }
+      },
+      exercise: async ({ poll, send, previous }) => ({
+        current: (await poll()).headers.get('x-dashboard-transfer'),
+        response: await send({ ...call, transfer: previous }, viewer),
+      }),
+      verify: ({ current, response }, { previous, fetcher }) => {
+        expect(previous).toMatch(/^sha256-/)
+        expect(current).toMatch(/^sha256-/)
+        expect(current).not.toBe(previous)
+        expect(response.status).toBe(403)
+        expect(fetcher).toHaveBeenCalledTimes(1)
+        expect(String(fetcher.mock.calls[0]?.[0])).toContain('/actions/workflows/42/runs')
+      },
+    }),
+  )
   test(
     'the configured crew, poll and Security agree on the transfer while ordinary readers see no grant',
     mint({
@@ -1427,6 +1538,7 @@ describe('crew artwork transfer', () => {
     )
   for (const [name, patch] of [
     ['another projection', { transfer: { ...transfer, projection: 'full' } }],
+    ['duplicate fields', { transfer: { ...transfer, projection: ['headSha', 'headSha'] } }],
     ['shared reads', { share_reads: true }],
     ['external images', { images_integrity: grant.integrity }],
     ['page origin', { page_origin: 'https://example.org' }],
@@ -1444,7 +1556,10 @@ describe('crew artwork transfer', () => {
           }
           throw Error('Accepted invalid transfer grant')
         },
-        verify: (error) => expect(String(error)).toMatch(/contributors-v1|contributor transfer/),
+        verify: (error) =>
+          expect(String(error)).toMatch(
+            /contributors-v1|build transfer|each build field only once/,
+          ),
       }),
     )
   for (const [name, patch, path, auth] of [

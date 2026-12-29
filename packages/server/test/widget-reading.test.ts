@@ -361,13 +361,32 @@ describe('reading bindings across configuration reloads', () => {
 })
 
 describe('selected build readings', () => {
+  test(
+    'a duplicate in a reading grant cannot collapse into a valid SHA selection',
+    mint({
+      setup: () => ({ fields: ['headSha'], approval: ['headSha', 'headSha'] }),
+      exercise: ({ fields, approval }) => {
+        try {
+          detailApp('', fields, approval)
+        } catch (error) {
+          return error
+        }
+        throw Error('Accepted a duplicate field')
+      },
+      verify: (error) => expect(String(error)).toContain('Choose each build field only once'),
+    }),
+  )
   const headers = protocol
   const commit = 'a'.repeat(40)
   const buildPaths = [
     '/repos/team/app/actions/workflows/42/runs',
     `/repos/team/app/commits/${commit}/check-runs`,
   ]
-  function detailApp(change = '') {
+  function detailApp(
+    change = '',
+    reading: string | string[] = 'check-progress',
+    approvedReading = reading,
+  ) {
     const source = {
       type: 'github-actions',
       repo: 'team/app',
@@ -380,7 +399,7 @@ describe('selected build readings', () => {
       contributors: true,
       github_checks: { names: ['Gradle'] },
       detail_widget: {
-        reading: 'check-progress',
+        reading,
         module: {
           url: 'https://example.org/checks.js',
           integrity: pin('checks'),
@@ -423,7 +442,12 @@ describe('selected build readings', () => {
       endpoint: 'https://example.org/art',
       resource: 'theme',
     }
-    const grant = { ...selection, board: 'ops', panel: 'build' }
+    const grant = {
+      ...selection,
+      board: 'ops',
+      panel: 'build',
+      detail_widget: { ...selection.detail_widget, reading: approvedReading },
+    }
     const approvals = [grant]
     if (change === 'multiple')
       approvals.push({ ...grant, panel: 'other' }, { ...grant, board: 'team' })

@@ -121,11 +121,11 @@ and service cleanup. Only the dashboard child trusts the additional CA.
 ## Test a widget inside a build
 
 Install tools, Playwright, Testmints and Chromium as above. In a clean project
-copy the starter and its four modules. Omit `--ui` in CI.
+copy the starter and its five modules. Omit `--ui` in CI.
 
 ```sh
 testing=node_modules/@continuous-excellence/ze-great-dashboard-tools/testing
-for file in build.spec.mjs check-progress.mjs contributors.mjs queue.mjs crew-art.mjs
+for file in build.spec.mjs check-progress.mjs contributors.mjs queue.mjs crew-art.mjs commit.mjs
 do
   cp "$testing/$file" .
 done
@@ -159,6 +159,11 @@ Choose one mode for the widget.
   fixed. Omitting one on update also marks it missing.
 - `reading: 'contributors'` starts with Alex and Sam. Set
   `build.contributors` to `{ author: 'Lee', coAuthors: ['Pat'] }` or `null`.
+- Use `reading: ['headSha']` for a reading module or
+  `transfer: ['headSha', 'author', 'coAuthors']` with `respond` for a lookup.
+  Choose any nonempty subset. The commit example tests names after a failed
+  lookup. Set `build.headSha` to a full 40-digit hexadecimal SHA or `null`
+  for missing evidence. Omit it to generate a different SHA on every run.
 - For a service, omit `reading` and use `respond`, `resource` and `imports`
   as in the queue example. The module receives no build data. A build
   update alone won't refresh the service.

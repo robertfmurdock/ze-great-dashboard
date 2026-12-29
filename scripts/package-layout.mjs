@@ -40,6 +40,7 @@ export const packageLayout = [
         'fixture.mjs',
         'build.mjs',
         'build.spec.mjs',
+        'commit.mjs',
       ].map((file) => ({
         source: `../../examples/widget-test/${file}`,
         destination: `testing/${file}`,

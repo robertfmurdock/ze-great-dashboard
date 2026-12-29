@@ -248,6 +248,11 @@ reuse the request module contract in preview. The build retains its own
 status and reading. A separate [contributor transfer](board-configuration.md#approve-contributor-names-for-a-service)
 lets one approved module send ordered names to its API in preview.
 RoB approved the `contributors-v1` allowlist change for preview on 2026-12-28.
+[DASH-169](work/archived/DASH-169-build-widget-head-sha.md) adds preview
+[field lists](board-configuration.md#choose-head-commit-fields) for the
+displayed GitHub run's SHA, author and co-authors. Both reading-only and
+service modules require separate approval for the selected fields. The
+new allowlist behavior requires human review.
 [Embedded grants](board-configuration.md#approve-an-embedded-widget)
 require a board and panel ID, including for existing contributor slots.
 Standalone grants are unchanged.

@@ -10,9 +10,9 @@ review: allowlist
 
 Two approved build widgets can follow one shared roster and independently
 look up their own contributors. A viewer can tell which operation failed.
-Start with today's names-only transfer. The scheduling part of
+Start with the names-only transfer. The scheduling part of
 [#134](https://github.com/robertfmurdock/ze-great-dashboard/issues/134)
-can ship independently of [SHA selection](DASH-169-build-widget-head-sha.md).
+also covers [selected fields](../archived/DASH-169-build-widget-head-sha.md).
 
 ## Trust boundary
 
@@ -63,7 +63,7 @@ for matching service access and exact body on one viewer's board.
 
 ### Combined example
 
-Whichever card lands second runs this fixture. Use two displayed commits
+DASH-170 owns this fixture. Use two displayed commits
 with identical names, one shared roster body and separate one-shot bodies
 containing each selected SHA. Change one commit during a lookup. Observe
 one roster call per interval while the other subscriber stays mounted,

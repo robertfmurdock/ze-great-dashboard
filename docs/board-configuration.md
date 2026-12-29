@@ -329,6 +329,9 @@ before upgrading. Use only one renderer per build.
 - For names, keep `contributors: true` and set `detail_widget.reading` to
   `contributors`. Use the [crew's pinned URLs and hashes](../boards/contributors.yaml)
   under `detail_widget.module`. Only complete names reach the module.
+- For specific [head commit fields](#choose-head-commit-fields), use
+  `reading: [headSha]` or the exact list you need with your pinned module.
+  Keep that same list in its reading grant.
 
 Review and [publish the module and policy](widget-author.md#publish-and-pin).
 Replace both example URLs. The publisher can forward what it receives.
@@ -403,6 +406,41 @@ images and shared reads. To roll back, remove the grant, restart every
 instance, remove the block and reload displays. Keeping `contributors: true`
 keeps native credits. Revocation cannot recall names already sent or
 cancel work already running at the service.
+
+### Choose head commit fields
+
+In [preview](#enable-or-roll-back-widgets), select fields on a GitHub
+Actions build by workflow filename or quoted workflow ID. Upgrade the server
+and client together. An older display may omit the widget.
+
+| Field       | What the module receives                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| `headSha`   | Full 40-character SHA of the displayed run, including an older rerun. No contributor collection required.         |
+| `author`    | Reported author name when the head commit credits are complete.                                                   |
+| `coAuthors` | Reported co-author names in order, including repeats. An empty list means none were reported in complete credits. |
+
+For either name field enable `contributors: true` on the panel. This also
+shows native credits to board viewers. The widget receives only selected
+fields with available evidence. A partial name list does not hide a valid
+SHA. GitHub credits require a matching commit ID. With no verified fields,
+the widget disappears and the build remains.
+
+Choose one mode and review the [module and policy](widget-author.md#look-up-the-displayed-commit).
+Even a SHA alone can identify code in a private repository.
+
+| Mode                                                       | Board owner's `detail_widget` selection                               | Administrator's matching selection                                                     |
+| ---------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Reading only](#show-a-selected-build-reading)             | `reading: [headSha]` beside `module`                                  | `"reading": ["headSha"]` under `detail_widget` in `WIDGET_READING_GRANTS`              |
+| [Service lookup](#approve-contributor-names-for-a-service) | `transfer: [headSha, author, coAuthors]` beside `request` and `label` | `"projection": ["headSha", "author", "coAuthors"]` under `transfer` in `WIDGET_GRANTS` |
+
+Use any nonempty subset without duplicates. Order is immaterial. Keep
+the full grant, including the exact host and module. Follow the linked
+approval and rollback steps for the chosen mode. Review every release
+manually. One service grant must cover both the fields and destination.
+The widget can send every selected field to that endpoint. Existing
+`contributors` and `contributors-v1` approvals stay names-only and cannot
+authorize a list. Check the fields under **Security** on authenticated
+boards and **Details** for service lookups.
 
 ### GitHub check runs
 

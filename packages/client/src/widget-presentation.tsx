@@ -9,6 +9,7 @@ import {
   type SessionWidget,
   sameWidgetBinding,
 } from '@ze-great-dashboard/shared/browser'
+import { commitFields } from './commit-fields.ts'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
 import type { ClientBoard } from './useBoardConfig.ts'
 import { requestApproval } from './useWidgetReadings.ts'
@@ -56,14 +57,24 @@ export function WidgetPermissions({
             ? Boolean(item.transfer && item.transfer === requestApproval(detail))
             : item.transfer === undefined),
       )
-    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : detail ? `${detail.label} · ${detail.transfer ? 'Contributor request' : 'Independent request'}` : 'Whole panel'}`
+    const kind =
+      reading === 'contributors'
+        ? 'Head commit contributors'
+        : reading === 'check-progress'
+          ? 'Check progress'
+          : reading
+            ? 'Head commit fields'
+            : detail
+              ? `${detail.label} · ${detail.transfer ? 'Build transfer' : 'Independent request'}`
+              : 'Whole panel'
+    const title = `${name} · ${kind}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
         {detail?.transfer ? (
           <p>
-            With approval the module receives head commit author and co-author names and can send
-            them to this endpoint. No email addresses or run identifiers are supplied.
+            With approval the module can receive {commitFields(detail.transfer)} when available and
+            send this data to the endpoint. No email addresses or run identifiers are supplied.
           </p>
         ) : (
           detail && <p>No build reading is sent to this request module.</p>
@@ -214,7 +225,9 @@ function EnabledPermissions({
               ? 'only completed and total selected check counts. No check names, results, summaries or contributor details are supplied.'
               : reading === 'contributors'
                 ? 'only the head commit author and co-author names. No email addresses, identifiers or pipeline details are supplied.'
-                : 'the public configuration and the full reading, including source links and error details.'}
+                : reading
+                  ? `only ${commitFields(reading)} when available. No email addresses or run identifiers are supplied.`
+                  : 'the public configuration and the full reading, including source links and error details.'}
           </p>
           <strong>Allowed connections</strong>
           <ul aria-label={`Allowed connections for ${name}`}>

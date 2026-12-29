@@ -1,6 +1,6 @@
 import { publicWidgetBinding, type requestDetail } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { crewSession } from './ContributorSlot.tsx'
+import type { transferSession } from './ContributorSlot.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
 import { WidgetAlert } from './RemotePanel.tsx'
@@ -10,12 +10,12 @@ import { RequestSession, useRequestWidget } from './WidgetRequestPanel.tsx'
 export function BuildRequest(
   props: PanelProps & {
     detail: NonNullable<ReturnType<typeof requestDetail>>
-    crew: ReturnType<typeof crewSession>
+    transfer: ReturnType<typeof transferSession>
   },
 ) {
   const {
     panel,
-    crew,
+    transfer,
     requestContext,
     reportWidgetEvidence,
     detail: { label, request },
@@ -65,20 +65,22 @@ export function BuildRequest(
           <WidgetAlert>Widget not approved for this panel</WidgetAlert>
         ) : widget &&
           widget.mode !== 'page' &&
-          (!crew || !widget.imageBinding) &&
+          (!transfer || !widget.imageBinding) &&
           requestContext ? (
           <RequestSession
             {...props}
             widget={widget}
             label={label}
-            transfer={crew && { approval: approved, names: crew.names }}
+            transfer={
+              transfer && { approval: approved, data: transfer.data, selection: transfer.selection }
+            }
             binding={request}
             context={requestContext}
             key={JSON.stringify([
               requestContext.env.board,
               publicWidgetBinding(request),
               approved,
-              crew,
+              transfer,
             ])}
           />
         ) : (

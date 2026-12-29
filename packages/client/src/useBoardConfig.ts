@@ -1,4 +1,9 @@
-import type { Board, ClientEnv } from '@ze-great-dashboard/shared/browser'
+import {
+  type Board,
+  buildReadingSchema,
+  buildTransferSchema,
+  type ClientEnv,
+} from '@ze-great-dashboard/shared/browser'
 import { useEffect, useState } from 'react'
 import type { DashboardAuth } from './dashboard-fetch.ts'
 import { dashboardFetch } from './dashboard-fetch.ts'
@@ -64,10 +69,9 @@ export function useBoardConfig({
                   ? response.headers.get('x-dashboard-request-details') === '2' &&
                     !('reading' in detail) &&
                     (!('transfer' in detail) ||
-                      (detail.transfer === 'contributors-v1' &&
+                      (buildTransferSchema.safeParse(detail.transfer).success &&
                         response.headers.get('x-dashboard-transfer') === '1'))
-                  : details &&
-                    (detail.reading === 'contributors' || detail.reading === 'check-progress'))
+                  : details && buildReadingSchema.safeParse(detail.reading).success)
               if (!supported) delete panel.detail_widget
             }
           }

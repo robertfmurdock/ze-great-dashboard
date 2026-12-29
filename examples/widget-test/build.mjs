@@ -8,14 +8,18 @@ export async function prepareBuildWidget(options) {
   const { widget, reading, transfer, build = {}, respond, size = [6, 10] } = options
   if (
     transfer !== undefined &&
-    (transfer !== 'contributors-v1' || reading !== undefined || options.shareReads !== undefined)
+    ((!Array.isArray(transfer) && transfer !== 'contributors-v1') ||
+      reading !== undefined ||
+      options.shareReads !== undefined)
   )
-    throw Error('Use transfer: contributors-v1 with respond and omit reading and shareReads')
+    throw Error(
+      'Use a transfer field list or contributors-v1 with respond and omit reading and shareReads',
+    )
   if (reading === undefined) {
     if (typeof respond !== 'function') throw Error('Supply a reading or a respond function')
   } else {
-    if (!['contributors', 'check-progress'].includes(reading))
-      throw Error('Choose contributors or check-progress')
+    if (!Array.isArray(reading) && !['contributors', 'check-progress'].includes(reading))
+      throw Error('Choose a field list, contributors or check-progress')
     if (
       respond !== undefined ||
       options.resource !== undefined ||
@@ -34,11 +38,15 @@ export async function prepareBuildWidget(options) {
   const names = Object.keys(checks)
   if (reading === 'check-progress' && !names.length) throw Error('Select at least one check')
   const [w, h] = size
+  const fields = transfer ?? reading
+  const needsNames = Array.isArray(fields)
+    ? fields.includes('author') || fields.includes('coAuthors')
+    : fields === 'contributors' || fields === 'contributors-v1'
   const selection = {
     type: 'pipeline-status',
     pipeline,
     ...(names.length ? { github_checks: { names, defer_missing: false } } : {}),
-    ...(transfer || reading === 'contributors' || build.contributors ? { contributors: true } : {}),
+    ...(needsNames || build.contributors ? { contributors: true } : {}),
   }
   const panel = {
     id: 'build',
@@ -92,7 +100,8 @@ function workflow(names, build) {
     }
     build = structuredClone({ ...build, ...change })
     id++
-    const sha = id.toString(16).padStart(7, '0').padEnd(40, '0')
+    const sha =
+      build.headSha === undefined ? id.toString(16).padStart(7, '0').padEnd(40, '0') : build.headSha
     run =
       status === 'unavailable'
         ? undefined

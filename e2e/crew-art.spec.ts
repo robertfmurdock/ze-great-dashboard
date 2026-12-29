@@ -20,7 +20,12 @@ const laptop = { width: 1280, height: 720 }
 const pin = (body: string) => `sha256-${createHash('sha256').update(body).digest('base64')}`
 async function artwork(
   page: Page,
-  options: { legacy?: boolean; revoked?: boolean; probe?: string } = {},
+  options: {
+    legacy?: boolean
+    revoked?: boolean
+    probe?: string
+    projection?: string | readonly string[]
+  } = {},
 ) {
   await page.setViewportSize(laptop)
   const config = parse(readFileSync('boards/crew-art.yaml', 'utf8'))
@@ -29,6 +34,10 @@ async function artwork(
   const manifest = JSON.parse(request.manifest)
   const { widget } = manifest
   const grants = JSON.parse(file('-grants.json'))
+  if (options.projection) {
+    config.boards.builds.panels[0].detail_widget.transfer = options.projection
+    grants[0].transfer.projection = options.projection
+  }
   if (options.probe) {
     widget.integrity = pin(options.probe)
     request.manifest = JSON.stringify(manifest)
@@ -46,6 +55,7 @@ async function artwork(
     reply: {} as { error?: string; badges?: string[] },
     wait: Promise.resolve(),
     started: () => {},
+    finished: () => {},
   }
   const bodies: unknown[] = []
   const contacts: string[] = []
@@ -60,13 +70,14 @@ async function artwork(
         if (String(url) === request.endpoint) {
           const body = JSON.parse(String(init?.body))
           bodies.push(body)
-          const { wait, status, reply } = state
+          const { wait, status, reply, finished } = state
           state.started()
           const response =
             reply.error || reply.badges
               ? reply
               : { badges: body.names.map((name: string) => (name === 'Alex' ? '🌙' : '⭐')) }
           await wait
+          finished()
           return Response.json(response, { status })
         }
         if (state.sourceDown) return new Response(null, { status: 503 })
@@ -147,27 +158,108 @@ async function mounted(page: Page) {
   return f
 }
 
-test('the module gets names and a request function without run identifiers or subscriptions', ({
-  page,
-}) =>
-  mint({
-    setup: () =>
-      artwork(page, {
-        probe: `export function render({container,config,data,request,watch}){
+for (const [projection, data] of [
+  ['contributors-v1', { author: 'Alex', coAuthors: ['Sam'] }],
+  [['headSha'], { headSha: 'a'.repeat(40) }],
+  [
+    ['headSha', 'author', 'coAuthors'],
+    { headSha: 'a'.repeat(40), author: 'Alex', coAuthors: ['Sam'] },
+  ],
+] as const)
+  test(`the same module gets exactly ${projection} and a request function`, ({ page }) =>
+    mint({
+      setup: () =>
+        artwork(page, {
+          projection,
+          probe: `export function render({container,config,data,request,watch}){
       container.textContent = JSON.stringify([config,data,typeof request,typeof watch])
     }`,
-      }),
-    exercise: () => open(page),
+        }),
+      exercise: () => open(page),
+      verify: async (_, { tile, bodies }) => {
+        const output = tile.frameLocator('iframe').getByRole('main')
+        await expect(output).not.toBeEmpty()
+        expect(JSON.parse(await output.innerText())).toEqual([
+          { resource: 'night' },
+          data,
+          'function',
+          'undefined',
+        ])
+        expect(bodies).toEqual([])
+      },
+    }))
+
+const lookup = `export async function render({container,data,request}){
+  const output=document.createElement('output')
+  container.append(output)
+  try {
+    const response=await request(JSON.stringify({commit:data.headSha}))
+    output.textContent=response.badges[0]
+  } catch {
+    output.textContent=[data.author,...data.coAuthors].join(' and ')
+  }
+}`
+
+test('a previous commit lookup cannot replace the result for identical contributors', ({ page }) =>
+  mint({
+    setup: async ({ scope }) => {
+      const f = await artwork(page, {
+        probe: lookup,
+        projection: ['headSha', 'author', 'coAuthors'],
+      })
+      const late = Promise.withResolvers<void>()
+      const started = Promise.withResolvers<void>()
+      scope.defer('old lookup', () => late.resolve())
+      f.state.reply = { badges: ['Previous'] }
+      f.state.started = started.resolve
+      f.state.wait = late.promise
+      const finished = Promise.withResolvers<void>()
+      f.state.finished = finished.resolve
+      const request = page.waitForRequest('**/api/widget/builds/build')
+      await open(page)
+      const pending = await request
+      await started.promise
+      const aborted = page.waitForEvent('requestfailed', (req) => req === pending)
+      f.state.wait = Promise.resolve()
+      f.state.finished = () => {}
+      f.state.reply = { badges: ['Current'] }
+      f.state.sha = 'b'.repeat(40)
+      return { ...f, late, aborted, finished }
+    },
+    exercise: async ({ aborted, late, output, finished }) => {
+      await page.clock.fastForward(3000)
+      await output.getByText('Current').waitFor()
+      await aborted
+      late.resolve()
+      await finished.promise
+    },
+    verify: async (_, { output, bodies }) => {
+      await expect(output).toHaveText('Current')
+      expect(bodies).toEqual([{ commit: 'a'.repeat(40) }, { commit: 'b'.repeat(40) }])
+    },
+  }))
+
+test('a failed lookup preserves verified names until the build loses its SHA', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await artwork(page, {
+        probe: lookup,
+        projection: ['headSha', 'author', 'coAuthors'],
+      })
+      f.state.reply = { error: 'Service down' }
+      f.state.status = 503
+      await open(page)
+      await f.output.getByText('Alex and Sam').waitFor()
+      await f.status.getByText(/Request failed/).waitFor()
+      f.state.sha = 'incomplete'
+      f.state.branch = 'maintenance'
+      return f
+    },
+    exercise: () => page.clock.fastForward(3000),
     verify: async (_, { tile, bodies }) => {
-      const output = tile.frameLocator('iframe').getByRole('main')
-      await expect(output).not.toBeEmpty()
-      expect(JSON.parse(await output.innerText())).toEqual([
-        { resource: 'night' },
-        { author: 'Alex', coAuthors: ['Sam'] },
-        'function',
-        'undefined',
-      ])
-      expect(bodies).toEqual([])
+      await expect(tile.getByText('maintenance', { exact: true }).first()).toBeVisible()
+      await expect(tile.locator('iframe')).toHaveCount(0)
+      expect(bodies).toEqual([{ commit: 'a'.repeat(40) }])
     },
   }))
 

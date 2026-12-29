@@ -4,6 +4,29 @@ import { test as base, expect } from '@playwright/test'
 
 const test = base.extend({ showBuildWidget })
 
+test('a commit lookup falls back to verified names when the service fails', ({ showBuildWidget }) =>
+  mint({
+    setup: async () => {
+      const first = 'a'.repeat(40)
+      const next = 'b'.repeat(40)
+      const { frame, panel, update } = await showBuildWidget({
+        widget: './commit.mjs',
+        transfer: ['author', 'coAuthors', 'headSha'],
+        build: { headSha: first, contributors: { author: 'Lee', coAuthors: ['Pat'] } },
+        respond: (body) =>
+          JSON.parse(body).commit === first ? { label: 'Reviewed' } : Response.error(),
+      })
+      const output = frame.getByRole('status')
+      await frame.getByText('Reviewed').waitFor()
+      return { output, panel, update, next }
+    },
+    exercise: ({ update, next }) => update({ headSha: next }),
+    verify: async (_, { output, panel }) => {
+      await expect(panel.getByText(/Request failed/)).toBeVisible()
+      await expect(output).toHaveText('Lee, Pat')
+    },
+  }))
+
 test('the artwork service sees names for the new run', ({ showBuildWidget }) =>
   mint({
     setup: async () => {

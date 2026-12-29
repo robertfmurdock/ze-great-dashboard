@@ -1,12 +1,14 @@
 import {
   approvedDisplay,
-  type ContributorNames,
+  type BuildTransfer,
+  type CommitReading,
   dashboardMode,
   publicWidgetBinding,
   readWidgetManifest,
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
 import { useCallback, useId, useMemo, useState } from 'react'
+import { commitFields } from './commit-fields.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
@@ -120,7 +122,13 @@ export function WidgetRequestPanel(props: PanelProps) {
   )
 }
 
-function RequestDetails({ binding, crew }: { binding: Binding; crew?: boolean }) {
+function RequestDetails({
+  binding,
+  selection,
+}: {
+  binding: Binding
+  selection?: BuildTransfer | undefined
+}) {
   const id = useId()
   return (
     <>
@@ -131,10 +139,12 @@ function RequestDetails({ binding, crew }: { binding: Binding; crew?: boolean })
         Source <strong>{new URL(binding.endpoint).host}</strong>
         <br />
         Resource <code>{binding.resource}</code>
-        {crew && (
+        {selection && (
           <p>
-            Head commit names (author and co-authors) go to this module. It can forward them to this
-            endpoint and read its full JSON reply.
+            {selection === 'contributors-v1'
+              ? 'Head commit names (author and co-authors) go to this module.'
+              : `This module can receive ${commitFields(selection)} when available.`}{' '}
+            It can forward this data to the endpoint and read its full JSON reply.
           </p>
         )}
         <p>
@@ -158,11 +168,11 @@ export function RequestSession({
   widget: SessionWidget
   context: Context
   label?: string
-  transfer?: { approval: string; names: ContributorNames } | undefined
+  transfer?: { approval: string; data: CommitReading; selection: BuildTransfer } | undefined
 }) {
   const { panel } = props
   // The parent replaces this session for a new run, commit, approval or ordered name list.
-  const [data] = useState(() => transfer?.names ?? null)
+  const [data] = useState(() => transfer?.data ?? null)
   const approval = transfer?.approval
   const [last, setLast] = useState<number>()
   const [waiting, setWaiting] = useState(false)
@@ -236,7 +246,7 @@ export function RequestSession({
                 )}
                 {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
               </div>
-              <RequestDetails binding={binding} crew={Boolean(transfer)} />
+              <RequestDetails binding={binding} selection={transfer?.selection} />
             </div>
             {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
           </>

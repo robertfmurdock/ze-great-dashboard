@@ -1714,7 +1714,7 @@ The host also has one age and failure state for both kinds of exchange.
 A successful roster refresh could hide a failed individual lookup.
 These are design risks found by inspection. The combined mode is disabled.
 
-[DASH-169](../work/active/DASH-169-build-widget-head-sha.md) can demonstrate
+[DASH-169](../work/archived/DASH-169-build-widget-head-sha.md) can demonstrate
 field selection with one ordinary call. [DASH-170](../work/active/DASH-170-transfer-subscriptions.md)
 can demonstrate safe sharing with existing names. The second delivery owns
 the joint example. Neither plan approves wider access.
@@ -1724,3 +1724,34 @@ the packaging work an author can remove. Judge deployment by what an
 ordinary deployer still has to do after administrator opt-in. A mismatch
 with the example job's file layout is evidence for the deployment review
 even when the package works with manual approval.
+
+## 2026-12-29 — Selecting commit fields
+
+RoB preferred a bounded list to a tag per combination. The
+[shared schema](../../packages/shared/src/widget-reading.ts) rejects
+unknown and repeated fields before authorization. One canonical order
+keeps reordered approvals equivalent without granting another field.
+The names-only strings remain distinct. Giving the same pin a names
+grant could otherwise accidentally approve a new SHA transfer.
+
+The [GitHub adapter](../../packages/server/src/adapters/github-actions.ts)
+already returns the displayed workflow's full SHA. Removing the names
+requirement for SHA alone would also have removed the implicit GitHub
+source restriction. The board now checks the source explicitly. Incomplete
+credits cannot suppress a valid SHA. A missing SHA cannot establish a
+match to the reported head commit, so today's adapter has no verified
+names in that case. A service failure leaves the verified build intact.
+
+In the browser, printing the full JSON in a two-em reading row correctly
+triggered the host's overflow refusal. The probe now renders field names
+and stores the complete received payload for inspection. The host keeps
+its existing fit check.
+
+The [compact timing check](../../e2e/board-layout.spec.ts#L960) caught
+a regression outside the widget. Importing disclosure text from the slot
+component moved pipeline CSS ahead of the frame's equal-specificity
+shallow layout rule. The final timing row extended 5.1875 px below the
+content at 1280×720, reproduced in isolation. Moving the wording to a
+[plain module](../../packages/client/src/commit-fields.ts) restored the
+original stylesheet order and zero row gap. The unchanged compact checks
+passed at 1280 and 3840. Keep shared text independent of styled components.

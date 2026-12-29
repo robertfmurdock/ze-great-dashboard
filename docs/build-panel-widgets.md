@@ -62,9 +62,10 @@ detail_widget:
   request: <manifest, integrity, endpoint and resource>
 ```
 
-Offer a choice of approved readings. A new named reading can expose
-other build data without assigning meaning to widget code or granting
-all future adapter fields. Avoid arbitrary paths into the client model.
+For [commit evidence](board-configuration.md#choose-head-commit-fields),
+use a bounded field list in `reading` or `transfer`. Keep the names-only
+strings for existing modules. Review each new field before admitting it.
+Avoid arbitrary paths into the client model.
 For example, a GitHub check contains a provider, URL and free text.
 A count does not need them. If a later visualization needs summaries,
 review that disclosure explicitly. The existing whole-panel renderer
@@ -219,7 +220,7 @@ two independent approvals.
 ### One approval for the transfer
 
 Use one strict server grant containing the board key, panel ID, exact existing source and
-pipeline selectors, a versioned names-only projection, request manifest
+pipeline selectors, a field list or the original names-only projection, request manifest
 pin (including code and policy), endpoint, resource and explicit anonymous
 or dedicated bearer choice. The administrator reviews this tuple even
 when both inputs are public. Keep secrets separate and preserve viewer
@@ -232,8 +233,8 @@ cannot silently reuse the old endpoint binding. Refuse ambiguous matches
 and missing credentials. A combined grant cannot authorize another mode.
 A new package or expanded projection needs a new approval.
 
-Tell the operator and viewer that the publisher gets ordered author and
-co-author names, may send them to the named endpoint and gets the full
+Tell the operator and viewer which fields the publisher can receive,
+that it may send them to the named endpoint and that it gets the full
 JSON reply. Display the resource, source, package, policy, other network
 recipients and both build and exchange freshness. A public theme request
 without names is a publisher choice. The server cannot ensure it stays

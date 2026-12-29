@@ -14,6 +14,11 @@ import {
   widgetBindingSchema,
   widgetSchema,
 } from './widget-manifest.ts'
+import {
+  buildReadingSchema,
+  buildTransferSchema,
+  includesContributorNames,
+} from './widget-reading.ts'
 
 /**
  * The board config schema.
@@ -209,14 +214,14 @@ const detailDisabled =
   'Remove detail_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 const detailModule = widgetSchema.omit({ config: true, connect: true })
 const readingDetailSchema = z.strictObject({
-  reading: z.enum(['contributors', 'check-progress']),
+  reading: buildReadingSchema,
   module: detailModule,
 })
 const detailWidgetSchema = z.union([
   readingDetailSchema,
   z.strictObject({
     label: z.string().trim().min(1),
-    transfer: z.literal('contributors-v1').optional(),
+    transfer: buildTransferSchema.optional(),
     request: requestWidgetSchema.refine(
       (binding) => readWidgetManifest(binding.manifest)?.widget.mode !== 'page',
       'Use a request module inside a build. Publisher pages need a separate panel.',
@@ -322,10 +327,10 @@ const createPanelSchema = (mode: DashboardMode) =>
     })
     .superRefine((panel, ctx) => {
       const detail = panel.detail_widget
-      if (detail && 'request' in detail && detail.transfer) {
-        if (!panel.contributors || readWidgetManifest(detail.request.manifest)?.images) {
-          const constraint =
-            'For contributors-v1 enable contributors and use a request module without external images.'
+      const selection = detail && ('reading' in detail ? detail.reading : detail.transfer)
+      if (detail && (Array.isArray(selection) || selection === 'contributors-v1')) {
+        if ('request' in detail && readWidgetManifest(detail.request.manifest)?.images) {
+          const constraint = 'Use a build transfer module without external images.'
           ctx.addIssue({
             code: 'custom',
             path: ['detail_widget'],
@@ -335,7 +340,7 @@ const createPanelSchema = (mode: DashboardMode) =>
         }
         if (typeof panel.pipeline !== 'string' || !panel.pipeline) {
           const constraint =
-            'For contributors-v1 set pipeline to the workflow filename or quoted workflow ID.'
+            'For a build transfer or selected fields set pipeline to the workflow filename or quoted workflow ID.'
           ctx.addIssue({
             code: 'custom',
             path: ['pipeline'],
@@ -349,8 +354,8 @@ const createPanelSchema = (mode: DashboardMode) =>
         (panel.type !== 'pipeline-status' ||
           panel.widget ||
           panel.contributors_widget ||
-          ('reading' in detail &&
-            (detail.reading === 'contributors' ? !panel.contributors : !panel.github_checks)))
+          (selection && includesContributorNames(selection) && !panel.contributors) ||
+          (selection === 'check-progress' && !panel.github_checks))
       ) {
         const constraint =
           'Use one detail_widget on a built-in pipeline. Choose a labeled request module, enable contributors for names or select github_checks for check-progress.'
@@ -774,6 +779,18 @@ const createBoardConfigSchema = (boards: ReturnType<typeof createBoardSchema>) =
       for (const [boardName, board] of Object.entries(config.boards)) {
         board.panels.forEach((panel, panelIndex) => {
           const source = panel.source ? config.sources[panel.source] : undefined
+          const detail = panel.detail_widget
+          if (
+            detail &&
+            ('reading' in detail || detail.transfer) &&
+            source?.type !== 'github-actions'
+          ) {
+            ctx.addIssue({
+              code: 'custom',
+              path: ['boards', boardName, 'panels', panelIndex, 'detail_widget'],
+              message: 'Select a github-actions source for a build reading or transfer.',
+            })
+          }
           if (panel.contributors_widget && !panel.contributors) {
             ctx.addIssue({
               code: 'custom',

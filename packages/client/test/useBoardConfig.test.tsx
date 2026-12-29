@@ -81,15 +81,18 @@ describe('useBoardConfig', () => {
   )
 })
 
-for (const [name, extra, admit] of [
-  ['transfer support', { 'x-dashboard-transfer': '1' }, true],
-  ['only independent requests', {}, false],
+for (const [name, extra, projection, admit] of [
+  ['transfer support', { 'x-dashboard-transfer': '1' }, 'contributors-v1', true],
+  ['only independent requests', {}, 'contributors-v1', false],
+  ['an unrecognized transfer', { 'x-dashboard-transfer': '1' }, 'future-v3', false],
+  ['no transfer confirmation for SHA', {}, ['headSha'], false],
 ] as const)
   test(
     `loads a board with ${name}`,
     mint({
       setup: () => {
         const panel = crewArtwork()
+        panel.detail_widget.transfer = projection
         const { detail_widget: _, ...build } = panel
         const fetcher = vi.fn<typeof fetch>(async () =>
           Response.json(

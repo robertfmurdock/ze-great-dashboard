@@ -581,6 +581,44 @@ test(
   }),
 )
 
+test(
+  'Security separates the fields shared with a service from those shown to a reading module',
+  mint({
+    setup: () => {
+      const lookup = crewArtwork()
+      lookup.detail_widget.transfer = ['headSha', 'author']
+      const { integrity, resource, endpoint, manifest } = lookup.detail_widget.request
+      const reading = {
+        ...lookup,
+        id: 'credits',
+        detail_widget: { reading: ['coAuthors'], module: JSON.parse(manifest).widget },
+      }
+      const grant = { panel: lookup.id, integrity, resource, endpoint, transfer: approval }
+      return { board: { panels: [lookup, reading] }, grant }
+    },
+    exercise: ({ board, grant }) =>
+      render(
+        <WidgetPermissions
+          prerelease
+          board={board}
+          readingAllowed={() => true}
+          widgetRequests={[grant]}
+          widgetEvidence={undefined}
+        />,
+      ),
+    verify: (_, { grant }) => {
+      const lookup = screen.getByRole('region', { name: /Build transfer/ }).textContent
+      expect(lookup).toContain('the full head commit SHA and the author name')
+      expect(lookup).toContain(grant.endpoint)
+      expect(lookup).not.toContain('co-author names')
+      const reading = screen.getByRole('region', { name: /Head commit fields/ }).textContent
+      expect(reading).toContain('only co-author names')
+      expect(reading).not.toContain('SHA')
+      expect(reading).not.toContain(grant.endpoint)
+    },
+  }),
+)
+
 for (const [kind, transfer, verdict] of [
   ['matching transfer', approval, 'Access approved.'],
   ['different transfer', `sha256-${'C'.repeat(43)}=`, 'Access denied.'],

@@ -153,9 +153,12 @@ export {
   widgetBindingSchema,
 } from './widget-manifest.ts'
 export {
+  buildFieldsSchema,
+  buildTransferSchema,
   type CheckProgress,
   type DetailReading,
   hasReadingWidget,
+  includesContributorNames,
   readingDetail,
   requestDetail,
 } from './widget-reading.ts'

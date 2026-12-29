@@ -2,12 +2,16 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import {
   type BoardConfig,
+  buildFieldsSchema,
+  buildTransferSchema,
   displayGrantSchema,
   hasReadingWidget,
+  includesContributorNames,
   type Panel,
   type PullRequestHealthPanel,
   publicWidgetBinding,
   pullRequestHealthPanelSchema,
+  readingDetail,
   readWidgetManifest,
   requestDetail,
   requestPublishers,
@@ -188,7 +192,7 @@ export type WidgetSettings = { grants?: string; bearers?: string; readings?: str
 const requestGrant = widgetBindingSchema.extend({
   transfer: z
     .strictObject({
-      projection: z.literal('contributors-v1'),
+      projection: buildTransferSchema,
       source: z.record(z.string(), z.unknown()),
       pipeline: z.string().min(1),
     })
@@ -219,7 +223,7 @@ const grantSchema = z
         !grant.share_reads &&
         !grant.page_origin &&
         !grant.images_integrity),
-    'Approve a contributor transfer for a specific board and panel without sharing, pages or images',
+    'Approve a build transfer for a specific board and panel without sharing, pages or images',
   )
 const callSchema = widgetBindingSchema.extend({
   transfer: widgetIntegritySchema.optional(),
@@ -306,6 +310,20 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
   const readingGrants = z
     .array(z.record(z.string(), z.unknown()))
     .parse(JSON.parse(settings.readings ?? '[]'))
+    .map((grant) => {
+      const detail = grant.detail_widget
+      if (
+        !detail ||
+        typeof detail !== 'object' ||
+        !('reading' in detail) ||
+        !Array.isArray(detail.reading)
+      )
+        return grant
+      return {
+        ...grant,
+        detail_widget: { ...detail, reading: buildFieldsSchema.parse(detail.reading) },
+      }
+    })
   const bindings = new Map<string, Map<Panel, string>>()
   for (const [name, board] of Object.entries(config?.boards ?? {})) {
     const approved = new Map<Panel, string>()
@@ -313,6 +331,15 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
     for (const panel of board.panels) {
       if (!hasReadingWidget(panel)) continue
       const source = panel.source ? config?.sources[panel.source] : undefined
+      const fields = readingDetail(panel)?.reading
+      if (
+        Array.isArray(fields) &&
+        (source?.type !== 'github-actions' ||
+          typeof panel.pipeline !== 'string' ||
+          !panel.pipeline ||
+          (includesContributorNames(fields) && !panel.contributors))
+      )
+        continue
       const selection = panelReadingScope(name, panel, source)
       const scopeJson = readingScopeJson(selection)
       if (selection.board !== undefined || credentialed(source)) {
@@ -357,12 +384,12 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       const grant = matches[0]
       if (!grant || matches.length !== 1) return []
       const projection = requestDetail(panel)?.transfer
-      if (projection !== grant.transfer?.projection) return []
+      if (!isDeepStrictEqual(projection, grant.transfer?.projection)) return []
       if (grant.transfer) {
         const source = panel.source && config?.sources[panel.source]
         if (
           !embedded ||
-          !panel.contributors ||
+          (includesContributorNames(grant.transfer.projection) && !panel.contributors) ||
           !source ||
           source.type !== 'github-actions' ||
           manifest.images ||

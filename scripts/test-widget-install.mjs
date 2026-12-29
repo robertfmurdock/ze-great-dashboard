@@ -77,6 +77,7 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
     'queue.mjs',
     'watch.mjs',
     'build.spec.mjs',
+    'commit.mjs',
     'contributors.mjs',
     'crew-art.mjs',
     'check-progress.mjs',

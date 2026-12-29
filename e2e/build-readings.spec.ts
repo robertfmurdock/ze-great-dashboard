@@ -16,7 +16,10 @@ test.use({
 const pin = (text: string) => `sha256-${createHash('sha256').update(text).digest('base64')}`
 const file = (name: string) => readFileSync(`examples/widgets/${name}`, 'utf8')
 const inspection = `export function render({container,config,data,onData,request}){
- function paint(value){container.textContent=JSON.stringify([value,config,typeof request])}
+ function paint(value){
+   container.textContent=Object.keys(value).join(' ')
+   container.dataset.received=JSON.stringify([value,config,typeof request])
+ }
  paint(data);onData(paint)
 }`
 async function build(
@@ -24,6 +27,7 @@ async function build(
   options: {
     body?: string
     crew?: boolean
+    reading?: string | string[]
     copy?: boolean
     oldServer?: boolean
     quick?: boolean
@@ -40,6 +44,12 @@ async function build(
       entry.detail_widget = { reading: 'contributors', module: entry.contributors_widget }
       delete entry.contributors_widget
     }
+  }
+  if (options.reading) {
+    panel.detail_widget.reading = options.reading
+    grant.detail_widget.reading = Array.isArray(options.reading)
+      ? options.reading.toReversed()
+      : options.reading
   }
   if (options.smallAnimation) {
     panel.position = { x: 0, y: 0, w: 4, h: 4 }
@@ -209,21 +219,33 @@ for (const { reading, crew, first, next } of [
     first: { author: 'Alex', coAuthors: ['Sam'] },
     next: { author: 'Pat', coAuthors: ['Sam'] },
   },
+  {
+    reading: ['headSha'],
+    crew: true,
+    first: { headSha: '1'.repeat(40) },
+    next: { headSha: '2'.repeat(40) },
+  },
+  {
+    reading: ['headSha', 'author', 'coAuthors'],
+    crew: true,
+    first: { headSha: '1'.repeat(40), author: 'Alex', coAuthors: ['Sam'] },
+    next: { headSha: '2'.repeat(40), author: 'Pat', coAuthors: ['Sam'] },
+  },
 ]) {
   test(`${reading} sends only the approved fields even with a separate request grant`, ({ page }) =>
     mint({
       setup: async () => {
-        const { run, main } = await build(page, { body: inspection, crew })
+        const { run, main } = await build(page, { body: inspection, crew, reading })
         await open(page)
         await main.waitFor()
-        const initial = await main.innerText()
+        const initial = await main.getAttribute('data-received')
         run.id = 2
         return { main, initial }
       },
       exercise: () => page.clock.fastForward(60000),
       verify: async (_, { main, initial }) => {
-        expect(JSON.parse(initial)).toEqual([first, {}, 'undefined'])
-        await expect(main).toHaveText(JSON.stringify([next, {}, 'undefined']))
+        expect(JSON.parse(initial ?? 'null')).toEqual([first, {}, 'undefined'])
+        await expect(main).toHaveAttribute('data-received', JSON.stringify([next, {}, 'undefined']))
       },
     }))
 }

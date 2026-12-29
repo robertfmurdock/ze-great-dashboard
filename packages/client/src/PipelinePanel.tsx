@@ -12,7 +12,7 @@ import {
 import { useId, useMemo, useRef, useState } from 'react'
 import { BuildRequest } from './BuildRequest.tsx'
 import { CheckProgressSlot } from './CheckProgressSlot.tsx'
-import { ContributorSlot, crewSession } from './ContributorSlot.tsx'
+import { ContributorSlot, transferSession } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
 import { errorPresentation } from './error-presentation.ts'
 import { GithubChecks, projectGithubChecks } from './GithubChecks.tsx'
@@ -36,13 +36,13 @@ export function PipelinePanel(props: PanelProps) {
   const animation = useRunningAnimation(panel, signal.data?.status)
   const request =
     dashboardMode(props.prerelease).widgets === 'enabled' ? requestDetail(panel) : undefined
-  const crew =
-    request?.transfer && !updateHealth && !rejectedPipeline && panel.contributors && signal.data
-      ? crewSession(signal.data)
+  const transfer =
+    request?.transfer && !updateHealth && !rejectedPipeline && signal.data
+      ? transferSession(signal.data, request.transfer, panel.contributors)
       : undefined
   const supplement =
-    request && (!request.transfer || crew) && (envelope || rejectedPipeline || updateHealth) ? (
-      <BuildRequest {...props} detail={request} crew={crew} />
+    request && (!request.transfer || transfer) && (envelope || rejectedPipeline || updateHealth) ? (
+      <BuildRequest {...props} detail={request} transfer={transfer} />
     ) : undefined
   if (!envelope && rejectedPipeline) return rejectedFrame(panel, rejectedPipeline, supplement)
   if (!envelope)
@@ -95,8 +95,8 @@ export function PipelinePanel(props: PanelProps) {
   const slot =
     readingDetail(panel)?.reading === 'check-progress' ? (
       <CheckProgressSlot {...props} signal={signal.data} />
-    ) : panel.contributors_widget || readingDetail(panel)?.reading === 'contributors' ? (
-      <ContributorSlot {...props} evidence={signal.data.contributors} />
+    ) : panel.contributors_widget || readingDetail(panel) ? (
+      <ContributorSlot {...props} signal={signal.data} />
     ) : null
   return signalFrame({
     panel,
