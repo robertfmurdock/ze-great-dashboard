@@ -771,6 +771,9 @@ another build can put the same service under a misleading label. Review
 the pairing whenever you change the workflow or repurpose a panel.
 Reading grants also check the source and selected evidence.
 
+Manual approval is the default. To trust future releases of one module
+in one approved build, [configure a protected job](widget-production-releases.md#update-one-embedded-module).
+
 | Build widget            | Server setting                                     | Complete example                                               |
 | ----------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
 | `contributors_widget`   | [WIDGET_READING_GRANTS](#approve-a-widget-reading) | [Names](../examples/widgets/contributors-grants.json)          |

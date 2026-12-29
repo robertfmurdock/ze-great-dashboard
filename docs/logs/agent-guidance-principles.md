@@ -1136,3 +1136,14 @@ RoB clarified the scope of the preceding approval.
 This supersedes the earlier interpretation. Promoted to [widget guidance](../agents/widgets.md).
 An embedded grant names the board and panel. Layout stays with the board
 owner. Whole-panel grants retain their existing scope.
+
+### Embedded production releases · December 28, 2026
+
+After reviewing the host restriction RoB said
+
+> i do think we need admins to allow a widget to dynamically update optionally, similarly to what we did for panel widgets
+
+Promoted to [widget guidance](../agents/widgets.md) for the
+[protected deployment job](../work/archived/DASH-166-embedded-releases.md).
+The administrator can opt in one host and publisher. Viewers see the
+new pinned version after deployment and reload.

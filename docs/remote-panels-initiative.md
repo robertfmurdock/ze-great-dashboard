@@ -19,6 +19,8 @@ build readings in preview and [DASH-159](work/archived/DASH-159-build-widget-req
 adds independent module requests in preview. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
 found a late reply race when combining the inputs. [DASH-164](work/active/DASH-164-crew-artwork-service.md)
 is conditional on review of the transfer. Neither individual path needs it.
+[DASH-166](work/archived/DASH-166-embedded-releases.md) demonstrates
+optional production updates for a specific embedded module and host.
 
 ## Privileged widget access
 

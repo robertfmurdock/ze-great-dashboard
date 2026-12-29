@@ -12,7 +12,10 @@ Decide with RoB whether [#124](https://github.com/robertfmurdock/ze-great-dashbo
 needs anything beyond the [protected job example](../../widget-production-releases.md).
 [DASH-51](../archived/DASH-51-widget-release-setup.md#result) found that the job
 removed routine pin edits for one panel. It still generates a whole board
-and one grant. What must an operator repeat to keep an existing board intact?
+and one grant. [DASH-166](../archived/DASH-166-embedded-releases.md)
+now demonstrates preserving a protected snapshot for one embedded module.
+Use that comparison when assessing general whole-panel integration.
+What must an operator repeat to keep an existing board intact?
 
 ## Trust boundary
 

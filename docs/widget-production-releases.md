@@ -1,18 +1,20 @@
-# Let a request widget follow production
+# Let a widget follow production
 
-By default an administrator [approves each package](board-configuration.md#approve-a-widget-request).
-Keep doing that if you need to review every change. If you trust whoever can
-promote code for one widget with the **entire API reply**, you can instead
-have a protected deployment job issue each exact approval. Even a change
-described as a UI fix can read that data. A digest proves which bytes you got.
-It cannot establish what those bytes will do.
+By default an administrator approves each [request package](board-configuration.md#approve-a-widget-request)
+or [embedded reading](board-configuration.md#approve-a-widget-reading).
+Keep doing that if you need to review every change. A protected deployment
+job can issue each exact approval if you trust everyone who can promote
+code for that widget with the **entire API reply** or **selected build data**.
+Even a change described as a UI fix can read that data. A digest proves
+which bytes you got. It cannot establish what those bytes will do.
 
-This preview [job example](../examples/widgets/production-release.mjs) generates
-one checkout panel and its grant together. It runs from a built Dashboard
-checkout and uses the workspace's shared schema. It is an example for the
-administrator to adapt. There is no background updater or new server setting.
-Choose one request module or one publisher-hosted request page per job.
-Display-only pages, image grants and additional boards are outside this example.
+The preview [job example](../examples/widgets/production-release.mjs) can
+generate a standalone checkout panel and its grant, or
+[update one embedded module](#update-one-embedded-module) in a reviewed
+board configuration. It runs from a built Dashboard checkout and uses
+the workspace's shared schema. It is an example for the administrator
+to adapt. There is no background updater or new server setting.
+Display-only pages and releases with image permissions are outside this example.
 
 ## Choose which releases to trust
 
@@ -64,8 +66,8 @@ code request.
 
 ### Follow the files
 
-The [walkthrough](../scripts/production-walkthrough.mjs) plays all roles in
-one process. The page uses a separate HTTPS port from the API. Each
+The [walkthrough](../scripts/production-walkthrough.mjs) covers standalone
+requests and plays all roles in one process. The page uses a separate HTTPS port from the API. Each
 example starts with v1 in its own private directory and writes a
 `promotion.json` for v2.
 The record contains exactly the source directory (including the trailing
@@ -113,14 +115,15 @@ serialization and traffic switching.
    publisher scripts in this job. A deployer who can edit the job, replace
    the runtime, promote arbitrary artifacts or write the output can bypass
    this separation. Keep manual approval if that is how your deployment works.
-2. Supply `administrator()` from protected settings. Follow the local
-   caller’s policy object. Set `ENABLE_PRERELEASE_FEATURES` to the string `true` and
-   explicitly set `trustFutureReleases` to boolean true. Approve the HTTPS
-   origin, widget name, endpoint, resource, credential **name**, security
-   statement digest (`policyPin`) and list of revoked version numbers.
-   Provide the board's `auth` and reviewed [viewer approval](aws-setup.md#4-package-the-release)
-   in `approval`. For public
-   access, omit `auth` and set `approval` to `public` as in the example.
+2. Supply `administrator()` from protected settings. Set `ENABLE_PRERELEASE_FEATURES`
+   to the string `true` and explicitly set `trustFutureReleases` to boolean
+   true. Approve the HTTPS origin, widget name, security statement digest
+   (`policyPin`) and list of revoked version numbers. For a build, complete
+   the [embedded policy](#update-one-embedded-module). For a standalone
+   request follow the local caller's policy object. Approve its endpoint,
+   resource and credential **name**. Supply its `auth` object and set
+   `approval` to the reviewed [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access).
+   For public access, omit `auth` and set `approval` to `public` as in the example.
    Values such as `false` or `null` for `auth` stop deployment.
    Any viewer can submit arbitrary request bodies. Enforce access at the API.
 3. Bind `production(source)` to the authenticated production promotion record
@@ -138,20 +141,101 @@ serialization and traffic switching.
    letters (ASCII), digits, underscores or hyphens followed by one of
    `.js`, `.mjs` or `.txt` for module files. For pages use `.html` for the
    entry and `.txt` for the statement. Serve the entry as HTML and permit
-   browser verification downloads with CORS. The job creates a new one-panel board named
-   `requests`. It cannot merge into an existing layout.
-   Retain the files for every version eligible for rollback. The job checks the entry, imports and pinned
+   browser verification downloads with CORS.
+   Retain the files for every version eligible for rollback. The job
+   checks the entry, imports and pinned
    statement before issuing a grant. Browsers independently verify downloads.
 4. Give the job a private directory on a filesystem supporting hard links
    and atomic rename. Serialize runs and policy changes per destination.
    Invoke `trigger()` on deployment. Read active.json **once** into a new
-   server deployment. Write its `board` as YAML with the schema header, set
-   `BOARD=requests` and `BOARD_CONFIG_URL`, pass its
-   `APPROVED_VIEWER_POLICY` and `WIDGET_GRANTS` unchanged, enable preview
-   and supply `WIDGET_BEARERS` separately from the server secret store.
+   server deployment. Write its `board` as YAML with the prerelease schema
+   header and set `BOARD_CONFIG_URL`. For a standalone request the job creates
+   a new one-panel board, so set `BOARD=requests`. For an embedded module
+   use the selected board key and pass the record's `WIDGET_READING_GRANTS`.
+   In both cases pass `APPROVED_VIEWER_POLICY` and `WIDGET_GRANTS` unchanged,
+   enable preview and supply any credentials separately from the server
+   secret store, including `WIDGET_BEARERS` for bearer grants.
    Check the candidate before switching traffic as a unit. A file rename
    only switches the local record. Keep the previous instance available
-   until the replacement works. Never update a running board in place.
+   until the replacement works. Reload open displays after deployment.
+   Never update a running board in place.
+
+## Update one embedded module
+
+Start with a working [manual approval](board-configuration.md#approve-an-embedded-widget).
+Review the complete board configuration, both grant arrays and the viewer
+policy. Store that snapshot under administrator control. Never read these
+inputs from a board editor's branch on each trigger. Every deployment
+uses the protected layout and grants, so review later board edits before
+adopting them. Independent jobs writing the same board could overwrite
+one another's changes.
+
+For example, use protected copies of the [check counts board](../boards/check-progress.yaml)
+and [its grant](../examples/widgets/check-progress-grants.json).
+In the [protected job](#configure-a-protected-job), return the following
+policy from `administrator()`. Here `configuration` is the parsed YAML
+object and `readings` is the parsed JSON grant array. Both arrays are
+required. Use an empty array only if the deployment has no grants of
+that kind. The sample assumes a deliberately public board. Replace the
+example publisher and review [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
+before using your own configuration.
+
+```js
+return {
+  ENABLE_PRERELEASE_FEATURES: 'true',
+  trustFutureReleases: true,
+  origin: 'https://widgets.example.org',
+  widget: 'check-progress',
+  approval: 'public',
+  policyPin: 'sha256-HX1Dd/lkOr/+tNt37P0bqWcn2q/S90UXjUA6zEOBRlk=',
+  revoked: [],
+  embedded: { board: 'builds', panel: 'build', configuration, grants: [], readings },
+}
+```
+
+The job uses the snapshot's viewer settings and checks the current grant
+for the exact board and panel. Omit top-level `auth`, `endpoint`, `resource`,
+`credential` and `trustedPageOrigin`. Keep one protected job directory
+per approved publisher, widget, target and disclosure. A change in the
+reviewed statement requires a fresh decision. The initial pinned files
+can live outside the production directory.
+
+For a reading, publish a self-contained module with no imports. Set the
+manifest's `disclosure` to `contributors` for either names slot or
+`check-progress` for counts. For example, if version 2 serves the exact
+[example code](../examples/widgets/check-progress.mjs) and
+[reviewed statement](../examples/widgets/check-progress.txt), publish this
+`manifest.json` under `https://widgets.example.org/check-progress/2/` and
+promote the digest of the exact manifest bytes through the trusted channel.
+
+```json
+{
+  "widget": {
+    "url": "https://widgets.example.org/check-progress/2/check-progress.mjs",
+    "integrity": "sha256-6eE7m39IX+lQImEfXoIZ4NJWhx1YBow11XeRJkkyAq4=",
+    "security_policy": {
+      "url": "https://widgets.example.org/check-progress/2/check-progress.txt",
+      "integrity": "sha256-HX1Dd/lkOr/+tNt37P0bqWcn2q/S90UXjUA6zEOBRlk="
+    }
+  },
+  "disclosure": "check-progress"
+}
+```
+
+For an [embedded request](../boards/build-incidents.yaml), use the
+[reviewed request grant](../examples/widgets/build-incidents-grants.json)
+in `grants`. The grant fixes the endpoint, resource and credential name
+or anonymous access. Publish a [request module manifest](widget-author.md#request-data-on-demand)
+with `disclosure: "full-json"`. Embedded jobs cannot add pages, image
+permissions or combined build and API access.
+
+After `trigger()`, check the candidate board and both serialized grant
+arrays together. Confirm only the intended module and matching grant
+changed. The local walkthrough's `candidate()` assumes a standalone
+request. Adapt your launcher to pass the full record as in step 4,
+using `BOARD=builds` for this example. On reload, verify the new release
+in the intended panel and check the surrounding build and other panels
+still work.
 
 ## Roll back or withdraw trust
 
@@ -170,5 +254,6 @@ to that version.
 Remove opt-in to stop automatic releases, or add a version to `revoked` to
 block its selection in either direction. Neither action changes running
 instances. To withdraw active access, remove the grant and replace those
-instances immediately. Confirm the old request is denied. For manual operation, review the desired board and
+instances immediately. Reload displays. Confirm the old request is denied
+or the reading no longer reaches the module. For manual operation, review the desired board and
 exact grant independently and resume deploying them together without the job.

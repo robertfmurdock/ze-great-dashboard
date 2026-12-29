@@ -36,8 +36,10 @@
 - Use each showcase as the contract's working-case release test module, written solely against
   the published API. Dependency breakage must fail before merge. Keep hostile and failure
   controls in tiny separate modules.
-- The administrator alone can opt a specific request widget into trusting a
-  publisher's future production releases with the approved response. Keep manual
+- The administrator alone can opt a specific request widget or
+  [embedded module](../widget-production-releases.md#update-one-embedded-module)
+  into trusting a publisher's future production releases with its approved
+  response or selected reading. Keep the embedded host fixed. Keep manual
   exact approval by default. Co-maintenance gives no authority. A protected job
   can issue each exact grant within that approval. Keep policy, release selection
   and activation outside the ordinary deployer's control.

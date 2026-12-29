@@ -249,6 +249,9 @@ status and reading. No combined access is available.
 [Embedded grants](board-configuration.md#approve-an-embedded-widget)
 require a board and panel ID, including for existing contributor slots.
 Standalone grants are unchanged.
+[DASH-166](work/archived/DASH-166-embedded-releases.md) extends the
+protected deployment example to one embedded module on a reviewed board.
+Manual approval remains the default.
 See the [trust decisions](remote-panel-design.md).
 
 [DASH-18](work/archived/DASH-18-widget-requests.md) adds an incubating
