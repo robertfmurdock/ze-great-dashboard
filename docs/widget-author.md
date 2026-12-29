@@ -578,6 +578,13 @@ each role and name as untrusted text with an accessible label. The host supplies
 no identifier, email, run details or extra network origins. Pin the module and
 statement under `contributors_widget` using the procedure below.
 
+For both `contributors_widget` and `reading: contributors`, the host skips
+consecutive identical credits within a mounted session. Changing the author,
+reordering co-authors or adding or removing a repeated name changes the
+reading. While a callback runs, the host keeps only the newest pending
+reading. Use `onData` to update the credits. It cannot tell you when a poll
+finished or a new build started. A fresh mount always gets initial data.
+
 Fit the frame viewport in a two-em row. Handle long lists within your container,
 honor live reduced motion and avoid status colors. Document overflow can trigger
 a host warning. Register an update callback during mount or the first update will close the frame. Finish drawing before resolving each callback. The frame stays

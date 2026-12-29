@@ -234,8 +234,11 @@ author, unreadable message, malformed attribution or exceeded limits. A readable
 message without co-author trailers is an ordinary author-only case. Preserve pipeline
 status throughout. Use plain host detail alone for partial or unavailable evidence.
 
-Both `contributors_widget` and the selected `contributors` reading share this contract. Construct a fresh value for both initial data
-and every update, for example `{"author":"Alex","coAuthors":["Sam","Jo"]}`.
+Both `contributors_widget` and the selected `contributors` reading share this contract.
+Construct a fresh value for initial data and each delivered update, for
+example `{"author":"Alex","coAuthors":["Sam","Jo"]}`. Within one session,
+skip consecutive identical credits under the [callback rules](widget-author.md#display-head-commit-contributors).
+Check eligibility on every poll before comparing credits.
 Use an empty array for an author-only commit. Keep raw messages and trailers out of
 the panel API. Start with names only. The current contract omits identifiers. Adding them requires a separately reviewed grant. Candidate operator choices are omission, a deterministic email
 hash or the original address. A hash can still be guessed or correlated. Neither

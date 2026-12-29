@@ -2113,7 +2113,7 @@ kept the last badge mounted while the host briefly hid the entire iframe.
 This can interrupt a reader even when the widget preserves scroll position.
 
 The disposable Playwright probe used one Docker Chromium worker with the
-packaged client. Open the [scrolling board](../../e2e/contributors.spec.ts#L473)
+packaged client. Open the [scrolling board](../../e2e/contributors.spec.ts#L503)
 at 1280×720, 4×4 panel, and scroll to Pat after the long Sam and two Jos.
 Set a three-second refresh. On each scheduled request advance only the
 controlled observation time, starting ten minutes behind. Wait for the
@@ -2147,8 +2147,25 @@ offset stayed at 1,010 CSS pixels.
   When the original list returned during a held change, both changes
   were delivered and only the final acknowledgment revealed the frame.
 
-The [follow-up](../work/active/DASH-172-steady-credits.md) can protect
+The [follow-up](../work/archived/DASH-172-steady-credits.md) can protect
 the behavior deterministically. A callback recorder saw Alex and the same
 three co-authors twice before Pat arrived alone. The trial delivered the
 initial list and Pat once each. Keep that check instead of a timing
 threshold or permanent screen recorder.
+
+## Keeping unchanged credits visible
+
+December 29, 2026 · [DASH-172](../work/archived/DASH-172-steady-credits.md).
+Both packaged callback examples repeated the unchanged credits on
+`6af689f`. With the session comparison, the next callback contained the
+changed list in each case. Repeating the 1280×720 trial above, five
+scheduled polls advanced the host observation without another message
+or a hidden frame. The last badge stayed mounted at offset 1,010.
+Another five polls without the port or visibility observers retained
+badge and text pixels in every captured frame.
+
+Holding the reordered list's acknowledgment still hid the frame and
+reset scroll to the author on completion. Returning to the original list
+during a held change delivered both changes and revealed only the last.
+Withdrawing the source during duplicate removal defeated the late reply.
+Recovery mounted the module again with the same names.

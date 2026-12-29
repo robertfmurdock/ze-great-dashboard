@@ -64,7 +64,7 @@ isolated a gap outside the widget.
 
 ### Evidence walkthrough
 
-- The [scrolling showcase](../../../e2e/contributors.spec.ts#L473)
+- The [scrolling showcase](../../../e2e/contributors.spec.ts#L503)
   reached Pat after two consecutive Jo credits. Each scheduled response
   advanced the displayed observation time. The same final badge stayed
   mounted at the same horizontal offset, even across a blank frame.
@@ -90,6 +90,6 @@ Removed the probe and restored the original implementation for this finding.
 
 ## Result
 
-Confirmed the blink in packaged Chromium. [DASH-172](../active/DASH-172-steady-credits.md)
+Confirmed the blink in packaged Chromium. [DASH-172](DASH-172-steady-credits.md)
 owns the fix and regression. The application and published example are
 unchanged by this investigation.

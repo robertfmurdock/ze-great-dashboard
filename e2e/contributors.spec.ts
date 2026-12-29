@@ -12,8 +12,9 @@ test.use({
   ...publicFailureEvidence,
   baseURL: process.env.PW_TEST_ORIGIN?.replace('public.dashboard.test', 'preview.dashboard.test'),
 })
-const example = parse(readFileSync('boards/contributors.yaml', 'utf8')).boards.builds.panels[0]
-const grant = example.contributors_widget
+const { contributors_widget: grant, ...example } = parse(
+  readFileSync('boards/contributors.yaml', 'utf8'),
+).boards.builds.panels[0]
 const policy = readFileSync('examples/widgets/contributors.txt', 'utf8')
 const moduleCode = readFileSync('examples/widgets/contributors.mjs', 'utf8')
 const headers = { 'access-control-allow-origin': '*' }
@@ -24,6 +25,7 @@ async function board(
   page: Page,
   options: {
     denied?: boolean
+    namedReading?: boolean
     legacy?: boolean
     whole?: boolean
     running?: boolean
@@ -35,36 +37,39 @@ async function board(
   } = {},
 ) {
   const { body, preview = true, w = 6, h = 6, withdraw = false } = options
+  const slot = (module: typeof grant) =>
+    options.namedReading
+      ? { detail_widget: { reading: 'contributors', module } }
+      : { contributors_widget: module }
+  const module = {
+    ...grant,
+    integrity: body
+      ? `sha256-${createHash('sha256').update(body).digest('base64')}`
+      : grant.integrity,
+  }
   const panel = {
     ...example,
 
     running_animation: 'telemetry-bloom',
     contributors: true,
     position: { x: 0, y: 0, w, h },
-    contributors_widget: {
-      ...grant,
-      integrity: body
-        ? `sha256-${createHash('sha256').update(body).digest('base64')}`
-        : grant.integrity,
-    },
   }
   const rendered = options.whole
     ? {
         ...panel,
         contributors: false,
-        contributors_widget: undefined,
-        widget: panel.contributors_widget,
+        widget: module,
       }
-    : panel
+    : { ...panel, ...slot(module) }
   const source = { type: 'github-actions', repo: 'actions/checkout', token_env: 'TOKEN' }
-  const approved = options.denied ? grant : panel.contributors_widget
+  const approved = options.denied ? grant : module
   const permission = {
     type: panel.type,
     source,
     pipeline: panel.pipeline,
     ...(options.whole
       ? { widget: approved }
-      : { board: 'builds', panel: panel.id, contributors: true, contributors_widget: approved }),
+      : { board: 'builds', panel: panel.id, contributors: true, ...slot(approved) }),
   }
   const app = createApp({
     config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
@@ -98,6 +103,7 @@ async function board(
   await page.route(grant.url, (r) => r.fulfill({ headers, body: body ?? moduleCode }))
   const run = {
     names: initial,
+    observedAt: undefined as string | undefined,
     error: false,
     binding: observation.headers.get('x-dashboard-reading'),
   }
@@ -106,7 +112,7 @@ async function board(
       headers: run.binding ? { 'X-Dashboard-Reading': run.binding } : {},
       json: {
         panelId: panel.id,
-        observedAt: new Date().toISOString(),
+        observedAt: run.observedAt ?? new Date().toISOString(),
         link: 'https://example.org/run',
         ...(run.error
           ? { state: 'error', error: { kind: 'unreachable', message: 'Offline' } }
@@ -201,24 +207,48 @@ test.describe('Head commit slot', () => {
         },
       }))
   }
-  test('sends only names on mount and author-only update', ({ page }) =>
-    mint({
-      setup: async () => {
-        const fixture = await board(page, {
-          body: `export function render({container,data,config,onData}){container.textContent=JSON.stringify({config,data});onData(value=>container.append(JSON.stringify(value)))}`,
-        })
-        await page.clock.install()
-        await page.goto('/')
-        await fixture.frame.getByRole('main').waitFor()
-        fixture.run.names = next
-        return fixture
-      },
-      exercise: () => page.clock.fastForward(60000),
-      verify: async (_, { frame }) =>
-        await expect(frame.getByRole('main')).toHaveText(
-          JSON.stringify({ config: {}, data: initial }) + JSON.stringify(next),
-        ),
-    }))
+  for (const [slot, namedReading, changed] of [
+    ['contributors_widget', false, next],
+    ['reading: contributors', true, { author: 'Alex', coAuthors: ['Jo', 'Sam', 'Jo'] }],
+  ] as const)
+    test(`${slot} skips equal credits and delivers the next change`, ({ page }) =>
+      mint({
+        setup: async () => {
+          const fixture = await board(page, {
+            namedReading,
+            body: `export function render({container,data,config,onData}){
+            const history = [{config,data}]
+            function show(names){
+              container.textContent = names.author
+              container.dataset.history = JSON.stringify(history)
+            }
+            show(data)
+            onData(names => {history.push(names);show(names)})
+          }`,
+          })
+          const names = { author: 'Alex', coAuthors: ['Sam', 'Jo', 'Jo'] }
+          fixture.run.names = names
+          const now = Date.now()
+          fixture.run.observedAt = new Date(now - 300000).toISOString()
+          await page.clock.install({ time: now })
+          await page.goto('/')
+          await fixture.frame.getByRole('main').waitFor()
+          fixture.run.observedAt = new Date(now - 30000).toISOString()
+          await page.clock.fastForward(60000)
+          await page
+            .getByText(/Observed 1m ago/)
+            .first()
+            .waitFor()
+          fixture.run.names = { author: changed.author, coAuthors: [...changed.coAuthors] }
+          return { frame: fixture.frame, names }
+        },
+        exercise: () => page.clock.fastForward(60000),
+        verify: async (_, { frame, names }) =>
+          await expect(frame.getByRole('main')).toHaveAttribute(
+            'data-history',
+            JSON.stringify([{ config: {}, data: names }, changed]),
+          ),
+      }))
   test('withdrawn policy stops the slot before any frame request', ({ page }) =>
     mint({
       setup: () => board(page, { withdraw: true }),

@@ -63,12 +63,25 @@ async function verifyPage(url: string, integrity: string, signal: AbortSignal) {
   return true
 }
 
+function sameCredits(a: Envelope | DetailReading | null, b: Envelope | DetailReading | null) {
+  if (!a || !b || !('author' in a) || !('author' in b)) return false
+  const names = a.coAuthors
+  const next = b.coAuthors
+  return (
+    a.author === b.author &&
+    names !== undefined &&
+    next !== undefined &&
+    names.length === next.length &&
+    names.every((name, index) => name === next[index])
+  )
+}
+
 export function startWidget<T extends Envelope | DetailReading = Envelope>(
   frame: HTMLIFrameElement,
   widget: SessionWidget | (DisplayGrant & { mode: 'page' }),
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
-  detail = false,
+  { detail, contributors } = { detail: false, contributors: false },
   watch?: Watch,
 ) {
   let subscription: { id: number; stop: () => void } | undefined
@@ -118,7 +131,11 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
     }
   }
   function push(data: T | null) {
+    if (latest === data || (contributors && sameCredits(latest, data))) return
     latest = data
+    sendLatest()
+  }
+  function sendLatest() {
     if (closed || busy || latest === sent) return
     busy = true
     if (verified && latest && (detail || 'author' in latest))
@@ -196,7 +213,7 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
       window.clearTimeout(timer)
       busy = false
       if (latest === sent) change(ready)
-      else push(latest)
+      else sendLatest()
     }
     sent = latest
     const motion = exchange ? { motionPaused } : {}

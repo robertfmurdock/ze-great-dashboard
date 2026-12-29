@@ -240,6 +240,8 @@ Built-in GitHub pipelines support [opt-in head commit names](board-configuration
 and packaged example. [Both examples passed public CDN verification](logs/remote-panels.md#2026-12-16--public-widget-delivery)
 with client 0.37.0. The development server needs the subsequent frame fix.
 The [redesigned crew example](work/archived/DASH-14-contributors-showcase.md) has local package verification only.
+[DASH-172](work/archived/DASH-172-steady-credits.md) keeps both preview
+contributor slots visible across polls with identical ordered credits.
 [Selected build readings](board-configuration.md#show-a-selected-build-reading)
 add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.

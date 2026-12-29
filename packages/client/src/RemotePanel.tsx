@@ -100,17 +100,26 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Deta
     loading: boolean,
   ) => React.ReactNode
 }) {
-  const detail = Boolean(readingDetail(panel))
+  const reading = readingDetail(panel)?.reading
+  const detail = Boolean(reading)
+  const contributors = Boolean(panel.contributors_widget || reading === 'contributors')
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
   const paused = useContext(MotionPaused)
   const frame = useRef<HTMLIFrameElement>(null)
   const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
   useLayoutEffect(() => {
     if (!frame.current) return
-    const current = startWidget<T>(frame.current, widget, setEvidence, exchange, detail, watch)
+    const current = startWidget<T>(
+      frame.current,
+      widget,
+      setEvidence,
+      exchange,
+      { detail, contributors },
+      watch,
+    )
     session.current = current
     return current.close
-  }, [widget, exchange, detail, watch])
+  }, [widget, exchange, detail, contributors, watch])
   useLayoutEffect(() => {
     session.current?.setMotionPaused(paused)
     session.current?.push(data)
