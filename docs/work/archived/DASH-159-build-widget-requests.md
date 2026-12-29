@@ -141,5 +141,6 @@ at all sizes or establish upstream access policy.
 [Independent build requests](../../board-configuration.md#show-an-independent-request-inside-a-build)
 are available in preview. Remove the detail entry to return to the native
 build and revoke the grant separately. [Whole-panel promotion](../active/DASH-24-graduate-request-widgets.md)
-does not approve this placement. Human review required for allowlist changes.
+does not approve this placement. RoB [approved the preview allowlist](../../logs/agent-guidance-principles.md#widget-placement--december-28-2026),
+including reuse of the exact request grant across placements in one configuration.
 Combined access and embedded pages remain outside this contract.

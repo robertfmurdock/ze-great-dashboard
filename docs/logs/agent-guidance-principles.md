@@ -1110,3 +1110,17 @@ presentation after DASH-157, RoB said
 
 Recorded as the design direction for [DASH-160](../work/archived/DASH-160-build-panel-blocks.md).
 Specific layout and replacement rules await review before promotion.
+
+### Widget placement · December 28, 2026
+
+RoB approved the preview allowlist for [selected readings](../work/archived/DASH-158-build-widget-readings.md#result)
+and [independent requests](../work/archived/DASH-159-build-widget-requests.md#result).
+Asked whether an approved request module can move between a whole panel
+and a build without another grant, RoB said
+
+> approve. i think they can remain independent of placement. what coyld go wrong
+
+Promoted to [widget guidance](../agents/widgets.md). Boards in one configuration
+share an audience policy. A copied widget can increase traffic or imply a
+relationship to the wrong build. Details shows the host and resource even
+when the board label changes. Combined access remains a separate decision.
