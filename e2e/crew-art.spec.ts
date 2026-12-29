@@ -22,9 +22,11 @@ async function artwork(
   page: Page,
   options: {
     legacy?: boolean
+    legacyWatch?: boolean | undefined
     revoked?: boolean
     probe?: string
     projection?: string | readonly string[]
+    rosterService?: (body: { commit?: string; roster?: string }) => Promise<Response>
   } = {},
 ) {
   await page.setViewportSize(laptop)
@@ -43,6 +45,21 @@ async function artwork(
     request.manifest = JSON.stringify(manifest)
     grants[0].integrity = request.integrity = pin(request.manifest)
   }
+  if (options.legacyWatch) grants[0].share_reads = true
+  if (options.rosterService) {
+    const [build] = config.boards.builds.panels
+    config.boards.builds.refresh = '30s'
+    build.refresh = '3s'
+    const pipeline = '777'
+    config.boards.builds.panels.push({
+      ...build,
+      id: 'publish',
+      pipeline,
+      position: { ...build.position, x: 6 },
+    })
+    grants[0].share_reads = true
+    grants.push({ ...grants[0], panel: 'publish', transfer: { ...grants[0].transfer, pipeline } })
+  }
   const state = {
     run: 1,
     sha: 'a'.repeat(40),
@@ -55,7 +72,6 @@ async function artwork(
     reply: {} as { error?: string; badges?: string[] },
     wait: Promise.resolve(),
     started: () => {},
-    finished: () => {},
   }
   const bodies: unknown[] = []
   const contacts: string[] = []
@@ -70,29 +86,32 @@ async function artwork(
         if (String(url) === request.endpoint) {
           const body = JSON.parse(String(init?.body))
           bodies.push(body)
-          const { wait, status, reply, finished } = state
+          if (options.rosterService) return options.rosterService(body)
+          const { wait, status, reply } = state
           state.started()
           const response =
             reply.error || reply.badges
               ? reply
               : { badges: body.names.map((name: string) => (name === 'Alex' ? '🌙' : '⭐')) }
           await wait
-          finished()
           return Response.json(response, { status })
         }
         if (state.sourceDown) return new Response(null, { status: 503 })
+        const publishing = String(url).includes('/workflows/777/')
+        const sha = publishing ? 'c'.repeat(40) : state.sha
+        const id = publishing ? 27 : state.run
         return Response.json({
           workflow_runs: [
             {
-              id: state.run,
+              id,
               name: 'Build',
-              head_sha: state.sha,
+              head_sha: sha,
               head_branch: state.branch,
               status: 'completed',
               conclusion: 'failure',
-              html_url: `https://github.com/example/${state.run}`,
+              html_url: `https://github.com/example/${id}`,
               head_commit: {
-                id: state.sha,
+                id: sha,
                 author: { name: state.author },
                 message:
                   'Build\n\n' +
@@ -108,20 +127,24 @@ async function artwork(
   const approved = server(JSON.stringify(grants))
   const revoked = server('[]')
   await stubDashboard(page, {}, 'builds', undefined, true)
-  await page.route(/\/api\/(boards\/builds|(panel|widget)\/builds\/build)(\?|$)/, async (route) => {
-    const req = route.request()
-    const url = new URL(req.url())
-    const app = state.revoked ? revoked : approved
-    const response = await app.request(url.pathname + url.search, {
-      method: req.method(),
-      headers: req.headers(),
-      body: req.postData(),
-    })
-    const headers = Object.fromEntries(response.headers)
-    if (options.legacy && url.pathname === '/api/boards/builds')
-      delete headers['x-dashboard-transfer']
-    await route.fulfill({ status: response.status, headers, body: await response.text() })
-  })
+  await page.route(
+    /\/api\/(boards\/builds|(panel|widget)\/builds\/(build|publish))(\?|$)/,
+    async (route) => {
+      const req = route.request()
+      const url = new URL(req.url())
+      const app = state.revoked ? revoked : approved
+      const response = await app.request(url.pathname + url.search, {
+        method: req.method(),
+        headers: req.headers(),
+        body: req.postData(),
+      })
+      const headers = Object.fromEntries(response.headers)
+      if (options.legacy && url.pathname === '/api/boards/builds')
+        delete headers['x-dashboard-transfer']
+      if (options.legacyWatch) delete headers['x-dashboard-watch']
+      await route.fulfill({ status: response.status, headers, body: await response.text() })
+    },
+  )
   for (const [url, suffix] of [
     [widget.security_policy.url, '.txt'],
     [widget.url, '.mjs'],
@@ -158,19 +181,101 @@ async function mounted(page: Page) {
   return f
 }
 
-for (const [projection, data] of [
+test('two builds share a roster while a new commit replaces only its own lookup', ({ page }) =>
+  mint({
+    setup: async ({ scope }) => {
+      const roster = Promise.withResolvers<void>()
+      const lookup = Promise.withResolvers<void>()
+      const finished = Promise.withResolvers<void>()
+      scope.defer('roster', () => roster.resolve())
+      scope.defer('old lookup', () => lookup.resolve())
+      let members = ['Alex', 'Sam']
+      const previous = 'a'.repeat(40)
+      const next = 'b'.repeat(40)
+      const unchanged = 'c'.repeat(40)
+      const f = await artwork(page, {
+        projection: ['headSha', 'author', 'coAuthors'],
+        probe: readFileSync('examples/widget-test/commit.mjs', 'utf8'),
+        rosterService: async ({ commit }) => {
+          if (!commit) {
+            await roster.promise
+            return Response.json({ members })
+          }
+          if (commit === previous) {
+            await lookup.promise
+            finished.resolve()
+            return Response.json({ label: 'Former commit' })
+          }
+          return Response.json({ label: commit === next ? 'Current commit' : 'Other build' })
+        },
+      })
+      const first = f.tile.frameLocator('iframe')
+      const second = page.frameLocator('#panel-publish iframe')
+      const old = page.waitForRequest(
+        (req) =>
+          req.url().endsWith('/api/widget/builds/build') &&
+          req.postDataJSON().body === JSON.stringify({ commit: previous }),
+      )
+      await open(page)
+      const pending = await old
+      const aborted = page.waitForEvent('requestfailed', (req) => req === pending)
+      await f.status.getByText('Shared waiting').waitFor()
+      await second.getByText('Other build').waitFor()
+      await page.locator('#panel-publish').getByText('Shared waiting').waitFor()
+      roster.resolve()
+      await first.getByText('On team · Alex, Sam').waitFor()
+      await second.getByText('On team · Alex, Sam').waitFor()
+      const initial = f.bodies.slice()
+      members = ['Jo']
+      f.state.sha = next
+      return { ...f, initial, first, second, lookup, aborted, finished, previous, next, unchanged }
+    },
+    exercise: async ({ aborted, lookup, finished, first, bodies }) => {
+      await page.clock.fastForward(3000)
+      await first.getByText('Current commit').waitFor()
+      await aborted
+      lookup.resolve()
+      await finished.promise
+      const waiting = await first.locator('p').innerText()
+      const beforeTick = bodies.slice()
+      await page.clock.fastForward(30000)
+      return { waiting, beforeTick }
+    },
+    verify: async (
+      { waiting, beforeTick },
+      { first, second, bodies, initial, previous, next, unchanged },
+    ) => {
+      const roster = { roster: 'night' }
+      expect(initial).toHaveLength(3)
+      expect(initial).toEqual(
+        expect.arrayContaining([roster, { commit: previous }, { commit: unchanged }]),
+      )
+      expect(waiting).toBe('Waiting for roster')
+      expect(beforeTick).toEqual([...initial, { commit: next }])
+      for (const frame of [first, second])
+        await expect(frame.getByText('On team · Jo')).toBeVisible()
+      await expect(first.locator('output')).toHaveText('Current commit')
+      await expect(second.locator('output')).toHaveText('Other build')
+      expect(bodies).toEqual([...beforeTick, roster])
+    },
+  }))
+
+for (const [projection, data, legacyWatch] of [
   ['contributors-v1', { author: 'Alex', coAuthors: ['Sam'] }],
-  [['headSha'], { headSha: 'a'.repeat(40) }],
+  [['headSha'], { headSha: 'a'.repeat(40) }, true],
   [
     ['headSha', 'author', 'coAuthors'],
     { headSha: 'a'.repeat(40), author: 'Alex', coAuthors: ['Sam'] },
   ],
 ] as const)
-  test(`the same module gets exactly ${projection} and a request function`, ({ page }) =>
+  test(`the same module gets exactly ${projection} without a watch for ${legacyWatch ? 'an unconfirmed group' : 'ordinary approval'}`, ({
+    page,
+  }) =>
     mint({
       setup: () =>
         artwork(page, {
           projection,
+          legacyWatch,
           probe: `export function render({container,config,data,request,watch}){
       container.textContent = JSON.stringify([config,data,typeof request,typeof watch])
     }`,
@@ -189,67 +294,17 @@ for (const [projection, data] of [
       },
     }))
 
-const lookup = `export async function render({container,data,request}){
-  const output=document.createElement('output')
-  container.append(output)
-  try {
-    const response=await request(JSON.stringify({commit:data.headSha}))
-    output.textContent=response.badges[0]
-  } catch {
-    output.textContent=[data.author,...data.coAuthors].join(' and ')
-  }
-}`
-
-test('a previous commit lookup cannot replace the result for identical contributors', ({ page }) =>
-  mint({
-    setup: async ({ scope }) => {
-      const f = await artwork(page, {
-        probe: lookup,
-        projection: ['headSha', 'author', 'coAuthors'],
-      })
-      const late = Promise.withResolvers<void>()
-      const started = Promise.withResolvers<void>()
-      scope.defer('old lookup', () => late.resolve())
-      f.state.reply = { badges: ['Previous'] }
-      f.state.started = started.resolve
-      f.state.wait = late.promise
-      const finished = Promise.withResolvers<void>()
-      f.state.finished = finished.resolve
-      const request = page.waitForRequest('**/api/widget/builds/build')
-      await open(page)
-      const pending = await request
-      await started.promise
-      const aborted = page.waitForEvent('requestfailed', (req) => req === pending)
-      f.state.wait = Promise.resolve()
-      f.state.finished = () => {}
-      f.state.reply = { badges: ['Current'] }
-      f.state.sha = 'b'.repeat(40)
-      return { ...f, late, aborted, finished }
-    },
-    exercise: async ({ aborted, late, output, finished }) => {
-      await page.clock.fastForward(3000)
-      await output.getByText('Current').waitFor()
-      await aborted
-      late.resolve()
-      await finished.promise
-    },
-    verify: async (_, { output, bodies }) => {
-      await expect(output).toHaveText('Current')
-      expect(bodies).toEqual([{ commit: 'a'.repeat(40) }, { commit: 'b'.repeat(40) }])
-    },
-  }))
-
 test('a failed lookup preserves verified names until the build loses its SHA', ({ page }) =>
   mint({
     setup: async () => {
       const f = await artwork(page, {
-        probe: lookup,
+        probe: readFileSync('examples/widget-test/commit.mjs', 'utf8'),
         projection: ['headSha', 'author', 'coAuthors'],
       })
       f.state.reply = { error: 'Service down' }
       f.state.status = 503
       await open(page)
-      await f.output.getByText('Alex and Sam').waitFor()
+      await f.output.getByText('Alex, Sam').waitFor()
       await f.status.getByText(/Request failed/).waitFor()
       f.state.sha = 'incomplete'
       f.state.branch = 'maintenance'

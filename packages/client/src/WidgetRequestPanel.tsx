@@ -201,7 +201,7 @@ function ExchangeBadge({
           {formatCompactAge(age)}
         </time>
       ) : (
-        !failed && ' waiting'
+        !failed && 'waiting'
       )}
     </span>
   )
@@ -246,8 +246,7 @@ export function RequestSession({
     [context, binding, panel, approval, setRequest],
   )
   const watch = useMemo<Watch | undefined>(() => {
-    if (approval) return
-    const subscribe = context.reads?.(panel, binding)
+    const subscribe = context.reads?.(panel, binding, approval)
     if (!subscribe) return
     return (body, receive) => {
       setShared(pending)

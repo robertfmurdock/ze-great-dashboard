@@ -8,13 +8,9 @@ export async function prepareBuildWidget(options) {
   const { widget, reading, transfer, build = {}, respond, size = [6, 10] } = options
   if (
     transfer !== undefined &&
-    ((!Array.isArray(transfer) && transfer !== 'contributors-v1') ||
-      reading !== undefined ||
-      options.shareReads !== undefined)
+    ((!Array.isArray(transfer) && transfer !== 'contributors-v1') || reading !== undefined)
   )
-    throw Error(
-      'Use a transfer field list or contributors-v1 with respond and omit reading and shareReads',
-    )
+    throw Error('Use a transfer field list or contributors-v1 with respond and omit reading')
   if (reading === undefined) {
     if (typeof respond !== 'function') throw Error('Supply a reading or a respond function')
   } else {

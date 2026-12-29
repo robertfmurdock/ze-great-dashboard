@@ -1169,3 +1169,13 @@ Reviewing separate tags for the SHA alone and the SHA with names in
 > bounded list of fields feels better then little field macros
 
 Promoted to [widget guidance](../agents/widgets.md) for build evidence.
+
+### Sharing scheduled reads with build transfers · December 29, 2026
+
+Reviewing explicit per-transfer approval, one viewer's matching reads,
+stale membership checks and independent one-shot results for
+[DASH-170](../work/archived/DASH-170-transfer-subscriptions.md), RoB chose
+
+> Approve this opt-in design for preview
+
+Promoted to [widget guidance](../agents/widgets.md) for preview.

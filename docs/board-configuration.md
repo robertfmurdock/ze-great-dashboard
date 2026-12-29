@@ -401,8 +401,9 @@ commit names **and** an API. For bundled artwork use the
    Lost approval, missing evidence or insufficient room can remove it.
    The build and service have separate failure and age indicators.
 
-Review each new pin manually. This mode excludes publisher pages, external
-images and shared reads. To roll back, remove the grant, restart every
+Review each new pin manually. This mode excludes publisher pages and external
+images. [Shared reads](#share-scheduled-reads) need separate opt-in on the
+same grant. To roll back, remove the grant, restart every
 instance, remove the block and reload displays. Keeping `contributors: true`
 keeps native credits. Revocation cannot recall names already sent or
 cancel work already running at the service.
@@ -1218,7 +1219,14 @@ and a [standalone panel](../examples/widgets/incidents-grants.json) on
 the **same board**, use both grant shapes with the same reviewed watch
 module pin. Keep the exact board and panel on each embedded grant.
 The sample incident module uses one-shot calls and won't start polling
-just because the grant changes. Pages and build readings have no watch.
+just because the grant changes. Pages and reading-only modules have no watch.
+
+For a [build transfer](#approve-contributor-names-for-a-service), put
+`"share_reads": true` alongside `transfer` on each host's exact grant.
+Keep it off for lookup-only access. Even a module that normally watches
+a roster can send the selected names or SHA in any request. Review the
+full reply for every recipient and all possible request data with the
+service owner. Dashboard cannot verify the service is read-only.
 
 The dashboard groups matching package pins, endpoints, resource labels,
 credential names (or anonymous access) and exact request text. Each host
@@ -1228,8 +1236,9 @@ boards, check **Security** for sharing approval at board load.
 
 The first subscriber starts a read. An instance arriving during that
 read can join it. One arriving later waits for the next scheduled read.
-The host shows **Waiting for shared read**. There is no replay of a
-completed response. The interval after each
+The host shows **Waiting for shared read** or **Shared waiting** beside
+a one-shot **Request**. Each has its own failure and age since the last
+successful response. There is no replay of a completed response. The interval after each
 exchange uses the board's `refresh` (60 seconds by default, minimum
 3 seconds, maximum 2,147,483,647 milliseconds). Panel overrides and
 running build poll intervals do not affect it. Keep the two-minute
@@ -1238,8 +1247,9 @@ stale warning in mind when choosing a longer interval.
 When a panel leaves, remaining subscribers keep the schedule. The last
 departure stops it. A request already sent may still run upstream.
 To stop sharing, remove `share_reads`, restart every serving instance
-and reload displays. Reload after membership changes too. Old tabs can
-lose their subscription when the approved group changes. Removing this
+and reload displays. Reload after membership changes too. A change to
+one member's approved build source or fields invalidates the old group
+for all participants. Removing this
 option leaves ordinary one-shot access in place.
 
 ### Approve external images

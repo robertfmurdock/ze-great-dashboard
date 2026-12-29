@@ -20,10 +20,7 @@ export async function requestWidget(
   binding: Binding,
   body: string,
   signal: AbortSignal,
-  {
-    watch,
-    transfer,
-  }: { watch: string; transfer?: never } | { transfer?: string | undefined; watch?: never } = {},
+  { watch, transfer }: { watch?: string; transfer?: string | undefined } = {},
 ) {
   const response = await dashboardFetch(
     env,
@@ -58,15 +55,23 @@ export function widgetReads(board: ClientBoard, env: ClientEnv, auth?: Dashboard
   const delay = Math.max(3000, Math.min(2147483647, refresh))
 
   function schedule(key: string, group: string, binding: Binding, body: string) {
-    const members = new Map<Receive, Recipient>()
+    const members = new Map<Receive, { panel: Recipient; transfer: string | undefined }>()
     const controller = new AbortController()
     let timer: number | undefined
     async function poll() {
       const leader = members.values().next().value
       if (!leader) return
-      const reply = await requestWidget({ env, auth }, leader, binding, body, controller.signal, {
-        watch: group,
-      }).then(
+      const reply = await requestWidget(
+        { env, auth },
+        leader.panel,
+        binding,
+        body,
+        controller.signal,
+        {
+          watch: group,
+          transfer: leader.transfer,
+        },
+      ).then(
         (result) => ({ state: 'received' as const, result }),
         () => ({ state: 'error' as const }),
       )
@@ -74,8 +79,8 @@ export function widgetReads(board: ClientBoard, env: ClientEnv, auth?: Dashboard
       // No retained result. Anyone joining after settlement waits for this timer.
       if (members.size) timer = window.setTimeout(poll, delay)
     }
-    return (panel: Recipient, receive: Receive) => {
-      members.set(receive, panel)
+    return (panel: Recipient, receive: Receive, transfer?: string) => {
+      members.set(receive, { panel, transfer })
       if (members.size === 1) void poll()
       return () => {
         if (!members.delete(receive) || members.size) return
@@ -85,7 +90,7 @@ export function widgetReads(board: ClientBoard, env: ClientEnv, auth?: Dashboard
       }
     }
   }
-  return (panel: Recipient, binding: Binding): Watch | undefined => {
+  return (panel: Recipient, binding: Binding, transfer?: string): Watch | undefined => {
     const groups = board.watchGroups
     if (!groups || !Object.hasOwn(groups, panel.id)) return
     const group = groups[panel.id]
@@ -101,7 +106,7 @@ export function widgetReads(board: ClientBoard, env: ClientEnv, auth?: Dashboard
         subscribe = schedule(key, group, binding, body)
         schedules.set(key, subscribe)
       }
-      return subscribe(panel, receive)
+      return subscribe(panel, receive, transfer)
     }
   }
 }

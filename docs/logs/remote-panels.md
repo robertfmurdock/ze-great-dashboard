@@ -1715,7 +1715,7 @@ A successful roster refresh could hide a failed individual lookup.
 These are design risks found by inspection. The combined mode is disabled.
 
 [DASH-169](../work/archived/DASH-169-build-widget-head-sha.md) can demonstrate
-field selection with one ordinary call. [DASH-170](../work/active/DASH-170-transfer-subscriptions.md)
+field selection with one ordinary call. [DASH-170](../work/archived/DASH-170-transfer-subscriptions.md)
 can demonstrate safe sharing with existing names. The second delivery owns
 the joint example. Neither plan approves wider access.
 
@@ -1771,3 +1771,23 @@ standalone panel. The [short layout](../../packages/client/src/RemotePanel.modul
 now gives the pair enough width for two lines. The
 [regression](../../e2e/build-requests.spec.ts#L639) checks both badges,
 Details and the frame control alongside an embedded running build.
+
+## 2026-12-29 — Shared reads on approved transfers
+
+The [names-only pair](../../packages/server/test/widget-request.test.ts#L1348)
+with `share_reads: true` initially failed at grant parsing. RoB
+[approved opt-in for preview](agent-guidance-principles.md#sharing-scheduled-reads-with-build-transfers--december-29-2026)
+on each exact transfer. Existing grants gain no watch. Review the whole
+reply and use only services safe for repeated reads.
+
+Lifting that refusal alone would leave an old viewer's group valid when
+one sibling changed branch under the same panel ID. Restoring the old
+yes/no membership check produced HTTP 200 on the unchanged sibling's
+stale schedule. The group now includes each transfer's approval digest.
+The [scheduler](../../packages/client/src/widget-reads.ts) also sends the
+current initiator's own approval. Removing that field lost the build's
+authority when a standalone subscriber left.
+
+The [combined example](../work/archived/DASH-170-transfer-subscriptions.md#combined-example)
+uses one unchanged roster query through a commit change. The host cannot
+prove which fields a module sends or whether a service performs writes.

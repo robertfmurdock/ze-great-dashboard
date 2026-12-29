@@ -594,7 +594,7 @@ test(
         detail_widget: { reading: ['coAuthors'], module: JSON.parse(manifest).widget },
       }
       const grant = { panel: lookup.id, integrity, resource, endpoint, transfer: approval }
-      return { board: { panels: [lookup, reading] }, grant }
+      return { board: { panels: [lookup, reading], watchGroups: { [lookup.id]: 'group' } }, grant }
     },
     exercise: ({ board, grant }) =>
       render(
@@ -609,10 +609,12 @@ test(
     verify: (_, { grant }) => {
       const lookup = screen.getByRole('region', { name: /Build transfer/ }).textContent
       expect(lookup).toContain('the full head commit SHA and the author name')
+      expect(lookup).toContain('Shared polling approved when this board loaded')
       expect(lookup).toContain(grant.endpoint)
       expect(lookup).not.toContain('co-author names')
       const reading = screen.getByRole('region', { name: /Head commit fields/ }).textContent
       expect(reading).toContain('only co-author names')
+      expect(reading).not.toContain('Shared polling')
       expect(reading).not.toContain('SHA')
       expect(reading).not.toContain(grant.endpoint)
     },

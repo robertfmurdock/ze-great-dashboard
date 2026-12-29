@@ -37,20 +37,20 @@ combination, show what the author selects, what the administrator approves
 and what the viewer can verify. These are the cases needed for
 [#134](https://github.com/robertfmurdock/ze-great-dashboard/issues/134).
 
-| Module receives                             | Service access                                 | Current preview or proposed work                                                                                      |
-| ------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Selected build evidence only                | None                                           | Exact reading grant, including [selected commit fields](work/archived/DASH-169-build-widget-head-sha.md).             |
-| No build evidence                           | Independent requests and optional shared reads | Request grant today, with explicit sharing approval for each participant.                                             |
-| Contributor names or selected commit fields | One-shot requests                              | One transfer grant for the fields, package, source and destination.                                                   |
-| Approved build evidence                     | One-shot requests and shared reads             | Currently refused. [DASH-170](work/active/DASH-170-transfer-subscriptions.md) starts with existing contributor names. |
+| Module receives                             | Service access                                 | Current preview or proposed work                                                                          |
+| ------------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Selected build evidence only                | None                                           | Exact reading grant, including [selected commit fields](work/archived/DASH-169-build-widget-head-sha.md). |
+| No build evidence                           | Independent requests and optional shared reads | Request grant today, with explicit sharing approval for each participant.                                 |
+| Contributor names or selected commit fields | One-shot requests                              | One transfer grant for the fields, package, source and destination.                                       |
+| Approved build evidence                     | One-shot requests and shared reads             | [Explicit sharing approval](board-configuration.md#share-scheduled-reads) on each transfer grant.         |
 
 The board owner chooses placement. The administrator approves each embedded
 host and decides separately whether to delegate future releases. Neither
 packaging nor promotion can add a field or a permission. The widget owns
 its queries and presentation. Dashboard owns accurate build evidence,
 delivery to approved recipients and visible exchange failures.
-Keep #134 open until the [combined example](work/active/DASH-170-transfer-subscriptions.md#combined-example)
-works. DASH-170 owns that example now that list selection is available.
+The [combined example](work/archived/DASH-170-transfer-subscriptions.md#combined-example)
+for #134 pairs a shared roster with independent lookups for two displayed commits.
 
 ## Privileged widget access
 

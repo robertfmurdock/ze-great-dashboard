@@ -168,7 +168,7 @@ Choose one mode for the widget.
   as in the queue example. The module receives no build data. A build
   update alone won't refresh the service.
 - To let a module send names to a service, use `transfer: 'contributors-v1'`
-  with `respond`. Omit `reading` and `shareReads`. This supplies one local
+  with `respond`. Omit `reading`. This supplies one local
   grant and starts a fresh frame on each new run. Try the artwork example
   with your own response.
 
@@ -199,7 +199,13 @@ with disposable grants and local workflow replies. No GitHub account is needed.
 
 For a request module, set `shareReads: true` in `showWidget` or
 `showBuildWidget` to supply a local grant for `watch`. Omit the option
-to test the module's fallback. Copy the sample module into your test project.
+to test the module's fallback. With `transfer` and `shareReads: true`,
+`commit.mjs` starts a lookup and watches a roster on the same service.
+Have `respond` return `{ label: 'Reviewed' }` for a commit and
+`{ members: ['Pat'] }` for a roster. The installed `build.spec.mjs`
+shows a failed lookup alongside a working roster.
+
+For a watch alone, copy the sample module into your test project.
 
 ```sh
 cp node_modules/@continuous-excellence/ze-great-dashboard-tools/testing/watch.mjs .

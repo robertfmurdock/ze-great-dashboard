@@ -79,15 +79,12 @@ export function WidgetPermissions({
         ) : (
           detail && <p>No build reading is sent to this request module.</p>
         )}
-        {request &&
-          !detail?.transfer &&
-          board.watchGroups &&
-          Object.hasOwn(board.watchGroups, panel.id) && (
-            <p>
-              Shared polling approved when this board loaded. Matching subscriptions on this board
-              can receive one response.
-            </p>
-          )}
+        {request && board.watchGroups && Object.hasOwn(board.watchGroups, panel.id) && (
+          <p>
+            Shared polling approved when this board loaded. Matching subscriptions on this board can
+            receive one response.
+          </p>
+        )}
         {widget ? (
           <Permissions
             name={name}

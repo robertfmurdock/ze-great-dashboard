@@ -293,6 +293,10 @@ for changing check and contributor readings or a service inside a build.
 preview request modules on a single open board. Late arrivals wait for
 the next read. RoB approved the `share_reads` allowlist change for
 preview on 2026-12-28.
+[DASH-170](work/archived/DASH-170-transfer-subscriptions.md) extends
+sharing to explicitly approved build transfers and tracks one-shot and
+shared response ages independently. RoB approved this preview design
+on 2026-12-29. The allowlist change requires human review.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.

@@ -233,6 +233,12 @@ cannot silently reuse the old endpoint binding. Refuse ambiguous matches
 and missing credentials. A combined grant cannot authorize another mode.
 A new package or expanded projection needs a new approval.
 
+[Shared polling](board-configuration.md#share-scheduled-reads) requires
+explicit opt-in on every participating grant. Bind the group to every
+member's current approval so a changed source invalidates the old group.
+When a frame leaves, other subscribers keep their schedule. The next
+read must use a remaining subscriber's own transfer approval.
+
 Tell the operator and viewer which fields the publisher can receive,
 that it may send them to the named endpoint and that it gets the full
 JSON reply. Display the resource, source, package, policy, other network

@@ -12,16 +12,22 @@ test('a commit lookup falls back to verified names when the service fails', ({ s
       const { frame, panel, update } = await showBuildWidget({
         widget: './commit.mjs',
         transfer: ['author', 'coAuthors', 'headSha'],
+        shareReads: true,
+        resource: 'night',
         build: { headSha: first, contributors: { author: 'Lee', coAuthors: ['Pat'] } },
-        respond: (body) =>
-          JSON.parse(body).commit === first ? { label: 'Reviewed' } : Response.error(),
+        respond: (body) => {
+          const { roster, commit } = JSON.parse(body)
+          if (roster === 'night') return { members: ['Pat', 'Dana'] }
+          return commit === first ? { label: 'Reviewed' } : Response.error()
+        },
       })
       const output = frame.getByRole('status')
       await frame.getByText('Reviewed').waitFor()
-      return { output, panel, update, next }
+      return { output, panel, frame, update, next }
     },
     exercise: ({ update, next }) => update({ headSha: next }),
-    verify: async (_, { output, panel }) => {
+    verify: async (_, { output, panel, frame }) => {
+      await expect(frame.getByText('On team · Pat, Dana')).toBeVisible()
       await expect(panel.getByText(/Request failed/)).toBeVisible()
       await expect(output).toHaveText('Lee, Pat')
     },

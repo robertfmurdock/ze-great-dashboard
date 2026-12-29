@@ -267,9 +267,19 @@ the service frame. Do not send a request from a reading-only module.
 
 For `transfer: [headSha, author, coAuthors]`, the
 [commit example](../examples/widget-test/commit.mjs) displays available
-names and sends only `JSON.stringify({ commit: data.headSha })` when a
+names and sends `JSON.stringify({ commit: data.headSha })` once when a
 SHA is present. It uses the service label if available. A failed lookup
-leaves the names intact. Describe all received data and the destination
+leaves the names intact.
+
+With [sharing approval](board-configuration.md#share-scheduled-reads)
+the same module can also receive `watch`. Start both operations without
+waiting for the lookup. The example watches
+`JSON.stringify({ roster: config.resource })` and displays the returned
+`members` separately. Omitting the SHA from this read lets builds with
+different commits share a schedule. Return the unsubscribe function.
+If `watch` is absent, keep the lookup and omit the roster.
+
+Describe all received data and the destination
 in your policy. Keep the host's native status and request failure visible.
 
 Each field may be absent. Never carry an old value into a new update

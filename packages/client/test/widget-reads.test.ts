@@ -105,7 +105,8 @@ test(
   mint({
     setup: () => {
       const { watch, fetcher, reads } = fixture()
-      const other = reads({ id: 'build', type: 'pipeline-status' }, binding)
+      const transfer = `sha256-${'B'.repeat(43)}=`
+      const other = reads({ id: 'build', type: 'pipeline-status' }, binding, transfer)
       if (!other) throw Error('Missing approved build')
       const pending = pendingResponse()
       fetcher.mockReturnValueOnce(pending.promise)
@@ -113,7 +114,7 @@ test(
         follower = vi.fn()
       const stop = watch('{}', leader)
       other('{}', follower)
-      return { stop, leader, follower, fetcher, pending, watch }
+      return { stop, leader, follower, fetcher, pending, watch, transfer }
     },
     exercise: async ({ stop, watch, pending }) => {
       stop()
@@ -125,13 +126,17 @@ test(
       await vi.advanceTimersByTimeAsync(60000)
       return first
     },
-    verify: (first, { fetcher, leader, follower }) => {
+    verify: (first, { fetcher, leader, follower, transfer }) => {
       expect(first).toEqual([[{ state: 'received', result: 'current' }]])
       expect(leader).not.toHaveBeenCalled()
       expect(follower.mock.calls).toEqual([
         [{ state: 'received', result: 'original' }],
         [{ state: 'received', result: 'current' }],
       ])
+      expect(JSON.parse(String(fetcher.mock.calls.at(-1)?.[1]?.body))).toMatchObject({
+        transfer,
+        watch: marker,
+      })
       expect(
         fetcher.mock.calls.map(([path, init]) => [path, JSON.parse(String(init?.body)).body]),
       ).toEqual([

@@ -1295,6 +1295,7 @@ describe('crew artwork transfer', () => {
     branch = 'main',
     independent = false,
     projection = 'contributors-v1',
+    otherBranch = branch,
     contributors = true,
   }: {
     grants?: unknown[]
@@ -1303,6 +1304,7 @@ describe('crew artwork transfer', () => {
     branch?: string
     independent?: boolean
     projection?: string | readonly string[]
+    otherBranch?: string
     contributors?: boolean
   } = {}) {
     const detail = {
@@ -1319,8 +1321,8 @@ describe('crew artwork transfer', () => {
       detail_widget: detail,
     }
     const boardConfig = boardContractFor(true).boardConfigSchema.parse({
-      sources: { ci: { ...source, branch } },
-      boards: { ops: { panels: [panel, { ...panel, id: 'other' }] } },
+      sources: { ci: { ...source, branch }, other: { ...source, branch: otherBranch } },
+      boards: { ops: { panels: [panel, { ...panel, id: 'other', source: 'other' }] } },
     })
     const fetcher = vi.fn<typeof fetch>(async (url) =>
       String(url) === endpoint ? Response.json(result) : Response.json({ workflow_runs: [run] }),
@@ -1343,6 +1345,79 @@ describe('crew artwork transfer', () => {
     const response = await crew().board()
     return (await response.json()).panels[0].detail_widget.approved
   }
+  async function subscriptions(otherBranch = 'main', shareOther = true) {
+    const shared = { ...grant, share_reads: true }
+    const other = {
+      ...grant,
+      panel: 'other',
+      transfer: { ...transfer, source: { ...source, branch: otherBranch } },
+      share_reads: shareOther ? true : undefined,
+    }
+    const dashboard = crew({ grants: [shared, other], otherBranch })
+    const board = await (await dashboard.board()).json()
+    const [feed, sibling] = board.panels
+    return {
+      ...dashboard,
+      feed: { ...call, transfer: feed.detail_widget.approved },
+      sibling: { ...call, transfer: sibling.detail_widget.approved },
+      group: board.watchGroups.feed,
+      otherGroup: board.watchGroups.other,
+    }
+  }
+  const siblingRoute = '/api/widget/ops/other'
+  test(
+    'two names transfers share a schedule while each initiator needs its own transfer approval',
+    mint({
+      setup: () => subscriptions(),
+      exercise: async ({ post, send, feed, sibling, group }) => ({
+        first: await send({ ...feed, watch: group }, viewer),
+        second: await post(siblingRoute, { ...sibling, watch: group }, viewer),
+        borrowed: await post(siblingRoute, { ...feed, watch: group }, viewer),
+      }),
+      verify: async ({ first, second, borrowed }, { group, otherGroup, fetcher }) => {
+        expect(group).toMatch(/^sha256-/)
+        expect(otherGroup).toBe(group)
+        for (const response of [first, second])
+          expect(await response.json()).toEqual({ state: 'received', result, watch: group })
+        expect(borrowed.status).toBe(403)
+        expect(fetcher).toHaveBeenCalledTimes(2)
+      },
+    }),
+  )
+  for (const [change, branch, share] of [
+    ['a sibling branch change', 'release', true],
+    ['withdrawal of sibling sharing', 'main', false],
+  ] as const)
+    test(
+      `both hosts lose their old schedule after ${change} but keep individual access`,
+      mint({
+        setup: async () => ({
+          old: await subscriptions(),
+          current: await subscriptions(branch, share),
+        }),
+        exercise: async ({ old, current }) => {
+          const first = await current.send({ ...old.feed, watch: old.group }, viewer)
+          const second = await current.post(
+            siblingRoute,
+            { ...old.sibling, watch: old.group },
+            viewer,
+          )
+          const deniedCalls = current.fetcher.mock.calls.length
+          const individual = await current.post(siblingRoute, current.sibling, viewer)
+          const active = await current.send({ ...current.feed, watch: current.group }, viewer)
+          return { first, second, deniedCalls, individual, active }
+        },
+        verify: async ({ first, second, deniedCalls, individual, active }, { old, current }) => {
+          expect(old.feed.transfer).toBe(current.feed.transfer)
+          expect(first.status).toBe(403)
+          expect(second.status).toBe(403)
+          expect(deniedCalls).toBe(0)
+          expect(await individual.json()).toEqual({ state: 'received', result })
+          expect(await active.json()).toEqual({ state: 'received', result, watch: current.group })
+          expect(current.fetcher).toHaveBeenCalledTimes(2)
+        },
+      }),
+    )
   const sha = ['headSha']
   const combined = ['headSha', 'author', 'coAuthors']
   const shaGrant = { ...grant, transfer: { ...transfer, projection: sha } }
@@ -1539,7 +1614,6 @@ describe('crew artwork transfer', () => {
   for (const [name, patch] of [
     ['another projection', { transfer: { ...transfer, projection: 'full' } }],
     ['duplicate fields', { transfer: { ...transfer, projection: ['headSha', 'headSha'] } }],
-    ['shared reads', { share_reads: true }],
     ['external images', { images_integrity: grant.integrity }],
     ['page origin', { page_origin: 'https://example.org' }],
     ['no target', { board: undefined, panel: undefined }],

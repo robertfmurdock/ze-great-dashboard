@@ -219,11 +219,8 @@ const grantSchema = z
   .refine(
     (grant) =>
       !grant.transfer ||
-      (grant.board !== undefined &&
-        !grant.share_reads &&
-        !grant.page_origin &&
-        !grant.images_integrity),
-    'Approve a build transfer for a specific board and panel without sharing, pages or images',
+      (grant.board !== undefined && !grant.page_origin && !grant.images_integrity),
+    'Approve a build transfer for a specific board and panel without pages or images',
   )
 const callSchema = widgetBindingSchema.extend({
   transfer: widgetIntegritySchema.optional(),
@@ -451,8 +448,14 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     const pin = contentPin(
       JSON.stringify(
         members
-          .map(({ board, panel, approved, grant }) =>
-            JSON.stringify([board, panel, Boolean(approved), publicWidgetBinding(grant)]),
+          // A sibling can keep its panel ID while changing the source or selected fields.
+          .map(({ board, panel, approved, transfer, grant }) =>
+            JSON.stringify([
+              board,
+              panel,
+              transfer ?? Boolean(approved),
+              publicWidgetBinding(grant),
+            ]),
           )
           .sort(),
       ),
