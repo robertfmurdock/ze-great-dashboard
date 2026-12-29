@@ -124,3 +124,9 @@ operator approval and the [local test workflow](../../../packages/tools/README.m
 with controlled responses. No live provider, consumer deployment or public
 publication was tested. Verified names without a SHA remain representable
 in the projection but today's GitHub adapter cannot establish those names.
+
+### Follow-up review · 2026-12-29
+
+RoB approved the allowlist change in `934d3d8` for preview. Administrators
+still approve the exact field list for each reading or service transfer.
+Existing names-only grants cannot authorize additional fields.

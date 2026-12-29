@@ -137,3 +137,9 @@ removed it with no horizontal or vertical overflow at either size.
 Both parts of #134 now have joint preview evidence. No existing transfer
 gains a subscription. This proves a controlled service integration.
 No live service, deployment, public release or consumer adoption was tested.
+
+### Follow-up review · 2026-12-29
+
+RoB approved the allowlist change in `f15828c` for preview. Each participating
+transfer still requires an explicit administrator grant with `share_reads: true`.
+The service owner must confirm that repeated reads are safe.

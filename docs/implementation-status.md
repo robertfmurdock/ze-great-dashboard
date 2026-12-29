@@ -251,8 +251,8 @@ RoB approved the `contributors-v1` allowlist change for preview on 2026-12-28.
 [DASH-169](work/archived/DASH-169-build-widget-head-sha.md) adds preview
 [field lists](board-configuration.md#choose-head-commit-fields) for the
 displayed GitHub run's SHA, author and co-authors. Both reading-only and
-service modules require separate approval for the selected fields. The
-new allowlist behavior requires human review.
+service modules require separate approval for the selected fields.
+RoB approved the field selection allowlist change for preview on 2026-12-29.
 [Embedded grants](board-configuration.md#approve-an-embedded-widget)
 require a board and panel ID, including for existing contributor slots.
 Standalone grants are unchanged.
@@ -295,8 +295,8 @@ the next read. RoB approved the `share_reads` allowlist change for
 preview on 2026-12-28.
 [DASH-170](work/archived/DASH-170-transfer-subscriptions.md) extends
 sharing to explicitly approved build transfers and tracks one-shot and
-shared response ages independently. RoB approved this preview design
-on 2026-12-29. The allowlist change requires human review.
+shared response ages independently. RoB approved the transfer sharing
+allowlist change for preview on 2026-12-29.
 [DASH-20](work/archived/DASH-20-credential-access-policy.md) adds prerelease
 [viewer approval](board-configuration.md#approve-viewers-for-credentialed-access)
 for sources and widget requests. RoB approved the prerelease boundary on 2026-12-18.
