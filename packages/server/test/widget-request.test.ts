@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
-import { boardContractFor } from '@ze-great-dashboard/shared'
+import { type BoardConfig, boardContractFor } from '@ze-great-dashboard/shared'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { previewFetcher } from '../../../examples/widget-test/fixture.mjs'
 import { deriveValidatedAllowlist } from '../src/allowlist.ts'
@@ -65,7 +65,7 @@ function requestFixture(manifest: string, page_origin?: string) {
   return { grant, boardConfig, call, panel }
 }
 function server(
-  f = fixture(),
+  f: Omit<ReturnType<typeof fixture>, 'boardConfig'> & { boardConfig: BoardConfig } = fixture(),
   fetcher = vi.fn<typeof fetch>(async () => Response.json(result)),
   {
     enabled = true,
@@ -984,6 +984,152 @@ describe('display-only authority', () => {
         verify: (response, { fetcher }) => {
           expect(response.status).toBe(status)
           expect(fetcher).toHaveBeenCalledTimes(calls)
+        },
+      }),
+    )
+})
+
+describe('request inside a build', () => {
+  const viewer = { authorization: 'Bearer viewer' }
+  const embeddedHeaders = { ...viewer, 'X-Dashboard-Request-Details': '1' }
+  function build(change: Record<string, unknown> = {}, anonymous = false, enabled = true) {
+    const f = fixture(provider)
+    const source = { type: 'github-actions', repo: 'team/project' }
+    const native = { type: 'pipeline-status', source: 'ci', pipeline: '42' }
+    const detail_widget = { label: 'Incidents', request: f.panel.request_widget }
+    const config = {
+      sources: { ci: source },
+      boards: {
+        ops: {
+          panels: [
+            { ...native, id: 'feed', detail_widget },
+            { ...native, id: 'ordinary' },
+          ],
+        },
+      },
+    }
+    const approved = anonymous ? anonymousGrant(f) : f.grant
+    const grants = [{ ...approved, images_integrity: f.grant.integrity, ...change }]
+    const boardConfig = boardContractFor(true).boardConfigSchema.parse(config)
+    const app = server({ ...f, boardConfig }, undefined, { enabled, protectedBoard: true, grants })
+    return { ...app, call: f.call, detail_widget, boardConfig }
+  }
+  test(
+    'sends a build widget request through its dedicated bearer grant',
+    mint({
+      setup: () => build(),
+      exercise: ({ send }) => send(undefined, viewer),
+      verify: async (response, { fetcher, call }) => {
+        expect(await response.json()).toEqual({ state: 'received', result })
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+          endpoint,
+          expect.objectContaining({
+            body: call.body,
+            headers: expect.objectContaining({ authorization: `Bearer ${token}` }),
+          }),
+        )
+      },
+    }),
+  )
+  test(
+    'anonymous build request carries no bearer',
+    mint({
+      setup: () => build({}, true),
+      exercise: ({ send }) => send(undefined, viewer),
+      verify: async (response, { fetcher }) => {
+        expect(response.status).toBe(200)
+        expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+          endpoint,
+          expect.objectContaining({ body: fixture().call.body }),
+        )
+        expect(fetcher.mock.calls[0]?.[1]?.headers).not.toHaveProperty('authorization')
+      },
+    }),
+  )
+  test(
+    'board and disclosure show only the independent binding and approved images',
+    mint({
+      setup: () => build(),
+      exercise: async ({ app, security }) => ({
+        board: await app.request('/api/boards/ops', { headers: embeddedHeaders }),
+        disclosure: await security(),
+      }),
+      verify: async ({ board, disclosure }, { detail_widget, call }) => {
+        const panel = (await board.json()).panels[0]
+        expect(panel.detail_widget).toEqual(detail_widget)
+        expect(panel.readingBinding).toBeUndefined()
+        expect(board.headers.get('x-dashboard-request-details')).toBe('1')
+        expect((await disclosure.json()).widgetRequests).toEqual([
+          {
+            panel: 'feed',
+            resource: call.resource,
+            endpoint,
+            integrity: call.integrity,
+            imageOrigins: [provider],
+          },
+        ])
+      },
+    }),
+  )
+  test(
+    'disabled build request cannot call upstream',
+    mint({
+      setup: () => build({}, false, false),
+      exercise: ({ send }) => send(undefined, viewer),
+      verify: ({ status }, { fetcher }) => {
+        expect(status).toBe(404)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'checks the nested manifest pin before startup',
+    mint({
+      setup: () => {
+        const { boardConfig } = build()
+        const detail = boardConfig.boards.ops?.panels[0]?.detail_widget
+        if (!detail || !('request' in detail)) throw Error('Expected request')
+        detail.request.manifest += ' '
+        return boardConfig
+      },
+      exercise: (config) => {
+        try {
+          return deriveValidatedAllowlist(config)
+        } catch (error) {
+          return error
+        }
+      },
+      verify: (error) => expect(String(error)).toContain('Widget manifest integrity mismatch'),
+    }),
+  )
+  test(
+    'older clients get the built-in panel alone',
+    mint({
+      setup: () => build(),
+      exercise: ({ app }) =>
+        app.request('/api/boards/ops', {
+          headers: { ...viewer, 'x-dashboard-details': '1', 'x-dashboard-readings': '1' },
+        }),
+      verify: async (response) =>
+        expect((await response.json()).panels[0].detail_widget).toBeUndefined(),
+    }),
+  )
+  for (const [label, patch, path, auth] of [
+    ['changed package', { integrity: digest('other') }, route, viewer],
+    ['changed endpoint', { endpoint: `${endpoint}/other` }, route, viewer],
+    ['changed resource', { resource: 'other' }, route, viewer],
+    ['missing bearer', { credential: 'removed' }, route, viewer],
+    ['wrong audience', {}, route, { authorization: 'Bearer outsider' }],
+    ['native pipeline', {}, '/api/widget/ops/ordinary', viewer],
+  ] as const)
+    test(
+      `denies ${label}`,
+      mint({
+        setup: () => build(patch),
+        exercise: ({ post }) => post(path, undefined, auth),
+        verify: ({ status }, { fetcher }) => {
+          expect(status).toBe(403)
+          expect(fetcher).not.toHaveBeenCalled()
         },
       }),
     )

@@ -26,7 +26,7 @@ async function build(
     crew?: boolean
     oldServer?: boolean
     quick?: boolean
-    small?: boolean
+    smallAnimation?: 'runway' | 'orbit' | 'radial'
     disabled?: boolean
   } = {},
 ) {
@@ -40,7 +40,10 @@ async function build(
       delete entry.contributors_widget
     }
   }
-  if (options.small) panel.position = { x: 0, y: 0, w: 4, h: 4 }
+  if (options.smallAnimation) {
+    panel.position = { x: 0, y: 0, w: 4, h: 4 }
+    panel.running_animation = options.smallAnimation
+  }
   if (options.quick) panel.running_refresh = '3s'
   const widget = panel.detail_widget.module
   if (options.body) {
@@ -319,20 +322,28 @@ test('a disabled client receiving preview details keeps the build without contac
       expect(contacts).toEqual([])
     },
   }))
-test('resizing a 4×4 block gives up the artwork before the failure disclosure', ({ page }) =>
-  mint({
-    setup: async () => {
-      await page.setViewportSize({ width: 3840, height: 2160 })
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      const { main } = await build(page, { small: true })
-      await open(page)
-      await main.getByText('2 of 3 checks finished').waitFor()
-    },
-    exercise: () => page.setViewportSize({ width: 1280, height: 720 }),
-    verify: async () => {
-      await expect(page.locator('iframe')).toHaveCount(0)
-      await expect(page.locator('summary').filter({ hasText: 'Build · failure' })).toBeInViewport({
-        ratio: 1,
-      })
-    },
-  }))
+for (const animation of ['runway', 'orbit', 'radial'] as const)
+  test(`resizing a 4×4 ${animation} block gives up the artwork before the failure disclosure`, ({
+    page,
+  }) =>
+    mint({
+      setup: async () => {
+        await page.setViewportSize({ width: 3840, height: 2160 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        const { main } = await build(page, { smallAnimation: animation })
+        await open(page)
+        await main.getByText('2 of 3 checks finished').waitFor()
+      },
+      exercise: () => page.setViewportSize({ width: 1280, height: 720 }),
+      verify: async () => {
+        await expect(page.locator('iframe')).toHaveCount(0)
+        await expect(page.locator(`[data-running-progress="${animation}"]`)).toBeInViewport({
+          ratio: 1,
+        })
+        await expect(page.locator('summary').filter({ hasText: 'Build · failure' })).toBeInViewport(
+          {
+            ratio: 1,
+          },
+        )
+      },
+    }))

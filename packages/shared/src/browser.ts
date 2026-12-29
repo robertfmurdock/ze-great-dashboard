@@ -82,4 +82,10 @@ export {
   type SessionWidget,
   sameWidgetBinding,
 } from './widget-manifest.ts'
-export { type CheckProgress, type DetailReading, hasReadingWidget } from './widget-reading.ts'
+export {
+  type CheckProgress,
+  type DetailReading,
+  hasReadingWidget,
+  readingDetail,
+  requestDetail,
+} from './widget-reading.ts'

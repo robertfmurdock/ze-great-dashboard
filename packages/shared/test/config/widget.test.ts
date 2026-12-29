@@ -407,3 +407,52 @@ describe('pipeline detail widgets', () => {
     )
   }
 })
+
+describe('independent build requests', () => {
+  function example() {
+    return parse(
+      readFileSync(new URL('../../../../boards/build-incidents.yaml', import.meta.url), 'utf8'),
+    )
+  }
+  test(
+    'admits the published request without a pipeline reading selection',
+    mint({
+      setup: example,
+      exercise: (board) => prereleaseBoards.boardConfigSchema.parse(board),
+      verify: (result, board) => expect(result.boards).toEqual(board.boards),
+    }),
+  )
+  const page = parse(
+    readFileSync(new URL('../../../../boards/publisher-page.yaml', import.meta.url), 'utf8'),
+  ).boards.requests.panels[0].request_widget
+  const widget = JSON.parse(example().boards.builds.panels[0].detail_widget.request.manifest).widget
+  for (const [label, contract, panelChange, change] of [
+    ['disabled', supportedBoards, {}, {}],
+    ['page', prereleaseBoards, {}, { request: page }],
+    ['empty label', prereleaseBoards, {}, { label: '  ' }],
+    [
+      'combined reading',
+      prereleaseBoards,
+      { contributors: true },
+      { reading: 'contributors', module: widget },
+    ],
+    ['second slot', prereleaseBoards, { contributors: true, contributors_widget: widget }, {}],
+    ['whole widget', prereleaseBoards, { widget }, {}],
+    ['different panel', prereleaseBoards, { type: 'http-value', url: 'https://example.org' }, {}],
+  ] as const)
+    test(
+      `rejects ${label}`,
+      mint({
+        setup: () => {
+          const config = example()
+          const panel = config.boards.builds.panels[0]
+          Object.assign(panel, panelChange)
+          Object.assign(panel.detail_widget, change)
+          return config
+        },
+        exercise: (config) => contract.boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.issues.map((i) => i.path[4]) ?? []).toContain('detail_widget'),
+      }),
+    )
+})

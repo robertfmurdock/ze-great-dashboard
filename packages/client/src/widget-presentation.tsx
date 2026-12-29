@@ -3,7 +3,9 @@ import {
   type Board,
   dashboardMode,
   type Panel,
+  readingDetail,
   readWidgetManifest,
+  requestDetail,
   type SecurityDetailsResponse,
   type SessionWidget,
   sameWidgetBinding,
@@ -35,20 +37,22 @@ export function WidgetPermissions({
 }) {
   const { Permissions, notice } = widgetPresentation(prerelease)
   const entries = board.panels.flatMap((panel) => {
-    const request = panel.request_widget
+    const detail = requestDetail(panel)
+    const request = panel.request_widget ?? detail?.request
     const manifest = request && readWidgetManifest(request.manifest)
     const name = panel.label ?? panel.id
     const widget =
-      panel.widget ?? panel.contributors_widget ?? panel.detail_widget?.module ?? manifest?.widget
-    const reading = panel.contributors_widget ? 'contributors' : panel.detail_widget?.reading
+      panel.widget ?? panel.contributors_widget ?? readingDetail(panel)?.module ?? manifest?.widget
+    const reading = panel.contributors_widget ? 'contributors' : readingDetail(panel)?.reading
     if (!widget && !panel.page) return []
     const grant =
       request &&
       widgetRequests?.find((item) => item.panel === panel.id && sameWidgetBinding(item, request))
-    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : 'Whole panel'}`
+    const title = `${name} · ${reading === 'contributors' ? 'Head commit contributors' : reading === 'check-progress' ? 'Check progress' : detail ? `${detail.label} · Independent request` : 'Whole panel'}`
     return [
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
+        {detail && <p>No build reading is sent to this request module.</p>}
         {widget ? (
           <Permissions
             name={name}
@@ -85,7 +89,7 @@ type WidgetEntry = {
   imageOrigins?: string[]
   anonymous?: boolean
   approved?: boolean
-  reading: NonNullable<Panel['detail_widget']>['reading'] | undefined
+  reading: NonNullable<ReturnType<typeof readingDetail>>['reading'] | undefined
   name: string
   widget: SessionWidget
   evidence: WidgetEvidence | undefined

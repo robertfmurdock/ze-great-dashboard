@@ -4,6 +4,7 @@ import {
   dashboardMode,
   isZeroPosition,
   type Panel,
+  requestDetail,
 } from '@ze-great-dashboard/shared/browser'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import styles from './App.module.css'
@@ -13,10 +14,12 @@ import { publisherPageWarning } from './WidgetRequestPanel.tsx'
 
 export function BoardWarnings({
   panels,
+  evidence,
   layout,
   env,
   auth,
 }: {
+  evidence?: ReadonlyMap<Panel, import('./widget-session.ts').WidgetEvidence>
   panels: Panel[]
   layout: ReturnType<typeof analyzeBoardLayout>
   env: ClientEnv
@@ -32,7 +35,11 @@ export function BoardWarnings({
       return warning ? [{ panel, warning }] : []
     })
   }, [panels, env.prerelease])
-  const count = layout.issues.length + pages.length
+  const hidden = panels.flatMap((panel) => {
+    const detail = requestDetail(panel)
+    return detail && evidence?.get(panel)?.state === 'too-small' ? [{ panel, detail }] : []
+  })
+  const count = layout.issues.length + pages.length + hidden.length
   const [open, setOpen] = useState(false)
   const [downloadError, setDownloadError] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -99,6 +106,22 @@ export function BoardWarnings({
               ×
             </button>
           </div>
+          {hidden.length > 0 && (
+            <section>
+              <strong>Build widgets</strong>
+              <ul>
+                {hidden.map(({ panel, detail }) => (
+                  <li key={panel.id}>
+                    <strong>
+                      {panel.label ?? panel.id} · {detail.label}
+                    </strong>{' '}
+                    — Not enough room. Enlarge the panel to load this widget. Source{' '}
+                    {new URL(detail.request.endpoint).host} · Resource {detail.request.resource}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {pages.length > 0 && (
             <section>
               <strong>Publisher pages</strong>

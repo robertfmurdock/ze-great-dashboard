@@ -1599,3 +1599,34 @@ frame against that older response. Require matching board protocol, poll
 binding and bootstrap greeting. The new grant always names the projection,
 including for public builds. The previous contributor spelling and scope
 stay intact. No request capability follows from either reading.
+
+## 2026-12-28 — Room for an independent service
+
+[The incident module](../../boards/build-incidents.yaml) uses the same bytes,
+policy, controls and exact grant inside and alongside a build. One request
+block can inspect its own service. It receives no pipeline reading.
+The host waits for a build observation or transport failure before
+measuring the remaining area. A hidden sizing element reserves two header
+lines plus a usable frame even when failed, stale and response age appear
+together. Budget 32em across at the request label size, 4em for the header
+and 18% of area width for content, bounded between 7rem and 11rem.
+These are minimums for admission. Publishers still own their layout.
+
+Temporary Testmints cases ran the packaged client with controlled origins
+and three GitHub check rows. At 1280×720 the 4×4, 6×6 and 6×8 builds
+omitted the module. Warnings kept source and resource accessible even
+where the inline hint disappeared. At 3840×2160 they left 1225×263,
+1862×594 and 1862×924 pixels for the iframe. A 390px phone showed the
+hint below the checks without a tall blank area. With ordinary facts
+and animation off the 6×8 laptop frame was 594×160, including during
+a failed exchange with an old reply. Runway and radial needed more room.
+The example uses 6×10. At this size runway, orbit, radial and signal-field
+left 159–202 px of height for the module.
+
+The first layout let a size-contained signal field collapse to a 2px bar.
+The response and Details still worked. An explicit 3em basis restores
+the field and a separate clock row. With 90s elapsed of a 300s estimate,
+the visual measured 34px beside the service and 257px on an ordinary
+6×10 build. The [side-by-side case](../../e2e/build-requests.spec.ts#L173)
+checks the bar as well as the publisher output. Frame intersection alone
+could miss either a collapsed native treatment or a covered Details button.

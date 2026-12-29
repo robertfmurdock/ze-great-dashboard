@@ -7,6 +7,7 @@ import {
   type ClientIdentityResponse,
   hasReadingWidget,
   normalizeBoardLayout,
+  requestDetail,
   securityDetailsResponseSchema,
   testHistoryHeader,
 } from '@ze-great-dashboard/shared'
@@ -198,6 +199,8 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     if (requests) c.header('cache-control', 'no-store')
     const details = requests && c.req.header('x-dashboard-details') === '1'
     if (details) c.header('x-dashboard-details', '1')
+    const requestDetails = requests && c.req.header('x-dashboard-request-details') === '1'
+    if (requestDetails) c.header('x-dashboard-request-details', '1')
     // The branch is public source metadata, not a credential. Returning it with the board lets
     // the browser keep histories separate when one panel's source branch changes.
     return c.json({
@@ -211,8 +214,15 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
         if (panel.request_widget && requests?.pageApproved(c.req.param('board'), panel.id))
           return { ...panel, request_widget: { ...panel.request_widget, pageApproved: true } }
         const source = panel.source ? deps.boardConfig?.sources[panel.source] : undefined
+        const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
+        if (requestDetail(panel))
+          return {
+            ...panel,
+            branch,
+            detail_widget: requestDetails ? panel.detail_widget : undefined,
+            readingBinding: undefined,
+          }
         if (hasReadingWidget(panel)) {
-          const branch = typeof source?.branch === 'string' ? source.branch : panel.branch
           if (c.req.header('x-dashboard-readings') !== '1' || (panel.detail_widget && !details))
             return {
               ...panel,
@@ -237,7 +247,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     return c.json(
       securityDetailsResponseSchema.parse({
         oidc: true,
-        widgetRequests: board.panels.some((panel) => panel.request_widget)
+        widgetRequests: board.panels.some((panel) => panel.request_widget || requestDetail(panel))
           ? requests?.disclose(c.req.param('board'))
           : undefined,
         policy:

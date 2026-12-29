@@ -4,6 +4,7 @@ import {
   type Envelope,
   envelopeSchema,
   hasReadingWidget,
+  requestDetail,
   testHistoryHeader,
 } from '@ze-great-dashboard/shared/browser'
 import { useEffect, useRef, useState } from 'react'
@@ -170,7 +171,7 @@ export function usePanelSignals({
       }
       const recordUpdateFailure = (error: unknown) => {
         const confirmedAt = lastConfirmedAt
-        if (cancelled || (!confirmedAt && !panel.widget)) return
+        if (cancelled || (!confirmedAt && !panel.widget && !requestDetail(panel))) return
         const message = errorMessage(error)
         setUpdateHealth((current) => {
           const previous = current[panel.id]

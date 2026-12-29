@@ -1,12 +1,16 @@
 import {
+  dashboardMode,
   type Envelope,
   type Panel,
   type PipelineStatus,
   pipelineStatusSchema,
   type RunningAnimation,
+  readingDetail,
+  requestDetail,
   visibleRunningAnimations,
 } from '@ze-great-dashboard/shared/browser'
 import { useId, useMemo, useRef, useState } from 'react'
+import { BuildRequest } from './BuildRequest.tsx'
 import { CheckProgressSlot } from './CheckProgressSlot.tsx'
 import { ContributorSlot } from './ContributorSlot.tsx'
 import type { RenderedPanelDiagnostic } from './diagnostics.ts'
@@ -29,13 +33,18 @@ export function PipelinePanel(props: PanelProps) {
     () => pipelineStatusSchema.safeParse(envelope?.state === 'ok' ? envelope.signal : undefined),
     [envelope],
   )
-  if (!envelope && rejectedPipeline)
-    return <RejectedPipelinePanel panel={panel} rejected={rejectedPipeline} />
+  const animation = useRunningAnimation(panel, signal.data?.status)
+  const request = dashboardMode(props.prerelease).widgets === 'enabled' && requestDetail(panel)
+  const supplement =
+    request && (envelope || rejectedPipeline || updateHealth) ? (
+      <BuildRequest {...props} detail={request} />
+    ) : undefined
+  if (!envelope && rejectedPipeline) return rejectedFrame(panel, rejectedPipeline, supplement)
   if (!envelope)
     return (
-      <PanelFrame panel={panel} attentionActive={attentionActive}>
+      <PanelFrame panel={panel} attentionActive={attentionActive} supplement={supplement}>
         <PanelEvidence>
-          <PanelHint>Loading…</PanelHint>
+          {updateHealth ? <UpdateHealth health={updateHealth} /> : <PanelHint>Loading…</PanelHint>}
         </PanelEvidence>
       </PanelFrame>
     )
@@ -46,6 +55,7 @@ export function PipelinePanel(props: PanelProps) {
         panel={panel}
         envelope={envelope}
         attentionActive={attentionActive}
+        supplement={supplement}
         error
         layout="status-band"
       >
@@ -65,6 +75,7 @@ export function PipelinePanel(props: PanelProps) {
         panel={panel}
         envelope={envelope}
         attentionActive={attentionActive}
+        supplement={supplement}
         error
         layout="status-band"
       >
@@ -76,35 +87,39 @@ export function PipelinePanel(props: PanelProps) {
         </PanelEvidence>
       </PanelFrame>
     )
-  return (
-    <PipelineSignalPanel
-      slot={
-        panel.detail_widget?.reading === 'check-progress' ? (
-          <CheckProgressSlot {...props} signal={signal.data} />
-        ) : panel.contributors_widget || panel.detail_widget?.reading === 'contributors' ? (
-          <ContributorSlot {...props} evidence={signal.data.contributors} />
-        ) : null
-      }
-      panel={panel}
-      envelope={envelope}
-      signal={signal.data}
-      testDirection={testDirection}
-      updateHealth={updateHealth}
-      attentionActive={attentionActive}
-    />
-  )
+  const slot =
+    readingDetail(panel)?.reading === 'check-progress' ? (
+      <CheckProgressSlot {...props} signal={signal.data} />
+    ) : panel.contributors_widget || readingDetail(panel)?.reading === 'contributors' ? (
+      <ContributorSlot {...props} evidence={signal.data.contributors} />
+    ) : null
+  return signalFrame({
+    panel,
+    envelope,
+    signal: signal.data,
+    testDirection,
+    updateHealth,
+    attentionActive,
+    animation,
+    slot,
+    supplement,
+  })
 }
 
-function RejectedPipelinePanel({
-  panel,
-  rejected,
-}: {
-  panel: Panel
-  rejected: NonNullable<PanelProps['rejectedPipeline']>
-}) {
+function rejectedFrame(
+  panel: Panel,
+  rejected: NonNullable<PanelProps['rejectedPipeline']>,
+  supplement: React.ReactNode,
+) {
   const presentation = statusPresentation(rejected.status)
   return (
-    <PanelFrame panel={panel} sourceLink={rejected.link} busy={false} layout="status-band">
+    <PanelFrame
+      panel={panel}
+      supplement={supplement}
+      sourceLink={rejected.link}
+      busy={false}
+      layout="status-band"
+    >
       <div data-panel-anchor="status">
         <PanelStatus
           status={rejected.status}
@@ -147,7 +162,24 @@ function visibleChecks(signal: PipelineStatus, deferMissing: boolean) {
   return { ...evidence, missingNames: [] }
 }
 
-function PipelineSignalPanel({
+function useRunningAnimation(panel: Panel, status?: PipelineStatus['status']) {
+  const [defaultAnimation, setDefaultAnimation] = useState<RunningAnimation | undefined>(() =>
+    status === 'running' ? selectDefaultRunningAnimation() : undefined,
+  )
+  const previousStatusRef = useRef(status)
+  if (status !== previousStatusRef.current) {
+    const wasRunning = previousStatusRef.current === 'running'
+    previousStatusRef.current = status
+    if (panel.running_animation === undefined && !wasRunning && status === 'running') {
+      setDefaultAnimation((previousAnimation) => selectDefaultRunningAnimation(previousAnimation))
+    }
+  }
+  return panel.running_animation ?? defaultAnimation ?? 'off'
+}
+
+function signalFrame({
+  animation,
+  supplement,
   slot,
   panel,
   envelope,
@@ -159,24 +191,14 @@ function PipelineSignalPanel({
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
+  animation: RunningAnimation
+  supplement: React.ReactNode
   slot: React.ReactNode
   testDirection?: PanelProps['testDirection']
   updateHealth?: PanelProps['updateHealth']
   attentionActive?: boolean
 }) {
   const presentation = statusPresentation(signal.status)
-  const [defaultAnimation, setDefaultAnimation] = useState<RunningAnimation | undefined>(() =>
-    signal.status === 'running' ? selectDefaultRunningAnimation() : undefined,
-  )
-  const previousStatusRef = useRef(signal.status)
-  if (signal.status !== previousStatusRef.current) {
-    const wasRunning = previousStatusRef.current === 'running'
-    previousStatusRef.current = signal.status
-    if (panel.running_animation === undefined && !wasRunning && signal.status === 'running') {
-      setDefaultAnimation((previousAnimation) => selectDefaultRunningAnimation(previousAnimation))
-    }
-  }
-  const animation = panel.running_animation ?? defaultAnimation ?? 'off'
   const progress = panel.github_checks?.progress
   const checks = visibleChecks(
     signal,
@@ -190,6 +212,7 @@ function PipelineSignalPanel({
       panel={panel}
       envelope={envelope}
       attentionActive={attentionActive}
+      supplement={supplement}
       detailAction={
         panel.contributors && (
           <HeadCommit evidence={signal.contributors ?? { state: 'unavailable' }} />

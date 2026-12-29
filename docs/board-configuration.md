@@ -337,6 +337,33 @@ or Head commit control. Upgrade server and client together and reload.
 Older versions can omit the row. To stop future deliveries, remove
 `detail_widget`, revoke its grant and reload displays.
 
+### Show an independent request inside a build
+
+In [preview](#enable-or-roll-back-widgets), put a short label and a
+module request under `detail_widget` on a built-in pipeline. Start with
+the [checkout build](../boards/build-incidents.yaml). It uses the same
+manifest, endpoint, resource and [server grant](#approve-a-widget-request)
+as the whole incident panel. Replace the placeholder URLs and pins.
+Use one widget per panel. Pages still need a separate panel.
+
+The widget can query its service while the build source is down.
+It receives no build values, even with a separate reading grant.
+Open **Details** to check the service host and resource. The age and
+failure badges refer to HTTP exchanges. A fresh response can contain
+an application error. Read the build status above the widget.
+
+Try 6×10 on a laptop. The host measures room below the current build
+facts and reserves space for the longest warning before contacting
+the publisher. If it cannot fit, open **Warnings** for the omitted
+source. Enlarge the build or give the request a panel of its own.
+A resize or new check report can close the widget. When it fits
+again, the widget starts over and can repeat its POST.
+
+Upgrade client and server together. Older versions can omit this
+block. To restore the ordinary build, remove `detail_widget` and reload.
+Revoke the request grant separately. Review other panels using the
+same grant before removing it.
+
 ### GitHub check runs
 
 To show external check activity alongside a GitHub Actions pipeline, select exact check names.
@@ -734,7 +761,7 @@ When upgrading a preview deployment, review every pipeline `widget` and
 `contributors_widget` that uses a credentialed source. Without a matching
 server grant, viewers see **⚠ Widget access denied** alongside the built-in
 panel. Those two fields still work on public sources without credentials.
-Every [detail_widget](#show-a-selected-build-reading) requires its own grant,
+Every selected [detail_widget reading](#show-a-selected-build-reading) requires its own grant,
 including for public sources.
 [Request grants](#approve-a-widget-request) cannot authorize readings.
 
@@ -1032,7 +1059,7 @@ The browser loads pinned scripts from the approved code publishers.
 instance. **Revoke** by removing the grant and restarting every instance.
 Verify that the old request fails. Revoke the upstream credential immediately
 if needed. In-flight calls and previously shared responses cannot be recalled.
-For full rollback remove the request panels and unset `WIDGET_GRANTS` before
+For full rollback remove request panels and request blocks and unset `WIDGET_GRANTS` before
 [disabling incubation](#enable-or-roll-back-widgets).
 
 ### Approve external images

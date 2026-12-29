@@ -1,4 +1,8 @@
-import { type DetailReading, dashboardMode } from '@ze-great-dashboard/shared/browser'
+import {
+  type DetailReading,
+  dashboardMode,
+  readingDetail,
+} from '@ze-great-dashboard/shared/browser'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styles from './PipelinePanel.module.css'
 import type { PanelProps } from './panel-props.ts'
@@ -11,7 +15,7 @@ export function ReadingSlot({
 }: PanelProps & { data: DetailReading; label: string }) {
   const { panel, prerelease, updateHealth, rejectedPipeline } = props
   const position = panel.position
-  const grant = panel.contributors_widget ?? panel.detail_widget?.module
+  const grant = panel.contributors_widget ?? readingDetail(panel)?.module
   const widget = useMemo(
     () =>
       grant && {

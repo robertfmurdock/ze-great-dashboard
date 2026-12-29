@@ -15,8 +15,8 @@ owns the shared policy and disclosure work. DASH-7 owns contributor evidence and
 a build panel](build-panel-widgets.md). [DASH-160](work/archived/DASH-160-build-panel-blocks.md)
 recommends common layout rules for native details and widgets.
 [DASH-158](work/archived/DASH-158-build-widget-readings.md) adds selected
-build readings in preview and [DASH-159](work/active/DASH-159-build-widget-requests.md)
-covers independent API requests. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
+build readings in preview and [DASH-159](work/archived/DASH-159-build-widget-requests.md)
+adds independent module requests in preview. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
 found a late reply race when combining the inputs. [DASH-164](work/active/DASH-164-crew-artwork-service.md)
 is conditional on review of the transfer. Neither individual path needs it.
 
@@ -24,7 +24,7 @@ is conditional on review of the transfer. Neither individual path needs it.
 
 The [request grant](board-configuration.md#approve-a-widget-request) is the first
 implementation. It binds a manifest and a dedicated bearer to an exact
-endpoint and resource label. Its authority covers only request panels.
+endpoint and resource label. It covers request panels and independent build blocks.
 Independent [reading grants](board-configuration.md#approve-a-widget-reading) bind the full provider source and selected reading to a recipient.
 
 - [DASH-18](work/archived/DASH-18-widget-requests.md) proves interactive GraphQL

@@ -9,6 +9,7 @@ import {
   publicWidgetBinding,
   pullRequestHealthPanelSchema,
   readWidgetManifest,
+  requestDetail,
   requestPublishers,
   type Source,
   sameWidgetBinding,
@@ -131,13 +132,17 @@ export function permitsPanelOperation(
   return allowlist.get(`${board}/${panel}`)?.has(operation) ?? false
 }
 
+function configuredRequest(panel: Panel) {
+  if (panel.type === 'widget-request') return panel.request_widget
+  if (panel.type === 'pipeline-status') return requestDetail(panel)?.request
+}
+
 function panelCapability(panel: Panel, source: Source | undefined): PanelCapability {
   if (panel.type === 'publisher-page' && panel.page) return { kind: 'client-only' }
-  if (panel.type === 'widget-request' && panel.request_widget) {
-    if (contentPin(panel.request_widget.manifest) !== panel.request_widget.integrity)
-      throw new Error('Widget manifest integrity mismatch')
-    return { kind: 'widget-request' }
-  }
+  const request = configuredRequest(panel)
+  if (request && contentPin(request.manifest) !== request.integrity)
+    throw new Error('Widget manifest integrity mismatch')
+  if (panel.type === 'widget-request' && request) return { kind: 'widget-request' }
   const adapter = readPanelAdapter(panel, source)
   if (adapter) {
     const operations: PanelOperation[] = adapter.testHistory ? ['read', 'test-history'] : ['read']
@@ -296,15 +301,11 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
   const bearers = widgetBearers(settings.bearers)
   const approvedBindings = Object.entries(config?.boards ?? {}).flatMap(([board, definition]) =>
     definition.panels.flatMap((panel) => {
-      const binding = panel.request_widget
-      if (
-        panel.type !== 'widget-request' ||
-        !binding ||
-        contentPin(binding.manifest) !== binding.integrity
-      )
-        return []
+      const binding = configuredRequest(panel)
+      if (!binding || contentPin(binding.manifest) !== binding.integrity) return []
       const manifest = readWidgetManifest(binding.manifest)
-      if (!manifest) return []
+      if (!manifest || (panel.type === 'pipeline-status' && manifest.widget.mode === 'page'))
+        return []
       const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
       const grant = matches[0]
       if (!grant || matches.length !== 1) return []

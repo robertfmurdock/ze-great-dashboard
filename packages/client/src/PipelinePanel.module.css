@@ -151,6 +151,25 @@
   }
 }
 
+/* Stack branch and age beside the running clock so the first check stays readable. */
+@container panel (min-width: 22rem) and (height < 10rem) {
+  :global([data-shallow="false"] > [data-panel-content]):has(
+    > .withChecks [data-running-progress]:not([data-running-progress="signal-field"])
+  ) {
+    gap: 0;
+
+    & > .withChecks > .facts:first-child {
+      display: grid;
+      grid-template-columns: fit-content(40%) minmax(0, 1fr);
+
+      & > [data-running-progress] {
+        grid-column: 2;
+        grid-row: 1 / 3;
+      }
+    }
+  }
+}
+
 /* On a short card, share the status line with timing to leave a full report row. */
 @container panel (min-width: 22rem) and (height < 6em) and (height < 10rem) {
   :global([data-shallow="false"] > [data-panel-content]):has(> .withChecks):not(

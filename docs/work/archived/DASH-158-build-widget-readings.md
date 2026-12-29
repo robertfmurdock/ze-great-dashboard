@@ -43,7 +43,7 @@ The [bootstrap](../../../packages/server/src/widget-bootstrap.ts) confirms the
 detail protocol and acknowledges updates. The publisher gets no request function.
 [Security details](../../../packages/client/src/widget-presentation.tsx) reports
 the approved projection or denial. Independent requests belong to
-[DASH-159](../active/DASH-159-build-widget-requests.md).
+[DASH-159](DASH-159-build-widget-requests.md).
 
 ## Evidence
 

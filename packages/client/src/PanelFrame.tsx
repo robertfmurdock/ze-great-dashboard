@@ -144,6 +144,7 @@ export function PanelFrame({
   busy,
   attentionActive = false,
   error = false,
+  supplement,
   detailAction,
   field,
   layout,
@@ -158,6 +159,7 @@ export function PanelFrame({
   busy?: boolean
   attentionActive?: boolean
   error?: boolean
+  supplement?: ReactNode
   /** Decorative active-run layer. It is intentionally a sibling of readable panel content. */
   detailAction?: ReactNode
   field?: ReactNode
@@ -167,6 +169,7 @@ export function PanelFrame({
   layoutMotionKey?: string
   children: ReactNode
 }) {
+  if (supplement) layout = undefined
   const denied = useContext(ReadingDenied)
   const density = panel.density ?? 'auto'
   const position = panel.position
@@ -178,6 +181,7 @@ export function PanelFrame({
       {(root) => (
         <section
           ref={root}
+          tabIndex={supplement ? -1 : undefined}
           className={`${styles.panel} ${styles[`density-${density}`]} ${shallow ? styles.shallow : ''} ${short ? styles.short : ''} ${error ? styles.error : ''} ${attentionActive ? styles.attentionActive : ''}`}
           id={`panel-${panel.id}`}
           style={panelLayout(panel)}
@@ -229,6 +233,7 @@ export function PanelFrame({
             </h2>
             {children}
           </div>
+          {supplement}
         </section>
       )}
     </PanelLayoutMotion>

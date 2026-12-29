@@ -185,3 +185,18 @@ At 125% root size the 1198 and 1592 examples still showed Cancelled and
 the failed check. A narrow 2210 px one-column portrait tile retained
 its glyph, source and contributor action. These are size rules, not a
 guarantee for every font or every inset at the new boundary.
+
+### Running clocks on short builds
+
+During [DASH-159](../work/archived/DASH-159-build-widget-requests.md)
+the 4×4 resize check intermittently lost part of the first failure.
+At 1280 × 720, runway left two thirds visible. Orbit and radial left
+none. Removing the widget produced the same results. Signal-field and
+telemetry passed either way. Select each affected animation explicitly
+when checking geometry.
+
+On short builds with checks and an inline clock, stack branch and age
+beside the clock. Keep the size-contained signal field separate. All
+five treatments showed the failure with and without a configured reading
+in the comparison. The [busy build limit](#2026-12-28--short-builds-with-checks)
+still applies when planning space for more evidence.

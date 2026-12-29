@@ -217,7 +217,13 @@ function BoardView({
             />
           )}
           {layout && board && (
-            <BoardWarnings panels={board.panels} layout={layout} env={env} auth={auth} />
+            <BoardWarnings
+              evidence={evidence}
+              panels={board.panels}
+              layout={layout}
+              env={env}
+              auth={auth}
+            />
           )}
           <ViewBoundary
             fallback={(retry) => (

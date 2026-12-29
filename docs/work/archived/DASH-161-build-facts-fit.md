@@ -65,6 +65,12 @@ verified keyboard access, native anchors and the running field exception.
 No change to collection, disclosure or type size. The examples cover
 one failed report and do not guarantee room for every running detail.
 
+The [running resize examples](../../../e2e/build-readings.spec.ts#L325)
+now select runway, orbit and radial explicitly. A random choice had
+hidden [three clipping cases](../../logs/shape-adaptive-panels-log.md#running-clocks-on-short-builds).
+Each example requires both the full clock and the full first failure
+after the decorative reading leaves.
+
 ## Result
 
 Both short panels show the failed Gradle summary in full, with timing and

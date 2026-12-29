@@ -70,10 +70,8 @@ export function PublisherPagePanel(props: PanelProps) {
   )
 }
 
-export function WidgetRequestPanel(props: PanelProps) {
-  const binding =
-    dashboardMode(props.prerelease).widgets === 'enabled' ? props.panel.request_widget : undefined
-  const widget = useMemo(() => {
+export function useRequestWidget(binding?: Binding) {
+  return useMemo(() => {
     if (!binding) return
     const manifest = readWidgetManifest(binding.manifest)
     return (
@@ -84,6 +82,12 @@ export function WidgetRequestPanel(props: PanelProps) {
       }
     )
   }, [binding])
+}
+
+export function WidgetRequestPanel(props: PanelProps) {
+  const binding =
+    dashboardMode(props.prerelease).widgets === 'enabled' ? props.panel.request_widget : undefined
+  const widget = useRequestWidget(binding)
   if (!binding || !props.requestContext)
     return (
       <PanelFrame panel={props.panel} busy={false} error>
@@ -135,12 +139,13 @@ function RequestDetails({ binding }: { binding: Binding }) {
   )
 }
 
-function RequestSession({
+export function RequestSession({
+  label,
   binding,
   widget,
   context,
   ...props
-}: PanelProps & { binding: Binding; widget: SessionWidget; context: Context }) {
+}: PanelProps & { binding: Binding; widget: SessionWidget; context: Context; label?: string }) {
   const { panel } = props
   const [last, setLast] = useState<number>()
   const [failed, setFailed] = useState(false)
@@ -184,26 +189,36 @@ function RequestSession({
       widget={widget}
       exchange={exchange}
       data={null}
-      title={`Widget for ${panel.label ?? panel.id}`}
+      title={label ?? `Widget for ${panel.label ?? panel.id}`}
     >
-      {(frame, failure, loading) => (
-        <PanelFrame panel={panel} busy={false} error={failed || stale || Boolean(failure)}>
-          <div className={styles.evidence}>
-            <div role="status" aria-label="Request status" className={styles.requestStatus}>
-              {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
-              {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
-              {last === undefined && !failed && !failure && (
-                <span className={styles.pending}>
-                  {loading ? '… Loading widget' : '… No response yet'}
-                </span>
-              )}
-              {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
+      {(frame, failure, loading) => {
+        const content = (
+          <>
+            <div className={styles.evidence}>
+              {label && <strong title={label}>{label}</strong>}
+              <div role="status" aria-label="Request status" className={styles.requestStatus}>
+                {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
+                {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
+                {last === undefined && !failed && !failure && (
+                  <span className={styles.pending}>
+                    {loading ? '… Loading widget' : '… No response yet'}
+                  </span>
+                )}
+                {last !== undefined && <AgeLabel label="Response" timestamp={last} age={age} />}
+              </div>
+              <RequestDetails binding={binding} />
             </div>
-            <RequestDetails binding={binding} />
-          </div>
-          {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
-        </PanelFrame>
-      )}
+            {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
+          </>
+        )
+        return label ? (
+          content
+        ) : (
+          <PanelFrame panel={panel} busy={false} error={failed || stale || Boolean(failure)}>
+            {content}
+          </PanelFrame>
+        )
+      }}
     </WidgetFrame>
   )
 }

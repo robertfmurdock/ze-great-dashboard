@@ -115,3 +115,80 @@
     }
   }
 }
+
+/* Native facts take their natural height. Measure only what remains, independently
+   of frame contents and of changes to the transport badges. */
+:global([data-panel-content]):has(+ .buildRequest) {
+  flex: 0 1 auto;
+}
+/* A size-contained signal field cannot contribute its own intrinsic height. */
+:global([data-panel-content]):has(+ .buildRequest) [data-running-progress="signal-field"] {
+  flex-basis: 3em;
+}
+.buildRequest {
+  position: relative;
+  z-index: 1;
+  container: request / size;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: clamp(0.8rem, 0.7em, 1.1rem);
+}
+@media (width <= 64rem) {
+  .buildRequest {
+    min-height: 1.5em;
+    font-size: 0.85rem;
+  }
+  @container panel (min-width: 28rem) {
+    .buildRequest {
+      min-height: 15rem;
+    }
+  }
+}
+.minimum {
+  position: absolute;
+  visibility: hidden;
+  width: 32em;
+  height: calc(4em + clamp(7rem, 18cqw, 11rem));
+}
+.buildRequest .evidence {
+  border-top: 1px solid var(--edge);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1.7em 1.7em;
+  height: 3.9em;
+  font-size: inherit;
+}
+.buildRequest .evidence > strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.buildRequest .notice {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: inherit;
+}
+.buildRequest .requestStatus {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  grid-column: 1 / -1;
+}
+.buildRequest .frame {
+  margin: 0;
+  min-height: 0;
+}
+.tooSmall {
+  display: none;
+}
+@container request (min-height: 1.5em) {
+  .tooSmall {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

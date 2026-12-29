@@ -23,7 +23,13 @@ export function useBoardConfig({
     setLoadedBoardName(undefined)
     const path = `${env.proxyPath}/boards/${encodeURIComponent(env.board)}`
     diagnostics.record({ kind: 'board-fetch-start', path })
-    dashboardFetch(env, path, { headers: { 'X-Dashboard-Details': '1' } }, globalThis.fetch, auth)
+    dashboardFetch(
+      env,
+      path,
+      { headers: { 'X-Dashboard-Details': '1', 'X-Dashboard-Request-Details': '1' } },
+      globalThis.fetch,
+      auth,
+    )
       .then(async (response) => {
         diagnostics.record({
           kind: 'board-fetch-response',
@@ -38,12 +44,17 @@ export function useBoardConfig({
           const details = response.headers.get('x-dashboard-details') === '1'
           if (Array.isArray(board?.panels)) {
             for (const panel of board.panels) {
-              const reading = panel?.detail_widget?.reading
-              if (
-                panel?.detail_widget &&
-                (!details || (reading !== 'contributors' && reading !== 'check-progress'))
-              )
-                delete panel.detail_widget
+              const detail = panel?.detail_widget
+              if (detail === undefined) continue
+              const supported =
+                detail &&
+                typeof detail === 'object' &&
+                ('request' in detail
+                  ? response.headers.get('x-dashboard-request-details') === '1' &&
+                    !('reading' in detail)
+                  : details &&
+                    (detail.reading === 'contributors' || detail.reading === 'check-progress'))
+              if (!supported) delete panel.detail_widget
             }
           }
           return board

@@ -208,10 +208,20 @@ export const requestDisabled =
 const detailDisabled =
   'Remove detail_widget or set ENABLE_PRERELEASE_FEATURES=true to enable all prerelease features'
 const detailModule = widgetSchema.omit({ config: true, connect: true })
-const detailWidgetSchema = z.strictObject({
+const readingDetailSchema = z.strictObject({
   reading: z.enum(['contributors', 'check-progress']),
   module: detailModule,
 })
+const detailWidgetSchema = z.union([
+  readingDetailSchema,
+  z.strictObject({
+    label: z.string().trim().min(1),
+    request: requestWidgetSchema.refine(
+      (binding) => readWidgetManifest(binding.manifest)?.widget.mode !== 'page',
+      'Use a request module inside a build. Publisher pages need a separate panel.',
+    ),
+  }),
+])
 const widgetFields = {
   disabled: z.never({ error: widgetDisabled }),
   enabled: widgetSchema,
@@ -316,10 +326,11 @@ const createPanelSchema = (mode: DashboardMode) =>
         (panel.type !== 'pipeline-status' ||
           panel.widget ||
           panel.contributors_widget ||
-          (detail.reading === 'contributors' ? !panel.contributors : !panel.github_checks))
+          ('reading' in detail &&
+            (detail.reading === 'contributors' ? !panel.contributors : !panel.github_checks)))
       ) {
         const constraint =
-          'Use one detail_widget on a built-in pipeline with contributors enabled for names or github_checks configured for check-progress.'
+          'Use one detail_widget on a built-in pipeline. Choose a labeled request module, enable contributors for names or select github_checks for check-progress.'
         ctx.addIssue({
           code: 'custom',
           path: ['detail_widget'],

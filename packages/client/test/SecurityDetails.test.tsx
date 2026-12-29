@@ -227,6 +227,37 @@ describe('Widget permissions', () => {
       },
     }),
   )
+  test(
+    'a build request identifies its own area and the independent approval',
+    mint({
+      setup: () => {
+        const { panel, grant } = requestGrant()
+        const build = {
+          id: panel.id,
+          type: 'pipeline-status',
+          detail_widget: { label: 'Incidents', request: panel.request_widget },
+        }
+        return { build, grant }
+      },
+      exercise: ({ build, grant }) =>
+        render(
+          <WidgetPermissions
+            prerelease
+            board={{ panels: [build] }}
+            widgetEvidence={undefined}
+            readingAllowed={() => true}
+            widgetRequests={[grant]}
+          />,
+        ),
+      verify: (_, { grant }) => {
+        const entry = screen.getByRole('region', { name: 'Feed · Incidents · Independent request' })
+        expect(entry.textContent).toContain('No build reading')
+        expect(entry.textContent).toContain('Server bearer attached')
+        expect(entry.textContent).toContain(grant.endpoint)
+        expect(entry.textContent).toContain('complete JSON response')
+      },
+    }),
+  )
   for (const [scenario, change, decision] of [
     ['matching request binding', {}, 'Access approved. Server bearer attached.'],
     ['anonymous binding', { anonymous: true }, 'Access approved. No server bearer attached.'],

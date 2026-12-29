@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://assets.example.org/dashboard/preview/board-config.prerelease.schema.json
+sources:
+  github:
+    type: github-actions
+    repo: actions/checkout
+    branch: main
+boards:
+  builds:
+    panels:
+      - id: build
+        label: Checkout
+        type: pipeline-status
+        source: github
+        pipeline: "88506573"
+        running_animation: signal-field
+        position: { x: 0, y: 0, w: 6, h: 10 }
+        detail_widget:
+          label: Checkout incidents
+          request:
+            endpoint: https://incidents.example.org/graphql
+            resource: checkout
+            integrity: sha256-BNj32HYyS5H3kCvyOUj8bSoNRG5vH2E01Vu0RuDzP50=
+            manifest: |
+              {
+                "widget": {
+                  "url": "https://widgets.example.org/incidents.mjs",
+                  "integrity": "sha256-wOMbqbN+r3mmKbcU9nBEXYrSGDEkT2QfyB0sXU/Bceo=",
+                  "security_policy": {
+                    "url": "https://widgets.example.org/incidents.txt",
+                    "integrity": "sha256-JgLy1vz3yi9JPamuTHRIo2qBSpl6pCj6L27nEaf6+fg="
+                  }
+                },
+                "disclosure": "full-json"
+              }

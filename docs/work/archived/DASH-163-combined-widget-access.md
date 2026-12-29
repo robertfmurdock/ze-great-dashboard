@@ -9,7 +9,7 @@ review: design
 ## Outcome
 
 Before [build readings](DASH-158-build-widget-readings.md) and
-[independent requests](../active/DASH-159-build-widget-requests.md) ship, decide
+[independent requests](DASH-159-build-widget-requests.md) ship, decide
 whether the same module can use selected names to request artwork and
 what approval and update semantics that requires.
 
@@ -63,7 +63,7 @@ layout rules. Validate who receives what independently of placement.
 
 Decorated names alone do not require combined access. Use the existing
 crew or [DASH-158](DASH-158-build-widget-readings.md) for
-bundled artwork. Keep [DASH-159](../active/DASH-159-build-widget-requests.md)
+bundled artwork. Keep [DASH-159](DASH-159-build-widget-requests.md)
 independent of build polls. If service-backed personalization is worth
 the added disclosure, review the [combined proposal](../../build-panel-widgets.md#when-one-module-needs-both)
 and [DASH-164](../active/DASH-164-crew-artwork-service.md) with RoB.

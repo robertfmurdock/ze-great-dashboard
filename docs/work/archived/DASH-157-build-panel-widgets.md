@@ -119,6 +119,6 @@ Recommend [one optional area](../../build-panel-widgets.md) with a choice
 of input. Keep the existing crew working. Review the projection, amount
 of reserved space and request fallback with RoB before implementation.
 [Selected readings](DASH-158-build-widget-readings.md) and
-[independent requests](../active/DASH-159-build-widget-requests.md)
+[independent requests](DASH-159-build-widget-requests.md)
 can proceed separately after review. Reopen if a use case needs both
 inputs in one frame or replacement of native evidence.

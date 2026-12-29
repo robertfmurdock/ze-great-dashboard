@@ -29,6 +29,7 @@ export const failures = {
 }
 export type WidgetFailure = keyof typeof failures
 export type WidgetEvidence =
+  | { state: 'too-small'; failure?: never; policy?: never }
   | { state: 'loading'; policy?: string; failure?: never }
   | { state: 'ready'; imageOrigins?: string[]; policy: string | undefined; failure?: never }
   | { state: 'failed'; policy: string | undefined; failure: WidgetFailure }

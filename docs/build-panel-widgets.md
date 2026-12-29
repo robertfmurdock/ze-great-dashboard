@@ -3,8 +3,8 @@
 [Selected build readings](work/archived/DASH-158-build-widget-readings.md)
 are available in [preview](board-configuration.md#show-a-selected-build-reading).
 The [original names slot](remote-panel-design.md#pipeline-contributors-slot)
-continues unchanged. [Independent requests](work/active/DASH-159-build-widget-requests.md)
-and the combined access experiment remain proposals.
+continues unchanged. [Independent requests](work/archived/DASH-159-build-widget-requests.md)
+are also in preview. Combined access remains a proposal.
 
 [DASH-160](work/archived/DASH-160-build-panel-blocks.md#result) recommends
 ordinary build blocks. Keep one external block in the first experiment.
@@ -30,7 +30,7 @@ or the latest checkout incidents. Only the first two describe this build.
 
 ### What the board author chooses
 
-The first two choices use the preview schema. Each binding below stands for an existing pinned object.
+All three choices use the preview schema. Each binding below stands for an existing pinned object.
 
 ```yaml
 # Inside a pipeline-status panel with contributors enabled
@@ -47,7 +47,7 @@ detail_widget:
 ```
 
 ```yaml
-# Proposed only, independent of the pipeline source
+# Independent of the pipeline source
 detail_widget:
   label: Checkout incidents
   request: <manifest, integrity, endpoint and resource>
@@ -85,8 +85,7 @@ Details button left just 14 px for an incident reading in the same row.
 - **Independent API.** Reserve a separate host line for external source,
   waiting, response age, failure or staleness and keyboard Details.
   Measure the remaining frame rectangle against the worst warning,
-  neighboring evidence and clipping ancestors before mounting. Try a
-  stacked layout first. Keep the frame stable across ordinary label
+  neighboring evidence and clipping ancestors before mounting. Stack the host evidence above the frame. Keep the frame stable across ordinary label
   changes. If it cannot fit, show “Checkout incidents unavailable —
   needs more space” through a visible host warning with accessible
   detail. Do not start hidden work. On loss of fit, return focus to a
@@ -143,15 +142,16 @@ The module receives null data, its public resource, request and motion
 support. No implicit branch, run ID, names or callbacks carrying build
 data. The author builds the body, schedules refresh, interprets the full
 JSON and shows domain errors. The host shows transport evidence and the
-last response age even on a subsequent failure. The [existing session](../packages/client/src/WidgetRequestPanel.tsx#L138)
+last response age even on a subsequent failure. The [existing session](../packages/client/src/WidgetRequestPanel.tsx#L142)
 marks exchanges stale after two minutes. A fresh response may still
 contain errors. Never recolor the build based on this exchange.
 
-Separate the request session from its whole-panel layout. Keep it alive
-across ordinary build polls and run changes. Today's [early returns](../packages/client/src/PipelinePanel.tsx#L32)
-would lose the slot on a build error. Keep a common host across loading,
-unavailable and valid states so an independent service can remain visible
-when the build source fails. Test that separately from a failed CI run.
+The [build frame](../packages/client/src/PipelinePanel.tsx#L40) keeps the
+same request session across build polls, run changes and source failures.
+[Space measurement](../packages/client/src/BuildRequest.tsx) starts after
+the first build observation or transport failure. A busy build can take
+back the space. [The example](../boards/build-incidents.yaml) reserves
+ten grid rows to give the module room even with a running field.
 Close on replacement or lost eligibility. Suppress late results and clear
 old age and error state. No refresh just because the build was polled.
 
@@ -164,7 +164,7 @@ or dedicated bearer grant. One unambiguous approval, checked per call.
 The browser verifies code. Any authorized viewer can submit another body.
 Only the service or gateway enforces what the credential can do.
 
-Start with a request module for the fixture. Preserve native imports,
+Use a [request module](board-configuration.md#show-an-independent-request-inside-a-build). Preserve native imports,
 direct publisher hosting, code and policy checks and separate image
 approvals. A publisher page is a distinct trust decision. Its deployers
 control navigation, dependencies, storage and networking. A digest checks

@@ -198,10 +198,18 @@ to [review and grant](board-configuration.md#approve-a-widget-request).
 The [incident module](../examples/widgets/incidents.mjs) uses only the frame API.
 It builds the GraphQL document and variables in JavaScript and calls
 `await request(JSON.stringify({ query, variables }))` on mount and selection.
-Only request panels receive this function. They receive `data: null`,
+Only request modules receive this function. They receive `data: null`,
 `config.resource` (the public label, here `checkout`) and no pushed updates.
 Own refresh and show failures. The host allows eight seconds for module
 download and mount together.
+
+Use the same module for a whole panel and an
+[independent block in a build](board-configuration.md#show-an-independent-request-inside-a-build).
+The host preserves your frame on ordinary polls and run changes while
+space allows. It never sends build data or requests a refresh for a new
+run. Test a compact iframe with keyboard controls. Losing room closes the
+session and cancels pending work in the browser. It cannot undo a POST
+already received upstream. Keep startup requests safe to repeat.
 
 The UTF-8 JSON manifest (64 KiB maximum) pins the module and policy and declares
 `disclosure: "full-json"`. Keep request text in the module. Pass one string to

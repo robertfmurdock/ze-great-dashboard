@@ -2,6 +2,7 @@ import {
   type DetailReading,
   httpValueSchema,
   pipelineStatusSchema,
+  readingDetail,
 } from '@ze-great-dashboard/shared/browser'
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { errorPresentation } from './error-presentation.ts'
@@ -97,7 +98,7 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Deta
     loading: boolean,
   ) => React.ReactNode
 }) {
-  const detail = Boolean(panel.detail_widget)
+  const detail = Boolean(readingDetail(panel))
   const [evidence, setEvidence] = useState<WidgetEvidence>({ state: 'loading' })
   const paused = useContext(MotionPaused)
   const frame = useRef<HTMLIFrameElement>(null)

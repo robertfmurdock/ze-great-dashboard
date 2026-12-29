@@ -76,6 +76,7 @@ async function testCoreCommands(artifactRoot) {
       [example, /boards.releases.panels\[0\].widget/],
       ['boards/weather.yaml', /boards.lobby.panels\[0\].page/],
       ['boards/publisher-page.yaml', /boards.requests.panels\[0\].request_widget/],
+      ['boards/build-incidents.yaml', /boards.builds.panels\[0\].detail_widget/],
       ['boards/incidents.yaml', /boards.requests.panels\[0\].request_widget/],
     ]) {
       const result = JSON.parse(runCore(path, 'true', command))

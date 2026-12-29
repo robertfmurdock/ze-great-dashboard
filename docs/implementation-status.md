@@ -243,6 +243,9 @@ The [redesigned crew example](work/archived/DASH-14-contributors-showcase.md) ha
 [Selected build readings](board-configuration.md#show-a-selected-build-reading)
 add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.
+[Independent build requests](board-configuration.md#show-an-independent-request-inside-a-build)
+reuse the request module contract in preview. The build retains its own
+status and reading. No combined access is available.
 See the [trust decisions](remote-panel-design.md).
 
 [DASH-18](work/archived/DASH-18-widget-requests.md) adds an incubating
