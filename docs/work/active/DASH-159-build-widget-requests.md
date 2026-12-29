@@ -33,6 +33,9 @@ needed for this widget.
 
 ## Evidence
 
+- Give the module an independent reading approval. Confirm the request
+  module still gets null data and no build updates.
+  See [combined access](../archived/DASH-163-combined-widget-access.md).
 - Prove the same pinned incident module in a whole panel and a build.
   Inspect null mount data, public resource and actual request body.
   Change runs and poll without sending build values, restarting the frame

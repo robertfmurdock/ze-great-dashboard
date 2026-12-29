@@ -1530,3 +1530,58 @@ The probes did not exercise a new proxy route, a real run transition,
 keyboard operation of the mock Details button or a live resize of an
 embedded request. Use the existing grant, keyboard and lifecycle tests
 as baselines and prove those handoffs again if the design is adopted.
+
+## 2026-12-28 — Artwork arriving after the crew changes
+
+[DASH-163](../work/archived/DASH-163-combined-widget-access.md) tried a
+single module with both inputs. A disposable Testmints Playwright spec
+reused [the packaged session fixture](../../e2e/widget-requests.spec.ts#L66).
+Serve pinned policy and module bytes, provide a controlled exchange to
+[startWidget](../../packages/client/src/widget-session.ts#L63) and push
+names before the handshake. The [bootstrap](../../packages/server/src/widget-bootstrap.ts#L82)
+already supplies both inputs in this experiment. No board, grant or real
+upstream was involved. Neither deployed widget type gains a capability.
+
+### Which name survives
+
+The module renders a pending label, starts a request without awaiting it
+and subscribes to updates. Record the actual parsed bodies and port sends.
+Hold the first exchange, push Pat, wait for Pat Star and then release
+Alex’s Moon. The module marks each completion separately from the visible
+name. After both marks the assertion expecting Pat Star received Alex Moon.
+The bodies were exactly `{"author":"Alex","coAuthors":["Sam","Sam"]}`
+and `{"author":"Pat","coAuthors":[]}`. Request IDs resolved each promise
+correctly. They said nothing about which promise could still paint.
+
+- A module that increments a counter on each draw and checks it before
+  painting kept Pat Star after both completions. The earlier request
+  still transmitted the names. A publisher convention cannot enforce
+  isolation across runs.
+- Repeat with the original unguarded module. Close the old session,
+  replace the iframe and mount Pat. The old signal aborted. Even when
+  the controlled service ignored abort and completed late, only Star
+  was sent on the observed ports. Repeat with Alex on both mounts and
+  the same result. Teardown without replacement produced no reply.
+  Inspecting sends after the old exchange completed distinguishes
+  suppression from Chromium silently dropping a send on a closed port.
+  The experiment invoked teardown directly. It did not test revocation
+  detection, a live build poll or automatic mounting.
+- A new names object with identical contents caused the lookup module
+  to call the service again. Delivering the same object before Pat
+  yielded exactly the first Alex and then Pat requests through Pat’s
+  paint. The current session compares references. Production would
+  still need to check permission, freshness, run and ordered values
+  before reusing a projection.
+
+### Does art require a lookup per run?
+
+No. One module requested `{"theme":"night"}` and received a fixture
+catalogue mapping Alex to Moon and Pat to Star. After the second paint
+that was still the sole request. This saves calls and the body contained
+no names. Only use catalogues safe for all viewers to inspect. The
+module still could have forwarded names. A fixed mapping bundled in
+the pinned module avoids the service altogether. Neither approach can
+distinguish two people named Alex. No identifier or run key was sent.
+
+These fixtures represent art with text. They exercise data flow and
+ordering, not artwork quality, display latency or a third-party image host.

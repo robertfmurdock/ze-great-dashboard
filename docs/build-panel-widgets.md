@@ -185,15 +185,64 @@ gets no channel. Never infer one permission from the other.
   pair available for rollback. Existing delegated release decisions
   do not expand to a new data scope. A board move within the same viewer
   policy does not by itself change authority. Revisit for [separate audiences](remote-panels-initiative.md#independent-board-audiences).
-- Do not combine inputs in the first version. The incident example needs
-  no build context and the crew needs no service. A future “incidents
-  for this run” example would let the widget forward a run identifier
-  in the body. Require deliberate approval of that transfer, a policy for
-  late replies after a run change and disclosure of both clocks. Two
-  unrelated grants do not express that intent. Separate frame capabilities
-  cannot guarantee secrecy against a trusted publisher or board viewer.
+- Independent grants never imply the [combined transfer](#when-one-module-needs-both).
 - Reuse the existing preview switch, schemas and release gates. Give
   publishers a small fixture with compact, roomy, unavailable and paused
   states. Check the actual frame, live reduced motion, keyboard focus and
   source link. A ready signal proves neither visible text nor truth.
   Make the built-in view useful without the extension.
+
+## When one module needs both
+
+[The crew experiment](work/archived/DASH-163-combined-widget-access.md)
+drew different art for two authors after one catalogue lookup. A bundled
+theme needs no request capability at all. Names can personalize a display
+but cannot establish identity. Do not add an identifier for this example.
+
+For changing artwork, consider a **third explicit choice** in the same
+block. One pinned request module receives the existing names projection
+and writes its own request. A page gives its deployers broader control of
+navigation and sharing. Leave pages and extra image origins out of this
+experiment. Never turn on both by merging optional fields or matching
+two independent approvals.
+
+### One approval for the transfer
+
+Try one strict server grant containing the exact existing source and
+pipeline selectors, a versioned names-only projection, request manifest
+pin (including code and policy), endpoint, resource and explicit anonymous
+or dedicated bearer choice. The administrator reviews this tuple even
+when both inputs are public. Keep secrets separate and preserve viewer
+approval. The board only selects an approved binding.
+
+Derive a single effective permission in the allowlist. Use its public
+binding for reading admission, each poll, each POST and Security details.
+Include the reading scope in stale-client comparisons so a source change
+cannot silently reuse the old endpoint binding. Refuse ambiguous matches
+and missing credentials. A combined grant cannot authorize another mode.
+A new package or expanded projection needs a new approval.
+
+Tell the operator and viewer that the publisher gets ordered author and
+co-author names, may send them to the named endpoint and gets the full
+JSON reply. Display the resource, source, package, policy, other network
+recipients and both build and exchange freshness. A public theme request
+without names is a publisher choice. The server cannot ensure it stays
+that way. An authorized viewer can send any permitted body directly.
+Revoking approval cannot recall prior requests or data.
+
+### Keep artwork with its crew
+
+Use a host-only session key for the approved binding, selected run,
+commit and ordered names. Validate permission, completeness, freshness
+and fit **before** comparing. Skip repeated delivery for unchanged input
+on the same run. Let the publisher refresh artwork independently. Close
+on lost eligibility or unknown run identity. On a changed key use a new
+frame and port, abort old work and clear exchange age and errors. A fresh
+mount costs another lookup and can lose interaction state. It also keeps
+an old callback from repainting new credits even with identical names.
+No run identifiers need to reach the module. Ordinary request-only
+widgets should continue across runs.
+
+The [follow-up](work/active/DASH-164-crew-artwork-service.md) is conditional
+on owner review. The browser experiment exercised the frame protocol
+with a controlled exchange. Actual policy enforcement remains unimplemented.

@@ -17,7 +17,9 @@ recommends common layout rules for native details and widgets.
 Pending owner review,
 [DASH-158](work/active/DASH-158-build-widget-readings.md) covers selected
 build readings and [DASH-159](work/active/DASH-159-build-widget-requests.md)
-covers independent API requests. Neither changes the current slot contract.
+covers independent API requests. [DASH-163](work/archived/DASH-163-combined-widget-access.md)
+found a late reply race when combining the inputs. [DASH-164](work/active/DASH-164-crew-artwork-service.md)
+is conditional on review of the transfer. Neither individual path needs it.
 
 ## Privileged widget access
 

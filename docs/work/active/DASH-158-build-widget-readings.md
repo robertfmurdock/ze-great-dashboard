@@ -33,6 +33,9 @@ Apply the same composition rules as [DASH-159](DASH-159-build-widget-requests.md
 
 ## Evidence
 
+- Pair the existing names grant with a separate request approval.
+  Verify the reading module still lacks the request capability.
+  See [combined access](../archived/DASH-163-combined-widget-access.md).
 - Start from [the crew](../../../e2e/contributors.spec.ts#L161) and an
   independently built checks module. Compare initial and updated frame
   values exactly. Two completed checks including a failure and one running
