@@ -36,6 +36,7 @@ export const packageLayout = [
         'dashboard.mjs',
         'queue.mjs',
         'queue.spec.mjs',
+        'watch.mjs',
         'fixture.mjs',
         'build.mjs',
         'build.spec.mjs',

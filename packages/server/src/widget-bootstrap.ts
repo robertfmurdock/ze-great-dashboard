@@ -4,6 +4,7 @@ type Widget = NonNullable<Panel['widget']>
 type Reading = Envelope | DetailReading
 type Subscription = (reading: Reading) => void | Promise<void>
 type Mount = {
+  watch?: boolean
   motionPaused?: boolean
   imports?: SessionWidget['imports']
   url: string
@@ -11,6 +12,7 @@ type Mount = {
   data: Reading | null
 }
 type Context = Pick<Mount, 'config' | 'data'> & {
+  watch?: (body: string, receive: (value: WatchResult) => void) => Cleanup
   onMotionPaused?: (callback: (paused: boolean) => void) => void
   request?: (body: string) => Promise<unknown>
   container: HTMLElement
@@ -25,6 +27,7 @@ async function mount(
   { url, config, data, imports }: Mount,
   exchange: NonNullable<Context['request']>,
   onMotionPaused: Context['onMotionPaused'],
+  watch: Context['watch'],
 ) {
   const pin = container.dataset.pin
   if (!pin) return 'integrity'
@@ -83,6 +86,7 @@ async function mount(
     const cleanup = await widget.render({
       container,
       ...(imports ? { request: exchange } : {}),
+      ...(imports && watch ? { watch } : {}),
       ...(onMotionPaused ? { onMotionPaused } : {}),
       config,
       data,
@@ -102,14 +106,32 @@ function checkOverflow(port: MessagePort) {
 }
 
 type Reply = { reply: number; failed?: boolean; result?: unknown }
+type WatchResult = { state: 'received'; result: unknown } | { state: 'error' }
 
 function requestChannel(port: MessagePort) {
   let sequence = 0
+  let subscription: { id: number; receive: (value: WatchResult) => void } | undefined
   const pending = new Map<
     number,
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >()
   return {
+    watch(body: string, receive: (value: WatchResult) => void) {
+      if (typeof body !== 'string' || typeof receive !== 'function')
+        throw new Error('Invalid subscription')
+      if (subscription) throw new Error('Stop the previous watch first')
+      const id = ++sequence
+      subscription = { id, receive }
+      port.postMessage({ type: 'watch', id, body })
+      return () => {
+        if (subscription?.id !== id) return
+        subscription = undefined
+        port.postMessage({ type: 'unwatch', id })
+      }
+    },
+    reading(id: number, value: WatchResult) {
+      if (subscription?.id === id) subscription.receive(value)
+    },
     request(body: string) {
       return new Promise<unknown>((resolve, reject) => {
         if (typeof body !== 'string') throw new Error('Invalid request body')
@@ -147,8 +169,14 @@ function connect(
   const motionListeners = new Set<(paused: boolean) => void>()
   port.onmessage = async ({
     data,
-  }: MessageEvent<Mount | Reading | Reply | { motionPaused: boolean }>) => {
+  }: MessageEvent<
+    Mount | Reading | Reply | { watchReply: number; value: WatchResult } | { motionPaused: boolean }
+  >) => {
     try {
+      if ('watchReply' in data) {
+        requests.reading(data.watchReply, data.value)
+        return
+      }
       if ('reply' in data) {
         requests.receive(data)
         return
@@ -171,6 +199,7 @@ function connect(
                 motionListeners.add(callback)
                 callback(paused)
               },
+          data.watch ? requests.watch : undefined,
         )
         if (failure) return port.postMessage(failure)
         if (detail || (data.data && 'author' in data.data)) {

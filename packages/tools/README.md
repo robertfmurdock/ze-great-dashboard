@@ -175,3 +175,34 @@ space runs out the native `panel` remains available to inspect. Check the
 board warnings and try the failed check with Enter. As above, use only
 synthetic data. The public loopback board runs the real preview checks
 with disposable grants and local workflow replies. No GitHub account is needed.
+
+## Test a scheduled read
+
+For a request module, set `shareReads: true` in `showWidget` or
+`showBuildWidget` to supply a local grant for `watch`. Omit the option
+to test the module's fallback. Copy the sample module into your test project.
+
+```sh
+cp node_modules/@continuous-excellence/ze-great-dashboard-tools/testing/watch.mjs .
+```
+
+In a test receiving `{ page, showBuildWidget }`, advance the page clock
+after the first result to check the next scheduled read.
+
+```js
+let count = 0
+const { frame } = await showBuildWidget({
+  widget: './watch.mjs',
+  shareReads: true,
+  respond: () => ({ count: ++count }),
+})
+const output = frame.getByRole('status')
+await expect(output).toHaveText('1 open')
+await page.clock.fastForward(60_000)
+await expect(output).toHaveText('2 open')
+```
+
+The build fixture installs the clock. For a standalone module, call
+`await page.clock.install()` before `showWidget`. These starters exercise
+one instance. Use a board with two approved copies and count upstream
+calls to confirm sharing between panels.

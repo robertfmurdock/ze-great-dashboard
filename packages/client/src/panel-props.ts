@@ -28,6 +28,7 @@ export type HttpValueFactObservation = {
 
 export type PanelProps = {
   requestContext?: {
+    reads?: import('./widget-reads.ts').WidgetReads
     env: import('@ze-great-dashboard/shared/browser').ClientEnv
     auth?: import('./dashboard-fetch.ts').DashboardAuth
   }

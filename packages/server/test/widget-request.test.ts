@@ -101,7 +101,7 @@ function server(
     logger: { log },
     widgetSettings: {
       grants: JSON.stringify(grants),
-      bearers: JSON.stringify({ incidents: token }),
+      bearers: JSON.stringify({ incidents: token, also: token }),
     },
   })
   const post = (path: string, body: unknown = f.call, headers: Record<string, string> = {}) =>
@@ -811,6 +811,14 @@ describe('publisher page authority', () => {
     )
   const page = pageFixture()
   const grant = page.grant
+  test(
+    'a publisher page cannot opt into shared reads',
+    mint({
+      setup: () => ({ ...grant, share_reads: true }),
+      exercise: (approval) => () => server(page, undefined, { grants: [approval] }),
+      verify: (create) => expect(create).toThrow('Only request modules can share reads'),
+    }),
+  )
   for (const [name, grants] of [
     ['withdrawn', []],
     ['duplicate', [grant, grant]],
@@ -1243,4 +1251,255 @@ describe('request inside a build', () => {
         },
       }),
     )
+})
+
+describe('one shared read per approved group', () => {
+  test(
+    'disabled preview exposes neither the group nor a route',
+    mint({
+      setup: () => {
+        const f = fixture()
+        return {
+          ...server(f, undefined, { enabled: false, grants: [{ ...f.grant, share_reads: true }] }),
+          call: f.call,
+        }
+      },
+      exercise: async ({ send, app, call }) => ({
+        board: await app.request('/api/boards/ops', { headers: { 'x-dashboard-watch': '1' } }),
+        response: await send({ ...call, watch: digest('group') }),
+      }),
+      verify: async ({ response, board }, { fetcher }) => {
+        expect(board.status).toBe(200)
+        expect(board.headers.has('x-dashboard-watch')).toBe(false)
+        expect((await board.json()).watchGroups).toBeUndefined()
+        expect(response.status).toBe(404)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  const viewer = { authorization: 'Bearer viewer' }
+  const watchHeaders = { ...viewer, 'x-dashboard-watch': '1' }
+  function dashboard(
+    change: Record<string, unknown> = {},
+    sharing = true,
+    replacement: Record<string, unknown> = {},
+  ) {
+    const f = fixture()
+    const grant = { ...f.grant, ...(sharing ? { share_reads: true } : {}) }
+    const target = { board: 'ops', panel: 'build' }
+    const request = { ...f.panel.request_widget, ...replacement }
+    const second = { ...grant, ...target, ...replacement, manifest: undefined, ...change }
+    const build = {
+      id: 'build',
+      type: 'pipeline-status',
+      source: 'ci',
+      pipeline: '42',
+      detail_widget: { label: 'Incidents', request },
+    }
+    const boardConfig = boardContractFor(true).boardConfigSchema.parse({
+      sources: { ci: { type: 'github-actions', repo: 'team/project' } },
+      boards: {
+        ops: { panels: [f.panel, build], watchGroups: { forged: 'not authority' } },
+        team: { panels: [f.panel] },
+      },
+    })
+    const s = server({ ...f, boardConfig }, undefined, {
+      protectedBoard: true,
+      grants: [grant, second],
+    })
+    async function groups(board = 'ops') {
+      const response = await s.app.request(`/api/boards/${board}`, { headers: watchHeaders })
+      return (await response.json()).watchGroups
+    }
+    return {
+      ...s,
+      groups,
+      call: f.call,
+      embedded: { ...f.call, ...replacement, manifest: undefined, embedded: true },
+    }
+  }
+  const changedManifest = `${fixture().panel.request_widget.manifest} `
+  for (const [name, change, replacement] of [
+    ['another resource', {}, { resource: 'other' }],
+    ['another endpoint', {}, { endpoint: `${endpoint}/two` }],
+    ['another manifest', {}, { manifest: changedManifest, integrity: digest(changedManifest) }],
+    ['a second credential name holding the same token', { credential: 'also' }, {}],
+    ['anonymous access', { credential: undefined, anonymous: true }, {}],
+  ] as const)
+    test(
+      `approved separately with ${name}`,
+      mint({
+        setup: async () => {
+          const d = dashboard(change, true, replacement)
+          return { ...d, markers: await d.groups() }
+        },
+        exercise: ({ markers, send, call, post, embedded }) =>
+          Promise.all([
+            send({ ...call, watch: markers.feed }, viewer),
+            post('/api/widget/ops/build', { ...embedded, watch: markers.build }, viewer),
+          ]),
+        verify: (replies, { markers, fetcher }) => {
+          expect(markers.build).toMatch(/^sha256-/)
+          expect(markers.build).not.toEqual(markers.feed)
+          expect(replies.map((reply) => reply.status)).toEqual([200, 200])
+          expect(fetcher).toHaveBeenCalledTimes(2)
+        },
+      }),
+    )
+  test(
+    'an unapproved build cannot use the standalone watch before, during or after its request',
+    mint({
+      setup: async () => {
+        const d = dashboard({ panel: 'missing' })
+        const markers = await d.groups()
+        const started = gate(),
+          hold = gate()
+        d.fetcher.mockImplementationOnce(async () => {
+          started.resolve()
+          await hold.promise
+          return Response.json(result)
+        })
+        return { ...d, markers, hold, started }
+      },
+      exercise: async ({ markers, post, embedded, send, call, started, hold }) => {
+        const denied = () =>
+          post('/api/widget/ops/build', { ...embedded, watch: markers.feed }, viewer)
+        const before = await denied()
+        const pending = send({ ...call, watch: markers.feed }, viewer)
+        await started.promise
+        const during = await denied()
+        hold.resolve()
+        const allowed = await pending
+        const after = await denied()
+        return { allowed, replies: [before, during, after] }
+      },
+      verify: async ({ allowed, replies }, { fetcher, markers }) => {
+        expect(markers.build).toBeUndefined()
+        expect(await allowed.json()).toEqual({ state: 'received', result, watch: markers.feed })
+        for (const reply of replies) {
+          expect(reply.status).toBe(403)
+          expect(await reply.json()).toEqual({ state: 'error' })
+        }
+        expect(fetcher).toHaveBeenCalledTimes(1)
+      },
+    }),
+  )
+  test(
+    'watched calls share the ordinary per-minute budget and recover after timeout',
+    mint({
+      setup: async () => {
+        vi.useFakeTimers()
+        const d = dashboard()
+        const watch = (await d.groups()).feed
+        const read = () => d.send({ ...d.call, watch }, viewer)
+        d.fetcher.mockImplementationOnce(
+          (_, init) =>
+            new Promise((_, reject) =>
+              init?.signal?.addEventListener('abort', () => reject(Error())),
+            ),
+        )
+        const pending = read()
+        await vi.advanceTimersByTimeAsync(5000)
+        const timeout = await pending
+        for (let i = 0; i < 59; i++) await d.send(d.call, viewer)
+        return { ...d, read, watch, timeout }
+      },
+      exercise: async ({ read }) => {
+        const busy = await read()
+        vi.advanceTimersByTime(55000)
+        return { busy, retry: await read() }
+      },
+      verify: async ({ busy, retry }, { timeout, watch, fetcher }) => {
+        expect(await timeout.json()).toEqual({ state: 'error', reason: 'unavailable', watch })
+        expect(await busy.json()).toEqual({ state: 'error', reason: 'busy', watch })
+        expect(await retry.json()).toEqual({ state: 'received', result, watch })
+        expect(fetcher).toHaveBeenCalledTimes(61)
+      },
+    }),
+  )
+  test(
+    'the same approved request in two placements shares a marker inside one board',
+    mint({
+      setup: () => dashboard(),
+      exercise: async ({ groups }) => ({ ops: await groups(), team: await groups('team') }),
+      verify: ({ ops, team }) => {
+        expect(ops.feed).toMatch(/^sha256-/)
+        expect(ops).toEqual({ feed: ops.feed, build: ops.feed })
+        expect(team.feed).toMatch(/^sha256-/)
+        expect(team.feed).not.toBe(ops.feed)
+      },
+    }),
+  )
+  test(
+    'each current route admits the group marker without forwarding it to the service',
+    mint({
+      setup: async () => {
+        const d = dashboard()
+        return { ...d, watch: (await d.groups()).feed }
+      },
+      exercise: async ({ send, post, call, watch }) =>
+        Promise.all([
+          send({ ...call, watch }, viewer),
+          post('/api/widget/ops/build', { ...call, watch, embedded: true }, viewer),
+        ]),
+      verify: async (responses, { fetcher, call, watch }) => {
+        for (const response of responses) {
+          expect(response.headers.get('cache-control')).toBe('no-store')
+          expect(await response.json()).toEqual({ state: 'received', result, watch })
+        }
+        expect(fetcher.mock.calls.map(([, init]) => init?.body)).toEqual([call.body, call.body])
+      },
+    }),
+  )
+  for (const [name, change] of [
+    ['revoked sharing', { share_reads: undefined }],
+    ['changed host', { panel: 'elsewhere' }],
+    ['changed package', { integrity: digest('other') }],
+    ['another endpoint', { endpoint: `${endpoint}/other` }],
+    ['another resource', { resource: 'orders' }],
+    ['different credential', { credential: 'also' }],
+    ['anonymous access', { credential: undefined, anonymous: true }],
+  ] as const)
+    test(
+      `stale group denied before fetching after ${name}`,
+      mint({
+        setup: async () => {
+          const old = dashboard()
+          const watch = (await old.groups()).feed
+          return { ...dashboard(change), watch }
+        },
+        exercise: async ({ send, post, call, watch }) =>
+          Promise.all([
+            send({ ...call, watch }, viewer),
+            post('/api/widget/ops/build', { ...call, watch, embedded: true }, viewer),
+          ]),
+        verify: (responses, { fetcher }) => {
+          expect(responses.map((r) => r.status)).toEqual([403, 403])
+          expect(fetcher).not.toHaveBeenCalled()
+        },
+      }),
+    )
+  test(
+    'a known marker cannot approve an unrelated viewer',
+    mint({
+      setup: async () => {
+        const d = dashboard()
+        return { ...d, watch: (await d.groups()).feed }
+      },
+      exercise: ({ send, call, watch }) =>
+        send({ ...call, watch }, { authorization: 'Bearer outsider' }),
+      verify: ({ status }, { fetcher }) => {
+        expect(status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'authored markers cannot enable sharing without administrator approval',
+    mint({
+      setup: () => dashboard({}, false),
+      exercise: ({ groups }) => groups(),
+      verify: (groups) => expect(groups).toBeUndefined(),
+    }),
+  )
 })

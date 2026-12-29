@@ -4,6 +4,8 @@ import type { DashboardAuth } from './dashboard-fetch.ts'
 import { dashboardFetch } from './dashboard-fetch.ts'
 import { cacheMetadata, type DiagnosticSink } from './diagnostics.ts'
 
+export type ClientBoard = Board & { watchGroups?: Record<string, string> }
+
 /** Fetches the board configuration and records the evidence that led to its rendered shape. */
 export function useBoardConfig({
   env,
@@ -14,7 +16,7 @@ export function useBoardConfig({
   diagnostics: DiagnosticSink
   auth?: DashboardAuth
 }) {
-  const [board, setBoard] = useState<Board>()
+  const [board, setBoard] = useState<ClientBoard>()
   const [loadedBoardName, setLoadedBoardName] = useState<string>()
 
   useEffect(() => {
@@ -26,7 +28,13 @@ export function useBoardConfig({
     dashboardFetch(
       env,
       path,
-      { headers: { 'X-Dashboard-Details': '2', 'X-Dashboard-Request-Details': '2' } },
+      {
+        headers: {
+          'X-Dashboard-Details': '2',
+          'X-Dashboard-Request-Details': '2',
+          'X-Dashboard-Watch': '1',
+        },
+      },
       globalThis.fetch,
       auth,
     )
@@ -39,8 +47,9 @@ export function useBoardConfig({
         })
         if (!response.ok) throw new Error(`Board configuration returned ${response.status}`)
         try {
-          const board: Board = await response.json()
+          const board: ClientBoard = await response.json()
           // Old servers can echo unknown board fields, including authored grant metadata.
+          if (board && response.headers.get('x-dashboard-watch') !== '1') delete board.watchGroups
           const details = response.headers.get('x-dashboard-details') === '2'
           if (Array.isArray(board?.panels)) {
             for (const panel of board.panels) {
@@ -70,7 +79,7 @@ export function useBoardConfig({
       })
       .then((value: unknown) => {
         if (cancelled) return
-        setBoard(value as Board)
+        setBoard(value as ClientBoard)
         setLoadedBoardName(env.board)
         const panels = Array.isArray((value as { panels?: unknown }).panels)
           ? (value as { panels: Array<{ id?: unknown }> }).panels

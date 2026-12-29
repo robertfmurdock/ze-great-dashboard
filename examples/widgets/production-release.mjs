@@ -44,7 +44,15 @@ function embeddedTarget(policy) {
         : { anonymous: true }
     if (
       integrity !== pin(request.manifest) ||
-      !isDeepStrictEqual(grant, { board, panel, integrity, endpoint, resource, ...access }) ||
+      !isDeepStrictEqual(grant, {
+        board,
+        panel,
+        integrity,
+        endpoint,
+        resource,
+        ...access,
+        ...(grant.share_reads === true ? { share_reads: true } : {}),
+      }) ||
       baseline.images
     )
       throw Error('Expected an approved module request without images')

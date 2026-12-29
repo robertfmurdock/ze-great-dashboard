@@ -1,6 +1,5 @@
 import {
   approvedDisplay,
-  type Board,
   dashboardMode,
   type Panel,
   readingDetail,
@@ -11,6 +10,7 @@ import {
   sameWidgetBinding,
 } from '@ze-great-dashboard/shared/browser'
 import { DisabledWidget, RemotePanel } from './RemotePanel.tsx'
+import type { ClientBoard } from './useBoardConfig.ts'
 import { failures, type WidgetEvidence, widgetOrigins } from './widget-session.ts'
 
 const presentations = {
@@ -29,7 +29,7 @@ export function WidgetPermissions({
   widgetEvidence,
   widgetRequests,
 }: {
-  board: Board
+  board: ClientBoard
   prerelease: boolean | undefined
   widgetRequests?: SecurityDetailsResponse['widgetRequests']
   readingAllowed?: ((panel: Panel) => boolean) | undefined
@@ -53,6 +53,12 @@ export function WidgetPermissions({
       <section key={panel.id} aria-label={title}>
         <h4>{title}</h4>
         {detail && <p>No build reading is sent to this request module.</p>}
+        {request && board.watchGroups && Object.hasOwn(board.watchGroups, panel.id) && (
+          <p>
+            Shared polling approved when this board loaded. Matching subscriptions on this board can
+            receive one response.
+          </p>
+        )}
         {widget ? (
           <Permissions
             name={name}

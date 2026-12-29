@@ -47,7 +47,7 @@ async function preview(page, use, prepare) {
   resources.defer(() => {
     if (failure) throw failure.error
   })
-  await use(async ({ widget, imports, size, resource, respond, reading, build }) => {
+  await use(async ({ widget, imports, size, resource, respond, reading, build, shareReads }) => {
     const bearer = randomUUID()
     const endpoint = 'https://service.invalid/queue'
     const { settings, files, observation } = await prepare({
@@ -60,6 +60,7 @@ async function preview(page, use, prepare) {
       reading,
       build,
       respond,
+      shareReads,
     })
     await publishFiles(page, files)
     const { serveDashboard } = await import('./host.mjs')

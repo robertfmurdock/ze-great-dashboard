@@ -28,6 +28,7 @@ export async function prepareRequest({
   widget,
   imports = [],
   resource = 'queue',
+  shareReads,
   images,
   endpoint,
   bearer,
@@ -52,6 +53,7 @@ export async function prepareRequest({
     grant: {
       ...binding,
       credential: 'queue',
+      share_reads: shareReads === true ? true : undefined,
       images_integrity: images ? binding.integrity : undefined,
     },
     bearers: { queue: bearer },

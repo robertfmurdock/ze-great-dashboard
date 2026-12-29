@@ -73,6 +73,7 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
   for (const file of [
     'queue.spec.mjs',
     'queue.mjs',
+    'watch.mjs',
     'build.spec.mjs',
     'contributors.mjs',
     'check-progress.mjs',

@@ -186,6 +186,7 @@ function unsupportedPanelOperation(
 
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const requestGrant = widgetBindingSchema.extend({
+  share_reads: z.literal(true).optional(),
   board: z.string().min(1).optional(),
   panel: z.string().min(1).optional(),
   page_origin: widgetOriginSchema.optional(),
@@ -200,7 +201,12 @@ const grantSchema = z
     (grant) => (grant.board === undefined) === (grant.panel === undefined),
     'Specify both board and panel for an embedded widget',
   )
+  .refine(
+    (grant) => !grant.share_reads || !grant.page_origin,
+    'Only request modules can share reads',
+  )
 const callSchema = widgetBindingSchema.extend({
+  watch: widgetIntegritySchema.optional(),
   embedded: z.literal(true).optional(),
   body: z.string(),
 })
@@ -223,7 +229,12 @@ function widgetBearers(value: string | undefined) {
   }
 }
 
-export type AuthorizedWidgetCall = { url: string; token: string | null; body: string }
+export type AuthorizedWidgetCall = {
+  url: string
+  token: string | null
+  body: string
+  watch?: string
+}
 
 export function externalFrameRequest(headers: Headers) {
   return headers.get('origin') === 'null' || headers.get('sec-fetch-site') === 'cross-site'
@@ -344,6 +355,41 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
   const permissions = approvedBindings.filter(
     ({ grant }) => 'anonymous' in grant || Object.hasOwn(bearers, grant.credential),
   )
+  // Partition by credential name on the server. Only the public membership is pinned.
+  const groups = new Map<string, typeof permissions>()
+  for (const permission of permissions) {
+    const { board, grant } = permission
+    if (!grant.share_reads) continue
+    const key = JSON.stringify([
+      board,
+      publicWidgetBinding(grant),
+      'credential' in grant ? grant.credential : null,
+    ])
+    const members = groups.get(key) ?? []
+    members.push(permission)
+    groups.set(key, members)
+  }
+  const watchPins = new Map<(typeof permissions)[number], string>()
+  for (const members of groups.values()) {
+    const pin = contentPin(
+      JSON.stringify(
+        members
+          .map(({ board, panel, approved, grant }) =>
+            JSON.stringify([board, panel, Boolean(approved), publicWidgetBinding(grant)]),
+          )
+          .sort(),
+      ),
+    )
+    for (const member of members) watchPins.set(member, pin)
+  }
+  function watchGroups(board: string) {
+    const entries = permissions.flatMap((permission) =>
+      permission.board === board && watchPins.has(permission)
+        ? [[permission.panel, watchPins.get(permission)]]
+        : [],
+    )
+    return entries.length ? Object.fromEntries(entries) : undefined
+  }
   function disclose(board: string) {
     return permissions
       .filter((permission) => permission.board === board)
@@ -380,12 +426,11 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
         Boolean(permission.approved) === Boolean(call.embedded) &&
         sameWidgetBinding(permission.grant, call),
     )
-    if (!match) return
+    if (!match || (call.watch && watchPins.get(match) !== call.watch)) return
     const { grant } = match
-    if ('anonymous' in grant) return { url: grant.endpoint, token: null, body: call.body }
-    const token = bearers[grant.credential]
-    if (!token) return
-    return { url: grant.endpoint, token, body: call.body }
+    const token = 'anonymous' in grant ? null : bearers[grant.credential]
+    if (token === undefined) return
+    return { url: grant.endpoint, token, body: call.body, watch: call.watch }
   }
   function pageApproved(board: string, panel: string) {
     return approvedBindings.some(
@@ -396,6 +441,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     )
   }
   return {
+    watchGroups,
     displayApproval,
     pageApproved,
     disclose,

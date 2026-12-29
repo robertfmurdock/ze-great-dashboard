@@ -189,7 +189,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       const input = await boundedJson(c.req.raw.body, 8192).catch(() => undefined)
       const call = requests.authorize(c.req.param('board'), c.req.param('panel'), input)
       if (!call) return c.json({ state: 'error' }, 403)
-      return c.json(await exchange(call))
+      return c.json({ ...(await exchange(call)), watch: call.watch })
     })
   }
   app.get('/boards/:board', (c) => renderEntrypoint(c.req.raw, c.req.param('board')))
@@ -201,10 +201,13 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     if (details) c.header('x-dashboard-details', '2')
     const requestDetails = requests && c.req.header('x-dashboard-request-details') === '2'
     if (requestDetails) c.header('x-dashboard-request-details', '2')
+    const watch = requests && c.req.header('x-dashboard-watch') === '1'
+    if (watch) c.header('x-dashboard-watch', '1')
     // The branch is public source metadata, not a credential. Returning it with the board lets
     // the browser keep histories separate when one panel's source branch changes.
     return c.json({
       ...board,
+      watchGroups: watch ? requests.watchGroups(c.req.param('board')) : undefined,
       panels: board.panels.map((panel) => {
         if (panel.page)
           return {

@@ -1108,8 +1108,8 @@ The host reports transport separately from the widget's interpretation. An HTTP
 200 response can still contain application errors. A missing response, failed
 request, stale exchange (two minutes, checked every ten seconds) or renderer
 failure is labeled outside the frame. The example makes one upstream POST per
-mount and one per change. Each viewer and reload adds calls. There is no
-automatic polling or retry. Each dashboard instance shares four concurrent
+mount and one per change. Each viewer and reload adds calls. One-shot
+requests run without automatic polling or retry. Each dashboard instance shares four concurrent
 calls and 60 starts per rolling minute across all grants. Replicas and cold
 starts have independent budgets. Requests allow 8 KiB from the browser,
 256 KiB of response JSON after decompression and five seconds upstream.
@@ -1122,6 +1122,46 @@ Verify that the old request fails. Revoke the upstream credential immediately
 if needed. In-flight calls and previously shared responses cannot be recalled.
 For full rollback remove request panels and request blocks and unset `WIDGET_GRANTS` before
 [disabling incubation](#enable-or-roll-back-widgets).
+
+### Share scheduled reads
+
+Two copies of the same queue widget can follow one schedule on an open
+board. First confirm with the service owner that the operation is safe
+to repeat and that both instances may receive the same full reply.
+Identical POSTs can also be intentional writes. Use this option only
+for a read-only service and review the request module's use of
+[`watch`](widget-author.md#follow-one-dashboard-schedule).
+
+In preview, add `"share_reads": true` to each participating server
+`WIDGET_GRANTS` entry. Leave it out by default. For example, to share
+between [an embedded build](../examples/widgets/build-incidents-grants.json)
+and a [standalone panel](../examples/widgets/incidents-grants.json) on
+the **same board**, use both grant shapes with the same reviewed watch
+module pin. Keep the exact board and panel on each embedded grant.
+The sample incident module uses one-shot calls and won't start polling
+just because the grant changes. Pages and build readings have no watch.
+
+The dashboard groups matching package pins, endpoints, resource labels,
+credential names (or anonymous access) and exact request text. Each host
+needs its own effective permission. Separate tabs and viewers run their
+own schedules. A filter change can start a separate read. On authenticated
+boards, check **Security** for sharing approval at board load.
+
+The first subscriber starts a read. An instance arriving during that
+read can join it. One arriving later waits for the next scheduled read.
+The host shows **Waiting for shared read**. There is no replay of a
+completed response. The interval after each
+exchange uses the board's `refresh` (60 seconds by default, minimum
+3 seconds, maximum 2,147,483,647 milliseconds). Panel overrides and
+running build poll intervals do not affect it. Keep the two-minute
+stale warning in mind when choosing a longer interval.
+
+When a panel leaves, remaining subscribers keep the schedule. The last
+departure stops it. A request already sent may still run upstream.
+To stop sharing, remove `share_reads`, restart every serving instance
+and reload displays. Reload after membership changes too. Old tabs can
+lose their subscription when the approved group changes. Removing this
+option leaves ordinary one-shot access in place.
 
 ### Approve external images
 

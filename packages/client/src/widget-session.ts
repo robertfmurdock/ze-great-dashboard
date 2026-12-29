@@ -8,6 +8,7 @@ import {
 } from '@ze-great-dashboard/shared/browser'
 
 import { readPolicy } from './widget-policy.ts'
+import type { Watch } from './widget-reads.ts'
 
 export const failures = {
   pageCheck: 'Page verification failed (HTML integrity, redirect, network or CORS)',
@@ -68,7 +69,9 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
   change: (evidence: WidgetEvidence) => void,
   exchange?: (body: string, signal: AbortSignal) => Promise<unknown>,
   detail = false,
+  watch?: Watch,
 ) {
+  let subscription: { id: number; stop: () => void } | undefined
   const pageOrigin = widget.mode === 'page' ? new URL(widget.url).origin : undefined
   const display = 'display_only' in widget
   const expectedSearch =
@@ -93,6 +96,8 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
   function close() {
     closed = true
     controller.abort()
+    subscription?.stop()
+    subscription = undefined
     window.clearTimeout(timer)
     window.removeEventListener('message', connect)
     frame.removeEventListener('load', loadedDocument)
@@ -152,6 +157,21 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
         port?.postMessage({ motionPaused })
         return
       }
+      if (watch && !pageOrigin && exchange && Number.isSafeInteger(data?.id)) {
+        const { id, body } = data
+        if (data.type === 'watch' && typeof body === 'string' && !subscription) {
+          subscription = {
+            id,
+            stop: watch(body, (value) => port?.postMessage({ watchReply: id, value })),
+          }
+          return
+        }
+        if (data.type === 'unwatch' && subscription?.id === id) {
+          subscription?.stop()
+          subscription = undefined
+          return
+        }
+      }
       if (
         exchange &&
         data?.type === 'request' &&
@@ -183,6 +203,7 @@ export function startWidget<T extends Envelope | DetailReading = Envelope>(
     if (pageOrigin) return port.postMessage({ resource: widget.config?.resource, ...motion })
     port.postMessage({
       ...motion,
+      ...(watch ? { watch: true } : {}),
       url: widget.url,
       imports: exchange ? (widget.imports ?? []) : undefined,
       config: widget.config ?? {},

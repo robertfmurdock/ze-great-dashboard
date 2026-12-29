@@ -29,6 +29,10 @@
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream
   service or gateway. Never treat a package pin as proof of who sent an HTTP request.
+- Identical POSTs can be intentional writes. Keep one-shot requests independent.
+  Only [approved subscriptions](../board-configuration.md#share-scheduled-reads)
+  share a schedule inside one viewer's open board. Check the current membership
+  at each exchange. Late subscribers wait for the next read without replay.
 - The dashboard owns identity disclosure policy, and the widget owns personalization.
   Where Security details is available, disclose what each external widget can receive.
   Explain why operators must trust its author. For the planned widget contract, pin both

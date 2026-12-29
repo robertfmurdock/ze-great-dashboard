@@ -84,12 +84,14 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Deta
   reportWidgetEvidence,
   widget,
   exchange,
+  watch,
   data,
   title,
   children,
 }: Pick<PanelProps, 'panel' | 'diagnostics' | 'reportWidgetEvidence'> & {
   widget: Parameters<typeof startWidget>[1]
   exchange?: Parameters<typeof startWidget>[3]
+  watch?: Parameters<typeof startWidget>[5]
   data: T | null
   title: string
   children: (
@@ -105,10 +107,10 @@ export function WidgetFrame<T extends NonNullable<PanelProps['envelope']> | Deta
   const session = useRef<ReturnType<typeof startWidget<T>> | null>(null)
   useLayoutEffect(() => {
     if (!frame.current) return
-    const current = startWidget<T>(frame.current, widget, setEvidence, exchange, detail)
+    const current = startWidget<T>(frame.current, widget, setEvidence, exchange, detail, watch)
     session.current = current
     return current.close
-  }, [widget, exchange, detail])
+  }, [widget, exchange, detail, watch])
   useLayoutEffect(() => {
     session.current?.setMotionPaused(paused)
     session.current?.push(data)

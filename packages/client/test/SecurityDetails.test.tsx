@@ -243,7 +243,7 @@ describe('Widget permissions', () => {
         render(
           <WidgetPermissions
             prerelease
-            board={{ panels: [build] }}
+            board={{ panels: [build], watchGroups: { [build.id]: 'group' } }}
             widgetEvidence={undefined}
             readingAllowed={() => true}
             widgetRequests={[grant]}
@@ -252,6 +252,7 @@ describe('Widget permissions', () => {
       verify: (_, { grant }) => {
         const entry = screen.getByRole('region', { name: 'Feed · Incidents · Independent request' })
         expect(entry.textContent).toContain('No build reading')
+        expect(entry.textContent).toContain('Shared polling approved when this board loaded')
         expect(entry.textContent).toContain('Server bearer attached')
         expect(entry.textContent).toContain(grant.endpoint)
         expect(entry.textContent).toContain('complete JSON response')

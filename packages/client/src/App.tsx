@@ -24,6 +24,7 @@ import { useClientUpdate } from './useClientUpdate.ts'
 import { usePanelSignals } from './usePanelSignals.ts'
 import { useWidgetEvidence } from './useWidgetEvidence.ts'
 import { ViewBoundary } from './ViewBoundary.tsx'
+import { widgetReads } from './widget-reads.ts'
 
 export function App({ env }: { env: ClientEnv }) {
   if (env.security === 'blocked') return <SecurityNotice mode="blocked" />
@@ -97,10 +98,13 @@ function BoardView({
         : undefined,
     [accessToken, onDenied],
   )
-  const requestContext = useMemo(() => ({ env, auth }), [env, auth])
   useClientUpdate({ env, diagnostics, auth })
   const { board, loadedBoardName } = useBoardConfig({ env, diagnostics, auth })
   const currentBoard = loadedBoardName === env.board ? board : undefined
+  const requestContext = useMemo(
+    () => ({ env, auth, reads: currentBoard && widgetReads(currentBoard, env, auth) }),
+    [env, auth, currentBoard],
+  )
   const {
     readingAllowed,
     signals,

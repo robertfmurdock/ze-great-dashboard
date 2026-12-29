@@ -93,6 +93,7 @@ test(
         position: { ...build.position, x: 6 },
       })
       f.embedded.grants.push({ ...f.embedded.grants[1], panel: 'sibling' })
+      f.embedded.grants[1].share_reads = true
       const initial = structuredClone(f.embedded)
       const first = await f.job.trigger()
       f.publish(2)

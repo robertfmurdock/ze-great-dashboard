@@ -1651,3 +1651,34 @@ the queue. On a 1280×720 laptop the failed check stayed legible and
 the keyboard warning still identified the resource after the frame closed.
 Translating the matching output below the frame dropped its intersection
 to zero. Text alone would have passed.
+
+## 2026-12-28 — Two views of one incident feed
+
+[DASH-168](../work/archived/DASH-168-share-widget-reads.md) used the same
+pinned checkout module in a build and a standalone panel. Chromium ran
+the packaged client. Each POST passed through the dashboard route and its
+own grant before a controlled upstream counted calls. Holding the first
+reply open exposed two identical requests before either resolved. Starting
+at 1280 × 400 allowed the standalone view to finish first. Expanding to
+1280 × 720 added the build widget and raised the count from one to two.
+Both views rendered “all alerts” in both runs. The count measures this
+fixture, not how often real deployments overlap.
+
+RoB wanted identical reads to follow one dashboard schedule and chose
+to wait for the next tick after a late mount. A server process cannot
+coordinate all the Lambda invocations for an open board. The loaded board
+can own one timer without retaining a response. The server partitions
+current permissions by board, exact binding and credential name or anonymous
+access. A public digest identifies the resulting membership. Each watched
+POST must match both a current permission and its current group. Removing
+one member invalidated the open board's group before any upstream call.
+Reloading gets new groups. A service owner still has to determine whether
+repeating the POST is safe.
+
+With both grants opted in, two build panels at 1920 × 1080 rendered the
+first exchange from one upstream call. Filtering one added one call.
+In the staggered mixed placement run, expanding the board kept the
+count at one and showed “Waiting for shared read” without an age.
+Both panels received the second exchange together, exposed a failure
+while retaining their last success age, then recovered together on the
+fourth exchange. Imperative calls still reached the service twice.

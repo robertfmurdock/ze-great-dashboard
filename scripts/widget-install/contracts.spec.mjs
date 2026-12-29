@@ -30,6 +30,45 @@ const test = base.extend({
   },
 })
 
+test('an embedded watch follows the board clock independently of build polls', ({
+  page,
+  showBuildWidget,
+}) =>
+  mint({
+    setup: async () => {
+      const bodies = []
+      const { frame, update } = await showBuildWidget({
+        widget: './watch.mjs',
+        shareReads: true,
+        resource: 'orders',
+        respond: (body) => {
+          bodies.push(body)
+          return { count: bodies.length }
+        },
+      })
+      const output = frame.getByRole('status')
+      await expect(output).toHaveText('1 open')
+      await update({ status: 'success' })
+      return { output, bodies }
+    },
+    exercise: () => page.clock.fastForward(60_000),
+    verify: async (_, { output, bodies }) => {
+      await expect(output).toHaveText('2 open')
+      expect(bodies).toEqual(['{"queue":"orders"}', '{"queue":"orders"}'])
+    },
+  }))
+
+for (const [name, grant, expected] of [
+  ['by default', {}, 'Shared reads unavailable'],
+  ['with approval', { shareReads: true }, '1 open'],
+])
+  test(`a standalone watch ${name}`, ({ showWidget }) =>
+    mint({
+      setup: () => ({ widget: './watch.mjs', ...grant, respond: () => ({ count: 1 }) }),
+      exercise: (options) => showWidget(options),
+      verify: (frame) => expect(frame.getByRole('status')).toHaveText(expected),
+    }))
+
 test.describe('Widget in a build', () => {
   test('missing evidence withdraws progress but keeps the failed check', ({ showBuildWidget }) =>
     mint({

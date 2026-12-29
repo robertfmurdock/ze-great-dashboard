@@ -11,9 +11,14 @@ export async function prepareBuildWidget(options) {
   } else {
     if (!['contributors', 'check-progress'].includes(reading))
       throw Error('Choose contributors or check-progress')
-    if (respond !== undefined || options.resource !== undefined || options.imports !== undefined)
+    if (
+      respond !== undefined ||
+      options.resource !== undefined ||
+      options.imports !== undefined ||
+      options.shareReads !== undefined
+    )
       throw Error(
-        'Choose a build reading or an independent request with respond, resource and imports',
+        'Choose a build reading or an independent request with respond, resource, imports and shareReads',
       )
   }
   const checks =

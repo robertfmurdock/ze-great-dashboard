@@ -28,6 +28,10 @@ async function build(
     legacy?: boolean
     denied?: boolean
     whole?: boolean
+    sharing?: boolean
+    secondBuild?: boolean
+    legacyWatch?: boolean
+    refresh?: string
     disabled?: boolean
     viewport?: typeof laptop
   } = {},
@@ -35,6 +39,7 @@ async function build(
   await page.setViewportSize(options.viewport ?? laptop)
   const config = parse(readFileSync('boards/build-incidents.yaml', 'utf8'))
   const [panel] = config.boards.builds.panels
+  if (options.refresh) config.boards.builds.refresh = options.refresh
   Object.assign(panel.position, options.size)
   if (!options.whole) panel.running_animation = options.animation ?? 'off'
   const request = panel.detail_widget.request
@@ -53,11 +58,25 @@ async function build(
     request.integrity = approval.integrity = pin(request.manifest)
   }
   reading.detail_widget.module = widget
+  if (options.secondBuild) {
+    grants.push({ ...approval, panel: 'checkout' })
+    config.boards.builds.panels.push({
+      ...panel,
+      id: 'checkout',
+      position: { ...panel.position, x: 6 },
+    })
+  }
   if (options.whole) {
-    grants.push(...JSON.parse(file('incidents-grants.json')))
+    const [standalone] = JSON.parse(file('incidents-grants.json'))
     const [whole] = parse(readFileSync('boards/incidents.yaml', 'utf8')).boards.requests.panels
+    if (options.probe) {
+      standalone.integrity = request.integrity
+      whole.request_widget = request
+    }
+    grants.push(standalone)
     config.boards.builds.panels.push({ ...whole, position: { x: 6, y: 0, w: 6, h: 8 } })
   }
+  if (options.sharing) for (const grant of grants) grant.share_reads = true
   const state = {
     id: 1,
     sourceDown: false,
@@ -86,7 +105,10 @@ async function build(
           : Response.json(
               state.domainError
                 ? { errors: [{ message: 'No incidents role' }] }
-                : { data: { incidents: [{ title: `${severity} alerts` }] } },
+                : {
+                    data: { incidents: [{ title: `${severity} alerts` }] },
+                    sequence: bodies.length,
+                  },
             )
       }
       if (state.sourceDown) return new Response(null, { status: 503 })
@@ -134,6 +156,7 @@ async function build(
       })
       const headers = Object.fromEntries(response.headers)
       if (options.legacy) headers['x-dashboard-request-details'] = '1'
+      if (options.legacyWatch) delete headers['x-dashboard-watch']
       if (options.whole && url.pathname.startsWith('/api/panel/')) {
         const body = await response.json()
         Object.assign(body.signal, {
@@ -402,5 +425,155 @@ test('a busy laptop build keeps its checks and a keyboard warning without contac
 
       expect(contacts).toEqual([])
       expect(bodies).toEqual([])
+    },
+  }))
+
+const subscriber = `export function render({container,watch}){
+  const output=document.createElement('output')
+  const button=document.createElement('button')
+  container.append(output,button)
+  button.textContent='Critical'
+  if(!watch){output.textContent='Disabled';return}
+  function filter(severity){
+    output.textContent='Waiting'
+    return watch(JSON.stringify({variables:{severity}}),({state,result})=>{
+      output.textContent=state==='error'?'Unavailable':result.data.incidents[0].title+' '+result.sequence
+    })
+  }
+  let stop=filter('all')
+  button.onclick=()=>{stop();stop=filter('critical')}
+  return ()=>stop()
+}`
+const wholeOutput = (page: Page) => page.frameLocator('#panel-checkout iframe').locator('output')
+
+test('imperative calls remain independent even with approval to share', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await build(page, { whole: true, sharing: true })
+      const reply = Promise.withResolvers<void>()
+      f.state.wait = reply.promise
+      return { ...f, reply }
+    },
+    exercise: async ({ reply, bodies }) => {
+      await open(page)
+      await expect.poll(() => bodies.length).toBe(2)
+      reply.resolve()
+    },
+    verify: async (_, { output, bodies }) => {
+      await expect(output).toHaveText('all alerts')
+      await expect(wholeOutput(page)).toHaveText('all alerts')
+      expect(bodies).toHaveLength(2)
+      expect(bodies[0]).toBe(bodies[1])
+    },
+  }))
+
+for (const [name, options] of [
+  ['no grant', {}],
+  ['unconfirmed server metadata', { sharing: true, legacyWatch: true }],
+] as const)
+  test(`the module cannot subscribe with ${name}`, ({ page }) =>
+    mint({
+      setup: () => build(page, { probe: subscriber, ...options }),
+      exercise: () => open(page),
+      verify: async (_, { output, bodies }) => {
+        await expect(output).toHaveText('Disabled')
+        expect(bodies).toEqual([])
+      },
+    }))
+
+async function overlapping(page: Page, secondBuild = false) {
+  const fixture = await build(page, {
+    probe: subscriber,
+    sharing: true,
+    whole: !secondBuild,
+    secondBuild,
+    viewport: secondBuild ? { width: 1920, height: 1080 } : laptop,
+    refresh: '30s',
+  })
+  const reply = Promise.withResolvers<void>()
+  fixture.state.wait = reply.promise
+  await open(page)
+  await expect(page.getByText(/Waiting for shared read/)).toHaveCount(2)
+  await expect.poll(() => fixture.bodies.length).toBe(1)
+  return { ...fixture, reply, other: wholeOutput(page) }
+}
+
+test('one pending exchange reaches both panels until one changes its filter', ({ page }) =>
+  mint({
+    setup: () => overlapping(page, true),
+    exercise: async ({ output, other, bodies, reply, frame }) => {
+      reply.resolve()
+      await output.getByText('all alerts 1').waitFor()
+      await other.getByText('all alerts 1').waitFor()
+      const shared = bodies.slice()
+      await frame.getByRole('button').press('Enter')
+      return shared
+    },
+    verify: async (shared, { output, other, bodies }) => {
+      expect(shared).toHaveLength(1)
+      await expect(output).toHaveText('critical alerts 2')
+      await expect(other).toHaveText('all alerts 1')
+      expect(bodies.map((body) => JSON.parse(body).variables.severity)).toEqual(['all', 'critical'])
+    },
+  }))
+
+test('one panel can leave mid-read and the survivor keeps the board cadence', ({ page }) =>
+  mint({
+    setup: () => overlapping(page),
+    exercise: async ({ tile, reply, other }) => {
+      await page.setViewportSize({ width: 1280, height: 400 })
+      await tile.locator('iframe').waitFor({ state: 'detached' })
+      reply.resolve()
+      await other.getByText('all alerts 1').waitFor()
+      await page.clock.fastForward(30000)
+    },
+    verify: async (_, { other, bodies }) => {
+      await expect(other).toHaveText('all alerts 2')
+      expect(bodies).toHaveLength(2)
+    },
+  }))
+
+test('a late subscriber waits without an age and joins this and subsequent ticks', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await build(page, {
+        whole: true,
+        probe: subscriber,
+        sharing: true,
+        viewport: { width: 1280, height: 400 },
+      })
+      await open(page)
+      const other = wholeOutput(page)
+      await other.getByText('all alerts 1').waitFor()
+      await page.setViewportSize(laptop)
+      await f.status.getByText(/Waiting for shared read/).waitFor()
+      await expect(f.status.getByText(/Waiting for shared read/)).toBeInViewport({ ratio: 1 })
+      return { ...f, other, initial: f.bodies.length, waiting: await f.status.innerText() }
+    },
+    exercise: async ({ output, other, state }) => {
+      await page.clock.fastForward(60000)
+      await output.getByText('all alerts 2').waitFor()
+      await other.getByText('all alerts 2').waitFor()
+      state.offline = true
+      await page.clock.fastForward(125000)
+      await output.getByText('Unavailable').waitFor()
+      await other.getByText('Unavailable').waitFor()
+      const stale = await page.getByRole('status', { name: 'Request status' }).allInnerTexts()
+      state.offline = false
+      await page.clock.fastForward(60000)
+      return stale
+    },
+    verify: async (stale, { output, other, bodies, initial, waiting }) => {
+      expect(initial).toBe(1)
+      expect(waiting).not.toContain('Response')
+      expect(stale).toHaveLength(2)
+      for (const status of stale) {
+        expect(status).toContain('Request failed')
+        expect(status).toContain('Exchange stale')
+        expect(status).toContain('Response 2m ago')
+      }
+      await expect(output).toHaveText('all alerts 4')
+      await expect(other).toHaveText('all alerts 4')
+      expect(bodies).toHaveLength(4)
     },
   }))

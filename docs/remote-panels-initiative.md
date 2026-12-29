@@ -24,8 +24,9 @@ optional production updates for a specific embedded module and host.
 
 [DASH-167](work/archived/DASH-167-embedded-widget-testing.md) brings the
 installed Playwright workflow to embedded widgets.
-[DASH-168](work/active/DASH-168-share-widget-reads.md) covers sharing
-one API reading across independently approved instances of a widget.
+[DASH-168](work/archived/DASH-168-share-widget-reads.md) adds
+[scheduled subscriptions](widget-author.md#follow-one-dashboard-schedule)
+across independently approved instances of the same request module.
 
 ## Privileged widget access
 

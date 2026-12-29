@@ -1147,3 +1147,16 @@ Promoted to [widget guidance](../agents/widgets.md) for the
 [protected deployment job](../work/archived/DASH-166-embedded-releases.md).
 The administrator can opt in one host and publisher. Viewers see the
 new pinned version after deployment and reload.
+
+### Shared widget reads · December 28, 2026
+
+RoB described how matching requests should follow one schedule
+
+> i feel like there should be a way to have them recognize that theyre the same widget asking for the same thing and therefore out the request on the same dashboard timing
+
+For a panel that joins after the last reply, RoB chose
+
+> Wait for the next scheduled refresh (normally up to 60 seconds)
+
+Promoted to [widget guidance](../agents/widgets.md) for
+[DASH-168](../work/archived/DASH-168-share-widget-reads.md).

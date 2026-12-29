@@ -229,6 +229,13 @@ or anonymous access. Publish a [request module manifest](widget-author.md#reques
 with `disclosure: "full-json"`. Embedded jobs cannot add pages, image
 permissions or combined build and API access.
 
+If the embedded request grant in the protected snapshot explicitly enables
+[scheduled reads](board-configuration.md#share-scheduled-reads), the job
+preserves `share_reads: true`. Only opt in if the service owner accepts
+repeated reads from future promoted versions. The standalone job example
+does not generate this permission. Instances on different releases use
+separate schedules until their pins match again.
+
 After `trigger()`, check the candidate board and both serialized grant
 arrays together. Confirm only the intended module and matching grant
 changed. The local walkthrough's `candidate()` assumes a standalone

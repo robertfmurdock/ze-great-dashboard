@@ -6,13 +6,13 @@ import {
   type SessionWidget,
 } from '@ze-great-dashboard/shared/browser'
 import { useCallback, useId, useMemo, useState } from 'react'
-import { dashboardFetch } from './dashboard-fetch.ts'
 import { PanelFrame } from './PanelFrame.tsx'
 import type { PanelProps } from './panel-props.ts'
 import styles from './RemotePanel.module.css'
 import { WidgetAlert, WidgetFrame } from './RemotePanel.tsx'
 import { AgeLabel } from './TimeAge.tsx'
 import { useElapsedTime } from './useElapsedTime.ts'
+import { requestWidget, type Watch } from './widget-reads.ts'
 
 type Binding = NonNullable<PanelProps['panel']['request_widget']>
 type Context = NonNullable<PanelProps['requestContext']>
@@ -148,50 +148,53 @@ export function RequestSession({
 }: PanelProps & { binding: Binding; widget: SessionWidget; context: Context; label?: string }) {
   const { panel } = props
   const [last, setLast] = useState<number>()
+  const [waiting, setWaiting] = useState(false)
   const [failed, setFailed] = useState(false)
   const age = useElapsedTime(last ?? Number.NaN, 'exchange')
   const exchange = useCallback(
     async (body: string, signal: AbortSignal) => {
-      const { env, auth } = context
       try {
-        const response = await dashboardFetch(
-          env,
-          `${env.proxyPath}/widget/${encodeURIComponent(env.board)}/${encodeURIComponent(panel.id)}`,
-          {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            redirect: 'error',
-            signal: AbortSignal.any([signal, AbortSignal.timeout(7500)]),
-            body: JSON.stringify({
-              ...publicWidgetBinding(binding),
-              embedded: panel.type === 'pipeline-status' ? true : undefined,
-              body,
-            }),
-          },
-          globalThis.fetch,
-          { accessToken: auth?.accessToken },
-        )
-        if (!response.ok) throw new Error()
-        const reply = await response.json()
-        if (reply?.state !== 'received' || !Object.hasOwn(reply, 'result')) throw new Error()
+        const result = await requestWidget(context, panel, binding, body, signal)
         if (!signal.aborted) {
           setFailed(false)
           setLast(Date.now())
         }
-        return reply.result
+        return result
       } catch {
         if (!signal.aborted) setFailed(true)
         throw new Error('Request failed')
       }
     },
-    [context, binding, panel.id, panel.type],
+    [context, binding, panel],
   )
+  const watch = useMemo<Watch | undefined>(() => {
+    const subscribe = context.reads?.(panel, binding)
+    if (!subscribe) return
+    return (body, receive) => {
+      setWaiting(true)
+      setLast(undefined)
+      setFailed(false)
+      const stop = subscribe(body, (value) => {
+        setWaiting(false)
+        setFailed(value.state === 'error')
+        if (value.state === 'received') setLast(Date.now())
+        receive(value)
+      })
+      return () => {
+        stop()
+        setWaiting(false)
+        setLast(undefined)
+        setFailed(false)
+      }
+    }
+  }, [context, binding, panel])
   const stale = age >= 120_000
   return (
     <WidgetFrame
       {...props}
       widget={widget}
       exchange={exchange}
+      watch={watch}
       data={null}
       title={label ?? `Widget for ${panel.label ?? panel.id}`}
     >
@@ -203,7 +206,10 @@ export function RequestSession({
               <div role="status" aria-label="Request status" className={styles.requestStatus}>
                 {failed && <strong className={styles.failure}>⚠ Request failed</strong>}
                 {stale && <strong className={styles.warning}>⚠ Exchange stale</strong>}
-                {last === undefined && !failed && !failure && (
+                {waiting && !failure && (
+                  <span className={styles.pending}>… Waiting for shared read</span>
+                )}
+                {!waiting && last === undefined && !failed && !failure && (
                   <span className={styles.pending}>
                     {loading ? '… Loading widget' : '… No response yet'}
                   </span>

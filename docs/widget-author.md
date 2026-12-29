@@ -200,7 +200,9 @@ It builds the GraphQL document and variables in JavaScript and calls
 `await request(JSON.stringify({ query, variables }))` on mount and selection.
 Only request modules receive this function. They receive `data: null`,
 `config.resource` (the public label, here `checkout`) and no pushed updates.
-Own refresh and show failures. The host allows eight seconds for module
+For one-shot requests, own refresh and show failures. For repeated reads,
+consider [the dashboard schedule](#follow-one-dashboard-schedule).
+The host allows eight seconds for module
 download and mount together.
 
 Use the same module for a whole panel and an
@@ -232,6 +234,39 @@ A replacement loses pending replies. Use local styles and assets. The dashboard 
 author statement before starting the frame. The browser loads modules
 directly from the listed publishers and checks their hashes. The frame
 blocks direct API connections, including to the module origin.
+
+### Follow one dashboard schedule
+
+Use `watch(body, receive)` when several copies of a request module ask
+the same read-only question. The [queue example](../examples/widget-test/watch.mjs)
+renders a waiting message, subscribes once and returns the stop function
+as its cleanup. Request [approval for each placement](board-configuration.md#share-scheduled-reads).
+Older hosts and grants without this option omit `watch`. Show an explicit
+fallback or use your existing one-shot flow when the function is absent.
+
+Pass the same string on each instance, including whitespace. The first
+subscriber starts a read. A second subscriber can join while it runs.
+If the reply has already arrived, the next subscriber waits for the
+next board refresh. Render immediately so waiting for that refresh
+cannot exhaust the eight-second startup budget.
+
+- On `{ state: 'received', result }`, inspect the full JSON for application
+  errors before drawing. On `{ state: 'error' }`, show the outage. The
+  schedule continues after a service failure. Skip your own retry timer.
+- Use one active watch per frame. Call the returned function before
+  switching filters. Clear the previous result, then subscribe with the
+  new body. Keep the callback short and handle failures in your own code.
+  A slow asynchronous paint can outlive its selection.
+- Keep actions and one-off queries on `request(body)`. Each call remains
+  independent. Never use a watch for a write. If you mix the two APIs,
+  show each result's state in the widget. The host reports the latest
+  exchange for the frame. A successful one-off reply cannot establish
+  that a watched value is fresh. Stopping the watch clears its age.
+
+Try the [installed fixture](../packages/tools/README.md#test-a-scheduled-read)
+with and without approval. To verify sharing, load two approved instances
+on one board and count requests at a test service over multiple refreshes.
+Switch one filter to see the two schedules separate.
 
 ### Display optional avatars
 
