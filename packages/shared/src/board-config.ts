@@ -258,6 +258,14 @@ const createPanelSchema = (mode: DashboardMode) =>
   z
     .looseObject({
       contributors: z.boolean().optional(),
+      contributor_display: (mode.widgets === 'enabled'
+        ? z.literal('status')
+        : z.never({ error: 'Remove contributor_display or set ENABLE_PRERELEASE_FEATURES=true' })
+      ).optional(),
+      detail_placement: (mode.widgets === 'enabled'
+        ? z.literal('beside-status')
+        : z.never({ error: 'Remove detail_placement or set ENABLE_PRERELEASE_FEATURES=true' })
+      ).optional(),
       page: (mode.widgets === 'enabled'
         ? displaySchema
         : z.never({ error: displayDisabled })
@@ -327,6 +335,24 @@ const createPanelSchema = (mode: DashboardMode) =>
     })
     .superRefine((panel, ctx) => {
       const detail = panel.detail_widget
+      if (panel.contributor_display && !panel.contributors) {
+        const constraint = 'Remove contributor_display or enable contributors for board viewers.'
+        ctx.addIssue({
+          code: 'custom',
+          path: ['contributor_display'],
+          message: constraint,
+          params: { constraint },
+        })
+      }
+      if (panel.detail_placement && !detail && !panel.contributors_widget) {
+        const constraint = 'Remove detail_placement or configure a build detail widget.'
+        ctx.addIssue({
+          code: 'custom',
+          path: ['detail_placement'],
+          message: constraint,
+          params: { constraint },
+        })
+      }
       const selection = detail && ('reading' in detail ? detail.reading : detail.transfer)
       if (
         (Array.isArray(selection) || selection === 'contributors-v1') &&

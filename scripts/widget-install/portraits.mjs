@@ -8,9 +8,14 @@ export function render({ container, config, data, request, watch }) {
   const lookup = document.createElement('output')
   const portraits = document.createElement('div')
   container.replaceChildren(credit, lookup, portraits)
-  request(JSON.stringify({ commit: data.headSha })).then(({ label }) => {
-    lookup.textContent = label
-  })
+  request(JSON.stringify({ commit: data.headSha })).then(
+    ({ label }) => {
+      lookup.textContent = label
+    },
+    () => {
+      lookup.textContent = 'Reported credits'
+    },
+  )
   return watch(JSON.stringify({ roster: config.resource }), async ({ result }) => {
     const images = await Promise.all(result.artwork.map(decode))
     portraits.replaceChildren(...images.filter(Boolean))

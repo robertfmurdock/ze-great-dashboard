@@ -736,6 +736,38 @@ describe('source evidence presentation', () => {
 })
 
 describe('Head commit detail', () => {
+  for (const [mode, prerelease, label] of [
+    ['in preview', true, 'Failed · Head commit · ⚠ Contributors incomplete · Co-authors Sam'],
+    ['outside preview', false, 'Head commit · ⚠ Contributors incomplete · Co-authors Sam'],
+  ] as const) {
+    test(
+      `contributor display on status ${mode}`,
+      mint({
+        setup: (): PanelProps => ({
+          prerelease,
+          panel: { ...panel, contributors: true, contributor_display: 'status' },
+          envelope: {
+            state: 'ok',
+            panelId: panel.id,
+            observedAt: '2026-12-01T00:00:00Z',
+            link: null,
+            signal: {
+              type: 'pipeline-status',
+              name: 'Build',
+              status: 'failed',
+              rawStatus: 'failure',
+              contributors: { state: 'partial', coAuthors: ['Sam'] },
+            },
+          },
+        }),
+        exercise: (props) => render(<PipelinePanel {...props} />),
+        verify: () => {
+          expect(screen.getByRole('button', { name: label })).toBeTruthy()
+          expect(screen.getAllByRole('button')).toHaveLength(1)
+        },
+      }),
+    )
+  }
   for (const [contributors, label] of [
     [
       { state: 'complete', author: 'Alex', coAuthors: ['Sam', 'Jo'] },

@@ -7,6 +7,7 @@ import { parse } from 'yaml'
 import { createApp } from '../packages/server/src/app.ts'
 import { loadConfig } from '../packages/server/src/config.ts'
 import { publicFailureEvidence, stubDashboard } from './client-support'
+import { buildDetailBounds } from './widget-space'
 
 test.use({
   ...publicFailureEvidence,
@@ -22,6 +23,7 @@ async function artwork(
   page: Page,
   options: {
     legacy?: boolean
+    beside?: boolean
     legacyWatch?: boolean | undefined
     revoked?: boolean
     probe?: string
@@ -32,6 +34,11 @@ async function artwork(
   await page.setViewportSize(laptop)
   const config = parse(readFileSync('boards/crew-art.yaml', 'utf8'))
   config.boards.builds.refresh = '3s'
+  if (options.beside)
+    Object.assign(config.boards.builds.panels[0], {
+      contributor_display: 'status',
+      detail_placement: 'beside-status',
+    })
   const { request } = config.boards.builds.panels[0].detail_widget
   const manifest = JSON.parse(request.manifest)
   const { widget } = manifest
@@ -174,12 +181,64 @@ async function artwork(
   }
 }
 
-async function mounted(page: Page) {
-  const f = await artwork(page)
+async function mounted(page: Page, options: Parameters<typeof artwork>[1] = {}) {
+  const f = await artwork(page, options)
   await open(page)
   await f.output.getByText('Head commit crew').waitFor()
   return f
 }
+
+test('a credit block shares the status row and keeps its session and focus when stacked', ({
+  page,
+}) =>
+  mint({
+    setup: async () => {
+      const f = await mounted(page, { beside: true })
+      await f.details.focus()
+      const frame = f.tile.locator('iframe')
+      return {
+        ...f,
+        frame,
+        original: await frame.elementHandle(),
+        wide: await buildDetailBounds(f.tile),
+      }
+    },
+    exercise: () => page.setViewportSize({ width: 990, height: 768 }),
+    verify: async (_, { tile, details, frame, original, credits, wide, bodies }) => {
+      expect(wide.frameLeft).toBeGreaterThan(wide.statusRight)
+      expect(wide.frameTop).toBeLessThan(wide.statusBottom)
+      await expect(frame).toBeInViewport({ ratio: 1 })
+      await expect
+        .poll(async () => {
+          const stacked = await buildDetailBounds(tile)
+          return stacked.frameTop - stacked.statusBottom
+        })
+        .toBeGreaterThan(0)
+      await expect(details).toBeFocused()
+      await expect(credits).toHaveText(['🌙AuthorAlex', '⭐Co-authorSam'])
+      expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+      expect(bodies).toHaveLength(1)
+    },
+  }))
+
+test('the build status opens reported names by keyboard when the transfer is denied', ({ page }) =>
+  mint({
+    setup: async () => {
+      const f = await artwork(page, { beside: true, revoked: true })
+      await open(page)
+      await f.tile.getByText(/Widget access denied/).waitFor()
+      return f
+    },
+    exercise: ({ tile }) =>
+      tile.getByRole('button', { name: /Failed · Head commit · Author Alex/ }).press('Enter'),
+    verify: async (_, { tile, bodies, contacts }) => {
+      await expect(tile.getByText('Co-authors Sam', { exact: true })).toBeInViewport({ ratio: 1 })
+      await expect(tile.getByText(/Names are self-reported/)).toBeVisible()
+      await expect(tile.locator('iframe')).toHaveCount(0)
+      expect(contacts).toEqual([])
+      expect(bodies).toEqual([])
+    },
+  }))
 
 test('two builds share a roster while a new commit replaces only its own lookup', ({ page }) =>
   mint({

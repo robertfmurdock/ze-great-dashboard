@@ -47,3 +47,17 @@ export async function expectWidgetHeader(panel: Locator, evidence: Locator, widt
   if (!title || !status) throw Error('Missing widget header')
   expect(status.y).toBeLessThan(title.y + title.height)
 }
+
+export function buildDetailBounds(panel: Locator) {
+  return panel.evaluate((node) => {
+    const status = node.querySelector('[data-panel-status]')?.getBoundingClientRect()
+    const frame = node.querySelector('iframe')?.getBoundingClientRect()
+    if (!status || !frame) throw Error('Missing build status or detail frame')
+    return {
+      statusRight: status.right,
+      statusBottom: status.bottom,
+      frameLeft: frame.left,
+      frameTop: frame.top,
+    }
+  })
+}

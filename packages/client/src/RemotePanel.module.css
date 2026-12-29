@@ -201,6 +201,20 @@
 .buildRequest .exchanges {
   font-size: 0.9em;
 }
+.buildRequest[data-beside-status] .minimum {
+  width: 20em;
+  height: calc(5.8em + clamp(7rem, 18cqw, 11rem));
+}
+.buildRequest[data-beside-status] .evidence {
+  border: none;
+  padding-inline-end: 3em;
+  grid-template-rows: 1.7em auto;
+  height: auto;
+  padding-bottom: 0.4em;
+}
+.buildRequest[data-beside-status] .requestStatus {
+  flex-wrap: wrap;
+}
 .tooSmall {
   display: none;
 }

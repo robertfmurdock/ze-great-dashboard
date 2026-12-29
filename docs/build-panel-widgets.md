@@ -82,6 +82,14 @@ Removing the entry restores the ordinary panel. Revoke grants separately.
 
 ## What fits
 
+[Preview placement](board-configuration.md#place-a-build-detail-beside-status)
+lets the board try a second column. The panel reserves native status,
+wrapping facts and the start of the check report. Each block tests its
+own minimum. Use a full row if either side loses evidence. Keep one
+frame mounted across reflow. The status can independently take over the
+native contributor action. Neither choice changes a permission.
+See the [comparison](logs/shape-adaptive-panels-log.md#2026-12-29--sharing-space-with-build-status).
+
 Use the same layout rules with different space requirements.
 [Browser measurements](logs/remote-panels.md#2026-12-28--can-the-same-build-row-carry-both-kinds-of-widget)
 show why. The laptop displayed the whole crew, yet the warning and

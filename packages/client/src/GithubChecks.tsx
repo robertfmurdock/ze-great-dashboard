@@ -21,7 +21,7 @@ export function GithubChecks({
 
   return (
     // biome-ignore lint/a11y/noNoninteractiveTabindex: The named scroll region must be keyboard scrollable.
-    <section aria-label="GitHub checks" className={styles.checks} tabIndex={0}>
+    <section aria-label="GitHub checks" data-panel-reports className={styles.checks} tabIndex={0}>
       <div className={styles.context}>
         <PanelHint>Commit {commit}</PanelHint>
         {sharedStatus && <PanelHint>◌ in_progress</PanelHint>}
@@ -85,7 +85,7 @@ export function GithubChecks({
 
           return (
             <details key={check.id} className={`${styles.disclosure} ${styles.row}`}>
-              <summary>
+              <summary data-panel-report>
                 <span className={styles.identity}>
                   {identity}
                   {duplicate && check.provider && ` · ${check.provider.name}`}
@@ -112,14 +112,14 @@ export function GithubChecks({
         const report = check.summary?.trim() && <CheckReport summary={check.summary} />
         if (!report && !check.startedAt && !check.completedAt && !check.detailsLink)
           return (
-            <div key={check.id} className={styles.plain}>
+            <div key={check.id} data-panel-report className={styles.plain}>
               {label}
             </div>
           )
 
         return (
           <details key={check.id} className={`${styles.disclosure} ${styles.plain}`}>
-            <summary>{label}</summary>
+            <summary data-panel-report>{label}</summary>
             {report}
             {metadata}
           </details>

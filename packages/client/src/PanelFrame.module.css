@@ -570,6 +570,15 @@
   border-radius: var(--radius) var(--radius) 0 0;
 }
 
+.panel[data-widget] .content {
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  display: flex;
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
 .panel[data-widget] .content:has(> iframe) {
   --outset: calc(-1 * var(--panel-inset));
   margin: 0 var(--outset) var(--outset);
@@ -581,15 +590,6 @@
   max-width: none;
   border-radius: 0;
   justify-self: stretch;
-}
-
-.panel[data-widget] .content {
-  flex-flow: column nowrap;
-  align-items: stretch;
-  justify-content: flex-start;
-  display: flex;
-  flex: 1 1 auto;
-  overflow: auto;
 }
 
 @container panel (max-width: 28rem) {
@@ -630,4 +630,24 @@
 
 .panel[data-widget] .observed {
   color: var(--ink-secondary);
+}
+
+button.status {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.16em;
+}
+button.status:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+@container panel (width > 15rem) {
+  button.status :global(.screen-reader-only) {
+    all: unset;
+  }
 }

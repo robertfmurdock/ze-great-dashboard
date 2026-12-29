@@ -59,7 +59,9 @@ function correctiveConstraint(issue: ZodError['issues'][number]): string {
     case 'invalid_type':
       if (
         issue.expected === 'never' &&
-        ['page', 'detail_widget'].includes(String(issue.path.at(-1)))
+        ['page', 'detail_widget', 'detail_placement', 'contributor_display'].includes(
+          String(issue.path.at(-1)),
+        )
       )
         return issue.message
       if (issue.expected === 'never' && issue.path.at(-1) === 'widget') return widgetDisabled

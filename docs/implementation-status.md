@@ -242,6 +242,10 @@ with client 0.37.0. The development server needs the subsequent frame fix.
 The [redesigned crew example](work/archived/DASH-14-contributors-showcase.md) has local package verification only.
 [DASH-172](work/archived/DASH-172-steady-credits.md) keeps both preview
 contributor slots visible across polls with identical ordered credits.
+[DASH-173](work/archived/DASH-173-contributor-position.md) lets a build
+[share space with its detail](board-configuration.md#place-a-build-detail-beside-status)
+and open reported credits from status. RoB approved both options
+independently for preview on 2026-12-29. Existing layouts and grants remain valid.
 [Selected build readings](board-configuration.md#show-a-selected-build-reading)
 add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.

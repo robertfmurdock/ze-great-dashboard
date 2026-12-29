@@ -199,7 +199,17 @@ async function testAssemblyRefusals(packageBoard, artifactRoot) {
 const team = { path: '/api/boards/team' }
 
 async function testStartupRefusals(invoke) {
+  const credits = parseDocument(await readFile('boards/contributors.yaml', 'utf8'))
+  const build = ['boards', 'builds', 'panels', 0]
+  credits.deleteIn([...build, 'contributors_widget'])
+  credits.setIn([...build, 'contributor_display'], 'status')
   for (const invalid of [
+    {
+      text: credits.toString().replace('builds:', 'team:'),
+      kind: 'schema',
+      location: /^boards\[0\]\.panels\[0\]\.contributor_display$/,
+      constraint: /Remove contributor_display or set ENABLE_PRERELEASE_FEATURES=true/,
+    },
     {
       text: (await readFile('boards/publisher-page.yaml', 'utf8')).replace('requests:', 'team:'),
       kind: 'schema',

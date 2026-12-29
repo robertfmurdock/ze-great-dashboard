@@ -200,3 +200,47 @@ beside the clock. Keep the size-contained signal field separate. All
 five treatments showed the failure with and without a configured reading
 in the comparison. The [busy build limit](#2026-12-28--short-builds-with-checks)
 still applies when planning space for more evidence.
+
+## 2026-12-29 — Sharing space with build status
+
+On the 6×10 [artwork board](../../boards/crew-art.yaml), the laptop's
+616×456 build had both a native button beside Failed and a 594×279
+frame below it. The wall had the same duplication. The constrained
+rectangle includes the external label, Details and exchange states.
+At 1280×720 the ordinary 32em request minimum would leave less than
+100 px for the status and facts. Letting failures wrap above the frame
+freed enough width for both groups.
+
+The [block comparison](../work/archived/DASH-160-build-panel-blocks.md#result)
+predicted that taking away the button would cost keyboard access.
+On the proposed preview options `contributor_display: status` and
+`detail_placement: beside-status`, RoB replied “Yes, use those two
+independent options”. The status opens the reported evidence without a
+separate icon. Both choices belong on the panel. Changing the contents
+of a reading's `detail_widget` would change what an administrator grants.
+
+At 1280×720 the frame occupied 363×385 beside the status. At 3840×2160
+it occupied 1152×1547. At 1024 px wide both still fit. At 990 px the
+same frame could take 453×187 below status. At 820 px a 368×46 area
+held the warning only. These are measurements for this fixture.
+
+Changing columns inside a ResizeObserver callback sent a loop error
+to the widget document on the 990 px transition. The publisher appeared
+to have crashed. Handle window resizing before observer delivery and
+schedule other column trials on an animation frame. Keep one DOM parent
+throughout. The keyboard focus and live credits survived the same resize.
+
+A 1280×555 screen with runway, 1,248 tests and three checks exposed
+another limit. The outer block fit but the first failure had zero
+intersection with its own scroll region. Reserve the context and first
+report at the starting scroll position for both placements. The failure
+became fully visible when the reading yielded its space.
+
+At 125% root text size the laptop kept the status disclosure and Details
+visible. Chromium's accessibility tree exposed both actions and the
+self-reported names after Enter. The narrow panel shortened the warning,
+with the full message in Warnings. At 1366 px two stale exchange badges
+remained readable in a temporary side-by-side trial. A fixture button
+flush against the top of the external document measured 99.85% in view
+(about 0.03 px short). Allow padding inside the module. The host cannot
+guarantee exact alignment of publisher pixels at every scale.

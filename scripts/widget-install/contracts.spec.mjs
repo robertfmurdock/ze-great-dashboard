@@ -239,7 +239,7 @@ test.describe('Portraits on two build transfers', () => {
   const checkout = 'a'.repeat(40)
   const publish = 'b'.repeat(40)
 
-  async function builds(scope, page, follower, imagePin) {
+  async function builds(scope, page, follower, imagePin, failCheckout = false) {
     const resources = await scope.using(
       'dashboard',
       () => new AsyncDisposableStack(),
@@ -261,6 +261,9 @@ test.describe('Portraits on two build transfers', () => {
       build: { headSha: checkout },
     })
     const second = await prepareBuildWidget({ ...options, build: { headSha: publish } })
+    const first = settings.board.boards.team.panels[0]
+    first.detail_placement = 'beside-status'
+    first.contributor_display = 'status'
     const panel = second.settings.board.boards.team.panels[0]
     panel.position.x = 6
     panel.label = 'Publish'
@@ -285,6 +288,7 @@ test.describe('Portraits on two build transfers', () => {
       if (url !== endpoint) return observation.fetch(url)
       const body = JSON.parse(init.body)
       calls.push(body)
+      if (failCheckout && body.commit === checkout) return new Response(null, { status: 503 })
       if (body.commit)
         return Response.json({ label: body.commit === checkout ? 'Checked' : 'Published' })
       await roster.promise
@@ -318,6 +322,35 @@ test.describe('Portraits on two build transfers', () => {
       await page.locator(`#panel-${panel}`).getByText('Shared waiting').waitFor()
     return { calls, leaders, images, roster }
   }
+
+  test('a failed lookup leaves reported credits beside status while the other build uses its own SHA', ({
+    page,
+  }) =>
+    mint({
+      setup: ({ scope }) => builds(scope, page, 'publish', undefined, true),
+      exercise: ({ roster }) => roster.resolve(),
+      verify: async (_, { calls }) => {
+        const build = page.locator('#panel-build')
+        const block = build.frameLocator('iframe')
+        await expect(block.getByText('Artwork unavailable')).toBeVisible()
+        await expect(block.getByRole('status')).toHaveText('Reported credits')
+        await expect(block.getByText('Alex, Sam')).toBeInViewport({ ratio: 1 })
+        await expect(build.getByText(/Request failed/)).toBeInViewport({ ratio: 1 })
+        await expect(page.frameLocator('#panel-publish iframe').getByRole('status')).toHaveText(
+          'Published',
+        )
+        await expect(build.getByRole('button', { name: /^Head commit/ })).toHaveCount(0)
+        const status = await build
+          .getByRole('button', { name: /Running · Head commit/ })
+          .boundingBox()
+        const frame = await block.owner().boundingBox()
+        expect(frame.x).toBeGreaterThan(status.x + status.width)
+        expect(calls).toHaveLength(3)
+        expect(calls).toEqual(
+          expect.arrayContaining([{ roster: 'night' }, { commit: checkout }, { commit: publish }]),
+        )
+      },
+    }))
 
   for (const [approval, imagePin, leader, follower] of [
     ['absent', undefined, 'build', 'publish'],

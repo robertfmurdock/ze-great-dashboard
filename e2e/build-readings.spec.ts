@@ -7,6 +7,7 @@ import { parse } from 'yaml'
 import { createApp } from '../packages/server/src/app.ts'
 import { loadConfig } from '../packages/server/src/config.ts'
 import { publicFailureEvidence, stubDashboard } from './client-support'
+import { buildDetailBounds } from './widget-space'
 
 test.use({
   ...publicFailureEvidence,
@@ -33,11 +34,16 @@ async function build(
     quick?: boolean
     smallAnimation?: 'runway' | 'orbit' | 'radial'
     disabled?: boolean
+    beside?: boolean
   } = {},
 ) {
   const example = options.crew ? 'contributors' : 'check-progress'
   const board = parse(readFileSync(`boards/${example}.yaml`, 'utf8'))
   const panel = board.boards.builds.panels[0]
+  if (options.beside) {
+    panel.detail_placement = 'beside-status'
+    panel.running_animation = 'runway'
+  }
   const [grant] = JSON.parse(file(`${example}-grants.json`))
   if (options.crew) {
     for (const entry of [panel, grant]) {
@@ -137,6 +143,18 @@ async function build(
     const headers = Object.fromEntries(response.headers)
     if (!run.approved) delete headers['x-dashboard-reading']
     if (options.oldServer) delete headers['x-dashboard-details']
+    if (options.beside && url.pathname.startsWith('/api/panel/')) {
+      const body = await response.json()
+      Object.assign(body.signal, {
+        runStartedAt: new Date(Date.now() - 15000).toISOString(),
+        testResults: {
+          state: 'ok',
+          observedAt: new Date().toISOString(),
+          signal: { type: 'test-count', status: 'reported', total: 1248, successful: true },
+        },
+      })
+      return route.fulfill({ status: response.status, headers, json: body })
+    }
     await route.fulfill({ status: response.status, headers, body: await response.text() })
   })
   const cors = { 'access-control-allow-origin': '*' }
@@ -157,6 +175,39 @@ async function build(
   }
 }
 const open = (page: Page) => page.goto('/boards/builds')
+test('an approved reading shares the row without covering a running build or failed check', ({
+  page,
+}) =>
+  mint({
+    setup: async () => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      return build(page, { beside: true })
+    },
+    exercise: () => open(page),
+    verify: async (_, { main }) => {
+      await expect(main).toHaveText('2 of 3 checks finished')
+      await expect(main.getByText('2 of 3 checks finished')).toBeInViewport({ ratio: 1 })
+      await expect(page.locator('summary').filter({ hasText: 'Build · failure' })).toBeInViewport({
+        ratio: 1,
+      })
+      await expect(page.locator('[data-running-progress="runway"]')).toBeInViewport({ ratio: 1 })
+      const block = await buildDetailBounds(page.locator('#panel-build'))
+      expect(block.frameLeft).toBeGreaterThan(block.statusRight)
+      expect(block.frameTop).toBeLessThan(block.statusBottom)
+    },
+  }))
+test('sharing a row yields to the first failed check when the reports lose space', ({ page }) =>
+  mint({
+    setup: async () => {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      const { main } = await build(page, { beside: true })
+      await open(page)
+      await main.getByText('2 of 3 checks finished').waitFor()
+      return page.locator('summary').filter({ hasText: 'Build · failure' })
+    },
+    exercise: () => page.setViewportSize({ width: 1280, height: 555 }),
+    verify: (_, failure) => expect(failure).toBeInViewport({ ratio: 1 }),
+  }))
 test('a failed check counts as finished and remains visible under the build', ({ page }) =>
   mint({
     setup: () => build(page),

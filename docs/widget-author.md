@@ -542,6 +542,10 @@ Use the [installed Playwright starter](../packages/tools/README.md#test-a-widget
 to inspect your module beside native build details in Chromium. Supply
 sample contributors, change check results or answer a service request.
 Check the host warning and keyboard access when the frame no longer fits.
+Try your published module on a board with
+[adaptive placement](board-configuration.md#place-a-build-detail-beside-status).
+Respond to changes in the frame's own viewport. Moving below the status
+can make the same frame wider and shorter without calling `render` again.
 
 ## Display selected checks
 

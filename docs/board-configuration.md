@@ -272,7 +272,7 @@ boards:
         contributors: true
 ```
 
-Open **Head commit** below the source link by clicking, tapping or pressing Enter.
+By default, open **Head commit** below the source link by clicking, tapping or pressing Enter.
 The person symbol changes to ⚠ when names are incomplete or unavailable. The pipeline
 result stands on its own. Credit describes only the selected run’s head commit,
 including a merge commit. It cannot tell you who caused a failure or who worked on
@@ -288,6 +288,36 @@ Leave the option out (the default) or set it to `false` to stop sharing names on
 future reads. Reload open displays after changing the board. Use this option only
 with built-in GitHub Actions pipelines. A whole-panel widget receives the entire
 reading, so validation rejects enabling both.
+
+### Place a build detail beside status
+
+In [preview](#enable-or-roll-back-widgets), add either or both of these
+lines to a build panel. For example, add them alongside `contributors`
+and `detail_widget` on the [crew artwork board](../boards/crew-art.yaml).
+Keep the same administrator grant.
+
+```yaml
+contributor_display: status
+detail_placement: beside-status
+```
+
+- With `contributors: true`, `contributor_display: status` moves the
+  **Head commit** action onto the build status. Click or tap the status
+  marked ▾, or focus it and press Enter. It opens the reported names
+  even when the widget cannot run. Incomplete or unavailable credits
+  show a warning. This option also works without a widget. Names remain
+  accessible to every board viewer.
+- With `detail_widget` or `contributors_widget`, `detail_placement: beside-status`
+  tries a second column for that block. When space runs short it stacks
+  below the native evidence. A resize between those layouts keeps the
+  same frame. If neither fits, the panel drops the frame. For requests,
+  check **Warnings**. Making room starts a fresh session and may repeat
+  the request. Check both layouts with your actual widget and text size.
+
+Leave these lines out of grants. To restore the original controls and
+placement, remove the options and reload. Remove them before turning
+preview off. To stop sharing names, also remove any dependent widget
+selections and disable `contributors`.
 
 ### Share head commit names with a widget
 
@@ -309,7 +339,7 @@ and panel, even when the source is public.
 
 Only complete author and co-author names are shared. Use a tile at least 4×4.
 When space runs out, attribution is incomplete or updates are delayed, use the
-Head commit button instead. A widget warning concerns only the external display.
+Head commit action instead. A widget warning concerns only the external display.
 Check Security details on authenticated boards for permissions and the verified
 statement. Remove `contributors_widget` and reload to stop future widget deliveries.
 Remove `contributors` as well to stop sharing names with viewers. Neither change
@@ -422,7 +452,8 @@ and client together. An older display may omit the widget.
 | `coAuthors` | Reported co-author names in order, including repeats. An empty list means none were reported in complete credits. |
 
 For either name field enable `contributors: true` on the panel. This also
-shows native credits to board viewers. The widget receives only selected
+keeps reported credits available through the [button or build status](#place-a-build-detail-beside-status).
+The widget receives only selected
 fields with available evidence. A partial name list does not hide a valid
 SHA. GitHub credits require a matching commit ID. With no verified fields,
 the widget disappears and the build remains.

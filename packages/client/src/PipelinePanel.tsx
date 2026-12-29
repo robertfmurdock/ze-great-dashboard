@@ -34,8 +34,8 @@ export function PipelinePanel(props: PanelProps) {
     [envelope],
   )
   const animation = useRunningAnimation(panel, signal.data?.status)
-  const request =
-    dashboardMode(props.prerelease).widgets === 'enabled' ? requestDetail(panel) : undefined
+  const preview = dashboardMode(props.prerelease).widgets === 'enabled'
+  const request = preview ? requestDetail(panel) : undefined
   const transfer =
     request?.transfer && !updateHealth && !rejectedPipeline && signal.data
       ? transferSession(signal.data, request.transfer, panel.contributors)
@@ -99,6 +99,7 @@ export function PipelinePanel(props: PanelProps) {
       <ContributorSlot {...props} signal={signal.data} />
     ) : null
   return signalFrame({
+    preview,
     panel,
     envelope,
     signal: signal.data,
@@ -183,6 +184,7 @@ function useRunningAnimation(panel: Panel, status?: PipelineStatus['status']) {
 }
 
 function signalFrame({
+  preview,
   animation,
   supplement,
   slot,
@@ -193,6 +195,7 @@ function signalFrame({
   attentionActive,
   testDirection,
 }: {
+  preview: boolean
   panel: Panel
   envelope: Envelope
   signal: PipelineStatus
@@ -211,18 +214,23 @@ function signalFrame({
   )
   const compact = Boolean(progress?.length && checks)
   const activeRun = signal.status === 'running' && animation !== 'off'
+  const beside = preview && panel.detail_placement === 'beside-status'
+  const onStatus = preview && panel.contributor_display === 'status' && panel.contributors
+  const credits = signal.contributors ?? { state: 'unavailable' as const }
+  const status = {
+    status: signal.status,
+    glyph: presentation.glyph,
+    label: presentation.label,
+    motionId: 'status',
+  }
   const run = { runStartedAt: signal.runStartedAt, estimatedDurationMs: signal.estimatedDurationMs }
   return (
     <PanelFrame
       panel={panel}
       envelope={envelope}
       attentionActive={attentionActive}
-      supplement={supplement}
-      detailAction={
-        panel.contributors && (
-          <HeadCommit evidence={signal.contributors ?? { state: 'unavailable' }} />
-        )
-      }
+      supplement={supplement ?? (beside && slot)}
+      detailAction={panel.contributors && !onStatus && <HeadCommit evidence={credits} />}
       layoutMotionKey={signal.status}
       layout={activeRun || checks ? undefined : 'status-band'}
       field={
@@ -237,12 +245,7 @@ function signalFrame({
       }
     >
       <div className={styles.buildStatus} data-panel-anchor="status">
-        <PanelStatus
-          status={signal.status}
-          glyph={presentation.glyph}
-          label={presentation.label}
-          motionId="status"
-        />
+        {onStatus ? <HeadCommit evidence={credits} status={status} /> : <PanelStatus {...status} />}
       </div>
       <PanelEvidence
         className={checks ? `${styles.details} ${styles.withChecks}` : styles.details}
@@ -302,7 +305,7 @@ function signalFrame({
         </div>
         {checks && <GithubChecks evidence={checks} progress={progress} />}
         {updateHealth && <UpdateHealth health={updateHealth} />}
-        {slot}
+        {!beside && slot}
       </PanelEvidence>
     </PanelFrame>
   )
@@ -340,42 +343,60 @@ export function projectPipelineDiagnostic(envelope: Envelope): RenderedPanelDiag
   }
 }
 
-function HeadCommit({ evidence }: { evidence: NonNullable<PipelineStatus['contributors']> }) {
+function HeadCommit({
+  evidence,
+  status,
+}: {
+  evidence: NonNullable<PipelineStatus['contributors']>
+  status?: React.ComponentProps<typeof PanelStatus>
+}) {
   const id = useId()
   const detail = ['Head commit']
-  if (evidence.state === 'unavailable') detail.push('⚠ Contributors unavailable')
-  else {
-    if (evidence.state === 'partial') detail.push('⚠ Contributors incomplete')
+  const warning =
+    evidence.state === 'unavailable'
+      ? '⚠ Contributors unavailable'
+      : evidence.state === 'partial'
+        ? '⚠ Contributors incomplete'
+        : undefined
+  if (warning) detail.push(warning)
+  if (evidence.state !== 'unavailable') {
     if (evidence.author) detail.push(`Author ${evidence.author}`)
     if (evidence.coAuthors.length) detail.push(`Co-authors ${evidence.coAuthors.join(', ')}`)
   }
   const label = detail.join(' · ')
   return (
     <>
-      <button
-        type="button"
-        className={styles.contributors}
-        popoverTarget={id}
-        aria-label={label}
-        title={label}
-      >
-        {evidence.state === 'complete' ? (
-          <svg
-            aria-hidden="true"
-            width="1.2em"
-            height="1.2em"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-          >
-            <circle cx="12" cy="7" r="4" />
-            <path d="M4 21a8 8 0 0 1 16 0" />
-          </svg>
-        ) : (
-          '⚠'
-        )}
-      </button>
+      {status ? (
+        <>
+          <PanelStatus {...status} disclosure={{ target: id, label }} />
+          {warning && <span className={styles.creditWarning}>{warning}</span>}
+        </>
+      ) : (
+        <button
+          type="button"
+          className={styles.contributors}
+          popoverTarget={id}
+          aria-label={label}
+          title={label}
+        >
+          {evidence.state === 'complete' ? (
+            <svg
+              aria-hidden="true"
+              width="1.2em"
+              height="1.2em"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="7" r="4" />
+              <path d="M4 21a8 8 0 0 1 16 0" />
+            </svg>
+          ) : (
+            '⚠'
+          )}
+        </button>
+      )}
       <div id={id} popover="auto" className={styles.commit}>
         {detail.map((line) => (
           <p key={line}>{line}</p>

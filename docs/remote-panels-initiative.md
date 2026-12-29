@@ -40,10 +40,11 @@ The cards can proceed independently.
   [DASH-144](work/archived/DASH-144-credit-refresh.md) found a visible
   interruption on refresh. [DASH-172](work/archived/DASH-172-steady-credits.md)
   keeps unchanged credits visible while the host refreshes the build.
-- [DASH-173](work/active/DASH-173-contributor-position.md) applies
+- [DASH-173](work/archived/DASH-173-contributor-position.md) applies
   [DASH-160's block rules](work/archived/DASH-160-build-panel-blocks.md#result)
-  to sharing a row with build status. Contributor credits are the first
-  example. Review what stays readable and reachable as the panel narrows.
+  to [sharing a row with build status](board-configuration.md#place-a-build-detail-beside-status).
+  The panel stacks the same block when needed. Opening reported credits
+  from status is a separate preview choice.
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes

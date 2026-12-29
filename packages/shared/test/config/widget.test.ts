@@ -385,6 +385,55 @@ describe('pipeline detail widgets', () => {
     )
   }
   const counts = 'check-progress'
+  for (const [scenario, contract, options, field, hint] of [
+    [
+      'placement outside preview',
+      supportedBoards,
+      { detail_placement: 'beside-status' },
+      'detail_placement',
+      'ENABLE_PRERELEASE_FEATURES=true',
+    ],
+    [
+      'status disclosure outside preview',
+      supportedBoards,
+      { contributor_display: 'status' },
+      'contributor_display',
+      'ENABLE_PRERELEASE_FEATURES=true',
+    ],
+    [
+      'placement without a block',
+      prereleaseBoards,
+      { detail_placement: 'beside-status' },
+      'detail_placement',
+      'configure a build detail widget',
+    ],
+    [
+      'status disclosure without collection',
+      prereleaseBoards,
+      { contributor_display: 'status', contributors: false },
+      'contributor_display',
+      'enable contributors',
+    ],
+  ] as const)
+    test(
+      `refuses ${scenario}`,
+      mint({
+        setup: () => {
+          const { config, panel } = detailBoard('contributors')
+          delete panel.detail_widget
+          Object.assign(panel, options)
+          return config
+        },
+        exercise: (config) => contract.boardConfigSchema.safeParse(config),
+        verify: (result) =>
+          expect(result.error?.issues).toMatchObject([
+            {
+              path: ['boards', 'builds', 'panels', 0, field],
+              message: expect.stringContaining(hint),
+            },
+          ]),
+      }),
+    )
   test(
     'a SHA-only reading must belong to a GitHub Actions build',
     mint({

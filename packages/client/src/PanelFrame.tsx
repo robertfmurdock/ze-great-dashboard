@@ -101,6 +101,7 @@ export function PanelStatus({
   label,
   compactOnly = false,
   motionId,
+  disclosure,
 }: {
   status?: PanelStatusKind
   emphasis?: 'warning' | 'serious'
@@ -109,12 +110,11 @@ export function PanelStatus({
   /** Render a compact state only in a portrait tile without changing ordinary cards. */
   compactOnly?: boolean
   motionId?: string
+  disclosure?: { target: string; label: string }
 }) {
-  return (
-    <p
-      className={`${styles.status} ${status ? styles[status] : ''} ${emphasis ? styles[emphasis] : ''} ${compactOnly ? styles.compactOnlyStatus : ''}`}
-      data-panel-status
-    >
+  const className = `${styles.status} ${status ? styles[status] : ''} ${emphasis ? styles[emphasis] : ''} ${compactOnly ? styles.compactOnlyStatus : ''}`
+  const content = (
+    <>
       {glyph && (
         <span className={styles.statusGlyph} aria-hidden="true" data-panel-motion={motionId}>
           {glyph}
@@ -122,6 +122,22 @@ export function PanelStatus({
       )}
       {glyph && label && ' '}
       <span className="screen-reader-only">{label}</span>
+    </>
+  )
+  return disclosure ? (
+    <button
+      type="button"
+      className={className}
+      data-panel-status
+      popoverTarget={disclosure.target}
+      title={disclosure.label}
+      aria-label={`${label} · ${disclosure.label}`}
+    >
+      {content} <span aria-hidden="true">▾</span>
+    </button>
+  ) : (
+    <p className={className} data-panel-status>
+      {content}
     </p>
   )
 }
@@ -160,8 +176,8 @@ export function PanelFrame({
   attentionActive?: boolean
   error?: boolean
   supplement?: ReactNode
-  /** Decorative active-run layer. It is intentionally a sibling of readable panel content. */
   detailAction?: ReactNode
+  /** Decorative active-run layer. It is intentionally a sibling of readable panel content. */
   field?: ReactNode
   /** Opt-in slots for health panels with a shared identity, state, and evidence band. */
   layout?: 'status-band'

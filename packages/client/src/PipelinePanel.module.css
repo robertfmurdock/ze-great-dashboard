@@ -32,6 +32,13 @@
   background: var(--surface-raised);
   cursor: pointer;
 }
+.creditWarning {
+  display: block;
+  color: var(--status-warning);
+  font-size: 0.75em;
+  overflow-wrap: anywhere;
+}
+
 .commit {
   max-width: min(32rem, 85vw);
   max-height: 80vh;
@@ -190,4 +197,32 @@
       align-self: center;
     }
   }
+}
+
+/* A block tries the second column at its own minimum size. Keep room for
+   the longest status and the host controls, even with enlarged text. */
+:global([data-panel]):has(> [data-beside-status]) {
+  display: grid;
+  grid-template-columns: minmax(9.5em, 1fr) minmax(0, 1.65fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 0.45em;
+}
+:global([data-panel-content]):has(+ [data-beside-status]) {
+  grid-area: 1 / 1;
+  padding-inline-end: 0;
+  & > :global([data-panel-anchor="identity"]),
+  & > .buildStatus,
+  & .facts:first-child {
+    padding-inline-end: 0;
+  }
+}
+:global([data-panel]) > :global([data-beside-status]) {
+  grid-area: 1 / 2;
+}
+.contributors ~ :global([data-beside-status]) {
+  margin-inline-end: 3em;
+}
+.slot[data-beside-status] {
+  margin-top: 1.5em;
+  align-self: start;
 }
