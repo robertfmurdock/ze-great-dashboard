@@ -227,6 +227,141 @@ test.describe('Widget in a build', () => {
     }))
 })
 
+test.describe('Portraits on two build transfers', () => {
+  const saved = 'https://images.example.org'
+  const gravatar = 'https://www.gravatar.com'
+  const artwork = [
+    { label: 'Alex', url: `${saved}/alex.svg` },
+    { label: 'Sam', url: `${gravatar}/avatar/sam` },
+    { label: 'Overlay', url: `${saved}/overlay.svg` },
+    { label: 'Unlisted', url: 'https://unlisted.example.org/other.svg' },
+  ]
+  const checkout = 'a'.repeat(40)
+  const publish = 'b'.repeat(40)
+
+  async function builds(scope, page, follower, imagePin) {
+    const resources = await scope.using(
+      'dashboard',
+      () => new AsyncDisposableStack(),
+      (stack) => stack.disposeAsync(),
+    )
+    const endpoint = 'https://service.invalid/queue'
+    const options = {
+      widget: './portraits.mjs',
+      resource: 'night',
+      endpoint,
+      bearer: randomUUID(),
+      respond: () => ({}),
+      transfer: ['headSha', 'author', 'coAuthors'],
+      shareReads: true,
+      images: { origins: [saved, gravatar], reason: 'Saved portraits and overlays' },
+    }
+    const { settings, files, observation } = await prepareBuildWidget({
+      ...options,
+      build: { headSha: checkout },
+    })
+    const second = await prepareBuildWidget({ ...options, build: { headSha: publish } })
+    const panel = second.settings.board.boards.team.panels[0]
+    panel.position.x = 6
+    panel.label = 'Publish'
+    panel.id = 'publish'
+    panel.pipeline = '43'
+    settings.board.boards.team.panels.push(panel)
+    const grant = second.settings.grants[0]
+    grant.panel = panel.id
+    grant.transfer.pipeline = panel.pipeline
+    settings.grants.push(grant)
+    settings.grants[0].images_integrity = imagePin
+
+    const calls = []
+    const roster = Promise.withResolvers()
+    const leader = Promise.withResolvers()
+    scope.defer('first subscriber', () => leader.resolve())
+    scope.defer('roster', () => roster.resolve())
+    const url = await serveDashboard(resources, settings, async (url, init) => {
+      // Each installed preview supplies one workflow at 42. Give the second its own route.
+      if (url.includes('/workflows/43/'))
+        return second.observation.fetch(url.replace('/workflows/43/', '/workflows/42/'))
+      if (url !== endpoint) return observation.fetch(url)
+      const body = JSON.parse(init.body)
+      calls.push(body)
+      if (body.commit)
+        return Response.json({ label: body.commit === checkout ? 'Checked' : 'Published' })
+      await roster.promise
+      return Response.json({ artwork })
+    })
+    await publishFiles(page, files)
+    const leaders = []
+    page.on('request', (request) => {
+      if (request.url().startsWith(`${url}/api/widget/team/`) && request.postDataJSON()?.watch) {
+        leaders.push(request.url().split('/').pop())
+        leader.resolve()
+      }
+    })
+    await page.route(`${url}/api/panel/team/${follower}**`, async (route) => {
+      await leader.promise
+      await route.continue()
+    })
+    const images = []
+    await page.route(
+      /^https:\/\/(images\.example\.org|www\.gravatar\.com|unlisted\.example\.org)\//,
+      (route) => {
+        images.push(route.request().url())
+        return route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#abdaef"/></svg>',
+        })
+      },
+    )
+    await page.goto(url)
+    for (const panel of ['build', 'publish'])
+      await page.locator(`#panel-${panel}`).getByText('Shared waiting').waitFor()
+    return { calls, leaders, images, roster }
+  }
+
+  for (const [approval, imagePin, leader, follower] of [
+    ['absent', undefined, 'build', 'publish'],
+    ['stale', `sha256-${'A'.repeat(43)}=`, 'publish', 'build'],
+  ])
+    test(`a shared roster follows each frame's approval when the first image pin is ${approval} and ${leader} leads`, ({
+      page,
+    }) =>
+      mint({
+        setup: async ({ scope }) => {
+          const dashboard = await builds(scope, page, follower, imagePin)
+          const panel = page.locator('#panel-publish')
+          await panel.getByRole('button', { name: 'Details' }).press('Enter')
+          return { ...dashboard, panel }
+        },
+        exercise: ({ roster }) => roster.resolve(),
+        verify: async (_, { calls, leaders, images, panel }) => {
+          const restricted = page.frameLocator('#panel-build iframe')
+          const approved = page.frameLocator('#panel-publish iframe')
+          await expect(restricted.getByText('Artwork unavailable')).toBeVisible()
+          await expect(restricted.getByText('Alex, Sam')).toBeVisible()
+          await expect(restricted.getByRole('status')).toHaveText('Checked')
+          await expect(approved.getByRole('status')).toHaveText('Published')
+          await expect(approved.getByRole('img')).toHaveCount(3)
+          await expect(panel.getByText(/If approved, image URLs/)).toBeVisible()
+          expect(images.sort()).toEqual(
+            artwork
+              .slice(0, 3)
+              .map((item) => item.url)
+              .sort(),
+          )
+          expect(leaders).toEqual([leader])
+          expect(calls).toHaveLength(3)
+          expect(calls).toEqual(
+            expect.arrayContaining([
+              { roster: 'night' },
+              { commit: checkout },
+              { commit: publish },
+            ]),
+          )
+        },
+      }))
+})
+
 test.describe('Widget preview', () => {
   test('shows the selected resource and answers the original request text', ({ showWidget }) =>
     mint({

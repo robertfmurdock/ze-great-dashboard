@@ -125,10 +125,12 @@ export function WidgetRequestPanel(props: PanelProps) {
 function RequestDetails({
   binding,
   selection,
+  declaresImages,
   mixed,
 }: {
   binding: Binding
   selection?: BuildTransfer | undefined
+  declaresImages?: boolean
   mixed?: boolean
 }) {
   const id = useId()
@@ -147,6 +149,7 @@ function RequestDetails({
               ? 'Head commit names (author and co-authors) go to this module.'
               : `This module can receive ${commitFields(selection)} when available.`}{' '}
             It can forward this data to the endpoint and read its full JSON reply.
+            {declaresImages && ' If approved, image URLs can send both to each image provider.'}
           </p>
         )}
         <p>
@@ -301,7 +304,12 @@ export function RequestSession({
                   </>
                 )}
               </div>
-              <RequestDetails binding={binding} selection={transfer?.selection} mixed={mixed} />
+              <RequestDetails
+                binding={binding}
+                selection={transfer?.selection}
+                declaresImages={Boolean(widget.imageBinding)}
+                mixed={mixed}
+              />
             </div>
             {failure ? <WidgetAlert>{failure}</WidgetAlert> : frame}
           </>

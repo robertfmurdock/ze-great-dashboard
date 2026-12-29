@@ -317,6 +317,10 @@ request entry and dependency URLs in incubation. The manifest pin covers the com
 [DASH-28](work/archived/DASH-28-widget-image-origins.md) adds [opt-in image providers](board-configuration.md#approve-external-images)
 to incubating request modules. Reload open boards after grant changes.
 RoB approved the image origin allowlist for incubation on 2026-12-18.
+[DASH-171](work/archived/DASH-171-build-transfer-images.md) extends
+manual image approval to preview build transfers. Each frame uses its
+own panel's permission even when modules share service replies. RoB
+approved the transfer image allowlist for preview on 2026-12-29.
 
 [DASH-33](work/archived/DASH-33-federated-request-panel.md) adds [publisher pages](board-configuration.md#approve-a-publisher-page)
 to preview request panels. A server grant names the page origin and exact

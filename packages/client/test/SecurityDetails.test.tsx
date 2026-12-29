@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { mint } from '@continuous-excellence/testmints-js/vitest'
@@ -587,13 +588,24 @@ test(
     setup: () => {
       const lookup = crewArtwork()
       lookup.detail_widget.transfer = ['headSha', 'author']
-      const { integrity, resource, endpoint, manifest } = lookup.detail_widget.request
+      const request = lookup.detail_widget.request
+      const { resource, endpoint, manifest } = request
+      const images = { origins: ['https://portraits.example.org'], reason: 'Show portraits' }
+      request.manifest = JSON.stringify({ ...JSON.parse(manifest), images })
+      request.integrity = `sha256-${createHash('sha256').update(request.manifest).digest('base64')}`
       const reading = {
         ...lookup,
         id: 'credits',
         detail_widget: { reading: ['coAuthors'], module: JSON.parse(manifest).widget },
       }
-      const grant = { panel: lookup.id, integrity, resource, endpoint, transfer: approval }
+      const grant = {
+        panel: lookup.id,
+        integrity: request.integrity,
+        resource,
+        endpoint,
+        transfer: approval,
+        imageOrigins: images.origins,
+      }
       return { board: { panels: [lookup, reading], watchGroups: { [lookup.id]: 'group' } }, grant }
     },
     exercise: ({ board, grant }) =>
@@ -609,6 +621,9 @@ test(
     verify: (_, { grant }) => {
       const lookup = screen.getByRole('region', { name: /Build transfer/ }).textContent
       expect(lookup).toContain('the full head commit SHA and the author name')
+      expect(lookup).toContain('Image URLs can send the full head commit SHA and the author name')
+      expect(lookup).toContain('New frame images: https://portraits.example.org')
+      expect(lookup).toContain('the entire private response')
       expect(lookup).toContain('Shared polling approved when this board loaded')
       expect(lookup).toContain(grant.endpoint)
       expect(lookup).not.toContain('co-author names')

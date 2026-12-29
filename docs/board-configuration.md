@@ -401,9 +401,10 @@ commit names **and** an API. For bundled artwork use the
    Lost approval, missing evidence or insufficient room can remove it.
    The build and service have separate failure and age indicators.
 
-Review each new pin manually. This mode excludes publisher pages and external
-images. [Shared reads](#share-scheduled-reads) need separate opt-in on the
-same grant. To roll back, remove the grant, restart every
+Review each new pin manually. Use a module for a transfer. On that same
+grant, opt into [external images](#approve-external-images) and
+[shared reads](#share-scheduled-reads) separately. To roll back, remove
+the grant, restart every
 instance, remove the block and reload displays. Keeping `contributors: true`
 keeps native credits. Revocation cannot recall names already sent or
 cancel work already running at the service.
@@ -1268,6 +1269,14 @@ Review this permission separately for each embedded panel. Keep
 both pins equal. Never automate copying approval to a new release. A changed
 list changes the manifest pin. An absent or stale image pin leaves images
 blocked while the matching request grant still works.
+
+For a [build transfer](#approve-contributor-names-for-a-service), each
+image provider can receive the selected commit fields, including names
+or a full SHA, as well as service replies. Review every recipient for
+both kinds of data. Even when two builds share a roster, approve images
+only on the panels that need them. To add portraits to just one build,
+set `images_integrity` only on its transfer grant. The other build can
+still receive the roster and perform its own lookup with images blocked.
 
 To withdraw, remove only `images_integrity`. Restart all replicas after either
 change. **Reload every open board** including wall displays. Existing frames

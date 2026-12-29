@@ -43,6 +43,7 @@ export function WidgetPermissions({
     const request = panel.request_widget ?? detail?.request
     const manifest = request && readWidgetManifest(request.manifest)
     const name = panel.label ?? panel.id
+    const transferFields = detail?.transfer && commitFields(detail.transfer)
     const widget =
       panel.widget ?? panel.contributors_widget ?? readingDetail(panel)?.module ?? manifest?.widget
     const reading = panel.contributors_widget ? 'contributors' : readingDetail(panel)?.reading
@@ -73,8 +74,8 @@ export function WidgetPermissions({
         <h4>{title}</h4>
         {detail?.transfer ? (
           <p>
-            With approval the module can receive {commitFields(detail.transfer)} when available and
-            send this data to the endpoint. No email addresses or run identifiers are supplied.
+            With approval the module can receive {transferFields} when available and send this data
+            to the endpoint. No email addresses or run identifiers are supplied.
           </p>
         ) : (
           detail && <p>No build reading is sent to this request module.</p>
@@ -93,6 +94,7 @@ export function WidgetPermissions({
             approved={request ? widgetRequests && Boolean(grant) : readingAllowed?.(panel)}
             anonymous={grant?.anonymous}
             imageReason={manifest?.images?.reason}
+            transferFields={transferFields}
             imageOrigins={widgetRequests && (grant?.imageOrigins ?? [])}
             reading={reading}
             evidence={widgetEvidence?.get(panel)}
@@ -116,6 +118,7 @@ export function WidgetPermissions({
 }
 
 type WidgetEntry = {
+  transferFields: string | undefined
   request?: Panel['request_widget']
   imageReason?: string
   imageOrigins?: string[]
@@ -176,6 +179,7 @@ function EnabledPermissions({
   approved,
   anonymous,
   imageReason,
+  transferFields,
   imageOrigins,
 }: WidgetEntry) {
   const failure = evidence?.failure
@@ -245,9 +249,9 @@ function EnabledPermissions({
           <p>New frame images: {imageList(imageOrigins)}</p>
           <p>Author’s reason: {imageReason}</p>
           <p>
-            Image URLs can send the entire private response to each provider, even when an image
-            fails. Other tenants on shared hosts may receive it. Reload the board to apply grant
-            changes.
+            Image URLs can send {transferFields && `${transferFields} as well as `}the entire
+            private response to each provider, even when an image fails. Other tenants on shared
+            hosts may receive it. Reload the board to apply grant changes.
           </p>
         </div>
       )}

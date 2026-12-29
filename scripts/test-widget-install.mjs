@@ -84,6 +84,7 @@ await timeBrowserStep(directoryForReports, 'consumer', async () => {
   ])
     await copyFile(join(testing, file), join(cwd, file))
   await copyFile('scripts/widget-install/contracts.spec.mjs', join(cwd, 'contracts.spec.mjs'))
+  await copyFile('scripts/widget-install/portraits.mjs', join(cwd, 'portraits.mjs'))
   await copyFile('e2e/dashboard-modules.ts', join(cwd, 'dashboard-modules.ts'))
 })
 const measure = directoryForReports && !process.env.CI

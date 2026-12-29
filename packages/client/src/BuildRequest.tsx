@@ -63,10 +63,7 @@ export function BuildRequest(
       {fits &&
         (!approved ? (
           <WidgetAlert>Widget not approved for this panel</WidgetAlert>
-        ) : widget &&
-          widget.mode !== 'page' &&
-          (!transfer || !widget.imageBinding) &&
-          requestContext ? (
+        ) : widget && widget.mode !== 'page' && requestContext ? (
           <RequestSession
             {...props}
             widget={widget}

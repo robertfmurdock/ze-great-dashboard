@@ -328,26 +328,18 @@ const createPanelSchema = (mode: DashboardMode) =>
     .superRefine((panel, ctx) => {
       const detail = panel.detail_widget
       const selection = detail && ('reading' in detail ? detail.reading : detail.transfer)
-      if (detail && (Array.isArray(selection) || selection === 'contributors-v1')) {
-        if ('request' in detail && readWidgetManifest(detail.request.manifest)?.images) {
-          const constraint = 'Use a build transfer module without external images.'
-          ctx.addIssue({
-            code: 'custom',
-            path: ['detail_widget'],
-            message: constraint,
-            params: { constraint },
-          })
-        }
-        if (typeof panel.pipeline !== 'string' || !panel.pipeline) {
-          const constraint =
-            'For a build transfer or selected fields set pipeline to the workflow filename or quoted workflow ID.'
-          ctx.addIssue({
-            code: 'custom',
-            path: ['pipeline'],
-            message: constraint,
-            params: { constraint },
-          })
-        }
+      if (
+        (Array.isArray(selection) || selection === 'contributors-v1') &&
+        (typeof panel.pipeline !== 'string' || !panel.pipeline)
+      ) {
+        const constraint =
+          'For a build transfer or selected fields set pipeline to the workflow filename or quoted workflow ID.'
+        ctx.addIssue({
+          code: 'custom',
+          path: ['pipeline'],
+          message: constraint,
+          params: { constraint },
+        })
       }
       if (
         detail &&

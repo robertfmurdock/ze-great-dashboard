@@ -1791,3 +1791,19 @@ authority when a standalone subscriber left.
 The [combined example](../work/archived/DASH-170-transfer-subscriptions.md#combined-example)
 uses one unchanged roster query through a commit change. The host cannot
 prove which fields a module sends or whether a service performs writes.
+
+### 2026-12-29 — Image approval on a build transfer
+
+[DASH-171](../work/archived/DASH-171-build-transfer-images.md) reproduced
+[#135](https://github.com/robertfmurdock/ze-great-dashboard/issues/135)
+with the installed Tools host. The schema refused the declaration, the
+grant parser refused the second pin and even omitting it left the
+service unavailable. The client also refused to start this combination.
+
+The transfer already identifies the exact panel, package and service
+for the frame. Reuse that binding for the image policy. The administrator
+must review each provider for the selected commit fields and service
+response. Neither shared replies nor a different release carry image
+approval. A running frame still decoded an approved image after the
+local server stopped. Replacing the frame applied the new policy.
+RoB approved per-transfer image approval for preview on 2026-12-29.

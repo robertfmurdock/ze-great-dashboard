@@ -343,6 +343,12 @@ Regenerate the manifest pin and request [administrator approval](board-configura
 All images start blocked. Every approved origin can receive private data in
 URLs, even when decoding fails. This permission adds no fetch or script access.
 
+For [build transfers](#look-up-the-displayed-commit), include the selected
+commit fields and service replies in that review. Two instances sharing a
+roster can have different image permissions. Handle a blocked portrait in
+each frame and keep the name visible. Your module chooses how to match
+artwork to people.
+
 Keep names and status visible independently of images. The
 [directory example](../examples/widgets/directory.mjs) posts `{"directory":true}`
 and expects a JSON response with `name`, `status` and an HTTPS `avatar` URL.

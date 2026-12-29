@@ -213,9 +213,8 @@ but cannot establish identity. Do not add an identifier for this example.
 For changing artwork, use a **transfer** in the same
 block. One pinned request module receives the existing names projection
 and writes its own request. A page gives its deployers broader control of
-navigation and sharing. Leave pages and extra image origins out of this
-experiment. Never turn on both by merging optional fields or matching
-two independent approvals.
+navigation and sharing. Keep transfers module-only. Never combine a
+reading and a request by matching two independent approvals.
 
 ### One approval for the transfer
 
@@ -232,6 +231,12 @@ Include the reading scope in stale-client comparisons so a source change
 cannot silently reuse the old endpoint binding. Refuse ambiguous matches
 and missing credentials. A combined grant cannot authorize another mode.
 A new package or expanded projection needs a new approval.
+
+Apply the [image rules](board-configuration.md#approve-external-images)
+to that same grant. A provider can receive both the selected build fields
+and service data in URLs. Use the exact transfer approval to select each
+frame's image policy. Keep image permission independent of the service
+and subscription so two builds can share data without sharing recipients.
 
 [Shared polling](board-configuration.md#share-scheduled-reads) requires
 explicit opt-in on every participating grant. Bind the group to every

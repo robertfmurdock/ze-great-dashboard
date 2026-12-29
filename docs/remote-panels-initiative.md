@@ -35,7 +35,7 @@ across independently approved instances of the same request module.
 Use these outcomes to decide when to return to the broader roadmap.
 The cards can proceed independently.
 
-- [DASH-171](work/active/DASH-171-build-transfer-images.md) demonstrates
+- [DASH-171](work/archived/DASH-171-build-transfer-images.md) demonstrates
   per-panel image approval and withdrawal alongside build transfers.
   [DASH-144](work/active/DASH-144-credit-refresh.md) settles whether a
   routine refresh interrupts someone reading the credits.
@@ -75,6 +75,9 @@ its queries and presentation. Dashboard owns accurate build evidence,
 delivery to approved recipients and visible exchange failures.
 The [combined example](work/archived/DASH-170-transfer-subscriptions.md#combined-example)
 for #134 pairs a shared roster with independent lookups for two displayed commits.
+[External images](board-configuration.md#approve-external-images) require
+separate approval on each request module's own grant, including transfers.
+Withholding it leaves the approved service and roster available.
 
 ## Privileged widget access
 

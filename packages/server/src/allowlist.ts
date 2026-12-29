@@ -217,10 +217,8 @@ const grantSchema = z
     'Only request modules can share reads',
   )
   .refine(
-    (grant) =>
-      !grant.transfer ||
-      (grant.board !== undefined && !grant.page_origin && !grant.images_integrity),
-    'Approve a build transfer for a specific board and panel without pages or images',
+    (grant) => !grant.transfer || (grant.board !== undefined && !grant.page_origin),
+    'Approve a build transfer for a specific board and panel without pages',
   )
 const callSchema = widgetBindingSchema.extend({
   transfer: widgetIntegritySchema.optional(),
@@ -389,7 +387,6 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
           (includesContributorNames(grant.transfer.projection) && !panel.contributors) ||
           !source ||
           source.type !== 'github-actions' ||
-          manifest.images ||
           panel.pipeline !== grant.transfer.pipeline ||
           !isDeepStrictEqual(source, grant.transfer.source)
         )

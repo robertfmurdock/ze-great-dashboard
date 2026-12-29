@@ -170,7 +170,11 @@ Choose one mode for the widget.
 - To let a module send names to a service, use `transfer: 'contributors-v1'`
   with `respond`. Omit `reading`. This supplies one local
   grant and starts a fresh frame on each new run. Try the artwork example
-  with your own response.
+  with your own response. The `showBuildWidget` preview blocks external
+  images, so check that names remain readable without them. To test actual
+  portraits, use a local preview board with
+  [image approval](https://github.com/robertfmurdock/ze-great-dashboard/blob/main/docs/board-configuration.md#approve-external-images)
+  on the matching transfer grant.
 
 ```js
 const { frame } = await showBuildWidget({

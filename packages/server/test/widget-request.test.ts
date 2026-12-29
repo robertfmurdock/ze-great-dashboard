@@ -1297,6 +1297,7 @@ describe('crew artwork transfer', () => {
     projection = 'contributors-v1',
     otherBranch = branch,
     contributors = true,
+    request = f.panel.request_widget,
   }: {
     grants?: unknown[]
     readings?: unknown[]
@@ -1306,10 +1307,11 @@ describe('crew artwork transfer', () => {
     projection?: string | readonly string[]
     otherBranch?: string
     contributors?: boolean
+    request?: typeof f.panel.request_widget
   } = {}) {
     const detail = {
       label: 'Crew',
-      request: f.panel.request_widget,
+      request,
       transfer: independent ? undefined : projection,
     }
     const panel = {
@@ -1365,6 +1367,63 @@ describe('crew artwork transfer', () => {
     }
   }
   const siblingRoute = '/api/widget/ops/other'
+  const artwork = fixture(provider)
+  async function withArtwork(images_integrity?: string) {
+    const dashboard = crew({
+      request: artwork.panel.request_widget,
+      grants: [{ ...artwork.grant, ...target, transfer, images_integrity }],
+    })
+    const [panel] = (await (await dashboard.board()).json()).panels
+    const { body, ...binding } = artwork.call
+    const approval = panel.detail_widget.approved
+    const params = new URLSearchParams({
+      isolated: '1',
+      origin: 'https://widgets.example.org',
+      pin: digest('code'),
+      binding: JSON.stringify({ ...binding, approved: approval }),
+    })
+    return { ...dashboard, params, lookup: { ...call, ...binding, transfer: approval } }
+  }
+  test(
+    'a sibling cannot borrow the image-approved transfer',
+    mint({
+      setup: () => withArtwork(artwork.grant.integrity),
+      exercise: ({ post, lookup }) => post(siblingRoute, lookup, viewer),
+      verify: (response, { fetcher }) => {
+        expect(response.status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  for (const [label, pin, approved] of [
+    ['current', artwork.grant.integrity, [provider]],
+    ['absent', undefined, []],
+    ['stale', grant.integrity, []],
+  ] as const)
+    test(
+      `names transfer keeps its own service when image approval is ${label}`,
+      mint({
+        setup: () => withArtwork(pin),
+        exercise: async ({ app, send, params, lookup }) => {
+          const reply = await send(lookup, viewer)
+          const frame = await app.request(`/widget/v2?${params}`)
+          const details = await app.request('/api/boards/ops/security', { headers })
+          return { reply, frame, details }
+        },
+        verify: async ({ reply, frame, details }, { fetcher }) => {
+          expect(await reply.json()).toEqual({ state: 'received', result })
+          expect(fetcher).toHaveBeenCalledOnce()
+          expect(frame.status).toBe(200)
+          const policy = frame.headers.get('content-security-policy')
+          expect(
+            policy?.split('; ').filter((directive) => directive.startsWith('img-src')),
+          ).toEqual(approved.map((origin) => `img-src ${origin}`))
+          expect((await details.json()).widgetRequests).toMatchObject([
+            { panel: 'feed', imageOrigins: approved },
+          ])
+        },
+      }),
+    )
   test(
     'two names transfers share a schedule while each initiator needs its own transfer approval',
     mint({
@@ -1614,7 +1673,6 @@ describe('crew artwork transfer', () => {
   for (const [name, patch] of [
     ['another projection', { transfer: { ...transfer, projection: 'full' } }],
     ['duplicate fields', { transfer: { ...transfer, projection: ['headSha', 'headSha'] } }],
-    ['external images', { images_integrity: grant.integrity }],
     ['page origin', { page_origin: 'https://example.org' }],
     ['no target', { board: undefined, panel: undefined }],
   ] as const)

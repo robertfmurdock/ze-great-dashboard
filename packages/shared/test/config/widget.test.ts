@@ -511,6 +511,27 @@ describe('build requests', () => {
   )
   const request = example().boards.builds.panels[0].detail_widget.request
   const images = { origins: ['https://images.example.org'], reason: 'Artwork' }
+  const manifest = JSON.stringify({ ...JSON.parse(request.manifest), images })
+  const artwork = {
+    ...request,
+    manifest,
+    integrity: `sha256-${createHash('sha256').update(manifest).digest('base64')}`,
+  }
+  test(
+    'preview admits a names transfer with declared image recipients',
+    mint({
+      setup: () => {
+        const board = transfer()
+        board.boards.builds.panels[0].detail_widget.request = artwork
+        return board
+      },
+      exercise: (board) => prereleaseBoards.boardConfigSchema.safeParse(board),
+      verify: (result, board) => {
+        expect(result.error?.issues).toBeUndefined()
+        expect(result.data?.boards).toEqual(board.boards)
+      },
+    }),
+  )
   for (const [label, contract, contributors, change] of [
     ['disabled transfer', supportedBoards, true, {}],
     ['disabled SHA transfer', supportedBoards, false, { transfer: ['headSha'] }],
@@ -527,17 +548,7 @@ describe('build requests', () => {
     ['unknown field', prereleaseBoards, true, { transfer: ['headSha', 'email'] }],
     ['co-author names without consent', prereleaseBoards, false, { transfer: ['coAuthors'] }],
     ['page transfer', prereleaseBoards, true, { request: page }],
-    [
-      'additional image recipients',
-      prereleaseBoards,
-      true,
-      {
-        request: {
-          ...request,
-          manifest: JSON.stringify({ ...JSON.parse(request.manifest), images }),
-        },
-      },
-    ],
+    ['disabled transfer with images', supportedBoards, true, { request: artwork }],
   ] as const)
     test(
       `rejects ${label}`,
