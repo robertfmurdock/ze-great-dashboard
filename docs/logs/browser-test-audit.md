@@ -1574,7 +1574,7 @@ comparison. Ordinary main runs retain their existing reporter selection.
 
 December 26, 2026. Start with [one poll on a mixed board](../work/archived/DASH-143-poll-cost.md)
 to see how much work reaches unchanged neighbors. Then follow
-[an unchanged credit list](../work/active/DASH-144-credit-refresh.md)
+[an unchanged credit list](../work/archived/DASH-144-credit-refresh.md)
 through its own refresh. The widget preserves its DOM, but the host controls
 when those names are visible. Both are open questions.
 
@@ -2104,3 +2104,51 @@ RoB chose to enforce the rules with demonstrated findings. Babel's ESLint
 parser reproduced the historical clock errors and the memo callback skip
 without adding a TypeScript 6 dependency. The gate now includes purity and
 use-memo. The broader React rule set remains available for targeted review.
+
+## Unchanged credits can disappear for a frame
+
+December 29, 2026 · [DASH-144](../work/archived/DASH-144-credit-refresh.md).
+On `2c84fa9`, the [crew example](../../examples/widgets/contributors.mjs)
+kept the last badge mounted while the host briefly hid the entire iframe.
+This can interrupt a reader even when the widget preserves scroll position.
+
+The disposable Playwright probe used one Docker Chromium worker with the
+packaged client. Open the [scrolling board](../../e2e/contributors.spec.ts#L473)
+at 1280×720, 4×4 panel, and scroll to Pat after the long Sam and two Jos.
+Set a three-second refresh. On each scheduled request advance only the
+controlled observation time, starting ten minutes behind. Wait for the
+new minute on the host. Check the same badge and scroll position after
+each response. Use a fresh page for each five-poll sample.
+
+Chromium's PNG screencast captured the 82×28 pixel patch at the final
+badge. Quiet frames had 2,172 pixels with blue more than ten above red,
+and 39 bright pixels with red above 215 and blue above 225. In a gap both
+counts fell to zero. The same badge remained connected and the scroll
+offset stayed at 1,010 CSS pixels.
+
+- With port and visibility observations, each of ten unchanged polls
+  sent a fresh object, hid the frame and received one acknowledgment.
+  Send to ready took about 0.8–3.8 ms. Two polls in the first sample
+  and one in the second captured a blank patch. Without either observer,
+  four more samples captured 0, 1, 0 and 1 gaps respectively. These
+  samples demonstrate a timing-dependent interruption. They cannot
+  predict its frequency on a wall display or establish a CPU bottleneck.
+- Separately holding the same-list acknowledgment for about 79 ms
+  reproduced the empty patch and then restored both pixel counts.
+  Changing only co-author order reset the scroll to zero after acknowledgment.
+  Removing one duplicate and withholding that acknowledgment through
+  source failure left the frame detached even after releasing it. Recovery
+  with the same approved names loaded the module a second time.
+- A reversible session comparison skipped equal consecutive ordered
+  credits for the contributor projection. Each of two five-poll trials
+  advanced the host age with zero update messages or hidden transitions
+  after mount. A further five polls without observers kept both pixel
+  counts stable. The order and withdrawal controls still passed.
+  When the original list returned during a held change, both changes
+  were delivered and only the final acknowledgment revealed the frame.
+
+The [follow-up](../work/active/DASH-172-steady-credits.md) can protect
+the behavior deterministically. A callback recorder saw Alex and the same
+three co-authors twice before Pat arrived alone. The trial delivered the
+initial list and Pat once each. Keep that check instead of a timing
+threshold or permanent screen recorder.

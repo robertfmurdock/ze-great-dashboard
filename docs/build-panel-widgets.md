@@ -142,8 +142,9 @@ reading immediately, retain only the latest pending update, require a
 subscriber on change and reveal only on the latest acknowledgment.
 Withdraw on delayed, rejected or invalid input. Never let an old promise
 revive the frame. Equal output cannot establish permission or run identity.
-[DASH-144](work/active/DASH-144-credit-refresh.md) investigates avoiding
-unnecessary interruptions. Keep that decision separate.
+[DASH-144](work/archived/DASH-144-credit-refresh.md) captured an interruption
+on identical names. [DASH-172](work/active/DASH-172-steady-credits.md) tracks
+the contributor update rule.
 
 ### An independent reading from the widget's own API
 

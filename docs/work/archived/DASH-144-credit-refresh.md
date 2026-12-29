@@ -51,18 +51,45 @@ grants or update semantics. Flag any proposed contract change for RoB.
 
 ## Plan
 
-1. Reproduce the normal refresh with the actual example before adding
-   delay. Locate any interruption or repeated expensive work on the
-   host or in the frame.
-2. Stop if visibility is stable and delivery is cheap. Otherwise try one
-   reversible change at the responsible boundary, repeat the controls
-   and check the result with instrumentation removed.
-3. Record the evidence in the audit. Open a fix only for a demonstrated
-   problem with a concrete regression example.
+Investigation complete. Deliver the change separately under DASH-172.
 
 ## Execution log
 
 [DASH-14](../archived/DASH-14-contributors-showcase.md#component-map)
 proved the face and scroll offset survived an identical update.
-[Host visibility during the round trip](../../logs/browser-test-audit.md#what-does-one-refresh-cost)
-remains open.
+The [paint comparison](../../logs/browser-test-audit.md#unchanged-credits-can-disappear-for-a-frame)
+isolated a gap outside the widget.
+
+## Closeout review
+
+### Evidence walkthrough
+
+- The [scrolling showcase](../../../e2e/contributors.spec.ts#L473)
+  reached Pat after two consecutive Jo credits. Each scheduled response
+  advanced the displayed observation time. The same final badge stayed
+  mounted at the same horizontal offset, even across a blank frame.
+- The [session](../../../packages/client/src/widget-session.ts#L119)
+  sent each new object to the widget. The
+  [example](../../../examples/widgets/contributors.mjs#L46) kept its badges.
+  The [host](../../../packages/client/src/RemotePanel.tsx#L135) hid the
+  iframe until acknowledgment. Holding the reply for the same list
+  reproduced the empty pixels captured on ordinary refreshes.
+- Reordering co-authors still hid the frame until the new list was
+  acknowledged and reset the scroll to the author. Removing a duplicate,
+  failing the next poll and then releasing the late reply left no frame.
+  Recovery with those same names mounted a fresh module.
+
+### Whole-change review
+
+The observed cost is an interruption for the reader. The measurements
+do not establish a significant CPU cost. A reversible trial suppressed
+only equal consecutive contributor projections within an approved session.
+It preserved the pending update and withdrawal controls. A callback
+history check exposed the duplicate reliably without timing a screenshot.
+Removed the probe and restored the original implementation for this finding.
+
+## Result
+
+Confirmed the blink in packaged Chromium. [DASH-172](../active/DASH-172-steady-credits.md)
+owns the fix and regression. The application and published example are
+unchanged by this investigation.

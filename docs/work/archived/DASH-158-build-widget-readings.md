@@ -119,5 +119,5 @@ uses counts with no publisher API. Existing boards need no migration.
 Evidence is local. Public hosting and deployment were not exercised.
 RoB [approved the preview allowlist](../../logs/agent-guidance-principles.md#widget-placement--december-28-2026).
 RoB’s compatibility, grant, layout and API
-review remains necessary before promotion. [DASH-144](../active/DASH-144-credit-refresh.md)
+review remains necessary before promotion. [DASH-144](DASH-144-credit-refresh.md)
 still owns suppression of unchanged updates.

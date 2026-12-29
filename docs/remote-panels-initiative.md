@@ -37,8 +37,9 @@ The cards can proceed independently.
 
 - [DASH-171](work/archived/DASH-171-build-transfer-images.md) demonstrates
   per-panel image approval and withdrawal alongside build transfers.
-  [DASH-144](work/active/DASH-144-credit-refresh.md) settles whether a
-  routine refresh interrupts someone reading the credits.
+  [DASH-144](work/archived/DASH-144-credit-refresh.md) found a visible
+  interruption on refresh. [DASH-172](work/active/DASH-172-steady-credits.md)
+  tracks keeping unchanged credits visible.
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes
