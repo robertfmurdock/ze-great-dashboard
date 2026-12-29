@@ -74,8 +74,10 @@ failure behavior and release evidence before graduation.
 
 [Named boards in one configuration](board-configuration.md#serve-boards-on-multiple-hostnames)
 share an authentication policy. Board and panel IDs route requests to configured
-instances. Moving or copying the same approved binding within that deployment
-requires no grant edit. [Hosted deployments](logs/hosted-deployments-log.md) can
+instances. [Embedded grants](work/archived/DASH-165-embedded-widget-grants.md)
+also require an exact board and panel. Within that panel the owner controls
+layout. A whole-panel grant still applies across that deployment.
+[Hosted deployments](logs/hosted-deployments-log.md) can
 share a listener while keeping separate grants per hostname.
 
 Before allowing independent audiences or editors within one deployment,

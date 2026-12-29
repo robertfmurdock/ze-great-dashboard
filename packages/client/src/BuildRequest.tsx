@@ -14,7 +14,11 @@ export function BuildRequest(
     reportWidgetEvidence,
     detail: { label, request },
   } = props
-  const widget = useRequestWidget(request)
+  const approved =
+    'approved' in props.detail && typeof props.detail.approved === 'string'
+      ? props.detail.approved
+      : undefined
+  const widget = useRequestWidget(request, approved)
   const slot = useRef<HTMLDivElement>(null)
   const minimum = useRef<HTMLDivElement>(null)
   const [fits, setFits] = useState<boolean>()
@@ -48,7 +52,9 @@ export function BuildRequest(
         <span className={styles.tooSmall}>⚠ {label} needs more space · See Warnings</span>
       )}
       {fits &&
-        (widget && widget.mode !== 'page' && requestContext ? (
+        (!approved ? (
+          <WidgetAlert>Widget not approved for this panel</WidgetAlert>
+        ) : widget && widget.mode !== 'page' && requestContext ? (
           <RequestSession
             {...props}
             widget={widget}

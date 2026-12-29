@@ -205,6 +205,8 @@ download and mount together.
 
 Use the same module for a whole panel and an
 [independent block in a build](board-configuration.md#show-an-independent-request-inside-a-build).
+The administrator [approves each build separately](board-configuration.md#approve-an-embedded-widget).
+You can reuse the same files and manifest.
 The host preserves your frame on ordinary polls and run changes while
 space allows. It never sends build data or requests a refresh for a new
 run. Test a compact iframe with keyboard controls. Losing room closes the
@@ -409,7 +411,9 @@ Export `render({ container, config, data, onData })` from one self-contained ES 
 Use the supplied frame-local element. On the dashboard, the frame starts only after
 the host confirms delivery for the first reading. Credentialed sources require
 [administrator approval](board-configuration.md#approve-a-widget-reading) of
-your module, policy and reading scope.
+your module, policy and reading scope. For a contributor slot or selected
+check counts, the administrator also [names each approved board and panel](board-configuration.md#approve-an-embedded-widget),
+even for public sources.
 Render may return a promise. Resolve after mounting content, optionally returning a cleanup
 function. Cleanup runs on page hide when the browser delivers it. Never depend on cleanup
 for durable work.

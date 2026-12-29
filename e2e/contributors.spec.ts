@@ -24,6 +24,7 @@ async function board(
   page: Page,
   options: {
     denied?: boolean
+    legacy?: boolean
     whole?: boolean
     running?: boolean
     body?: string
@@ -63,7 +64,7 @@ async function board(
     pipeline: panel.pipeline,
     ...(options.whole
       ? { widget: approved }
-      : { contributors: true, contributors_widget: approved }),
+      : { board: 'builds', panel: panel.id, contributors: true, contributors_widget: approved }),
   }
   const app = createApp({
     config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
@@ -73,10 +74,16 @@ async function board(
     widgetSettings: { readings: JSON.stringify([permission]) },
     logger: { log: () => {} },
   })
-  const protocol = { 'X-Dashboard-Readings': '1' }
-  const response = await app.request('/api/boards/builds', { headers: protocol })
-  await stubDashboard(page, await response.json(), undefined, undefined, preview)
-  const observation = await app.request('/api/panel/builds/build', { headers: protocol })
+  await stubDashboard(page, {}, 'builds', undefined, preview)
+  await page.route('**/api/boards/builds', async (route) => {
+    const response = await app.request('/api/boards/builds', { headers: route.request().headers() })
+    const headers = Object.fromEntries(response.headers)
+    if (options.legacy) headers['x-dashboard-details'] = '1'
+    await route.fulfill({ headers, json: await response.json() })
+  })
+  const observation = await app.request('/api/panel/builds/build', {
+    headers: { 'X-Dashboard-Readings': '1' },
+  })
   const requests: string[] = []
   page.on('request', (request) => {
     if (
@@ -180,6 +187,7 @@ test.describe('Head commit slot', () => {
   }
   for (const [reason, options] of [
     ['default mode', { preview: false }],
+    ['an older server approving names without panel scope', { legacy: true }],
     ['shallow layout', { w: 3, h: 2 }],
   ] as const) {
     test(`no external requests with ${reason}`, ({ page }) =>

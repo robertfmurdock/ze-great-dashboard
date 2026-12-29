@@ -197,10 +197,10 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
     const board = deps.boardConfig?.boards[c.req.param('board')]
     if (!board) return c.notFound()
     if (requests) c.header('cache-control', 'no-store')
-    const details = requests && c.req.header('x-dashboard-details') === '1'
-    if (details) c.header('x-dashboard-details', '1')
-    const requestDetails = requests && c.req.header('x-dashboard-request-details') === '1'
-    if (requestDetails) c.header('x-dashboard-request-details', '1')
+    const details = requests && c.req.header('x-dashboard-details') === '2'
+    if (details) c.header('x-dashboard-details', '2')
+    const requestDetails = requests && c.req.header('x-dashboard-request-details') === '2'
+    if (requestDetails) c.header('x-dashboard-request-details', '2')
     // The branch is public source metadata, not a credential. Returning it with the board lets
     // the browser keep histories separate when one panel's source branch changes.
     return c.json({
@@ -219,11 +219,19 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
           return {
             ...panel,
             branch,
-            detail_widget: requestDetails ? panel.detail_widget : undefined,
+            detail_widget: requestDetails
+              ? {
+                  ...panel.detail_widget,
+                  approved: requests.requestApproval(c.req.param('board'), panel.id),
+                }
+              : undefined,
             readingBinding: undefined,
           }
         if (hasReadingWidget(panel)) {
-          if (c.req.header('x-dashboard-readings') !== '1' || (panel.detail_widget && !details))
+          if (
+            c.req.header('x-dashboard-readings') !== '1' ||
+            ((panel.detail_widget || panel.contributors_widget) && !details)
+          )
             return {
               ...panel,
               branch,
@@ -232,7 +240,11 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
               detail_widget: undefined,
               readingBinding: undefined,
             }
-          return { ...panel, branch, readingBinding: requests?.reading(panel) ?? null }
+          return {
+            ...panel,
+            branch,
+            readingBinding: requests?.reading(c.req.param('board'), panel) ?? null,
+          }
         }
         return source && 'branch' in source && typeof source.branch === 'string'
           ? { ...panel, branch: source.branch }
@@ -388,7 +400,7 @@ export function createApp(deps: AppDependencies): Hono<AppEnvironment> {
       })
       if (hasReadingWidget(panel)) {
         response.headers.set('cache-control', 'no-store')
-        const binding = requests?.reading(panel)
+        const binding = requests?.reading(boardName, panel)
         if (binding) response.headers.set('x-dashboard-reading', binding)
       }
       if (adapter.testHistory) response.headers.set(testHistoryHeader, 'supported')

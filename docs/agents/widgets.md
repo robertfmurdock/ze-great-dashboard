@@ -20,11 +20,11 @@
     choice and its outcome in Security details. Give displays no channel,
     readings or proxy permissions. Never infer display approval from a
     request grant missing its bearer.
-- Keep [request grants independent of placement](../logs/agent-guidance-principles.md#widget-placement--december-28-2026)
-  within one board configuration. Moving an approved module into a build
-  preserves the exact package, endpoint, resource and viewer requirements.
-  Placement grants no build data. Review labels for misleading associations
-  and copies for extra traffic.
+- Require [an exact board and panel](../board-configuration.md#approve-an-embedded-widget)
+  for each embedded widget grant, including public contributor names.
+  The board owner controls layout inside that panel. Moving the widget
+  to a different panel needs its own approval. Keep standalone grants
+  separate. Review ID reuse for misleading associations.
 - For widget-initiated requests the widget builds the entire request body. The dashboard
   verifies the configured package and attaches the credential only at the granted endpoint.
   Any authorized viewer can submit a body directly. Leave API permissions to the upstream

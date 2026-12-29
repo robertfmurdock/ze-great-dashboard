@@ -56,7 +56,8 @@ Require owner review of the new authority, examples and rollback.
 
 ## Plan
 
-1. Resolve the disclosure choice and independently test the grant matrix.
+1. Resolve the disclosure choice and independently test the grant matrix,
+   including the [approved host panel](../../board-configuration.md#approve-an-embedded-widget).
 2. Deliver validation, authorization, session isolation, fixture, author
    and operator guides together. Reuse existing block behavior. If a
    bundled mapping suffices, record the decision and retire this proposal.

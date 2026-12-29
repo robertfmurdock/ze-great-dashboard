@@ -26,7 +26,7 @@ export function useBoardConfig({
     dashboardFetch(
       env,
       path,
-      { headers: { 'X-Dashboard-Details': '1', 'X-Dashboard-Request-Details': '1' } },
+      { headers: { 'X-Dashboard-Details': '2', 'X-Dashboard-Request-Details': '2' } },
       globalThis.fetch,
       auth,
     )
@@ -41,16 +41,17 @@ export function useBoardConfig({
         try {
           const board: Board = await response.json()
           // Old servers can echo unknown board fields, including authored grant metadata.
-          const details = response.headers.get('x-dashboard-details') === '1'
+          const details = response.headers.get('x-dashboard-details') === '2'
           if (Array.isArray(board?.panels)) {
             for (const panel of board.panels) {
+              if (!details && panel?.contributors_widget) delete panel.contributors_widget
               const detail = panel?.detail_widget
               if (detail === undefined) continue
               const supported =
                 detail &&
                 typeof detail === 'object' &&
                 ('request' in detail
-                  ? response.headers.get('x-dashboard-request-details') === '1' &&
+                  ? response.headers.get('x-dashboard-request-details') === '2' &&
                     !('reading' in detail)
                   : details &&
                     (detail.reading === 'contributors' || detail.reading === 'check-progress'))

@@ -9,6 +9,12 @@ reading, including links and errors. The [contributors slot](#pipeline-contribut
 receives only commit attribution. Both narrow the original Widget Extensibility sketch
 by requiring integrity and forbidding trusted mode.
 
+For [embedded widgets](board-configuration.md#approve-an-embedded-widget),
+the administrator approves each host by board key and panel ID. This
+applies to both forms of contributor display, selected checks and independent
+requests. A whole-panel grant cannot authorize an embedded widget. Geometry
+and order within an approved host belong to the board owner.
+
 ## Widget-initiated requests
 
 [Request panels](board-configuration.md#approve-a-widget-request) use a separate

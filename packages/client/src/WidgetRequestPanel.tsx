@@ -70,18 +70,18 @@ export function PublisherPagePanel(props: PanelProps) {
   )
 }
 
-export function useRequestWidget(binding?: Binding) {
+export function useRequestWidget(binding?: Binding, approved?: string) {
   return useMemo(() => {
     if (!binding) return
     const manifest = readWidgetManifest(binding.manifest)
     return (
       manifest && {
         ...manifest.widget,
-        imageBinding: manifest.images ? publicWidgetBinding(binding) : undefined,
+        imageBinding: manifest.images ? { ...publicWidgetBinding(binding), approved } : undefined,
         config: { resource: binding.resource },
       }
     )
-  }, [binding])
+  }, [binding, approved])
 }
 
 export function WidgetRequestPanel(props: PanelProps) {
@@ -162,7 +162,11 @@ export function RequestSession({
             headers: { 'content-type': 'application/json' },
             redirect: 'error',
             signal: AbortSignal.any([signal, AbortSignal.timeout(7500)]),
-            body: JSON.stringify({ ...publicWidgetBinding(binding), body }),
+            body: JSON.stringify({
+              ...publicWidgetBinding(binding),
+              embedded: panel.type === 'pipeline-status' ? true : undefined,
+              body,
+            }),
           },
           globalThis.fetch,
           { accessToken: auth?.accessToken },
@@ -180,7 +184,7 @@ export function RequestSession({
         throw new Error('Request failed')
       }
     },
-    [context, binding, panel.id],
+    [context, binding, panel.id, panel.type],
   )
   const stale = age >= 120_000
   return (

@@ -246,6 +246,9 @@ with controlled origins. Allowlist changes require human review.
 [Independent build requests](board-configuration.md#show-an-independent-request-inside-a-build)
 reuse the request module contract in preview. The build retains its own
 status and reading. No combined access is available.
+[Embedded grants](board-configuration.md#approve-an-embedded-widget)
+require a board and panel ID, including for existing contributor slots.
+Standalone grants are unchanged.
 See the [trust decisions](remote-panel-design.md).
 
 [DASH-18](work/archived/DASH-18-widget-requests.md) adds an incubating

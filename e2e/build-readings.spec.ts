@@ -24,6 +24,7 @@ async function build(
   options: {
     body?: string
     crew?: boolean
+    copy?: boolean
     oldServer?: boolean
     quick?: boolean
     smallAnimation?: 'runway' | 'orbit' | 'radial'
@@ -50,9 +51,20 @@ async function build(
     widget.integrity = pin(options.body)
     grant.detail_widget.module.integrity = widget.integrity
   }
+  if (options.copy) {
+    panel.running_animation = 'off'
+    board.boards.builds.panels.push({
+      ...panel,
+      id: 'copy',
+      label: 'Copy',
+      position: { ...panel.position, x: 6 },
+    })
+  }
   const boardConfig = boardContractFor(true).boardConfigSchema.parse(board)
   const run = { id: 1, approved: true, missing: false }
   const requestApproval = {
+    board: 'builds',
+    panel: 'build',
     endpoint: 'https://example.org/art',
     resource: 'theme',
     anonymous: true,
@@ -108,7 +120,7 @@ async function build(
     },
   })
   await stubDashboard(page, {}, 'builds', undefined, !options.disabled)
-  await page.route(/\/api\/(boards\/builds|panel\/builds\/build)(\?|$)/, async (route) => {
+  await page.route(/\/api\/(boards\/builds|panel\/builds\/(build|copy))(\?|$)/, async (route) => {
     const req = route.request()
     const url = new URL(req.url())
     const response = await app.request(url.pathname + url.search, { headers: req.headers() })
@@ -147,6 +159,22 @@ test('a failed check counts as finished and remains visible under the build', ({
       await expect(failure).toBeInViewport({ ratio: 1 })
       await failure.press('Enter')
       await expect(page.getByText('Timed out', { exact: true })).toBeVisible()
+    },
+  }))
+test('copying a build keeps its checks but leaves the widget on its approved panel', ({ page }) =>
+  mint({
+    setup: () => build(page, { copy: true }),
+    exercise: () => open(page),
+    verify: async (_, { contacts }) => {
+      const original = page.locator('#panel-build')
+      const copy = page.locator('#panel-copy')
+      await expect(original.frameLocator('iframe').getByRole('main')).toHaveText(
+        '2 of 3 checks finished',
+      )
+      await expect(copy.getByText('Build · failure')).toBeVisible()
+      await expect(copy.locator('iframe')).toHaveCount(0)
+      await expect(copy.getByText('⚠ Widget access denied')).toBeVisible()
+      expect(contacts).toHaveLength(1)
     },
   }))
 test('an older server echoing an unknown detail and approval cannot start it', ({ page }) =>

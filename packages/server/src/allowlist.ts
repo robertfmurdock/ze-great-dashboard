@@ -186,14 +186,22 @@ function unsupportedPanelOperation(
 
 export type WidgetSettings = { grants?: string; bearers?: string; readings?: string }
 const requestGrant = widgetBindingSchema.extend({
+  board: z.string().min(1).optional(),
+  panel: z.string().min(1).optional(),
   page_origin: widgetOriginSchema.optional(),
   images_integrity: widgetIntegritySchema.optional(),
 })
-const grantSchema = z.union([
-  requestGrant.extend({ credential: z.string().min(1) }),
-  requestGrant.extend({ anonymous: z.literal(true) }),
-])
+const grantSchema = z
+  .union([
+    requestGrant.extend({ credential: z.string().min(1) }),
+    requestGrant.extend({ anonymous: z.literal(true) }),
+  ])
+  .refine(
+    (grant) => (grant.board === undefined) === (grant.panel === undefined),
+    'Specify both board and panel for an embedded widget',
+  )
 const callSchema = widgetBindingSchema.extend({
+  embedded: z.literal(true).optional(),
   body: z.string(),
 })
 
@@ -247,8 +255,9 @@ function readingScopeJson(scope: object) {
   })
 }
 
-function panelReadingScope(panel: Panel, source: Source | undefined) {
+function panelReadingScope(board: string, panel: Panel, source: Source | undefined) {
   return {
+    ...(panel.detail_widget || panel.contributors_widget ? { board, panel: panel.id } : {}),
     type: panel.type,
     source,
     pipeline: panel.pipeline,
@@ -269,18 +278,21 @@ function readingBindings(config: BoardConfig | undefined, settings: WidgetSettin
   const readingGrants = z
     .array(z.record(z.string(), z.unknown()))
     .parse(JSON.parse(settings.readings ?? '[]'))
-  const bindings = new Map<Panel, string>()
-  for (const board of Object.values(config?.boards ?? {})) {
+  const bindings = new Map<string, Map<Panel, string>>()
+  for (const [name, board] of Object.entries(config?.boards ?? {})) {
+    const approved = new Map<Panel, string>()
+    bindings.set(name, approved)
     for (const panel of board.panels) {
       if (!hasReadingWidget(panel)) continue
       const source = panel.source ? config?.sources[panel.source] : undefined
-      const scopeJson = readingScopeJson(panelReadingScope(panel, source))
-      if (panel.detail_widget || credentialed(source)) {
+      const selection = panelReadingScope(name, panel, source)
+      const scopeJson = readingScopeJson(selection)
+      if (selection.board !== undefined || credentialed(source)) {
         // Compare the same fields we pin, omitting absent optional properties.
         const scope = JSON.parse(scopeJson)
         if (!readingGrants.some((grant) => isDeepStrictEqual(grant, scope))) continue
       }
-      bindings.set(panel, contentPin(scopeJson))
+      approved.set(panel, contentPin(scopeJson))
     }
   }
   return bindings
@@ -306,7 +318,14 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       const manifest = readWidgetManifest(binding.manifest)
       if (!manifest || (panel.type === 'pipeline-status' && manifest.widget.mode === 'page'))
         return []
-      const matches = grants.filter((grant) => sameWidgetBinding(grant, binding))
+      const embedded = panel.type === 'pipeline-status'
+      const matches = grants.filter(
+        (grant) =>
+          sameWidgetBinding(grant, binding) &&
+          (embedded
+            ? grant.board === board && grant.panel === panel.id
+            : grant.board === undefined),
+      )
       const grant = matches[0]
       if (!grant || matches.length !== 1) return []
       const pageOrigin =
@@ -315,7 +334,11 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       const imageOrigins =
         manifest.images &&
         (grant.images_integrity === binding.integrity ? manifest.images.origins : [])
-      return [{ board, panel: panel.id, grant, imageOrigins, widget: manifest.widget }]
+      // Keep board and panel identifiers out of the publisher's frame URL.
+      const approved = embedded
+        ? contentPin(JSON.stringify({ board, panel: panel.id, ...publicWidgetBinding(binding) }))
+        : undefined
+      return [{ board, panel: panel.id, grant, imageOrigins, widget: manifest.widget, approved }]
     }),
   )
   const permissions = approvedBindings.filter(
@@ -334,7 +357,8 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
   function frameImages(binding: string | undefined, pin: string, origins: string[]) {
     if (!binding) return []
     const permission = permissions.find(
-      ({ grant }) => JSON.stringify(publicWidgetBinding(grant)) === binding,
+      ({ grant, approved }) =>
+        JSON.stringify({ ...publicWidgetBinding(grant), approved }) === binding,
     )
     if (!permission?.imageOrigins?.length) return []
     const { widget } = permission
@@ -353,6 +377,7 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
       (permission) =>
         permission.board === board &&
         permission.panel === panel &&
+        Boolean(permission.approved) === Boolean(call.embedded) &&
         sameWidgetBinding(permission.grant, call),
     )
     if (!match) return
@@ -376,7 +401,10 @@ export function widgetAuthorizer(config: BoardConfig | undefined, settings: Widg
     disclose,
     frameImages,
     authorize,
-    reading: (panel: Panel) => bindings.get(panel),
+    requestApproval: (board: string, panel: string) =>
+      permissions.find((permission) => permission.board === board && permission.panel === panel)
+        ?.approved ?? false,
+    reading: (board: string, panel: Panel) => bindings.get(board)?.get(panel),
   }
 }
 

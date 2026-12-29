@@ -8,7 +8,7 @@ import { loadConfig } from '../src/config.ts'
 import { startup } from '../src/startup.ts'
 
 const pin = (text: string) => `sha256-${createHash('sha256').update(text).digest('base64')}`
-const protocol = { 'X-Dashboard-Readings': '1' }
+const protocol = { 'X-Dashboard-Readings': '1', 'X-Dashboard-Details': '2' }
 function fixture(change = '', slot = false, azure = false) {
   const source = azure
     ? { type: 'azure-devops', organization: 'team', project: 'app', entra_token_file_env: 'ENTRA' }
@@ -20,9 +20,15 @@ function fixture(change = '', slot = false, azure = false) {
   }
   const pipeline = azure ? 42 : '42'
   const binding = slot ? { contributors: true, contributors_widget: widget } : { widget }
-  const grant = { type: 'pipeline-status', source, pipeline, ...binding }
+  const grant = {
+    type: 'pipeline-status',
+    source,
+    pipeline,
+    ...binding,
+    ...(slot ? { board: 'ops', panel: 'build' } : {}),
+  }
   const panel = { id: 'build', type: 'pipeline-status', source: 'ci', pipeline, ...binding }
-  if (change === 'public') delete source.token_env
+  if (change.startsWith('public')) delete source.token_env
   const grants = change === 'missing' || change === 'public' ? [] : [structuredClone(grant)]
   if (change === 'code') widget.integrity = pin('replacement')
   if (change === 'policy') widget.security_policy.integrity = pin('replacement')
@@ -68,6 +74,27 @@ function fixture(change = '', slot = false, azure = false) {
   return { app, fetcher, credentials }
 }
 describe('widget reading grants', () => {
+  test(
+    'public contributor artwork stays on its approved build',
+    mint({
+      setup: () => fixture('public approved', true),
+      exercise: async ({ app }) =>
+        (await app.request('/api/boards/ops', { headers: protocol })).json(),
+      verify: (board) => {
+        expect(board.panels[0].readingBinding).toMatch(/^sha256-/)
+        expect(board.panels[1].readingBinding).toBeNull()
+      },
+    }),
+  )
+  test(
+    'public contributor artwork needs an explicit panel grant',
+    mint({
+      setup: () => fixture('public', true),
+      exercise: async ({ app }) =>
+        (await app.request('/api/boards/ops', { headers: protocol })).json(),
+      verify: (board) => expect(board.panels[0].readingBinding).toBeNull(),
+    }),
+  )
   for (const slot of [true, false]) {
     for (const change of [
       'code',
@@ -334,7 +361,7 @@ describe('reading bindings across configuration reloads', () => {
 })
 
 describe('selected build readings', () => {
-  const headers = { ...protocol, 'X-Dashboard-Details': '1' }
+  const headers = protocol
   const commit = 'a'.repeat(40)
   const buildPaths = [
     '/repos/team/app/actions/workflows/42/runs',
@@ -372,7 +399,7 @@ describe('selected build readings', () => {
     if (change === 'selection') panel.github_checks.names = ['Test']
     const boardConfig = boardContractFor(true).boardConfigSchema.parse({
       sources: { ci: source },
-      boards: { ops: { panels: [panel] } },
+      boards: { ops: { panels: [panel, { ...panel, id: 'other' }] }, team: { panels: [panel] } },
     })
     const fetcher = vi.fn<typeof fetch>(async (url) =>
       new URL(String(url)).pathname === buildPaths[1]
@@ -396,12 +423,18 @@ describe('selected build readings', () => {
       endpoint: 'https://example.org/art',
       resource: 'theme',
     }
+    const grant = { ...selection, board: 'ops', panel: 'build' }
+    const approvals = [grant]
+    if (change === 'multiple')
+      approvals.push({ ...grant, panel: 'other' }, { ...grant, board: 'team' })
     const app = createApp({
       boardConfig,
       config: loadConfig({ ASSET_PATH: 'https://assets.test', ENABLE_PRERELEASE_FEATURES: 'true' }),
       widgetSettings: {
-        grants: JSON.stringify([{ ...transfer, anonymous: true }]),
-        readings: JSON.stringify(change === 'public' ? [] : [selection]),
+        grants: JSON.stringify([{ ...transfer, anonymous: true, board: 'ops', panel: 'build' }]),
+        readings: JSON.stringify(
+          change === 'public' ? [] : change === 'untargeted' ? [selection] : approvals,
+        ),
       },
       credentials: { get: () => 'token' },
       fetcher,
@@ -416,7 +449,7 @@ describe('selected build readings', () => {
         app.request('/api/widget/ops/build', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ ...transfer, body: '{}' }),
+          body: JSON.stringify({ ...transfer, embedded: true, body: '{}' }),
         }),
       verify: (response, { fetcher }) => {
         expect(response.status).toBe(403)
@@ -437,7 +470,7 @@ describe('selected build readings', () => {
           const panel = (await board.json()).panels[0]
           expect(panel.detail_widget.reading).toBe('check-progress')
           expect(panel.readingBinding).toMatch(/^sha256-/)
-          expect(board.headers.get('x-dashboard-details')).toBe('1')
+          expect(board.headers.get('x-dashboard-details')).toBe('2')
           expect(poll.headers.get('x-dashboard-reading')).toBe(panel.readingBinding)
           expect(fetcher.mock.calls.map(([url]) => new URL(String(url)).pathname)).toEqual(
             buildPaths,
@@ -445,7 +478,7 @@ describe('selected build readings', () => {
         },
       }),
     )
-  for (const change of ['module', 'projection', 'selection', 'public'])
+  for (const change of ['module', 'projection', 'selection', 'public', 'untargeted'])
     test(
       `no inherited approval after ${change}`,
       mint({
@@ -463,12 +496,39 @@ describe('selected build readings', () => {
         },
       }),
     )
+  for (const [scope, count] of [
+    ['one', 1],
+    ['multiple', 3],
+  ] as const)
+    test(
+      `each approved board and panel receives a distinct poll binding with ${scope} grant scope`,
+      mint({
+        setup: () => detailApp(scope),
+        exercise: async ({ app }) =>
+          Promise.all(
+            ['ops/build', 'ops/other', 'team/build'].map(async (path) =>
+              (await app.request(`/api/panel/${path}`, { headers })).headers.get(
+                'x-dashboard-reading',
+              ),
+            ),
+          ),
+        verify: (bindings) => {
+          expect(bindings[0]).toMatch(/^sha256-/)
+          expect(bindings.filter(Boolean)).toHaveLength(count)
+          expect(new Set(bindings.filter(Boolean)).size).toBe(count)
+        },
+      }),
+    )
   test(
     'an older client receives just the built-in build',
     mint({
       setup: () => detailApp(),
       exercise: async ({ app }) =>
-        (await app.request('/api/boards/ops', { headers: protocol })).json(),
+        (
+          await app.request('/api/boards/ops', {
+            headers: { ...protocol, 'X-Dashboard-Details': '1' },
+          })
+        ).json(),
       verify: (board) => expect(board.panels[0]).not.toHaveProperty('detail_widget'),
     }),
   )

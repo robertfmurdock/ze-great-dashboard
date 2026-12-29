@@ -3,8 +3,9 @@
 [Selected build readings](work/archived/DASH-158-build-widget-readings.md)
 are available in [preview](board-configuration.md#show-a-selected-build-reading).
 The [original names slot](remote-panel-design.md#pipeline-contributors-slot)
-continues unchanged. [Independent requests](work/archived/DASH-159-build-widget-requests.md)
-are also in preview. Combined access remains a proposal.
+and [independent requests](work/archived/DASH-159-build-widget-requests.md)
+are also in preview. All three require [approval for each board and panel](board-configuration.md#approve-an-embedded-widget).
+Combined access remains a proposal.
 
 [DASH-160](work/archived/DASH-160-build-panel-blocks.md#result) recommends
 ordinary build blocks. Keep one external block in the first experiment.
@@ -65,8 +66,8 @@ Use a strict choice of reading with module **or** request. Reject a
 mixture, standalone page, second slot, conflicting whole-panel renderer,
 unsupported source or missing prerequisite during validation. Selecting
 a widget must never turn on contributor collection, extra checks or
-another poll. Keep `contributors_widget` working as written, with the
-same bytes, approval and fallback. Reuse its implementation for the
+another poll. Keep the same `contributors_widget` YAML, bytes and
+fallback. Require an explicit grant even for public names. Reuse its implementation for the
 equivalent names-only choice. No automatic conversion to a wider grant.
 Removing the entry restores the ordinary panel. Revoke grants separately.
 
@@ -106,8 +107,8 @@ existing one-widget-per-panel accounting for diagnostics and grants.
 Follow the [reading grant](../packages/server/src/allowlist.ts#L244)
 through the [poll](../packages/client/src/useWidgetReadings.ts) to the
 [build view](../packages/client/src/PipelinePanel.tsx#L265). Bind the
-specific projection and version, source, selectors, code and policy.
-Keep legacy scope serialization intact. Check the server binding before
+board key, panel ID, specific projection and version, source, selectors,
+code and policy. Keep whole-panel grants unchanged. Check the server binding before
 any delivery, including subsequent polls. Strip new bindings for clients
 without the required protocol. Revoke before parsing an untrusted reply.
 A denied or obsolete widget must leave the native panel usable.
@@ -158,9 +159,10 @@ old age and error state. No refresh just because the build was polled.
 Reuse the existing board and panel POST route. In
 [allowlist.ts](../packages/server/src/allowlist.ts#L293) resolve the
 explicit nested binding independently of native read operations. A
-pipeline type alone must never authorize an exchange. Keep the same
-viewer checks, exact manifest, endpoint, resource and explicit anonymous
-or dedicated bearer grant. One unambiguous approval, checked per call.
+pipeline type alone must never authorize an exchange. Match the board
+key and panel ID alongside the exact manifest, endpoint and resource.
+Keep the same viewer checks and explicit anonymous or dedicated bearer
+choice. Require one unambiguous approval per call.
 The browser verifies code. Any authorized viewer can submit another body.
 Only the service or gateway enforces what the credential can do.
 
@@ -181,8 +183,10 @@ gets no channel. Never infer one permission from the other.
   Use bounded diagnostics without names, bodies, tokens or response text.
 - A new package needs its own approval. Keep the manual board and grant
   pair available for rollback. Existing delegated release decisions
-  do not expand to a new data scope. A board move within the same viewer
-  policy does not by itself change authority. Revisit for [separate audiences](remote-panels-initiative.md#independent-board-audiences).
+  do not expand to a new data scope. The administrator chooses which
+  panels may host the widget. The board owner controls layout within each
+  approved panel. Another board or panel needs its own grant even under
+  the same viewer policy. A panel ID cannot establish the [audience](remote-panels-initiative.md#independent-board-audiences).
 - Independent grants never imply the [combined transfer](#when-one-module-needs-both).
 - Reuse the existing preview switch, schemas and release gates. Give
   publishers a small fixture with compact, roomy, unavailable and paused
@@ -206,7 +210,7 @@ two independent approvals.
 
 ### One approval for the transfer
 
-Try one strict server grant containing the exact existing source and
+Try one strict server grant containing the board key, panel ID, exact existing source and
 pipeline selectors, a versioned names-only projection, request manifest
 pin (including code and policy), endpoint, resource and explicit anonymous
 or dedicated bearer choice. The administrator reviews this tuple even

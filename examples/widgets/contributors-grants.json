@@ -1,5 +1,7 @@
 [
   {
+    "board": "builds",
+    "panel": "build",
     "type": "pipeline-status",
     "source": {
       "branch": "main",

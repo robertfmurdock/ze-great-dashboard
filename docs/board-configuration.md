@@ -304,7 +304,8 @@ The client package also includes `widgets/contributors.yaml` pinned to that
 version on jsDelivr. Review the shared CDN risk before using it. Keep
 `contributors: true` and copy the complete `contributors_widget` block together.
 No additional origins or configuration are accepted. The administrator must
-[approve the names-only reading](#approve-a-widget-reading) for credentialed sources.
+[approve the names-only reading](#approve-a-widget-reading) for this board
+and panel, even when the source is public.
 
 Only complete author and co-author names are shared. Use a tile at least 4×4.
 When space runs out, attribution is incomplete or updates are delayed, use the
@@ -318,7 +319,8 @@ can recall previous deliveries.
 
 In [preview](#enable-or-roll-back-widgets), add one `detail_widget` to a
 built-in GitHub Actions pipeline. Existing `contributors_widget` boards
-and their grants need no change. Use only one renderer per build.
+can keep their YAML. [Update their server grants](#approve-an-embedded-widget)
+before upgrading. Use only one renderer per build.
 
 - For completion counts, copy the [check progress board](../boards/check-progress.yaml).
   Select your workflow and [check names](#github-check-runs). A failed check
@@ -342,8 +344,9 @@ Older versions can omit the row. To stop future deliveries, remove
 In [preview](#enable-or-roll-back-widgets), put a short label and a
 module request under `detail_widget` on a built-in pipeline. Start with
 the [checkout build](../boards/build-incidents.yaml). It uses the same
-manifest, endpoint, resource and [server grant](#approve-a-widget-request)
-as the whole incident panel. Replace the placeholder URLs and pins.
+manifest, endpoint and resource as the whole incident panel. Replace
+the placeholder URLs and pins. Ask the administrator for a separate
+[grant for this build](#approve-an-embedded-widget).
 Use one widget per panel. Pages still need a separate panel.
 
 The widget can query its service while the build source is down.
@@ -361,8 +364,7 @@ again, the widget starts over and can repeat its POST.
 
 Upgrade client and server together. Older versions can omit this
 block. To restore the ordinary build, remove `detail_widget` and reload.
-Revoke the request grant separately. Review other panels using the
-same grant before removing it.
+Revoke this build's request grant separately.
 
 ### GitHub check runs
 
@@ -755,14 +757,66 @@ ENABLE_PRERELEASE_FEATURES=true npx ze-great-dashboard-tools validate --board-co
    restore the previous board, server version and corresponding settings together.
    Turning off enforcement alone would leave the changed policy in effect.
 
+### Approve an embedded widget
+
+The server administrator chooses which builds may host a widget. On each
+grant, set `board` to the exact key under `boards` and `panel` to the
+panel's `id`. Use strings. Give each approved pair its own entry, even
+for public data. The board owner can change layout within that panel
+without a new grant. Copying the widget to another panel or renaming
+either ID requires a matching grant for the new pair.
+
+A request grant identifies its host by these two IDs. Reusing them for
+another build can put the same service under a misleading label. Review
+the pairing whenever you change the workflow or repurpose a panel.
+Reading grants also check the source and selected evidence.
+
+| Build widget            | Server setting                                     | Complete example                                               |
+| ----------------------- | -------------------------------------------------- | -------------------------------------------------------------- |
+| `contributors_widget`   | [WIDGET_READING_GRANTS](#approve-a-widget-reading) | [Names](../examples/widgets/contributors-grants.json)          |
+| `detail_widget.reading` | [WIDGET_READING_GRANTS](#approve-a-widget-reading) | [Check counts](../examples/widgets/check-progress-grants.json) |
+| `detail_widget.request` | [WIDGET_GRANTS](#approve-a-widget-request)         | [Incidents](../examples/widgets/build-incidents-grants.json)   |
+
+**Upgrading a preview deployment?** The YAML stays the same. For example,
+the [previous incident grant](../examples/widgets/incidents-grants.json)
+without IDs now applies only to standalone requests. For the
+[checkout build](../boards/build-incidents.yaml), replace it with this entry
+in `WIDGET_GRANTS`. Keep both entries only if you approve both uses.
+
+```json
+[
+  {
+    "board": "builds",
+    "panel": "build",
+    "integrity": "sha256-BNj32HYyS5H3kCvyOUj8bSoNRG5vH2E01Vu0RuDzP50=",
+    "endpoint": "https://incidents.example.org/graphql",
+    "resource": "checkout",
+    "credential": "feed"
+  }
+]
+```
+
+For an existing reading grant add the same two fields, preserving the
+reviewed source, selection and module. If a public contributor slot
+previously had no grant, create one. Keep the IDs out of whole-panel grants.
+A reading grant missing either ID leaves an embedded reading unapproved.
+A request grant with only one ID prevents startup.
+
+Deploy matching server, client and grants together on every replica.
+Reload displays before reusing a build ID for a standalone widget.
+Older embedded clients used the same POST format as standalone widgets.
+Check the approved panel and confirm an unapproved
+copy with a different ID still shows the build without loading the widget. Board
+validation alone cannot check server grants. For rollback, remove the
+embedded widget fields and their grants before reverting to an older
+release that cannot enforce this restriction. Restart and reload displays.
+
 ### Approve a widget reading
 
-When upgrading a preview deployment, review every pipeline `widget` and
-`contributors_widget` that uses a credentialed source. Without a matching
-server grant, viewers see **⚠ Widget access denied** alongside the built-in
-panel. Those two fields still work on public sources without credentials.
-Every selected [detail_widget reading](#show-a-selected-build-reading) requires its own grant,
-including for public sources.
+Every [embedded reading](#approve-an-embedded-widget) requires approval.
+A whole-panel `widget` needs a reading grant only for a credentialed
+source. Without a required grant, viewers see **⚠ Widget access denied**
+alongside the built-in panel.
 [Request grants](#approve-a-widget-request) cannot authorize readings.
 
 1. [Approve viewers](#approve-viewers-for-credentialed-access) and inspect the
@@ -781,9 +835,9 @@ including for public sources.
    Copy `contributors: true` when enabled. Copy the entire `detail_widget`
    for a selected reading, as in the [check grant](../examples/widgets/check-progress-grants.json).
    For the original names slot copy the full `contributors_widget`.
-   For a whole reading include the full `widget` instead, including configuration,
-   connections and policy. Omit all other panel fields. Approval follows this
-   combination across placements and named boards sharing the deployment.
+   Include `board` and `panel` for both kinds of embedded reading.
+   For a whole reading omit both IDs and include the full `widget`,
+   including configuration, connections and policy. Omit all other panel fields.
 3. Set `WIDGET_READING_GRANTS` to the JSON array as a string in the server
    environment, or individually in each `DASHBOARD_HOSTS_FILE` entry. Hosted
    entries never inherit process grants. Restart every replica with matching
@@ -970,10 +1024,10 @@ and the two generated history manifests gave these results with incubation on.
 | `importModule('chart')` and a dependency with `"lazy": true`      | Rejected at `request_widget.manifest` with instructions to replace the call, remove `lazy` and regenerate the manifest and grant |
 | `import('./chart.js')` with URL and integrity for each dependency | Accepted with the updated manifest and pin                                                                                       |
 
-Old grants containing `board`, `panel` or
-`operation` and manifests containing `operations` are rejected. Review the
-broader authority before replacing them. Update the module to build its own
-body and regenerate the pins using the example format.
+Old grants containing `operation` and manifests containing `operations`
+are rejected. Review the broader authority before replacing them. Update
+the module to build its own body and regenerate the pins using the example
+format. Reserve `board` and `panel` for [embedded modules](#approve-an-embedded-widget).
 
 1. Review and [publish the files](widget-author.md#publish-and-pin). Update
    their URLs and pins in the manifest. The server never downloads a manifest.
@@ -981,12 +1035,14 @@ body and regenerate the pins using the example format.
    manifest pin from that same UTF-8 file. Set it in both the board and grant.
 2. Set the same exact endpoint and resource on the panel and in the grant. Use
    a canonical HTTPS URL with a path and no credentials, query or fragment.
-   Use one grant per manifest pin, endpoint and resource label. Missing or
-   duplicate matches deny the call. Treat a new manifest,
-   module or statement as a new review. Only the administrator updates grants.
-   The grant applies wherever this binding appears in the same board configuration.
-   All named boards in it share an authentication policy. An editor can move or
-   copy an approved widget. For separate audiences use
+   For whole panels use one grant per manifest pin, endpoint and resource
+   label, without IDs. For embedded modules add a separate grant with
+   both IDs per approved build. Missing or duplicate matches deny the call.
+   Treat a new manifest, module or statement as a new review.
+   Only the administrator updates grants.
+   A whole-panel grant applies wherever the same standalone request appears
+   in the configuration. All named boards share an authentication policy.
+   For separate audiences use
    [separate hostname deployments](#serve-boards-on-multiple-hostnames) with their own grants.
 3. From a source checkout with dependencies installed, check the files and
    validate the board. Validation checks configuration and pins. It cannot
@@ -1033,7 +1089,9 @@ POSTs, replace the credentialed grant with this `WIDGET_GRANTS` array.
 ]
 ```
 
-Keep `ENABLE_PRERELEASE_FEATURES=true` and the same viewer approval, including
+For an embedded anonymous module, include the same `board` and `panel` as
+for a credentialed build request. Keep `ENABLE_PRERELEASE_FEATURES=true`
+and the same viewer approval, including
 explicit public approval on a public board. A page still requires `page_origin`.
 Omit `WIDGET_BEARERS` if no grant uses it. Choose exactly one of `anonymous: true`
 and `credential`. Missing secrets and duplicate matches deny proxy access.
@@ -1073,7 +1131,8 @@ providers directly and may send their cookies. The dashboard neither inspects
 URL contents nor adds credentials. Image approval adds no script or fetch access.
 
 To approve, copy the reviewed manifest’s `integrity` value into a second
-field named `images_integrity` on its matching `WIDGET_GRANTS` entry. Keep
+field named `images_integrity` on its matching `WIDGET_GRANTS` entry.
+Review this permission separately for each embedded panel. Keep
 both pins equal. Never automate copying approval to a new release. A changed
 list changes the manifest pin. An absent or stale image pin leaves images
 blocked while the matching request grant still works.

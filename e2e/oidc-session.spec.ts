@@ -517,7 +517,9 @@ test.describe('Security details for external widgets', () => {
         await page.route(grant.security_policy.url, (r) =>
           r.fulfill({ headers, path: release.policyPath }),
         )
-        await page.route(`**/api/boards/${board}`, (r) => r.fulfill({ json: release.board }))
+        await page.route(`**/api/boards/${board}`, (r) =>
+          r.fulfill({ headers: { 'x-dashboard-details': '2' }, json: release.board }),
+        )
         await page.route(`**/api/boards/${board}/security`, (r) =>
           r.fulfill({ json: { oidc: true, policy: { mode: 'authenticated' } } }),
         )

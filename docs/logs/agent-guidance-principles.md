@@ -1124,3 +1124,15 @@ Promoted to [widget guidance](../agents/widgets.md). Boards in one configuration
 share an audience policy. A copied widget can increase traffic or imply a
 relationship to the wrong build. Details shows the host and resource even
 when the board label changes. Combined access remains a separate decision.
+
+### Embedded widget hosts · December 28, 2026
+
+RoB clarified the scope of the preceding approval.
+
+> hm i would say placement into a particular panel yes, placement within that panel no - you have to declare which panels will hold it and the board owner can move them within that panel
+
+> yeah i dont see how this would be relevant for entire-panel widgets
+
+This supersedes the earlier interpretation. Promoted to [widget guidance](../agents/widgets.md).
+An embedded grant names the board and panel. Layout stays with the board
+owner. Whole-panel grants retain their existing scope.

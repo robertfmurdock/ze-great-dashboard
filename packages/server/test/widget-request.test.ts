@@ -991,40 +991,57 @@ describe('display-only authority', () => {
 
 describe('request inside a build', () => {
   const viewer = { authorization: 'Bearer viewer' }
-  const embeddedHeaders = { ...viewer, 'X-Dashboard-Request-Details': '1' }
-  function build(change: Record<string, unknown> = {}, anonymous = false, enabled = true) {
+  const embeddedHeaders = { ...viewer, 'X-Dashboard-Request-Details': '2' }
+  function build({
+    change = {},
+    anonymous = false,
+    enabled = true,
+    extra = [],
+  }: {
+    change?: Record<string, unknown>
+    anonymous?: boolean
+    enabled?: boolean
+    extra?: unknown[]
+  } = {}) {
     const f = fixture(provider)
     const source = { type: 'github-actions', repo: 'team/project' }
     const native = { type: 'pipeline-status', source: 'ci', pipeline: '42' }
     const detail_widget = { label: 'Incidents', request: f.panel.request_widget }
+    const buildPanel = { ...native, id: 'feed', detail_widget }
     const config = {
       sources: { ci: source },
       boards: {
         ops: {
-          panels: [
-            { ...native, id: 'feed', detail_widget },
-            { ...native, id: 'ordinary' },
-          ],
+          panels: [buildPanel, { ...buildPanel, id: 'feed-2' }, { ...native, id: 'ordinary' }],
         },
+        team: { panels: [buildPanel] },
       },
     }
     const approved = anonymous ? anonymousGrant(f) : f.grant
-    const grants = [{ ...approved, images_integrity: f.grant.integrity, ...change }]
+    const grants = [
+      { ...approved, images_integrity: f.grant.integrity, board: 'ops', panel: 'feed', ...change },
+      ...extra,
+    ]
     const boardConfig = boardContractFor(true).boardConfigSchema.parse(config)
-    const app = server({ ...f, boardConfig }, undefined, { enabled, protectedBoard: true, grants })
-    return { ...app, call: f.call, detail_widget, boardConfig }
+    const call = { ...f.call, embedded: true }
+    const app = server({ ...f, call, boardConfig }, undefined, {
+      enabled,
+      protectedBoard: true,
+      grants,
+    })
+    return { ...app, standaloneCall: f.call, detail_widget, boardConfig }
   }
   test(
     'sends a build widget request through its dedicated bearer grant',
     mint({
       setup: () => build(),
       exercise: ({ send }) => send(undefined, viewer),
-      verify: async (response, { fetcher, call }) => {
+      verify: async (response, { fetcher, standaloneCall }) => {
         expect(await response.json()).toEqual({ state: 'received', result })
         expect(fetcher).toHaveBeenCalledExactlyOnceWith(
           endpoint,
           expect.objectContaining({
-            body: call.body,
+            body: standaloneCall.body,
             headers: expect.objectContaining({ authorization: `Bearer ${token}` }),
           }),
         )
@@ -1034,7 +1051,7 @@ describe('request inside a build', () => {
   test(
     'anonymous build request carries no bearer',
     mint({
-      setup: () => build({}, true),
+      setup: () => build({ anonymous: true }),
       exercise: ({ send }) => send(undefined, viewer),
       verify: async (response, { fetcher }) => {
         expect(response.status).toBe(200)
@@ -1054,17 +1071,21 @@ describe('request inside a build', () => {
         board: await app.request('/api/boards/ops', { headers: embeddedHeaders }),
         disclosure: await security(),
       }),
-      verify: async ({ board, disclosure }, { detail_widget, call }) => {
-        const panel = (await board.json()).panels[0]
-        expect(panel.detail_widget).toEqual(detail_widget)
+      verify: async ({ board, disclosure }, { detail_widget, standaloneCall }) => {
+        const [panel, copy] = (await board.json()).panels
+        expect(panel.detail_widget).toEqual({
+          ...detail_widget,
+          approved: expect.stringMatching(/^sha256-/),
+        })
+        expect(copy.detail_widget.approved).toBe(false)
         expect(panel.readingBinding).toBeUndefined()
-        expect(board.headers.get('x-dashboard-request-details')).toBe('1')
+        expect(board.headers.get('x-dashboard-request-details')).toBe('2')
         expect((await disclosure.json()).widgetRequests).toEqual([
           {
             panel: 'feed',
-            resource: call.resource,
+            resource: standaloneCall.resource,
             endpoint,
-            integrity: call.integrity,
+            integrity: standaloneCall.integrity,
             imageOrigins: [provider],
           },
         ])
@@ -1072,9 +1093,93 @@ describe('request inside a build', () => {
     }),
   )
   test(
+    'the second approved panel receives its own request authority without image access',
+    mint({
+      setup: async () => {
+        const { app, post, fetcher, standaloneCall } = build({
+          extra: [{ ...fixture(provider).grant, board: 'ops', panel: 'feed-2' }],
+        })
+        const board = await (
+          await app.request('/api/boards/ops', { headers: embeddedHeaders })
+        ).json()
+        const { body, ...binding } = standaloneCall
+        function frame(approved?: string) {
+          const params = new URLSearchParams({
+            isolated: '1',
+            origin: 'https://widgets.example.org',
+            pin: digest('code'),
+            binding: JSON.stringify({ ...binding, approved }),
+          })
+          return app.request(`/widget/v2?${params}`)
+        }
+        return {
+          frame,
+          post,
+          fetcher,
+          first: board.panels[0].detail_widget.approved,
+          second: board.panels[1].detail_widget.approved,
+        }
+      },
+      exercise: async ({ frame, post, first, second }) => ({
+        response: await post('/api/widget/ops/feed-2', undefined, viewer),
+        approved: await frame(first),
+        restricted: await frame(second),
+        standalone: await frame(),
+      }),
+      verify: ({ response, approved, restricted, standalone }, { fetcher, first, second }) => {
+        expect(response.status).toBe(200)
+        expect(fetcher).toHaveBeenCalledTimes(1)
+        expect(second).toMatch(/^sha256-/)
+        expect(second).not.toBe(first)
+        expect(approved.headers.get('content-security-policy')).toContain(`img-src ${provider}`)
+        for (const other of [restricted, standalone])
+          expect(other.headers.get('content-security-policy')).not.toContain(provider)
+      },
+    }),
+  )
+  test(
+    'a build grant cannot authorize a standalone widget on the same route',
+    mint({
+      setup: () => {
+        const f = fixture(provider)
+        return server(f, undefined, { grants: [{ ...f.grant, board: 'ops', panel: 'feed' }] })
+      },
+      exercise: ({ send }) => send(),
+      verify: ({ status }, { fetcher }) => {
+        expect(status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'an old standalone tab cannot use a build grant after the panel type changes',
+    mint({
+      setup: () => build(),
+      exercise: ({ send, standaloneCall }) => send(standaloneCall, viewer),
+      verify: ({ status }, { fetcher }) => {
+        expect(status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
+    'an old build tab cannot use a standalone grant after the panel type changes',
+    mint({
+      setup: () => {
+        const f = fixture(provider)
+        return { ...server(f), call: f.call }
+      },
+      exercise: ({ send, call }) => send({ ...call, embedded: true }),
+      verify: ({ status }, { fetcher }) => {
+        expect(status).toBe(403)
+        expect(fetcher).not.toHaveBeenCalled()
+      },
+    }),
+  )
+  test(
     'disabled build request cannot call upstream',
     mint({
-      setup: () => build({}, false, false),
+      setup: () => build({ enabled: false }),
       exercise: ({ send }) => send(undefined, viewer),
       verify: ({ status }, { fetcher }) => {
         expect(status).toBe(404)
@@ -1108,13 +1213,18 @@ describe('request inside a build', () => {
       setup: () => build(),
       exercise: ({ app }) =>
         app.request('/api/boards/ops', {
-          headers: { ...viewer, 'x-dashboard-details': '1', 'x-dashboard-readings': '1' },
+          headers: { ...viewer, 'x-dashboard-request-details': '1', 'x-dashboard-readings': '1' },
         }),
       verify: async (response) =>
         expect((await response.json()).panels[0].detail_widget).toBeUndefined(),
     }),
   )
   for (const [label, patch, path, auth] of [
+    ['copy to another board', {}, '/api/widget/team/feed', viewer],
+    ['copy to another panel', {}, '/api/widget/ops/feed-2', viewer],
+    ['board case change', { board: 'Ops' }, route, viewer],
+    ['panel case change', { panel: 'Feed' }, route, viewer],
+    ['untargeted grant', { board: undefined, panel: undefined }, route, viewer],
     ['changed package', { integrity: digest('other') }, route, viewer],
     ['changed endpoint', { endpoint: `${endpoint}/other` }, route, viewer],
     ['changed resource', { resource: 'other' }, route, viewer],
@@ -1125,7 +1235,7 @@ describe('request inside a build', () => {
     test(
       `denies ${label}`,
       mint({
-        setup: () => build(patch),
+        setup: () => build({ change: patch }),
         exercise: ({ post }) => post(path, undefined, auth),
         verify: ({ status }, { fetcher }) => {
           expect(status).toBe(403)

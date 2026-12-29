@@ -38,7 +38,8 @@ async function build(
   Object.assign(panel.position, options.size)
   if (!options.whole) panel.running_animation = options.animation ?? 'off'
   const request = panel.detail_widget.request
-  const [approval] = JSON.parse(file('incidents-grants.json'))
+  const [approval] = JSON.parse(file('build-incidents-grants.json'))
+  const grants = options.denied ? JSON.parse(file('incidents-grants.json')) : [approval]
   const [reading] = JSON.parse(file('check-progress-grants.json'))
   if (options.busy) {
     config.sources.github.token_env = 'GITHUB_TOKEN'
@@ -53,6 +54,7 @@ async function build(
   }
   reading.detail_widget.module = widget
   if (options.whole) {
+    grants.push(...JSON.parse(file('incidents-grants.json')))
     const [whole] = parse(readFileSync('boards/incidents.yaml', 'utf8')).boards.requests.panels
     config.boards.builds.panels.push({ ...whole, position: { x: 6, y: 0, w: 6, h: 8 } })
   }
@@ -69,7 +71,7 @@ async function build(
     boardConfig: boardContractFor(true).boardConfigSchema.parse(config),
     widgetSettings: {
       readings: JSON.stringify([reading]),
-      grants: JSON.stringify(options.denied ? [] : [approval]),
+      grants: JSON.stringify(grants),
       bearers: JSON.stringify({ feed: 'test' }),
     },
     credentials: { get: () => 'github' },
@@ -131,7 +133,7 @@ async function build(
         body: req.postData(),
       })
       const headers = Object.fromEntries(response.headers)
-      if (options.legacy) delete headers['x-dashboard-request-details']
+      if (options.legacy) headers['x-dashboard-request-details'] = '1'
       if (options.whole && url.pathname.startsWith('/api/panel/')) {
         const body = await response.json()
         Object.assign(body.signal, {
@@ -357,17 +359,21 @@ test('shrinking cancels the pending POST and returns focus before a fresh mount'
   }))
 
 for (const [mode, options, message] of [
-  ['missing approval', { denied: true }, 'Request failed'],
+  ['standalone approval alone', { denied: true }, 'Widget not approved for this panel'],
   ['module error', { probe: 'export function render(){throw Error("private")}' }, 'Widget crashed'],
 ] as const)
   test(`${mode} leaves the native build readable`, ({ page }) =>
     mint({
       setup: () => build(page, options),
       exercise: () => open(page),
-      verify: async (_, { tile, bodies }) => {
+      verify: async (_, { tile, bodies, contacts }) => {
+        await expect(tile.getByText('branch-1', { exact: true }).first()).toBeVisible()
+        if ('denied' in options) {
+          await expect(tile.locator('iframe')).toHaveCount(0)
+          expect(contacts).toEqual([])
+        }
         await expect(tile.getByText(message, { exact: false })).toBeVisible()
         await expect(tile).not.toHaveAttribute('data-error', 'true')
-        await expect(tile.getByText('branch-1', { exact: true }).first()).toBeVisible()
         expect(bodies).toEqual([])
       },
     }))
