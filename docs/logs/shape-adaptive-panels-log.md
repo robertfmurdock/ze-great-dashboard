@@ -289,11 +289,22 @@ At 125% text in the laptop's 2×4 tile the frame yielded correctly but
 the warning overflowed by 204 px. A container query now keeps “⚠ See
 Warnings” visible in the narrow slot. The board still has the full reason.
 
-### Open layout questions
+## 2026-12-29 — Grouped HTTP facts
 
-[Build reflow](../work/active/DASH-174-build-detail-reflow.md) asks which
-placement trials CSS can replace while retaining the first failed check.
-[Grouped HTTP facts](../work/active/DASH-175-grouped-fact-reflow.md)
-tests the same sizing principle with four independent sources and no
-iframe. Either can proceed first. Share a rule only when both examples
-need the same decision.
+[DASH-175](../work/archived/DASH-175-grouped-fact-reflow.md#result) exposed
+an error in the original portrait evidence. The checks counted links
+and measured cell boxes, yet the 183×1006 tile showed only the type
+symbol. The frame treated all four readings as secondary. The parent
+clipped them to a single pixel. At 233×1006 the two-column layout
+showed the readings but let the Worker age cross the cell edge.
+
+Mark the group primary. Lay out the source action beside its heading,
+then give values, warnings and wrapping observation times full rows.
+On the same 1×12 board at 1200 px high, 2400 and 3000 px wide now show
+all four readings with one failed source. At 125% text the 228×959 tile
+still stacked at 3000 px. The 283×959 tile showed two columns at 3650 px.
+A 183×326 tile needed local scrolling to reach the final source.
+
+The browser can reflow independent facts without a placement trial.
+[Build reflow](../work/active/DASH-174-build-detail-reflow.md) still
+has to account for widget startup and the first scrollable report.

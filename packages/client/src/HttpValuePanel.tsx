@@ -62,7 +62,7 @@ function GroupedHttpValuePanel({
   if (!panel.facts) return null
   return (
     <PanelFrame panel={panel} attentionActive={attentionActive}>
-      <PanelEvidence>
+      <PanelEvidence priority="primary">
         <div className={styles.facts} data-http-value-facts>
           {panel.facts.map((fact) => (
             <HttpValueFactCell key={fact.id} label={fact.label} observation={facts?.[fact.id]} />

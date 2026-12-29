@@ -102,6 +102,8 @@ locally. The current implementation includes:
 - Source-agnostic `http-value` panels. They fetch configured HTTP(S) endpoints, accept plain scalar
   text or JSON, and support the deliberately small field-and-index JSON-path subset. One panel can
   also compactly show up to four independently fetched HTTP facts with their own source evidence.
+  [DASH-175](work/archived/DASH-175-grouped-fact-reflow.md#result) keeps
+  those readings accessible in portrait and lets a short group scroll.
 - Radiator layout polish: configured 12-column positions are rendered, narrow screens collapse to a
   readable single column, and every observation discloses relative age with stale readings emphasized.
 - Layout reporting is explicit: positions outside the intended 12×12 canvas and overlaps are shown

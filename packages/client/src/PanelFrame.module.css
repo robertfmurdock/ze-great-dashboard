@@ -449,7 +449,7 @@
 .metaValue {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: var(--panel-meta-white-space, nowrap);
 }
 
 /* Portrait cells retain their authored footprint but become a symbol-led scan surface. */

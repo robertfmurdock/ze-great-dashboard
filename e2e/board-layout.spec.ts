@@ -294,74 +294,162 @@ test('uses a compact two-column scan grid at intermediate widths', ({ page }) =>
     },
   }))
 
-test('keeps four independently sourced facts readable inside one compact portrait panel', ({
+const sourceError =
+  'The source returned an unreadable response. Check the source service and configuration.'
+const deploymentFacts = [
+  { id: 'api', label: 'API', url: 'https://api.example.com/version' },
+  { id: 'web', label: 'Web', url: 'https://web.example.com/version' },
+  { id: 'worker', label: 'Worker', url: 'https://worker.example.com/version' },
+  { id: 'docs', label: 'Docs', url: 'https://docs.example.com/version' },
+]
+async function deploymentReadings(page: Page) {
+  let failed = true
+  await page.clock.install({ time: new Date('2026-08-24T14:01:00.000Z') })
+  await page.setViewportSize({ width: 2400, height: 1200 })
+  await stubDashboard(page, {
+    refresh: '30s',
+    panels: [
+      {
+        id: 'versions',
+        label: 'Deployed libraries',
+        type: 'http-value',
+        density: 'compact',
+        facts: deploymentFacts,
+        position: { x: 0, y: 0, w: 1, h: 12 },
+      },
+    ],
+  })
+  await page.route('**/api/panel/**', (route) => {
+    const id = new URL(route.request().url()).pathname.split('/').at(-1)
+    const result =
+      failed && id === 'worker'
+        ? {
+            state: 'error',
+            observedAt: '2026-08-24T13:54:00.000Z',
+            error: { kind: 'upstream-error', message: sourceError },
+          }
+        : {
+            state: 'ok',
+            observedAt: '2026-08-24T14:00:00.000Z',
+            signal: { type: 'http-value', value: `${id}-1.2.3` },
+          }
+    return route.fulfill({
+      json: { panelId: 'versions', link: `https://${id}.example.com/version`, ...result },
+    })
+  })
+  await page.goto('/')
+  const panel = page.locator('#panel-versions')
+  const cells = panel.locator('[data-http-value-fact]')
+  const worker = cells.filter({ has: page.getByRole('heading', { name: 'Worker' }) })
+  await Promise.all(
+    deploymentFacts.map(({ label }) =>
+      panel.getByRole('link', { name: `View source for ${label}` }).waitFor(),
+    ),
+  )
+  return {
+    cells,
+    worker,
+    recover: () => {
+      failed = false
+    },
+  }
+}
+
+async function expectInsideFact(item: Locator) {
+  await expect(item).toBeInViewport({ ratio: 1 })
+  const inside = await item.evaluate((node) => {
+    const cell = node.closest('[data-http-value-fact]')?.getBoundingClientRect()
+    if (!cell) return false
+    const box = node.getBoundingClientRect()
+    return (
+      node.scrollWidth <= node.clientWidth + 1 &&
+      box.left >= cell.left - 1 &&
+      box.right <= cell.right + 1 &&
+      box.top >= cell.top - 1 &&
+      box.bottom <= cell.bottom + 1
+    )
+  })
+  expect(inside, String(item)).toBe(true)
+}
+
+for (const { layout, width, age } of [
+  { layout: 'portrait', width: 2400, age: '7m' },
+  { layout: 'two columns', width: 3000, age: 'Observed 7m ago' },
+])
+  test(`keeps a failed Worker reading and its sources visible in ${layout}`, ({ page }) =>
+    mint({
+      setup: () => deploymentReadings(page),
+      exercise: async ({ cells }) => {
+        await page.setViewportSize({ width, height: 1200 })
+        await cells.first().getByRole('link').focus()
+        const focused = [await page.locator(':focus').getAttribute('href')]
+        for (let i = 1; i < deploymentFacts.length; i++) {
+          await page.keyboard.press('Tab')
+          focused.push(await page.locator(':focus').getAttribute('href'))
+        }
+        return focused
+      },
+      verify: async (focused, { cells, worker }) => {
+        expect(focused).toEqual(deploymentFacts.map((f) => f.url))
+        await expectInsideFact(worker.getByText('⚠', { exact: true }))
+        await expectInsideFact(worker.getByText(sourceError))
+        await expectInsideFact(worker.getByText(age, { exact: true }))
+        for (const { label } of deploymentFacts) {
+          const cell = cells.filter({ has: page.getByRole('heading', { name: label }) })
+          await expectInsideFact(cell.getByRole('link', { name: `View source for ${label}` }))
+        }
+      },
+    }))
+
+test('a short group keeps the panel identity while tabbing to Docs and back to Worker', ({
   page,
 }) =>
   mint({
     setup: async () => {
-      const facts = [
-        { id: 'api', label: 'API', url: 'https://api.example.com/version' },
-        { id: 'web', label: 'Web', url: 'https://web.example.com/version' },
-        { id: 'worker', label: 'Worker', url: 'https://worker.example.com/version' },
-        { id: 'docs', label: 'Docs', url: 'https://docs.example.com/version' },
-      ]
-      await page.setViewportSize({ width: 2400, height: 1200 })
-      await stubDashboard(page, {
-        panels: [
-          {
-            id: 'versions',
-            label: 'Deployed libraries',
-            type: 'http-value',
-            density: 'compact',
-            facts,
-            position: { x: 0, y: 0, w: 1, h: 12 },
-          },
-        ],
-      })
-      await page.route('**/api/panel/**', (route) => {
-        const factId = new URL(route.request().url()).pathname.split('/').at(-1) ?? ''
-        return route.fulfill({
-          contentType: 'application/json',
-          body: JSON.stringify({
-            panelId: 'versions',
-            state: 'ok',
-            observedAt: '2026-08-24T14:00:00.000Z',
-            link: `https://${factId}.example.com/version`,
-            signal: { type: 'http-value', value: `${factId}-1.2.3` },
-          }),
-        })
-      })
-      return { facts }
+      const group = await deploymentReadings(page)
+      await page.setViewportSize({ width: 2400, height: 520 })
+      await group.worker.getByRole('link').focus()
+      return group
     },
-    exercise: async () => {
-      await page.goto('/')
-      const layout = await page.locator('[data-panel-id="versions"]').evaluate((panel) => {
-        const panelRect = panel.getBoundingClientRect()
-        const facts = [...panel.querySelectorAll<HTMLElement>('[data-http-value-fact]')]
+    exercise: async ({ cells }) => {
+      await page.keyboard.press('Tab')
+      const docs = cells.last().getByRole('link')
+      const last = await docs.evaluate((node) => {
+        const content = node.closest('[data-panel-content]')
+        if (!content) throw new Error('Missing panel content')
         return {
-          fits: panel.scrollHeight <= panel.clientHeight,
-          factsFit: facts.every((fact) => {
-            const rect = fact.getBoundingClientRect()
-            return (
-              rect.left >= panelRect.left &&
-              rect.right <= panelRect.right &&
-              rect.top >= panelRect.top &&
-              rect.bottom <= panelRect.bottom
-            )
-          }),
-          factCount: facts.length,
+          focused: document.activeElement === node,
+          identityInPlace: content.scrollTop === 0,
+          visible: node.getBoundingClientRect().bottom <= content.getBoundingClientRect().bottom,
         }
       })
-      const sourceCounts = await Promise.all(
-        ['API', 'Web', 'Worker', 'Docs'].map((label) =>
-          page.locator(`[aria-label="View source for ${label} (opens in a new tab)"]`).count(),
-        ),
-      )
-      return { layout, sourceCounts }
+      await page.keyboard.press('Shift+Tab')
+      return last
     },
-    verify: ({ layout, sourceCounts }, { facts }) => {
-      expect(layout).toEqual({ fits: true, factsFit: true, factCount: facts.length })
-      expect(sourceCounts).toEqual(facts.map(() => 1))
+    verify: async (last, { worker }) => {
+      expect(last).toEqual({ focused: true, identityInPlace: true, visible: true })
+      await expect(worker.getByRole('link')).toBeFocused()
+      await expectInsideFact(worker.getByText('⚠', { exact: true }))
+      await expectInsideFact(worker.getByText('7m', { exact: true }))
+    },
+  }))
+
+test('restores all four deployed versions in portrait after Worker recovers', ({ page }) =>
+  mint({
+    setup: () => deploymentReadings(page),
+    exercise: async ({ recover }) => {
+      recover()
+      await page.clock.fastForward(30_000)
+    },
+    verify: async (_, { cells, worker }) => {
+      await expect(worker.getByText('worker-1.2.3')).toBeVisible()
+      await expect(worker.getByText('⚠', { exact: true })).toHaveCount(0)
+      await expect(cells).toHaveCount(deploymentFacts.length)
+      for (const { id, label } of deploymentFacts) {
+        const cell = cells.filter({ has: page.getByRole('heading', { name: label }) })
+        await expect(cell).toBeInViewport({ ratio: 1 })
+        await expectInsideFact(cell.getByText(`${id}-1.2.3`))
+      }
     },
   }))
 

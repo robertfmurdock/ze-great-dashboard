@@ -3,6 +3,8 @@
 }
 
 .facts {
+  grid-column: 1 / -1;
+  overflow: auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35em 0.6em;
@@ -10,9 +12,17 @@
 }
 
 .factCell {
-  position: relative;
-  min-width: 0;
-  padding: 0.1em 1.8em 0.1em 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  overflow-wrap: anywhere;
+  --panel-meta-white-space: normal;
+}
+
+/* Reset the portrait status row so each reading follows its own heading. */
+.factCell > p {
+  grid-area: auto / 1 / auto / -1;
 }
 
 .factCell h3 {
@@ -26,12 +36,12 @@
 
 .factCell :global([data-panel-meta]) {
   font-size: 0.55em;
+  line-height: 1.3;
 }
 
 .factSource {
-  position: absolute;
-  top: 0.1em;
-  right: 0.15em;
+  grid-area: 1 / 2;
+  outline-offset: -2px;
   display: grid;
   width: 1.5em;
   height: 1.5em;
@@ -50,7 +60,7 @@
 
 @container panel (max-width: 13rem) {
   .facts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container panel (min-width: 48rem) {

@@ -22,6 +22,12 @@
   panel owns placement. Reserve script for decisions that need measured
   evidence, such as whether the first failed check is visible before a
   widget starts.
+- [Grouped facts](../work/archived/DASH-175-grouped-fact-reflow.md#result)
+  and [build details](../work/archived/DASH-173-contributor-position.md#result)
+  both use grid tracks for placement and let text wrap. Grouped facts
+  are primary evidence. They can reflow in place without a startup
+  decision. Test the painted warning and age inside the cell. Outer
+  bounds alone can pass when a parent clips the entire group.
 
 ## Visual review
 

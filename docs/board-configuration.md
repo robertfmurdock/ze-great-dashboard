@@ -248,6 +248,11 @@ readings. Facts share the panel's refresh setting. Fact IDs are stable addresses
 label rather than the ID when only the wall text changes. Do not combine `facts` with the
 single-value `url` or `json_path` fields.
 
+Narrow groups stack their facts. A short group can scroll, including when
+you tab through source links. For an unattended wall, allow enough height
+for a failed reading and its message alongside the other versions. Check
+the actual display with your labels and text size.
+
 ### Head commit names on GitHub Actions
 
 Enable `contributors: true` only if everyone with board access and everyone near the
