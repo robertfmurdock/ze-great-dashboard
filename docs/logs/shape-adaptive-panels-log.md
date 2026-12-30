@@ -306,5 +306,39 @@ still stacked at 3000 px. The 283×959 tile showed two columns at 3650 px.
 A 183×326 tile needed local scrolling to reach the final source.
 
 The browser can reflow independent facts without a placement trial.
-[Build reflow](../work/active/DASH-174-build-detail-reflow.md) still
+[Build reflow](../work/archived/DASH-174-build-detail-reflow.md) still
 has to account for widget startup and the first scrollable report.
+
+## 2026-12-29 — Build placement trials
+
+[DASH-174](../work/archived/DASH-174-build-detail-reflow.md#result)
+tried flex wrapping with a 9.5em native block and a 20em request.
+At 990×768 the credits wrapped below status. At 1160×720 with 125%
+text, size containment left the wrapped request too short. The compact
+fallback reported “Widget exceeds its space”. Trying the full row
+separately kept both credits in a 528×249 frame. Reserving height on
+the flex item also admitted a 368 px full row at 820 px, below the
+435 px required by that arrangement. Keep separate minimums.
+
+In the grid, removing the nested report check put the first failure
+entirely outside its scroll region at 1280×555. With the guard restored
+it remained visible. At 1280×720 the open failure retained its 10 px
+scroll offset through a poll.
+
+Two Chromium runs per revision traced the same 6×10 board. A temporary
+Playwright probe waited for each panel response and animation frames,
+checked Alex and Sam, one lookup, the original frame and focused Details.
+It counted layout attribute mutations and synchronous Layout events
+with the fit check at the top of the DevTools stack.
+
+| Action                       | Writes before | Writes after | Fit layouts before and after |
+| ---------------------------- | ------------: | -----------: | ---------------------------: |
+| Unchanged poll at 1280×720   |             3 |            0 |                            1 |
+| Shrink to 990×768            |             4 |            3 |                            3 |
+| Unchanged poll while stacked |             4 |            4 |                            4 |
+| Return to 1280×720           |             2 |            1 |                            1 |
+
+The panel still stacked at 1000 px and used columns at 1010 and 1024 px.
+The browser performed the same number of synchronous layouts. These
+counts establish fewer DOM writes only. A stacked panel still retries
+the column because a poll can change the evidence at the same size.

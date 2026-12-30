@@ -92,11 +92,11 @@ and transfer selections.
   [Security](../../../packages/client/test/SecurityDetails.test.tsx#L585)
   distinguishes approved service fields from the reading-only fields.
 - The same probe inspects exact payloads in [reading frames](../../../e2e/build-readings.spec.ts#L235)
-  and [service frames](../../../e2e/crew-art.spec.ts#L263) for each mode.
-  [Identical names](../../../e2e/crew-art.spec.ts#L184) keep the same run
+  and [service frames](../../../e2e/crew-art.spec.ts#L388) for each mode.
+  [Identical names](../../../e2e/crew-art.spec.ts#L309) keep the same run
   while only the SHA changes. The first lookup is aborted in the browser
   and finishes upstream after the second result. The current label stays.
-  [Lost SHA](../../../e2e/crew-art.spec.ts#L297) removes the frame after
+  [Lost SHA](../../../e2e/crew-art.spec.ts#L422) removes the frame after
   a service failure. The [installed example](../../../examples/widget-test/build.spec.mjs#L7)
   still shows verified names during that failure.
   Later observation — DASH-170 folds the same-run check into the

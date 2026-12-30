@@ -22,6 +22,11 @@
   panel owns placement. Reserve script for decisions that need measured
   evidence, such as whether the first failed check is visible before a
   widget starts.
+- [Build requests](../work/archived/DASH-174-build-detail-reflow.md#result)
+  reserve different widths beside status and below it. A wrapped column
+  can still be too narrow for a full row. Check each arrangement against
+  its own minimum and the first result inside any scrolling report.
+  Reuse an applied placement while checking fresh evidence on each poll.
 - [Grouped facts](../work/archived/DASH-175-grouped-fact-reflow.md#result)
   and [build details](../work/archived/DASH-173-contributor-position.md#result)
   both use grid tracks for placement and let text wrap. Grouped facts

@@ -69,7 +69,7 @@ Require owner review of the new authority, examples and rollback.
 The [installed starter](../../../examples/widget-test/build.spec.mjs#L7)
 first failed to display Alex's badge with independent request settings.
 The transfer fixture now receives Alex and then Pat through the real
-adapter. In [Chromium](../../../e2e/crew-art.spec.ts#L243), holding Alex's
+adapter. In [Chromium](../../../e2e/crew-art.spec.ts#L516), holding Alex's
 second reply through Pat's mount confirmed cancellation and preserved
 Pat's credits. Omitting the crew from the session key suppressed new
 lookups for changed runs and commits and left Sam ahead of Bea after a

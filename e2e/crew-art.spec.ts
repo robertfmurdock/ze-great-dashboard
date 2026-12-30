@@ -190,38 +190,49 @@ async function mounted(page: Page, options: Parameters<typeof artwork>[1] = {}) 
   return f
 }
 
-test('a credit block shares the status row and keeps its session and focus when stacked', ({
-  page,
-}) =>
-  mint({
-    setup: async () => {
-      const f = await mounted(page, { beside: true })
-      await f.details.focus()
-      const frame = f.tile.locator('iframe')
-      return {
-        ...f,
-        frame,
-        original: await frame.elementHandle(),
-        wide: await buildDetailBounds(f.tile),
-      }
-    },
-    exercise: () => page.setViewportSize({ width: 990, height: 768 }),
-    verify: async (_, { tile, details, frame, original, credits, wide, bodies }) => {
-      expect(wide.frameLeft).toBeGreaterThan(wide.statusRight)
-      expect(wide.frameTop).toBeLessThan(wide.statusBottom)
-      await expect(frame).toBeInViewport({ ratio: 1 })
-      await expect
-        .poll(async () => {
-          const stacked = await buildDetailBounds(tile)
-          return stacked.frameTop - stacked.statusBottom
-        })
-        .toBeGreaterThan(0)
-      await expect(details).toBeFocused()
-      await expect(credits).toHaveText(['🌙AuthorAlex', '⭐Co-authorSam'])
-      expect(await original.evaluate((node) => node.isConnected)).toBe(true)
-      expect(bodies).toHaveLength(1)
-    },
-  }))
+function useTextSize(page: Page, size: string) {
+  return page.addInitScript((text) => {
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.style.fontSize = text
+    })
+  }, size)
+}
+
+for (const { text, width, height } of [
+  { text: '100%', width: 990, height: 768 },
+  { text: '125%', width: 1160, height: 720 },
+])
+  test(`a credit block keeps its session and focus when stacked at ${text} text`, ({ page }) =>
+    mint({
+      setup: async () => {
+        await useTextSize(page, text)
+        const f = await mounted(page, { beside: true })
+        await f.details.focus()
+        const frame = f.tile.locator('iframe')
+        return {
+          ...f,
+          frame,
+          original: await frame.elementHandle(),
+          wide: await buildDetailBounds(f.tile),
+        }
+      },
+      exercise: () => page.setViewportSize({ width, height }),
+      verify: async (_, { tile, details, frame, original, credits, wide, bodies }) => {
+        expect(wide.frameLeft).toBeGreaterThan(wide.statusRight)
+        expect(wide.frameTop).toBeLessThan(wide.statusBottom)
+        await expect(frame).toBeInViewport({ ratio: 1 })
+        await expect
+          .poll(async () => {
+            const stacked = await buildDetailBounds(tile)
+            return stacked.frameTop - stacked.statusBottom
+          })
+          .toBeGreaterThan(0)
+        await expect(details).toBeFocused()
+        await expect(credits).toHaveText(['🌙AuthorAlex', '⭐Co-authorSam'])
+        expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+        expect(bodies).toHaveLength(1)
+      },
+    }))
 
 test('a compact build flags a stale lookup even when the build keeps polling', ({ page }) =>
   mint({
@@ -641,11 +652,7 @@ test('enlarged text leaves a readable warning when compact artwork no longer fit
   mint({
     setup: async () => {
       const f = await artwork(page, { beside: true, compact: true })
-      await page.addInitScript(() => {
-        document.addEventListener('DOMContentLoaded', () => {
-          document.documentElement.style.fontSize = '125%'
-        })
-      })
+      await useTextSize(page, '125%')
       return f
     },
     exercise: () => open(page),

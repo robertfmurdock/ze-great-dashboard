@@ -53,7 +53,7 @@ successful response times and failures independently of native build health.
 
 ### Combined example
 
-The [packaged board](../../../e2e/crew-art.spec.ts#L184) runs the
+The [packaged board](../../../e2e/crew-art.spec.ts#L309) runs the
 [commit module](../../../examples/widget-test/commit.mjs) on two different
 workflows with identical names. Two SHA lookups and one roster POST reach
 a controlled service. Change only the first SHA while its lookup is pending.
@@ -100,7 +100,7 @@ for each transfer after review of the two-host stale group scenario.
   and current group still work. Reverting to Boolean membership let
   the unchanged initiator through with HTTP 200 instead of 403.
 - [Preview off](../../../packages/server/test/widget-request.test.ts#L1774)
-  omits groups and the route. [Ordinary or unconfirmed transfers](../../../e2e/crew-art.spec.ts#L263)
+  omits groups and the route. [Ordinary or unconfirmed transfers](../../../e2e/crew-art.spec.ts#L388)
   get the exact selected data and request function without a watch.
   [Security](../../../packages/client/test/SecurityDetails.test.tsx#L585)
   separates service fields and sharing from a reading-only neighbor.
@@ -123,7 +123,7 @@ for each transfer after review of the two-host stale group scenario.
 The existing allowlist and board scheduler own permission and cadence.
 A second scheduler would lose continuity during a build change. Combined
 the earlier SHA-only transition example with the two-build case while
-keeping [lookup fallback without sharing](../../../e2e/crew-art.spec.ts#L297).
+keeping [lookup fallback without sharing](../../../e2e/crew-art.spec.ts#L422).
 
 Earlier [compact review](../../logs/remote-panels.md#2026-12-29--independent-widget-response-ages)
 caught clipping on a short panel. In the combined board at 1280×720

@@ -46,8 +46,9 @@ The cards can proceed independently.
   Opening reported credits from status is a separate preview choice.
   With both options, a compact transfer can share just the status row
   when neither full layout fits.
-  [DASH-174](work/active/DASH-174-build-detail-reflow.md) tests which
-  placement decisions CSS can make while preserving visible failures.
+  [DASH-174](work/archived/DASH-174-build-detail-reflow.md#result) keeps
+  the measured fallback for enlarged text and nested reports while
+  avoiding repeated writes to an unchanged column.
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes

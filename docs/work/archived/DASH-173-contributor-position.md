@@ -81,11 +81,11 @@ showed that testing different viewports with the same wide cell missed the reque
   checks a corrective flag message. Removing the runtime guard changed the
   [ordinary button's accessible name](../../../packages/client/test/PipelinePanel.test.tsx#L744)
   even with preview off.
-- [The credit block](../../../e2e/crew-art.spec.ts#L191) started at x27,
+- [The credit block](../../../e2e/crew-art.spec.ts#L201) started at x27,
   below the status ending at x571. It now shares the row. Relayout during
   observer delivery crashed the widget on resize. The check follows the
   original element, live credits, focused Details and one lookup across
-  the transition. [Removing the grant](../../../e2e/crew-art.spec.ts#L279)
+  the transition. [Removing the grant](../../../e2e/crew-art.spec.ts#L290)
   leaves keyboard access to plain credits with zero publisher or API calls.
 - [The approved reading](../../../e2e/build-readings.spec.ts#L178) shares
   space with a running build without changing the reading grant. At
@@ -103,13 +103,13 @@ showed that testing different viewports with the same wide cell missed the reque
   action and failed the geometry check. Reporting a failed lookup as waiting
   broke the [visible failure check](../../../scripts/widget-install/contracts.spec.mjs#L369).
   Enter on Details reveals the failed request and the current shared read.
-- [Advancing the clock](../../../e2e/crew-art.spec.ts#L226) showed just
+- [Advancing the clock](../../../e2e/crew-art.spec.ts#L237) showed just
   “2m” when stale detection was removed. Ignoring compact bounds kept the
-  [frame mounted after shrink](../../../e2e/crew-art.spec.ts#L249).
+  [frame mounted after shrink](../../../e2e/crew-art.spec.ts#L260).
   With the guard restored, focus returns to the source and the status
   opens reported credits even when only the board warning fits.
 
-- The [enlarged text check](../../../e2e/crew-art.spec.ts#L640) measured
+- The [enlarged text check](../../../e2e/crew-art.spec.ts#L651) measured
   204 px of clipped warning text in the 2×4 panel. The short warning
   fits without starting a lookup. The [CSS sizing review](../../logs/shape-adaptive-panels-log.md#2026-12-29--css-sizing-for-build-details)
   records the compact to stacked round trip with a failed exchange.

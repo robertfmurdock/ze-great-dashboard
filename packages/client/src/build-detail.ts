@@ -35,7 +35,7 @@ export function fitBuildDetail(block: HTMLElement, allowCompact = false): Detail
   const nativeFits = () => fitsInside(native, 1) && fitsInside(panel, 1) && firstReportFits(native)
   const status = native.querySelector('[data-panel-status]')
   if (status) {
-    block.dataset.buildLayout = 'beside'
+    if (block.dataset.buildLayout !== 'beside') block.dataset.buildLayout = 'beside'
     if (nativeFits() && fitsInside(block)) return 'full'
   }
   delete block.dataset.buildLayout
@@ -68,12 +68,10 @@ export function observeBuildDetail(block: HTMLElement, beside: boolean, measure:
     ))
       observer.observe(node)
   }
+  if (!beside) delete block.dataset.buildLayout
   measure()
   return () => {
     observer.disconnect()
-    if (beside) {
-      cancelAnimationFrame(frame)
-      delete block.dataset.buildLayout
-    }
+    if (beside) cancelAnimationFrame(frame)
   }
 }

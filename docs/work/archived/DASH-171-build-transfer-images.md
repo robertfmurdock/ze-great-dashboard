@@ -55,7 +55,7 @@ own panel's grant. The other panel keeps its approval.
 
 Compare a names-only lookup across three approval states and an installed
 pair sharing a roster with different SHAs and leaders. Keep the
-[image-free example](../../../e2e/crew-art.spec.ts#L184) for replacement,
+[image-free example](../../../e2e/crew-art.spec.ts#L309) for replacement,
 late replies and the next scheduled read.
 
 ## Delivery
