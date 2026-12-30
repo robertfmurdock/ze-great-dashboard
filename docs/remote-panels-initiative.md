@@ -49,6 +49,9 @@ The cards can proceed independently.
   [DASH-174](work/archived/DASH-174-build-detail-reflow.md#result) keeps
   the measured fallback for enlarged text and nested reports while
   avoiding repeated writes to an unchanged column.
+  [DASH-176](work/active/DASH-176-compact-build-checks.md) asks when
+  the compact status row can leave the full width for GitHub checks
+  below it, following [the report on #136](https://github.com/robertfmurdock/ze-great-dashboard/issues/136#issuecomment-8205711991).
 - [DASH-31](work/active/DASH-31-vite-widget-plugin.md) shows the smallest
   working packaging path for pages and modules.
   [DASH-135](work/active/DASH-135-widget-release-integration.md) establishes
