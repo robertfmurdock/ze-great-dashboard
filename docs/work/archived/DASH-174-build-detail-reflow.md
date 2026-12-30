@@ -60,7 +60,7 @@ full arrangements’ minimums and protect the first report more simply.
   zero viewport intersection at 1280×555 without the report guard.
   With the guard it remained visible. A separate poll with the first
   failure open preserved the viewer’s scroll offset.
-- [Installed compact credits](../../../scripts/widget-install/contracts.spec.mjs#L336)
+- [Installed compact credits](../../../scripts/widget-install/contracts.spec.mjs#L371)
   retain their failure disclosure. The [enlarged 2×4 tile](../../../e2e/crew-art.spec.ts#L651)
   shows a readable warning with no lookup.
 

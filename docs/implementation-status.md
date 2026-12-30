@@ -249,6 +249,8 @@ contributor slots visible across polls with identical ordered credits.
 and open reported credits from status. RoB approved both options
 independently for preview on 2026-12-29. The [compact follow-up](logs/shape-adaptive-panels-log.md#2026-12-29--compact-build-transfers)
 lets approved transfers start in smaller panels using both options.
+[DASH-176](work/archived/DASH-176-compact-build-checks.md#result) extends
+that row to builds with GitHub checks when the first result fits.
 [Selected build readings](board-configuration.md#show-a-selected-build-reading)
 add a preview choice of names or check counts. Packaged frames were tested
 with controlled origins. Allowlist changes require human review.

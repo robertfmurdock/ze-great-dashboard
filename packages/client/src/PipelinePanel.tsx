@@ -248,6 +248,9 @@ function signalFrame({
         {onStatus ? <HeadCommit evidence={credits} status={status} /> : <PanelStatus {...status} />}
       </div>
       <PanelEvidence
+        priority={
+          checks && beside && onStatus && requestDetail(panel)?.transfer ? 'primary' : 'secondary'
+        }
         className={checks ? `${styles.details} ${styles.withChecks}` : styles.details}
         anchor="evidence"
       >

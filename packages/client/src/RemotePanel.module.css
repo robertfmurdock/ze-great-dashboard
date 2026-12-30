@@ -265,6 +265,10 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     font-size: 0.8125rem;
   }
+  /* A compact trial precedes React moving the full exchange into Details. */
+  .evidence > .requestStatus {
+    display: none;
+  }
   .notice {
     grid-column: 3;
   }

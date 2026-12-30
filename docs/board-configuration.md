@@ -318,10 +318,16 @@ detail_placement: beside-status
   same frame.
 
 With both options, an approved build transfer can also use a compact
-status row when neither full layout fits and there is no scrolling check
-report. Try a 2×4 panel at 1280×720 with a widget designed for a short
-frame. A previously hidden widget may now start and contact its approved
-destinations. Test with your labels, text size and build activity.
+status row when neither full layout fits. GitHub checks then use the
+full width below the row. The report context and first result must fit.
+Focus **GitHub checks** and use the arrow keys to scroll, or Tab through
+expandable results.
+
+At 1280×720 the [portrait example](work/archived/DASH-176-compact-build-checks.md#evidence)
+showed two portraits and the first check in a 2×4 panel. A 5×5 compact
+panel showed both checks without scrolling. Test with your own labels,
+text size and build activity. A previously hidden widget may now start
+and contact its approved destinations.
 
 The compact footer shows the oldest response age or a failed, stale or
 waiting state. Open **Details** for the full widget label, each exchange

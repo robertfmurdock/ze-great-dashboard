@@ -7,10 +7,9 @@ export function restoreBuildFocus(block: HTMLElement) {
 
 // Reports scroll independently. Reserve their context and the first result,
 // even when someone has scrolled down or opened a long report.
-function firstReportFits(native: HTMLElement) {
-  const reports = native.querySelector<HTMLElement>('[data-panel-reports]')
-  const result = reports?.querySelector('[data-panel-report]')
+function firstReportFits(reports: HTMLElement | null) {
   if (!reports) return true
+  const result = reports.querySelector('[data-panel-report]')
   if (!result) return reports.scrollHeight <= reports.clientHeight + 1
   return (
     result.getBoundingClientRect().bottom + reports.scrollTop <=
@@ -32,22 +31,28 @@ export function fitBuildDetail(block: HTMLElement, allowCompact = false): Detail
   const panel = block.closest('section')
   const native = panel?.querySelector<HTMLElement>('[data-panel-content]')
   if (!panel || !native) return 'too-small'
-  const nativeFits = () => fitsInside(native, 1) && fitsInside(panel, 1) && firstReportFits(native)
-  const status = native.querySelector('[data-panel-status]')
-  if (status) {
-    if (block.dataset.buildLayout !== 'beside') block.dataset.buildLayout = 'beside'
-    if (nativeFits() && fitsInside(block)) return 'full'
-  }
-  delete block.dataset.buildLayout
-  if (nativeFits() && fitsInside(block)) return 'full'
-  // The compact row gives the facts full width. Keep scrollable reports in
-  // their regular layout so they retain their own overflow and keyboard access.
-  if (allowCompact && status && !native.querySelector('[data-panel-reports]')) {
-    block.dataset.buildLayout = 'compact'
-    if (nativeFits()) return 'compact'
+  const reports = native.querySelector<HTMLElement>('[data-panel-reports]')
+  const offset = reports?.scrollTop
+  try {
+    const nativeFits = () =>
+      fitsInside(native, 1) && fitsInside(panel, 1) && firstReportFits(reports)
+    const status = native.querySelector('[data-panel-status]')
+    if (status) {
+      if (block.dataset.buildLayout !== 'beside') block.dataset.buildLayout = 'beside'
+      if (nativeFits() && fitsInside(block)) return 'full'
+    }
     delete block.dataset.buildLayout
+    if (nativeFits() && fitsInside(block)) return 'full'
+    if (allowCompact && status) {
+      block.dataset.buildLayout = 'compact'
+      if (nativeFits()) return 'compact'
+      delete block.dataset.buildLayout
+    }
+    return 'too-small'
+  } finally {
+    // A wider trial can temporarily fit the entire report and reset its scroll.
+    if (reports && offset) reports.scrollTop = offset
   }
-  return 'too-small'
 }
 
 export function observeBuildDetail(block: HTMLElement, beside: boolean, measure: () => void) {

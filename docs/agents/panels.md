@@ -27,6 +27,8 @@
   can still be too narrow for a full row. Check each arrangement against
   its own minimum and the first result inside any scrolling report.
   Reuse an applied placement while checking fresh evidence on each poll.
+  [Poll with a later result focused](../work/archived/DASH-176-compact-build-checks.md#test-walkthrough).
+  A temporary layout can reset a report’s scroll position.
 - [Grouped facts](../work/archived/DASH-175-grouped-fact-reflow.md#result)
   and [build details](../work/archived/DASH-173-contributor-position.md#result)
   both use grid tracks for placement and let text wrap. Grouped facts

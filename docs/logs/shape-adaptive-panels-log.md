@@ -342,3 +342,33 @@ The panel still stacked at 1000 px and used columns at 1010 and 1024 px.
 The browser performed the same number of synchronous layouts. These
 counts establish fewer DOM writes only. A stacked panel still retries
 the column because a poll can change the evidence at the same size.
+
+## 2026-12-29 — Compact transfers above checks
+
+The [DASH-176 comparison](../work/archived/DASH-176-compact-build-checks.md#evidence)
+reproduced the missing frame at 2×4 and 5×5. A report used to rule out
+the compact trial. Letting it use the remaining grid track kept 12 px of
+context and a 24 px first result visible at 2×4. At 5×5 both fit without
+scrolling. The full column still wins at 6×5. With the same board, Tab
+to the next summary revealed a clipped bottom edge. Adding scroll space
+kept the last line and focus visible.
+
+A full-size trial could reset the report offset from 18 px to zero on a
+poll. Restoring it once around measurement kept the reader’s place. On a
+1280→1920→1280 width round trip, old full-size exchange badges briefly
+overflowed the compact footer. Excluding those direct children during
+measurement kept the frame and one lookup. Enter on status showed Alex
+and Sam. Enter on Details showed both exchanges.
+
+At 125% text the 2×6 portrait fallback initially squeezed checks into a
+54 px column beside facts. Stacking them left 167 px and separated the
+source and status targets. The 5×5 still showed both portraits with
+larger text. Extra running and test facts or missing checks could cost
+the 2×4 frame. The native evidence took precedence in each case.
+
+The initial 150% text probe waited for a second widget that could no
+longer fit. Waiting for the target report independently exposed a 2×4
+fallback with no part of the first failure visible. Reclaiming narrow
+panel padding let the context wrap to two lines and left 57 px for the
+report. Enlarging the text after both widgets started also kept the
+first failure visible. Tab brought the next summary fully into view.

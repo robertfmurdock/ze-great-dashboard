@@ -91,7 +91,9 @@ frame mounted across reflow. The status can independently take over the
 native contributor action. When both options are selected and a transfer
 cannot fit either full layout, try a compact frame in the status row.
 Keep the title and facts full width and reserve a footer for exchange
-health and Details. Scrollable checks keep their ordinary layout.
+health and Details. Give [checks](work/archived/DASH-176-compact-build-checks.md#feature-flow)
+the remaining height at full width. Keep their scroll position across
+layout trials and require the context and first result to fit.
 Neither choice changes a permission.
 See the [comparison](logs/shape-adaptive-panels-log.md#2026-12-29--sharing-space-with-build-status).
 

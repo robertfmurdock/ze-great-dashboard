@@ -92,16 +92,16 @@ showed that testing different viewports with the same wide cell missed the reque
   [555 px height](../../../e2e/build-readings.spec.ts#L199), checking only
   the outer panel hid the entire failed check. The test requires full
   visibility while allowing future layouts to retain the widget too.
-- [Installed Tools](../../../scripts/widget-install/contracts.spec.mjs#L395)
+- [Installed Tools](../../../scripts/widget-install/contracts.spec.mjs#L588)
   exercises two builds and three calls. The shared roster survives a
   failed lookup. One frame shows reported Alex and Sam with the host
   warning. The other receives the successful reply for its own SHA.
 
-- The [installed 2×4 build](../../../scripts/widget-install/contracts.spec.mjs#L336)
+- The [installed 2×4 build](../../../scripts/widget-install/contracts.spec.mjs#L371)
   showed a space warning on 0.53.0. Two decoded 30 px portraits now share
   the status row. Shifting them down 18 px placed their centers below the
   action and failed the geometry check. Reporting a failed lookup as waiting
-  broke the [visible failure check](../../../scripts/widget-install/contracts.spec.mjs#L369).
+  broke the [visible failure check](../../../scripts/widget-install/contracts.spec.mjs#L388).
   Enter on Details reveals the failed request and the current shared read.
 - [Advancing the clock](../../../e2e/crew-art.spec.ts#L237) showed just
   “2m” when stale detection was removed. Ignoring compact bounds kept the

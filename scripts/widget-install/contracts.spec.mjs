@@ -243,7 +243,7 @@ test.describe('Portraits on two build transfers', () => {
     scope,
     page,
     follower,
-    { failCheckout = false, compact = false, imagePin } = {},
+    { failCheckout = false, imagePin, size = [6, 10], checks, density = 'auto' } = {},
   ) {
     const resources = await scope.using(
       'dashboard',
@@ -263,11 +263,15 @@ test.describe('Portraits on two build transfers', () => {
     }
     const { settings, files, observation } = await prepareBuildWidget({
       ...options,
-      size: compact ? [2, 4] : [6, 10],
-      build: { headSha: checkout },
+      size,
+      build: { headSha: checkout, ...(checks && { status: 'success', checks }) },
     })
     const second = await prepareBuildWidget({ ...options, build: { headSha: publish } })
     const first = settings.board.boards.team.panels[0]
+    if (checks) {
+      first.github_checks.progress = ['Gradle']
+      first.density = density
+    }
     first.detail_placement = 'beside-status'
     first.contributor_display = 'status'
     const panel = second.settings.board.boards.team.panels[0]
@@ -326,39 +330,54 @@ test.describe('Portraits on two build transfers', () => {
     await page.goto(url)
     for (const panel of ['build', 'publish']) {
       const tile = page.locator(`#panel-${panel}`)
-      await tile
-        .getByText('Shared waiting')
-        .waitFor({ state: compact && panel === 'build' ? 'attached' : 'visible' })
+      const waiting = tile.getByText('Shared waiting')
+      if (panel === 'build' && checks) {
+        await waiting
+          .or(page.getByRole('button', { name: 'Warnings (1)' }))
+          .first()
+          .waitFor({ state: 'attached' })
+      } else {
+        await waiting.waitFor({
+          state: size[0] === 2 && panel === 'build' ? 'attached' : 'visible',
+        })
+      }
     }
     return { calls, leaders, images, roster }
+  }
+
+  async function expectPortraitRow(tile, statusLabel) {
+    const portraits = tile.frameLocator('iframe').getByRole('img')
+    await expect(portraits).toHaveCount(2)
+    await expect(tile.getByRole('status', { name: 'Widget exchange' })).toHaveText(/◷/)
+    const status = tile.getByRole('button', { name: statusLabel })
+    await expect(status).toBeInViewport({ ratio: 1 })
+    const box = await status.boundingBox()
+    for (const portrait of await portraits.all()) {
+      await expect(portrait).toBeInViewport({ ratio: 1 })
+      const bounds = await portrait.boundingBox()
+      expect(bounds.width).toBe(30)
+      expect(bounds.height).toBe(30)
+      expect(bounds.x).toBeGreaterThan(box.x + box.width)
+      expect(bounds.y + 15).toBeGreaterThan(box.y)
+      expect(bounds.y + 15).toBeLessThan(box.y + box.height)
+    }
+    await expect(tile.getByText(/needs more space/)).toHaveCount(0)
+    await expect(tile.getByRole('button', { name: /^Head commit/ })).toHaveCount(0)
+    const source = await tile.getByRole('link', { name: /View source/ }).boundingBox()
+    const frame = await tile.locator('iframe').boundingBox()
+    expect(source.y + source.height).toBeLessThanOrEqual(frame.y)
   }
 
   test('a 2×4 build shows two portraits in the status row with one shared roster', ({ page }) =>
     mint({
       setup: async ({ scope }) => {
         await page.setViewportSize({ width: 1280, height: 720 })
-        return builds(scope, page, 'build', { compact: true, imagePin: 'current' })
+        return builds(scope, page, 'build', { size: [2, 4], imagePin: 'current' })
       },
       exercise: ({ roster }) => roster.resolve(),
       verify: async (_, { calls }) => {
         const tile = page.locator('#panel-build')
-        const portraits = tile.frameLocator('iframe').getByRole('img')
-        await expect(portraits).toHaveCount(2)
-        await expect(tile.getByRole('status', { name: 'Widget exchange' })).toHaveText(/◷/)
-        const status = tile.getByRole('button', { name: /Running · Head commit/ })
-        await expect(status).toBeInViewport({ ratio: 1 })
-        const box = await status.boundingBox()
-        for (const portrait of await portraits.all()) {
-          await expect(portrait).toBeInViewport({ ratio: 1 })
-          const bounds = await portrait.boundingBox()
-          expect(bounds.width).toBe(30)
-          expect(bounds.height).toBe(30)
-          expect(bounds.x).toBeGreaterThan(box.x + box.width)
-          expect(bounds.y + 15).toBeGreaterThan(box.y)
-          expect(bounds.y + 15).toBeLessThan(box.y + box.height)
-        }
-        await expect(tile.getByText(/needs more space/)).toHaveCount(0)
-        await expect(tile.getByRole('button', { name: /^Head commit/ })).toHaveCount(0)
+        await expectPortraitRow(tile, /Running · Head commit/)
         expect(calls).toHaveLength(3)
         expect(calls).toEqual(
           expect.arrayContaining([{ roster: 'night' }, { commit: checkout }, { commit: publish }]),
@@ -373,7 +392,7 @@ test.describe('Portraits on two build transfers', () => {
       setup: async ({ scope }) => {
         await page.setViewportSize({ width: 1280, height: 720 })
         const { roster } = await builds(scope, page, 'build', {
-          compact: true,
+          size: [2, 4],
           imagePin: 'current',
           failCheckout: true,
         })
@@ -389,6 +408,180 @@ test.describe('Portraits on two build transfers', () => {
         await expect(status.getByText(/Request failed/)).toBeInViewport({ ratio: 1 })
         await expect(status.getByText(/Shared now/)).toBeInViewport({ ratio: 1 })
         await expect(tile.getByText(/If approved, image URLs/)).toBeVisible()
+      },
+    }))
+
+  const passingChecks = { Gradle: 'success', 'Deploy Dashboard': 'success' }
+
+  async function expectChecksBelowPortraits(tile) {
+    await expectPortraitRow(tile, /Passed · Head commit/)
+    const reports = tile.getByRole('region', { name: 'GitHub checks' })
+    await expect(reports.getByText(/Gradle · success/)).toBeInViewport({ ratio: 1 })
+    await expect(reports.getByText(/Deploy Dashboard · success/)).toBeInViewport({ ratio: 1 })
+    expect(await reports.evaluate((n) => n.scrollHeight <= n.clientHeight)).toBe(true)
+    const box = await reports.boundingBox()
+    const frame = await tile.locator('iframe').boundingBox()
+    expect(box.y).toBeGreaterThanOrEqual(frame.y + frame.height)
+    expect(box.x).toBeLessThan(frame.x)
+    expect(box.x + box.width).toBeGreaterThanOrEqual(frame.x + frame.width)
+  }
+
+  test('a 2×6 portrait keeps both checks visible below the artwork', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        return builds(scope, page, 'build', {
+          size: [2, 6],
+          checks: passingChecks,
+          imagePin: 'current',
+        })
+      },
+      exercise: ({ roster }) => roster.resolve(),
+      verify: () => expectChecksBelowPortraits(page.locator('#panel-build')),
+    }))
+
+  test('a 5×5 build keeps its live portraits and both checks when the wall shrinks to a laptop', ({
+    page,
+  }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.setViewportSize({ width: 1920, height: 1080 })
+        const { roster, calls } = await builds(scope, page, 'build', {
+          size: [5, 5],
+          density: 'compact',
+          checks: passingChecks,
+          imagePin: 'current',
+        })
+        roster.resolve()
+        const tile = page.locator('#panel-build')
+        await tile.frameLocator('iframe').getByRole('img', { name: 'Overlay' }).waitFor()
+        const details = tile.getByRole('button', { name: 'Details' })
+        await details.focus()
+        return { tile, calls, details, original: await tile.locator('iframe').elementHandle() }
+      },
+      exercise: () => page.setViewportSize({ width: 1280, height: 720 }),
+      verify: async (_, { tile, calls, details, original }) => {
+        await expectChecksBelowPortraits(tile)
+        expect(await original.evaluate((node) => node.isConnected)).toBe(true)
+        await expect(details).toBeFocused()
+        expect(calls.filter((call) => call.commit === checkout)).toHaveLength(1)
+      },
+    }))
+
+  test('a 2×4 build keeps the second check in view through a poll', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.clock.install()
+        await page.setViewportSize({ width: 1280, height: 720 })
+        const { roster, calls } = await builds(scope, page, 'build', {
+          size: [2, 4],
+          checks: { ...passingChecks, Gradle: 'failure' },
+          imagePin: 'current',
+        })
+        roster.resolve()
+        const tile = page.locator('#panel-build')
+        const reports = tile.getByRole('region', { name: 'GitHub checks' })
+        const first = reports.getByText(/Gradle · failure/)
+        await first.waitFor()
+        await tile.frameLocator('iframe').getByRole('img').first().waitFor()
+        const firstFits = await first.evaluate(
+          (n) =>
+            n.getBoundingClientRect().bottom <= n.closest('section').getBoundingClientRect().bottom,
+        )
+        await reports.locator('summary').first().focus()
+        await page.keyboard.press('Tab')
+        return {
+          tile,
+          reports,
+          firstFits,
+          calls,
+          offset: await reports.evaluate((n) => n.scrollTop),
+        }
+      },
+      exercise: async () => {
+        const poll = page.waitForResponse((r) => r.url().includes('/api/panel/team/build'))
+        await page.clock.fastForward(3000)
+        return poll
+      },
+      verify: async (response, { tile, reports, firstFits, calls, offset }) => {
+        await response.finished()
+        await page.clock.runFor(64)
+        expect(firstFits).toBe(true)
+        await expectPortraitRow(tile, /Passed · Head commit/)
+        await expect(reports.locator('summary').last()).toBeFocused()
+        await expect(reports.getByText(/Deploy Dashboard · success/)).toBeInViewport({ ratio: 1 })
+        expect(await reports.evaluate((n) => n.scrollTop)).toBe(offset)
+        expect(calls.filter((call) => call.commit === checkout)).toHaveLength(1)
+      },
+    }))
+
+  for (const { height, rows, text } of [
+    { height: 660, rows: 4, text: '100%' },
+    { height: 720, rows: 6, text: '125%' },
+  ]) {
+    test(`a 2×${rows} build at ${height}px and ${text} text keeps the first failure instead of starting a transfer`, ({
+      page,
+    }) =>
+      mint({
+        setup: async ({ scope }) => {
+          await page.setViewportSize({ width: 1280, height })
+          await page.addInitScript(
+            (size) =>
+              document.addEventListener(
+                'DOMContentLoaded',
+                () => (document.documentElement.style.fontSize = size),
+              ),
+            text,
+          )
+          return builds(scope, page, 'build', {
+            size: [2, rows],
+            checks: { ...passingChecks, Gradle: 'failure' },
+            imagePin: 'current',
+          })
+        },
+        exercise: ({ roster }) => roster.resolve(),
+        verify: async (_, { calls }) => {
+          await expect(
+            page
+              .locator('#panel-publish')
+              .frameLocator('iframe')
+              .getByRole('img', { name: 'Alex' }),
+          ).toBeInViewport({ ratio: 1 })
+          const tile = page.locator('#panel-build')
+          await expect(tile.getByText(/Gradle · failure/)).toBeInViewport({ ratio: 1 })
+          await expect(page.getByRole('button', { name: 'Warnings (1)' })).toBeVisible()
+          await expect(tile.locator('iframe')).toHaveCount(0)
+          expect(calls).not.toContainEqual({ commit: checkout })
+          const source = await tile.getByRole('link', { name: /View source/ }).boundingBox()
+          const status = await tile
+            .getByRole('button', { name: /Passed · Head commit/ })
+            .boundingBox()
+          expect(status.x + status.width).toBeLessThanOrEqual(source.x)
+        },
+      }))
+  }
+
+  test('enlarging text to 150% leaves the first failure visible as portraits yield', ({ page }) =>
+    mint({
+      setup: async ({ scope }) => {
+        await page.setViewportSize({ width: 1280, height: 720 })
+        const { roster } = await builds(scope, page, 'build', {
+          size: [2, 4],
+          checks: { ...passingChecks, Gradle: 'failure' },
+          imagePin: 'current',
+        })
+        roster.resolve()
+        const tile = page.locator('#panel-build')
+        await tile.frameLocator('iframe').getByRole('img', { name: 'Alex' }).waitFor()
+        return tile
+      },
+      exercise: () =>
+        page.evaluate(() => {
+          document.documentElement.style.fontSize = '150%'
+        }),
+      verify: async (_, tile) => {
+        await expect(tile.locator('iframe')).toHaveCount(0)
+        await expect(tile.getByText(/Gradle · failure/)).toBeInViewport({ ratio: 1 })
       },
     }))
 

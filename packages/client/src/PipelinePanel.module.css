@@ -200,6 +200,25 @@
   }
 }
 
+@container panel (max-width: 13rem) {
+  /* In portrait, reserve the corner for the source and the full width for checks. */
+  :global([data-panel-content]):has(> .withChecks[data-panel-evidence-priority="primary"]):not(
+    :has(+ [data-build-layout])
+  ) {
+    padding-inline-end: 0;
+    display: flex;
+    justify-content: start;
+    gap: 0;
+    margin: min(0px, 0.25em - var(--panel-inset));
+    & > :global([data-panel-anchor="identity"]) {
+      padding-inline-end: 2.25em;
+    }
+    :global([data-panel-status]) {
+      align-self: start;
+    }
+  }
+}
+
 /* A block tries the second column at its own minimum size. Keep room for
    the longest status and the host controls, even with enlarged text. */
 :global([data-panel]):has(> [data-build-layout="beside"]) {
@@ -237,9 +256,15 @@
     "facts facts"
     "exchange exchange";
   grid-template-columns: max-content minmax(6rem, 1fr);
-  grid-template-rows: auto 2.75rem auto 1.5rem;
+  grid-template-rows: auto 2.75rem var(--build-detail-height, auto) 1.5rem;
   align-content: start;
   column-gap: 0.3rem;
+  & > :global([data-panel-action="source"]) {
+    position: static;
+    grid-area: identity;
+    place-self: start end;
+    height: 1.5rem;
+  }
 }
 :global([data-panel-content]):has(+ [data-build-layout="compact"]) {
   display: contents;
@@ -259,5 +284,25 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: 0.5em;
+  }
+}
+
+:global([data-panel]):has(> [data-build-layout="compact"]):has([data-panel-reports]) {
+  --build-detail-height: minmax(0, 1fr);
+  row-gap: 0;
+  padding: min(var(--panel-inset), 0.25em);
+  :global([data-panel-reports]) {
+    min-height: 0;
+    padding-block-end: 0.2em;
+    scroll-padding-block: 0.2em;
+  }
+  .buildStatus + .details {
+    min-height: 0;
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .facts {
+    padding-inline-end: 0;
+    flex-shrink: 0;
   }
 }
