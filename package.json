@@ -66,7 +66,7 @@
     "@babel/eslint-parser": "^8.1.8",
     "@biomejs/biome": "^2.6.12",
     "@continuous-excellence/digger": "^5.31.0",
-    "@continuous-excellence/testmints-js": "12.9.0",
+    "@continuous-excellence/testmints-js": "12.9.1",
     "@continuous-excellence/work-cards": "^5.31.0",
     "@playwright/test": "^1.64.0",
     "@testing-library/react": "^16.3.3",
